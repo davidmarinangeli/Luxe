@@ -1,0 +1,374 @@
+package com.luxe.companion
+
+import android.app.Application
+import android.os.SystemClock
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.luxe.companion.data.BrewPrefs
+import com.luxe.companion.data.machine.MachineFacts
+import com.luxe.companion.data.db.BeanEntity
+import com.luxe.companion.data.db.LuxeDatabase
+import com.luxe.companion.data.db.SettingEntity
+import com.luxe.companion.data.db.ShotEntity
+import com.luxe.companion.data.machine.BrewTemp
+import com.luxe.companion.data.machine.Drink
+import com.luxe.companion.data.machine.Strength
+import com.luxe.companion.data.db.PuckEntity
+import com.luxe.companion.audio.PumpProbe
+import com.luxe.companion.puck.PuckCheck
+import com.luxe.companion.puck.PuckResult
+import com.luxe.companion.puck.PuckServer
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/** What the brew guide hands to the timer. */
+class BrewSetup(
+    val drink: Drink,
+    val grindUsed: Int,
+    val grindRec: Int?,
+    val strength: Strength,
+    val brewTemp: BrewTemp?,
+    /** The recipe this shot is for (flat white, ...), or null for a plain drink. */
+    val recipe: Drink? = null,
+) {
+    /** Preset output for the chosen strength; null when the manual does not state it. */
+    val targetMl: Double? get() = drink.outputMl[strength]
+}
+
+/** Setting key for a Gemini API key typed on the dock; overrides the one built in from local.properties. */
+const val GEMINI_KEY = "gemini.key"
+
+/** The Gemini key in use: typed on the dock, else built in (local.properties `gemini.key`), else null. */
+fun geminiKey(settings: Map<String, String>): String? =
+    settings[GEMINI_KEY]?.takeIf { it.isNotBlank() } ?: BuildConfig.GEMINI_KEY.takeIf { it.isNotBlank() }
+
+enum class TimerPhase { READY, RUNNING, DONE }
+
+/** A pump run at least this long is the main extraction; shorter ones are the pre-infusion pulse. */
+private const val MAIN_MIN_MS = 5_000L
+
+class LuxeViewModel(app: Application) : AndroidViewModel(app) {
+    private val dao = LuxeDatabase.get(app).dao()
+
+    val settings: StateFlow<Map<String, String>> = dao.settings()
+        .map { list -> list.associate { it.name to it.value } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    val activeBean: StateFlow<BeanEntity?> =
+        dao.activeBean().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val usualDrinkId: StateFlow<String?> =
+        dao.usualDrinkId().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun put(name: String, value: String) {
+        viewModelScope.launch { dao.put(SettingEntity(name, value)) }
+    }
+
+    /* ----- beans ----- */
+
+    val beans: StateFlow<List<BeanEntity>> =
+        dao.beans().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val shots: StateFlow<List<ShotEntity>> =
+        dao.shots().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /**
+     * A different coffee goes into the hopper. The very first bean inherits what was set
+     * before beans existed (scope "none"), so the owner's grind and LO are not lost.
+     */
+    fun addBean(name: String, roastEpochDay: Long, temp: BrewTemp) {
+        val s = settings.value
+        val first = beans.value.isEmpty()
+        viewModelScope.launch {
+            val id = dao.insertBean(BeanEntity(name = name.trim(), roastEpochDay = roastEpochDay, active = false))
+            dao.activateBean(id)
+            val scope = id.toString()
+            val rows = mutableListOf(SettingEntity(BrewPrefs.tempKey(scope), temp.name))
+            // The first bean is the one already in the hopper and already dialled in: no settling.
+            if (!first) rows += SettingEntity(BrewPrefs.bagKey(scope), System.currentTimeMillis().toString())
+            if (first) MachineFacts.DRINKS.filter { it.hasBrewGuide }.forEach { d ->
+                BrewPrefs.mine(s, "none", d.id)?.let { rows += SettingEntity(BrewPrefs.mineKey(scope, d.id), it.toString()) }
+                BrewPrefs.rec(s, "none", d.id)?.let { rows += SettingEntity(BrewPrefs.recKey(scope, d.id), it.toString()) }
+            }
+            dao.putAll(rows)
+        }
+    }
+
+    /** Same coffee, fresh bag: keep the settings, new roast date, settling count restarts. */
+    fun newBag(bean: BeanEntity, roastEpochDay: Long) {
+        viewModelScope.launch {
+            dao.updateBean(bean.copy(roastEpochDay = roastEpochDay))
+            dao.activateBean(bean.id)
+            dao.put(SettingEntity(BrewPrefs.bagKey(bean.id.toString()), System.currentTimeMillis().toString()))
+        }
+    }
+
+    fun editBean(bean: BeanEntity, name: String, roastEpochDay: Long) {
+        viewModelScope.launch { dao.updateBean(bean.copy(name = name.trim(), roastEpochDay = roastEpochDay)) }
+    }
+
+    /** Switching back to a bean already in the list (hopper emptied and refilled). */
+    fun switchTo(bean: BeanEntity) {
+        viewModelScope.launch {
+            dao.activateBean(bean.id)
+            dao.put(SettingEntity(BrewPrefs.bagKey(bean.id.toString()), System.currentTimeMillis().toString()))
+        }
+    }
+
+    fun deleteBean(bean: BeanEntity) {
+        viewModelScope.launch { dao.deleteBean(bean.id) }
+    }
+
+    /* ----- shot log and coach ----- */
+
+    /**
+     * Taste rating from the coach. Balanced also stores the shot's settings as this bean's
+     * known-good ones for the drink, and makes its grind "my grind".
+     */
+    fun rate(shot: ShotEntity, taste: String) {
+        viewModelScope.launch {
+            dao.setTaste(shot.id, taste)
+            if (taste == "balanced") {
+                val scope = shot.beanId?.toString() ?: "none"
+                dao.putAll(
+                    listOf(
+                        SettingEntity(BrewPrefs.goodKey(scope, shot.drinkId), "${shot.grindUsed}|${shot.strengthDots}|${shot.brewTemp.orEmpty()}"),
+                        SettingEntity(BrewPrefs.mineKey(scope, shot.drinkId), shot.grindUsed.toString()),
+                    ),
+                )
+            }
+        }
+    }
+
+    fun deleteShot(shot: ShotEntity) {
+        viewModelScope.launch { dao.deleteShot(shot.id) }
+    }
+
+    /* ----- puck check ----- */
+
+    val pucks: StateFlow<List<PuckEntity>> =
+        dao.pucks().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Photos currently being analysed (puck ids). */
+    var analysing by mutableStateOf(emptySet<Long>())
+        private set
+
+    private val server = PuckServer(File(app.filesDir, "pucks")) { stage, file -> onPuckPhoto(stage, file) }
+
+    fun startPuckServer() = server.start()
+    fun stopPuckServer() = server.stop()
+    fun puckUrl(stage: String): String? = server.newUrl(stage)
+
+    private fun onPuckPhoto(stage: String, file: File) {
+        // An after-brew photo belongs to the shot just timed; a before-brew one is attached when the shot is saved.
+        val linkTo = if (stage == "after") shotId else null
+        viewModelScope.launch {
+            val id = dao.insertPuck(PuckEntity(atMillis = System.currentTimeMillis(), shotId = linkTo, stage = stage, path = file.path))
+            analysing = analysing + id
+            val context = puckContext(stage, linkTo)
+            val key = geminiKey(settings.value)
+            val result = withContext(Dispatchers.IO) {
+                val basic = PuckCheck.basic(file)
+                val usable = basic.checks.all { it.startsWith("+") }
+                if (key != null && usable) PuckCheck.gemini(file, stage, context, key)?.let { g ->
+                    PuckResult(g.verdict, g.checks, g.source)
+                } ?: PuckResult(basic.verdict, basic.checks + "!Verdetto Gemini non disponibile: ${PuckCheck.lastError ?: "errore"}", basic.source)
+                else basic
+            }
+            dao.updatePuck(
+                PuckEntity(
+                    id = id, atMillis = System.currentTimeMillis(), shotId = linkTo, stage = stage, path = file.path,
+                    verdict = result.verdict, checks = result.checks.joinToString("\n"), source = result.source,
+                ),
+            )
+            analysing = analysing - id
+        }
+    }
+
+    /** What Gemini is told besides the photo: basket, dose, grind, and for an after photo how the shot went. */
+    private fun puckContext(stage: String, shotId: Long?): String {
+        val s = setup ?: return "non indicato"
+        val shot = shotId?.let { id -> shots.value.firstOrNull { it.id == id } }
+        val target = s.targetMl
+        return listOfNotNull(
+            s.drink.basket?.name?.lowercase()?.let { "filtro $it" },
+            s.drink.doseG?.let { "dose $it g" },
+            "macinatura ${s.grindUsed}" + (s.grindRec?.let { " (consigliata dalla macchina $it, scala 1 fine – 25 grossa)" } ?: ""),
+            "intensità ${s.strength.dots} puntini",
+            s.brewTemp?.let { "temperatura ${it.name}" },
+            activeBean.value?.let { b -> "caffè ${b.name}" + (if (b.roastEpochDay >= 0) ", ${java.time.LocalDate.now().toEpochDay() - b.roastEpochDay} giorni dalla tostatura" else "") },
+            if (stage == "after" && shot != null) "erogazione: ${"%.1f".format(shot.seconds)} s da START (la macchina fa circa 10 s di pre-infusione con pausa)" +
+                (shot.firstDripSeconds?.let { ", prima goccia a ${"%.1f".format(it)} s" } ?: "") +
+                (shot.yieldMl?.let { y -> ", resa $y ml" + (target?.let { t -> " su $t previsti" } ?: "") } ?: "") +
+                (shot.taste?.let { ", gusto $it" } ?: "") else null,
+        ).joinToString(", ")
+    }
+
+    override fun onCleared() {
+        server.stop()
+        probe.stop()
+    }
+
+    /* ----- the microphone timer ----- */
+
+    private val probe = PumpProbe(File(app.filesDir, "audio")) { on, at -> viewModelScope.launch { onPump(on, at) } }
+
+    /** Timer screen open: listen for the pump (audio is also saved unless the setting says "off"). */
+    fun startProbe() { probe.start(keep = settings.value[PumpProbe.SETTING] != "off") }
+    fun stopProbe() { probe.stop(); pumpOn = false }
+
+    /** The pump is running right now (as heard). */
+    var pumpOn by mutableStateOf(false)
+        private set
+    /** The shot was started by the microphone, not a tap. */
+    var heard by mutableStateOf(false)
+        private set
+    /** Seconds from the start to the main pump run, once heard. */
+    var mainStartS by mutableStateOf<Double?>(null)
+        private set
+    private var runStartedAt = 0L
+    /** Short pump runs (pre-infusion pulses) heard in this shot. */
+    private var pulses = 0
+
+    /**
+     * Pump on/off from the microphone. The machine pumps ~1.3 s, pauses ~9 s, then runs the main
+     * extraction; a run of [MAIN_MIN_MS] or more that stops ends the shot.
+     */
+    private fun onPump(on: Boolean, at: Long) {
+        pumpOn = on
+        if (on) {
+            if (phase == TimerPhase.READY) { startShot(at); heard = true }
+            if (phase == TimerPhase.RUNNING) {
+                runStartedAt = maxOf(at, startedAt)
+                // The run after the pre-infusion pause is the main extraction.
+                if (pulses > 0 && mainStartS == null) mainStartS = (runStartedAt - startedAt) / 1000.0
+            }
+            return
+        }
+        if (phase != TimerPhase.RUNNING || runStartedAt == 0L) return
+        if (at - runStartedAt >= MAIN_MIN_MS) {
+            if (mainStartS == null) mainStartS = (runStartedAt - startedAt) / 1000.0
+            stopShot(at)
+        } else {
+            pulses++
+            runStartedAt = 0L
+        }
+    }
+
+    /* ----- brew setup ----- */
+
+    var setup by mutableStateOf<BrewSetup?>(null)
+        private set
+
+    /** Set by the recipe screen before it opens the brew guide, so the shot is logged for the recipe. */
+    var recipeFor by mutableStateOf<Drink?>(null)
+
+    fun startTimerFor(s: BrewSetup) {
+        val r = recipeFor
+        setup = if (r != null && s.recipe == null) BrewSetup(s.drink, s.grindUsed, s.grindRec, s.strength, s.brewTemp, r) else s
+        resetTimer()
+        yieldMl = s.targetMl ?: 0.0
+    }
+
+    /* ----- manual shot timer ----- */
+
+    var phase by mutableStateOf(TimerPhase.READY)
+        private set
+    var elapsedS by mutableStateOf(0.0)
+        private set
+    var firstDripS by mutableStateOf<Double?>(null)
+        private set
+    var yieldMl by mutableStateOf(0.0)
+        private set
+
+    private var startedAt = 0L
+    private var ticker: Job? = null
+    /** Id of the shot just saved by the timer (for the coach). */
+    var shotId by mutableStateOf<Long?>(null)
+        private set
+    private var yieldTouched = false
+
+    private fun now() = (SystemClock.elapsedRealtime() - startedAt) / 1000.0
+
+    fun startShot(at: Long = SystemClock.elapsedRealtime()) {
+        resetTimer()
+        startedAt = at
+        // A pump already running when Avvia is tapped counts from now.
+        runStartedAt = if (pumpOn) at else 0L
+        phase = TimerPhase.RUNNING
+        probe.mark("start")
+        ticker = viewModelScope.launch {
+            while (true) {
+                elapsedS = now()
+                delay(100)
+            }
+        }
+    }
+
+    fun markFirstDrip() {
+        if (phase == TimerPhase.RUNNING && firstDripS == null) { firstDripS = now(); probe.mark("drip") }
+    }
+
+    fun stopShot(at: Long = SystemClock.elapsedRealtime()) {
+        if (phase != TimerPhase.RUNNING) return
+        ticker?.cancel()
+        elapsedS = (at - startedAt) / 1000.0
+        // Stopped by hand during a long pump run: that run was the main extraction.
+        if (mainStartS == null && pumpOn && runStartedAt > 0 && at - runStartedAt >= MAIN_MIN_MS) mainStartS = (runStartedAt - startedAt) / 1000.0
+        probe.mark("stop")
+        phase = TimerPhase.DONE
+        val s = setup ?: return
+        val shot = ShotEntity(
+            atMillis = System.currentTimeMillis(),
+            drinkId = s.drink.id,
+            beanId = activeBean.value?.id,
+            grindUsed = s.grindUsed,
+            grindRec = s.grindRec,
+            strengthDots = s.strength.dots,
+            brewTemp = s.brewTemp?.name,
+            seconds = elapsedS,
+            firstDripSeconds = firstDripS,
+            yieldMl = if (yieldTouched) yieldMl else null,
+            recipeId = s.recipe?.id,
+            mainStartS = mainStartS?.takeIf { it < elapsedS },
+        )
+        viewModelScope.launch {
+            val id = dao.insertShot(shot)
+            shotId = id
+            // The before-brew puck photo was taken before this shot existed.
+            dao.attachPucks(id, shot.atMillis - 30 * 60_000L)
+        }
+    }
+
+    fun resetTimer() {
+        ticker?.cancel()
+        phase = TimerPhase.READY
+        elapsedS = 0.0
+        firstDripS = null
+        shotId = null
+        heard = false
+        mainStartS = null
+        runStartedAt = 0L
+        pulses = 0
+        yieldTouched = false
+    }
+
+    fun nudgeYield(delta: Double) {
+        yieldMl = (yieldMl + delta).coerceAtLeast(0.0)
+        yieldTouched = true
+        val id = shotId ?: return
+        val y = yieldMl
+        viewModelScope.launch { dao.setYield(id, y) }
+    }
+}

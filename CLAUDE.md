@@ -1,0 +1,297 @@
+# Luxe companion app
+
+A personal Android app that lives permanently docked next to a Ninja Luxe Café Premier
+**ES601EU** (bought on Amazon EU). It helps the owner pick a drink, remember and tune
+settings per bean, check the puck before and after brewing, and follow recipes.
+Single user, no backend, not for the Play Store.
+
+Status (2026-11-11): first vertical slice built, nothing committed. Git repo initialised.
+Kotlin + Jetpack Compose, single activity, min/target SDK 29, Room (AGP 8.13.2,
+Kotlin 2.2.0, Gradle 8.13, JDK 17, compileSdk 36). `./gradlew assembleDebug` passes.
+Done: theme (both palettes, bundled fonts, glass/steel/pills/rail/notch inset), home drink
+picker, brew guide with grind dial, manual shot timer that saves shots to Room, Beans
+section (2026-11-11: current bean, freshness ring, per-bean _h06, grind per drink, bean
+list, new bag / switch / edit / delete with the manual's switching steps), shelf mode
+(2026-11-12: clock overlay after 10 min idle, screen off after 12 h, light-sensor brightness).
+Running on the Mi A2 Lite (release build, both themes, full timed shot checked;
+`docs/screenshots/device_*.png`). The phone ships at 480 dpi (760 dp wide), so
+`MainActivity` scales Compose density to keep the 829 dp design width. Install the
+release build (`./gradlew assembleRelease`, R8 on, signed with the debug key): cold start
+~1.2 s vs ~3.9 s debug; timer holds 60 fps (gfxinfo "janky" % is inflated by Android 10's
+bogus input-latency flag; check "Frame deadline missed" instead). Phone has no screen
+lock since the 2026-11-12 wipe (was a PIN).
+2026-11-12 (afternoon): shot log + grind drift chart ("Andamento"), dial-in coach, recipes
+(official card with double/single variant, community recipes under their own pill),
+filter/froth/hot-water guides, Care with hidden-menu reference, puck check with the QR upload
+server. All checked on the phone in both themes except the drift chart with real data (needs ≥ 2
+shots) and the Gemini verdict (no key yet). Not built: microphone pump detection, recipe-mode
+shots for café au lait / cold brew (no filter timer).
+2026-11-12 (evening, owner feedback): puck screen shows one photo at a time with a dark floating
+pill ("Aggiungi il dopo" / "Vedi il prima"); recipe steps fill the column (open step sized to its
+text, others share the rest, bigger type when ≤ 5 steps); coach shows the lever as tiles (strength
+ratios / LO-M-HI / grind arrow / kept settings) with shorter copy and taller taste buttons. Gemini
+key can be built in: `gemini.key=…` in `local.properties` → `BuildConfig.GEMINI_KEY` (a key typed on
+the dock overrides it; the field hides when one is built in). Pump-sound data collection started
+(see Pump probe below); detection itself not built.
+grind drift chart, filter/froth/hot-water guides, Gemini.
+**Nothing below is final unless listed under "Decided".** The owner said explicitly that
+everything is still open.
+
+## Code map
+
+- `app/src/main/java/com/luxe/companion/data/machine/MachineFacts.kt`: every machine
+  value (drinks, doses, outputs, ratios, grind 1–25, _h06). `CommunityAdvice.kt` holds the
+  community 25–30 s window, kept separate on purpose.
+- `data/db/LuxeDatabase.kt`: Room tables `bean`, `shot`, `setting` (key/value: theme,
+  strength per drink, and the per-coffee keys below).
+- `data/BrewPrefs.kt`: grind and _h06 temperature belong to the coffee, not the brew:
+  "my grind" and the machine's RECOMMENDED per bean and drink, temperature per bean
+  (scope = active bean id, "none" before any bean; first-slice keys read as fallback).
+  The first bean added inherits the "none" grind values; `bag.<id>` marks when the
+  current bag went in (settling: 3 espresso shots, not set for the first bean).
+- `ui/screens/BeansScreen.kt`: overview + editor (New / Bag / Edit / Switch). Roast date
+  may be "non indicata" (`roastEpochDay = -1`, supermarket bags). The 2026-11-12 wipe
+  emptied the app: Mokador (no roast date, LO, single espresso 15, machine 9) must be
+  re-entered.
+- Shelf mode (`MainActivity` + `ui/screens/ShelfScreen.kt` + `kiosk/DockLight.kt`):
+  `dispatchTouchEvent` stamps every touch; after 10 min the shelf (clock, date, bean,
+  last shot, usual drink) fades in over the open screen and the first touch only wakes it
+  (whole gesture swallowed). A running shot timer counts as use. Layout drifts ±14×±9 dp
+  once a minute (LCD retention). After 12 h `Kiosk.sleep`: `lockNow()` is refused (the
+  admin was provisioned with no policies; `force-lock` added to `device_admin.xml` only
+  applies after re-provisioning), so it clears keep-screen-on and the system's 60 s
+  timeout turns the screen off; power button wakes straight into the app.
+  Brightness from the LTR579 light sensor, t = log10(lux+1)/3: in use 0.40→1.0, shelf
+  0.03→0.30 (backlight 0–255; at ~1 lux: 137 in use, 23 on the shelf).
+  Test: `am start … --ei shelf_s 15 --ei sleep_s 60` (until restart), `--ez shelf true`.
+  Double-tap-to-wake: `/proc/tp_wakeup_gesture` exists (0 by default);
+  `tools/dock/dt2w.sh` sets it to 1 at boot (installed 2026-11-12 as `/data/adb/service.d/luxe-dt2w.sh`; physical double tap not tested remotely).
+- Room is at v4 (migrations: v2 `shot.recipeId`, v3 `puck` table, v4 `shot.mainStartS`). Keep adding migrations, never
+  destructive fallback: the owner's log lives there.
+- Log + coach (`LogScreen.kt`, `CoachScreen.kt`, rules in `data/Coach.kt`): timer → "Valuta il
+  gusto" → coach for that shot; any log row reopens it. Coach order from the manual: match
+  recommended grind → strength → _h06, one step at a time (it looks at earlier shots of the same
+  bean+drink with the same taste); directions only in the labelled community tip. Grind step (2026-11-12 night): uses the machine's RECOMMENDED as last entered
+  (for the newest shot of that bean+drink) and checks direction vs taste (1 fine–25 coarse; sour wants finer,
+  bitter coarser): agreeing → "Vai a N, più grosso/fine", conflicting → "Il gusto dice l'opposto". Balanced saves
+  `good.<scope>.<drink>` and makes that grind "my grind". Notes: settling, beans > 20 days,
+  yield > 20 % off preset, swinging yields.
+- Recipes (`RecipeScreen.kt`): official card (double default, "Singolo" scales milk ×0.5 and
+  handles the jug MIN line: `jug.min` setting, tap the chip; unknown = VERIFY wording);
+  community recipes in `CommunityAdvice.RECIPES` (pill "Community"). The same screen runs the
+  filter / froth / hot-water guides (manual steps; filter has a "Dose misurata" stepper,
+  `filter.dose.<drink>`). "Guida e timer" sets `vm.recipeFor` so the shot logs `recipeId`.
+- Care (`CareScreen.kt`): keys `care.filter|clean|descale` (epoch day), `care.hd`, `care.h0N`;
+  rows of the hidden menu tap to record what is set on the machine; _h06 follows the bean.
+- Puck (`puck/PuckServer.kt`, `puck/PuckCheck.kt`, `PuckScreen.kt`): timer → "Controlla il
+  puck". Server on port 8765 only while the screen is open; QR = `http://<wlan ip>:8765/p/<token>`,
+  one-time token per stage, 15 min TTL, JPEG only ≤ 8 MB, page shrinks to 1600 px in the
+  browser. Photos in `filesDir/pucks`, rows in `puck` (before-photo attached to the shot when the
+  timer saves it). On-device checks = photo quality only (exposure, sharpness); Gemini
+  (models tried in order with time limits: `gemini-3.1-flash-lite` 25 s, `gemini-3.5-flash` 45 s,
+  `gemini-flash-latest` 45 s, two rounds, thinkingLevel low; measured on a real puck photo: lite ~2 s, 3.5 Flash
+  12–200 s under load; `gemini-2.5-flash` is closed to new keys). Works end to end (2026-11-12, verdict in a few s) gives the puck verdict. Key built in from `local.properties`
+  (present since 2026-11-12) or typed on the dock. A failed call adds a "Verdetto Gemini non disponibile:
+  <reason>" line. After photos send the shot's time, first drip, yield and taste as context. Tested from
+  the Mac with curl (upload, 410 on reuse). One test puck row from 2026-11-12 remains in the DB.
+- Microphone timer (2026-11-12 night, `audio/PumpDetector.kt`): the pump hums at 50 Hz, ~40 dB over the
+  room and clear of a podcast. Goertzel at 50 Hz vs 35/65 Hz and vs the room's 50 Hz floor, 100 ms hops,
+  3 frames to switch. Tuned and unit-tested on the two recorded shots (`PumpDetectorTest`, reads
+  `tools/dock/audio/`, skips if absent): edges within 0.1–0.3 s. Each shot: ~1.3 s pump pulse, ~9 s pause
+  (pre-infusion), main run. The timer starts on the first pulse, a run ≥ 5 s that stops ends the shot,
+  `shot.mainStartS` (Room v4) stores when the main run began; the coach and the 25–30 s window use the
+  main run (hand-timed shots: total − 10 s, marked estimated). "Avvia a mano"/Stop remain. Not yet tried
+  live on the machine.
+- Coach v2 (`data/Coach.kt`): reads main-run time (vs 25–30 s), yield (vs preset, ±15 %; other strengths =
+  dose × ratio) and taste, then one step: match RECOMMENDED → (time agrees with taste: one grind click,
+  community, unless that grind was already tried with the opposite taste) → strength toward the taste
+  (skipped for sour + over-yield) → temperature → grind click. Notes (max 2): channeling when taste and
+  time disagree, over/under-yield, stale beans, settling. Right panel scrolls.
+- Brew guide: step 3 (tamp) has "Foto del puck · facoltativa" (before photo); step 5 (Eroga) holds the only
+  forward action, "Sono pronto" → timer (no CTA in the right column). Timer while waiting: the ring face says
+  "Premi sulla macchina / START / BREW" (second labels hidden), "In ascolto" below, "Avvia a mano" as
+  fallback. Puck and taste buttons stay dim until the shot ends, then light up in turn (taste becomes the
+  amber CTA with a breathing halo).
+- Puck link "Impossibile raggiungere l'indirizzo" (2026-11-12): the Pixel sent nothing to the dock (iptables
+  counters on the dock stayed at 0) while the dock pinged it fine; fixed on the owner's side by putting the Pixel on
+  Wi-Fi only (airplane mode + Wi-Fi: mobile data / VPN routing was the cause). The dock answers a test page at
+  `http://<dock>:8765/` while the puck screen is open.
+- Pump probe (`audio/PumpProbe.kt`): while the timer screen is open, records the mic (16 kHz mono,
+  UNPROCESSED source, 5 min cap) to `filesDir/audio/shot_<ms>.wav` plus a `.json` with the
+  start/drip/stop taps as sample positions; files without a Start tap are deleted. RECORD_AUDIO
+  granted with `adb shell pm grant` (2026-11-12). Pull with `tools/dock/pull-audio.sh`
+  (→ `tools/dock/audio/`, git-ignored). Off with setting `probe.audio=off`. Purpose: tune a
+  pump detector against real shots, quiet and noisy kitchen.
+- `ui/theme/LuxeTheme.kt`: tokens from `design/luxe.css`. `ui/components/Components.kt`:
+  shared pieces. `ui/screens/`: Main, Brew, Timer, Beans, Soon (placeholder).
+- No Material dependency and no real-time blur: glass is a translucent gradient.
+- Layout departs from the design canvas on owner feedback (2026-11-11): no 40 dp notch
+  spacer; the rail sits on the left edge with two icons above and two below the notch
+  (notch is y 120–273 dp of 393); greeting moved into the "usual" card label; drink tiles
+  show dose/output as big numbers and animate in (stagger + filling cup).
+- Theme switch for now: long-press the "Buonasera · il tuo solito" label, or
+  `adb shell am start -n com.luxe.companion/.MainActivity --es theme light|dark`.
+- Brew guide: drag around the dial like the machine's crown (haptic tick per click).
+  "La tua" / "Macchina" switch picks which value the crown sets; the open step is large,
+  tap it to advance. Timer: drip button next to Stop, drip marker on the ring, phases
+  card (first drop / flow / total); yield is optional (the machine pours a preset volume).
+
+## Read first
+
+- `docs/es601eu-manual-facts.md`: machine facts from the official EU manual. **Engine
+  source of truth.** Never contradict it; mark anything unconfirmed as VERIFY.
+- `ninja_luxe_es601eu_reddit_guide.md`: community guide the owner compiled with Google
+  Antigravity. AI-synthesized and wrong in places (see the disagreement table at the end
+  of the manual facts file). Use it for optional tips and recipes only.
+
+## Decided
+
+- Engine starts from the ES601EU manual; community advice is a separate, clearly
+  labelled layer.
+- Puck photo analysis may use the Gemini API free tier over Wi-Fi (owner supplies the key).
+- There will be a recipe mode for composed and non-coffee drinks (e.g. matcha latte).
+- Puck photos are taken with the owner's **Pixel 10 Pro XL** and sent to the dock phone,
+  which runs the analysis and stores the result. The dock phone's own camera is not used
+  for pucks (too weak). Transfer mechanism is open (see Open questions).
+- The lectern-style puck shelf is dropped. The dock is a plain upright stand that must
+  look like part of the machine: no visibly DIY or "nerdy" shapes.
+- The dock phone stays plugged in permanently with charge capped at about 80%.
+  Mechanism is open (see Open questions).
+- App language: **Italian**.
+- Americano works with single, double and luxe baskets (owner confirmed on the unit).
+- Recipes: keep the official double-based version as the default and offer a "single"
+  variant, adapted sensibly rather than blindly halved: scale milk to keep the
+  coffee-to-milk ratio (single is 9 g → 22.5 ml vs double 18 g → 45 ml), but respect the
+  milk jug's minimum fill line (volume unknown, VERIFY): if the scaled milk is below it,
+  froth the minimum and pour only what the recipe needs.
+- Filter styles (Classic, Rich, Over Ice, Cold Brew) all need the luxe basket. The owner
+  has not tried them, fearing a quad-sized caffeine hit. The manual does not state the
+  grams ground per filter size/strength, so this is unknown, not confirmed. Keep filter
+  drinks in the app but low priority; a useful feature is logging the real dose (weigh
+  the portafilter before and after grinding) so the owner can see what each size uses.
+- Owner's unit (confirmed by owner 2026-11-10): has single, double and luxe baskets and
+  mostly uses the single; froth styles are steamed, thin, thick and cold foam (no
+  Extra-Thick); all filter styles use the luxe basket.
+- Visual design is chosen (owner approved 2026-11-11): dark graphite ground, brushed
+  stainless bezels and knobs, frosted-glass cards, one crema-amber accent, plus a light
+  Nordic theme of the same screens. Type follows the Ninja site: Plus Jakarta Sans Bold
+  headings, DM Sans body, pill buttons. Sources are in `design/`: `luxe.css` holds the
+  tokens for both themes and every shared component style; one `.dc.html` per screen
+  (Main, Brew, Timer, Puck, Coach, Recipe, Beans, Log, Care, Idle; `*Light` files are
+  thin wrappers). Canvas: https://claude.ai/artifact/DrWFxFxJu9R1bsRsqXWJWR. Screens are
+  829×393 dp landscape with a 40 dp notch inset on the left. Design copy is English and
+  sample data is placeholder; the app itself is Italian.
+- Shot timer is manual: tap Start when pressing START BREW, optional "first drip" tap,
+  tap Stop when the flow ends. Time is compared only to the community 25–30 s window.
+
+## Target device
+
+Xiaomi Mi A2 Lite, Android 10 (API 29), Snapdragon 625, 3–4 GB RAM, 5.84" 2280×1080
+19:9 notched LCD, **micro-USB** (not USB-C), rear dual camera at the top-left of the back
+with flash, 5 MP front camera. Build only for this device: full-screen, notch-aware,
+kiosk-like (always on, dim when idle, start at boot). Keep it light: old SoC.
+Permanently on charge next to a hot machine: consider battery-swelling mitigation
+(timer plug) in the dock notes.
+
+## The machine cannot talk to the app
+
+No Wi-Fi/Bluetooth on the machine as far as we know. Every value is entered by the user
+or measured by the phone (timer taps, possibly microphone pump detection, camera).
+
+## Feature ideas (all open)
+
+1. Drink picker: machine drinks (espresso single/double/quad, americano, cold-pressed,
+   filter Classic/Rich/Over Ice/Cold Brew, hot water, five froth styles) and recipes.
+   Each opens a step-by-step guide with the settings for the current bean.
+2. Bean profiles: roast date, freshness countdown, last known-good settings per drink.
+3. Shot log: grind used vs recommended, strength, temperature, time, yield, taste, notes.
+4. Dial-in coach: turns taste/time/yield into one next step. Manual rules first
+   (match recommended grind, ratio, _h06), community nudges as optional extras.
+5. Shot timer: tap, or auto from pump sound. Time targets are community-only.
+6. Yield check against the strength ratio; flag repeated large swings.
+7. Puck check before and after brewing: guided photo on the shelf, on-device basic
+   checks plus Gemini verdict, photo saved to the shot. The manual has no puck criteria,
+   so the rules are ours.
+8. New-bag workflow: switch beans per manual, _h04 reset, 2–3 settling shots.
+9. Maintenance: clean/descale log, filter date, hidden menu reference (_h01–_h08).
+10. Grind drift chart per bean over time.
+11. Recipes from the community guide: matcha cloud, one-jug hot matcha, iced matcha,
+    iced brown sugar oat espresso, vanilla sweet cream cold foam, coffee ice cubes.
+
+## Phone position (decided by owner, photo supplied 2026-11-10)
+
+No free space beside the machine. The phone sits **on top of the machine in landscape**,
+standing on its long edge directly behind the top lip of the control panel, above the
+Ninja logo, screen facing the user. So the UI is **landscape** (2280×1080, notch on a
+short side). All that is needed is a small, discreet part that stops the phone sliding
+or tipping: e.g. a black clip or wedge that hooks the panel's top edge, with a lip for
+the phone's lower edge and a low back rest. Nothing glued to the machine. Micro-USB is
+on a short edge, so the L-cable exits sideways.
+
+Holder direction (2026-11-10): the top of the machine is a flat surface as deep as the
+machine, so no clip on the panel is needed. Use a free-standing black bar with an
+angled slot for the phone's long edge and non-slip feet, hidden behind the panel lip.
+It needs no machine measurements, only the phone's thickness: 8.8 mm, no case (owner confirmed), so a slot of roughly
+9.5 mm; test-fit before a final print.
+
+Update (2026-11-12, owner photos + Amazon's 3D model viewed on the owner's Pixel): the top
+deck is not flat. Bean hopper (clear lid) is front-left, ribbed cup-warmer tray front-right
+(they meet near the middle, no free strip), black block with two slots at the rear. The
+control panel's stainless top edge is **17 × 235 mm** (owner measured) and joins the body
+with no gap. Owner decided: **shell A "twin caps"** sitting entirely ON that edge, centred
+on the Ninja logo: base ≤ 15.6 mm deep with a 3 mm hook over the panel front, silicone
+pads, chin under the phone, end caps both sides; the right cap hides a PAXO-style
+right-angle micro-USB plug (head ≤ 40 mm out of the phone), cable pointing **down**
+(not bought yet). Cable leaves the back of the shell, lies in the hopper/tray seam and
+drops down behind the machine (no other power route). Preview:
+https://claude.ai/artifact/XvQytJHifmWPqa8zSQvwvK (v4). Hopper lid is ~5 mm above the panel
+edge and well behind (owner: not a concern). Printable model: `hardware/dock/shell_a.scad`
++ `README.md` (PETG, upright, supports only under the hook). Rendered with OpenSCAD
+snapshot (`openscad` on PATH, manifold backend); STLs + test slices + renders in
+`hardware/dock/out/`. Not printed yet. Cable changed to a Keple 90° micro-USB (TomTom
+cable, compact head ~9 × 11.7 mm + 8.4 mm strain relief, 4.2 mm cable; scaled from the
+product photo, VERIFY on arrival); the cavity is sized for it.
+
+Heat: owner confirms the spot gets warm but the machine switches off after about
+30 minutes and considers it a non-issue. Accepted; do not re-raise.
+
+## Photo transfer (decided direction)
+
+Dock phone runs a small HTTP server on the local Wi-Fi. For each puck check it shows a
+**QR code** containing a URL with the dock phone's LAN address and a one-time token tied
+to the current shot and stage (before/after). The owner scans it with the Pixel camera;
+the browser opens a page served by the dock phone, takes a photo with the Pixel's rear
+camera (file input with capture) and uploads it. No app on the Pixel. Note: a QR code
+can only open a URL, so this is HTTP over a local socket, not a raw socket.
+
+## Charge cap
+
+Owner wants an 80% cap. Originally deferred (no root); on 2026-11-11 the owner asked
+for a rooting plan: `docs/dock-phone-root-plan.md` (bootloader unlock + Magisk, debloat,
+device-owner kiosk, charge-cap boot script). **Rooted 2026-11-12** (Magisk 31.1, slot b,
+adb shell has root via `adb shell su -c …`). Phone wiped: no Google account, no screen
+lock; Luxe app reinstalled (data empty). Debloated (`tools/dock/debloat.sh`, 39 apps).
+**80 % charge cap live** (`tools/dock/charge-cap.sh` as a Magisk service.d script, holds
+75–80 %; details in the plan doc). **Kiosk live**: the app is device owner, home app and
+in lock task (`kiosk/Kiosk.kt`); boots straight into it. Hidden exit to Settings: 7 quick
+taps on the empty middle of the left rail (beside the notch); Home returns to the kiosk.
+Firmware, stock and patched boot images in `/Volumes/ExtremeSSD/daisy-root/`.
+
+## Open questions
+
+- Tech stack: built as native Kotlin/Compose; owner has not objected but not confirmed.
+- How the owner switches theme (long-press is a stopgap), and whether strength other than
+  the default should show an espresso output (manual gives none).
+- Grams of coffee ground per filter size and strength (not in the manual; ask the
+  community via Antigravity or measure).
+- Milk jug minimum fill volume.
+- Holder shape and measurements for the top-of-machine position; heat at that spot.
+- How much of the community layer to show by default.
+
+## Working notes for Claude
+
+- Reddit is blocked in every web tool available to Claude here. The owner fetches
+  community material via Antigravity and drops it into this folder.
+- A Mobbin-style screen/flow search connector was present in the planning session; use
+  it for the design session if available.
+- The official manual is readable page by page at the manualpdf.in URL in the facts file.

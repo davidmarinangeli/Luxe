@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Care and maintenance</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="luxe.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="root {{themeCls}}">
+<div aria-hidden="true" style="width: 40px; flex-shrink: 0"></div>
+<nav aria-label="Sections" class="rail">
+<a href="Main{{sfx}}.dc.html" aria-label="Drinks" class="navb"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"></path><path d="M16 9h1.5a2.5 2.5 0 0 1 0 5H16"></path><path d="M4 21h13"></path></svg></a>
+<a href="Beans{{sfx}}.dc.html" aria-label="Beans" class="navb"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="6" ry="8.5" transform="rotate(30 12 12)"></ellipse><path d="M9 6c3 3 0 8 5 12"></path></svg></a>
+<a href="Log{{sfx}}.dc.html" aria-label="Shot log" class="navb"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"></path><path d="M4 6h.01M4 12h.01M4 18h.01"></path></svg></a>
+<a href="Care{{sfx}}.dc.html" aria-label="Care and maintenance" class="navb on"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"></path></svg></a>
+</nav>
+<main style="flex-grow: 1; min-width: 0; box-sizing: border-box; padding: 20px 24px 20px 12px; display: flex; gap: 14px">
+<section style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; height: 34px">
+<h1 class="h" style="font-size: 27px">Care</h1>
+<span style="font-size: 11px; color: var(--mute)">Follow the machine's lights: the manual sets no fixed intervals</span>
+</div>
+<div class="glass" style="flex: 1 1 0; border-radius: 20px; padding: 10px 14px 10px 16px; display: flex; align-items: center; gap: 12px">
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 5px">
+<span style="font-size: 14px; font-weight: 700">Water filter</span>
+<span style="font-size: 11px; color: var(--soft)">Fitted 4 Nov · replace by 4 Jan (2-month dial)</span>
+<div role="img" aria-label="About one eighth of the filter life used" style="height: 6px; border-radius: 3px; background: var(--track); overflow: hidden"><div style="width: 12%; height: 100%; background: var(--fill)"></div></div>
+</div>
+<button class="ghost glass" style="width: 96px; height: 44px">Replaced</button>
+</div>
+<div class="glass" style="flex: 1 1 0; border-radius: 20px; padding: 10px 14px 10px 16px; display: flex; align-items: center; gap: 12px">
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 14px; font-weight: 700">Clean cycle</span>
+<span style="font-size: 11px; color: var(--soft)">When CLEAN lights · about 6 min · disc and 1 tablet on the double basket</span>
+<span style="font-size: 11px; color: var(--mute)">Last logged 28 Oct</span>
+</div>
+<button class="ghost glass" style="width: 96px; height: 44px">Log clean</button>
+</div>
+<div class="glass" style="flex: 1 1 0; border-radius: 20px; padding: 10px 14px 10px 16px; display: flex; align-items: center; gap: 12px">
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 14px; font-weight: 700">Descale</span>
+<span style="font-size: 11px; color: var(--soft)">When DESCALE lights · about 90 min · cup of 550 ml or more</span>
+<span style="font-size: 11px; color: var(--mute)">Not logged yet · water hardness hd 3</span>
+</div>
+<button class="ghost glass" style="width: 96px; height: 44px">Log descale</button>
+</div>
+</section>
+<section class="glass" style="width: 262px; flex-shrink: 0; box-sizing: border-box; border-radius: 24px; padding: 14px 16px 6px; display: flex; flex-direction: column">
+<span class="lab">Hidden menu · hold SIZE 3 s</span>
+<div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; padding-top: 4px">
+<div class="row" style="padding: 6px 0"><span><strong style="font-size: 12px">_h01</strong> Beeps</span><strong style="font-size: 12px">ON</strong></div>
+<div class="row" style="padding: 6px 0"><span><strong style="font-size: 12px">_h02</strong> Eco mode</span><strong style="font-size: 12px">OFF</strong></div>
+<div class="row" style="padding: 6px 0"><span><strong style="font-size: 12px">_h03</strong> Show recommended grind</span><strong style="font-size: 12px">ON</strong></div>
+<div class="row" style="padding: 6px 0"><span><strong style="font-size: 12px">_h04</strong> Barista Assist reset</span><strong style="font-size: 12px">NO</strong></div>
+<div class="row" style="padding: 6px 0"><span><strong style="font-size: 12px">_h05</strong> Factory reset</span><strong style="font-size: 12px">NO</strong></div>
+<div class="row" style="padding: 6px 0"><span><strong style="font-size: 12px">_h06</strong> Brew temperature</span><strong style="font-size: 12px">M</strong></div>
+<div class="row" style="padding: 6px 0"><span><strong style="font-size: 12px">_h07</strong> Froth temperature</span><strong style="font-size: 12px">M</strong></div>
+<div class="row" style="padding: 6px 0"><span><strong style="font-size: 12px">_h08</strong> Water hardness</span><strong style="font-size: 12px">hd 3</strong></div>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":830,"height":393}}'>
+class Component extends DCLogic {
+renderVals() {
+const light = this.props.theme === 'light';
+return { themeCls: light ? 'light' : '', sfx: light ? 'Light' : '' };
+}
+}
+</script>
+</body>
+</html>

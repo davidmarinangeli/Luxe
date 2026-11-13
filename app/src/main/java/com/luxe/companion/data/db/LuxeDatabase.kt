@@ -1,0 +1,183 @@
+package com.luxe.companion.data.db
+
+import android.content.Context
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Entity
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.Update
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import kotlinx.coroutines.flow.Flow
+
+@Entity(tableName = "bean")
+data class BeanEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val roastEpochDay: Long,
+    val active: Boolean,
+) {
+    /** Supermarket bags often print only a best-before date; -1 marks "roast date not given". */
+    val roastKnown: Boolean get() = roastEpochDay >= 0
+
+    companion object {
+        const val ROAST_UNKNOWN = -1L
+    }
+}
+
+@Entity(tableName = "shot")
+data class ShotEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val atMillis: Long,
+    val drinkId: String,
+    val beanId: Long?,
+    val grindUsed: Int,
+    val grindRec: Int?,
+    val strengthDots: Int,
+    val brewTemp: String?,
+    val seconds: Double,
+    val firstDripSeconds: Double?,
+    val yieldMl: Double?,
+    val taste: String? = null,
+    val notes: String? = null,
+    /** Set when the shot was pulled for a recipe (flat white, ...): drinkId stays the espresso. */
+    val recipeId: String? = null,
+    /**
+     * Seconds from the start of the shot to the start of the main pump run, heard by the microphone.
+     * The ES601EU pumps ~1.3 s, pauses ~9 s (pre-infusion), then runs the main extraction; the main
+     * run is [seconds] minus this. Null when the pump was not heard (tapped by hand).
+     */
+    val mainStartS: Double? = null,
+)
+
+/**
+ * A puck photo from the owner's Pixel (uploaded through the QR page). The before-brew photo is
+ * taken before the shot exists, so [shotId] is filled in when the timer saves the shot.
+ */
+@Entity(tableName = "puck")
+data class PuckEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val atMillis: Long,
+    val shotId: Long?,
+    /** "before" or "after". */
+    val stage: String,
+    /** Absolute path of the JPEG in the app's files dir. */
+    val path: String,
+    /** Short verdict headline, null until analysed. */
+    val verdict: String? = null,
+    /** Check lines, one per line, "+" for ok and "!" for a warning as the first character. */
+    val checks: String? = null,
+    /** "device" (our basic checks only) or "gemini". */
+    val source: String? = null,
+)
+
+/** Small key/value store: theme, _h06 mirror, last grind and strength per drink. */
+@Entity(tableName = "setting")
+data class SettingEntity(@PrimaryKey val name: String, val value: String)
+
+@Dao
+interface LuxeDao {
+    @Query("SELECT * FROM setting")
+    fun settings(): Flow<List<SettingEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun put(setting: SettingEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putAll(settings: List<SettingEntity>)
+
+    @Query("SELECT * FROM bean WHERE active = 1 ORDER BY id DESC LIMIT 1")
+    fun activeBean(): Flow<BeanEntity?>
+
+    @Query("SELECT * FROM bean ORDER BY active DESC, id DESC")
+    fun beans(): Flow<List<BeanEntity>>
+
+    @Insert
+    suspend fun insertBean(bean: BeanEntity): Long
+
+    @Update
+    suspend fun updateBean(bean: BeanEntity)
+
+    /** Exactly one bean is in the hopper. */
+    @Query("UPDATE bean SET active = (id = :id)")
+    suspend fun activateBean(id: Long)
+
+    @Query("DELETE FROM bean WHERE id = :id")
+    suspend fun deleteBean(id: Long)
+
+    @Insert
+    suspend fun insertShot(shot: ShotEntity): Long
+
+    @Query("UPDATE shot SET yieldMl = :yieldMl WHERE id = :id")
+    suspend fun setYield(id: Long, yieldMl: Double)
+
+    @Query("UPDATE shot SET taste = :taste WHERE id = :id")
+    suspend fun setTaste(id: Long, taste: String?)
+
+    @Query("DELETE FROM shot WHERE id = :id")
+    suspend fun deleteShot(id: Long)
+
+    @Query("SELECT drinkId FROM shot GROUP BY drinkId ORDER BY COUNT(*) DESC, MAX(atMillis) DESC LIMIT 1")
+    fun usualDrinkId(): Flow<String?>
+
+    @Insert
+    suspend fun insertPuck(p: PuckEntity): Long
+
+    @Update
+    suspend fun updatePuck(p: PuckEntity)
+
+    @Query("SELECT * FROM puck ORDER BY atMillis DESC")
+    fun pucks(): Flow<List<PuckEntity>>
+
+    /** Attach recent loose puck photos (taken before the shot was saved) to the new shot. */
+    @Query("UPDATE puck SET shotId = :shotId WHERE shotId IS NULL AND atMillis >= :since")
+    suspend fun attachPucks(shotId: Long, since: Long)
+
+    @Query("SELECT * FROM shot ORDER BY atMillis DESC")
+    fun shots(): Flow<List<ShotEntity>>
+}
+
+@Database(entities = [BeanEntity::class, ShotEntity::class, SettingEntity::class, PuckEntity::class], version = 4, exportSchema = false)
+abstract class LuxeDatabase : RoomDatabase() {
+    abstract fun dao(): LuxeDao
+
+    companion object {
+        /** v2: shots remember the recipe they were pulled for. */
+        private val V1_V2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE shot ADD COLUMN recipeId TEXT")
+            }
+        }
+
+        /** v3: puck photos. */
+        private val V2_V3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `puck` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `atMillis` INTEGER NOT NULL, " +
+                        "`shotId` INTEGER, `stage` TEXT NOT NULL, `path` TEXT NOT NULL, `verdict` TEXT, `checks` TEXT, `source` TEXT)",
+                )
+            }
+        }
+
+        /** v4: when the main pump run began (microphone timer). */
+        private val V3_V4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE shot ADD COLUMN mainStartS REAL")
+            }
+        }
+
+        @Volatile
+        private var instance: LuxeDatabase? = null
+
+        fun get(context: Context): LuxeDatabase = instance ?: synchronized(this) {
+            instance ?: Room.databaseBuilder(context.applicationContext, LuxeDatabase::class.java, "luxe.db")
+                .addMigrations(V1_V2, V2_V3, V3_V4)
+                .build().also { instance = it }
+        }
+    }
+}

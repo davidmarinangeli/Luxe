@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Luxe home, drink picker</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="luxe.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="root {{themeCls}}">
+<div aria-hidden="true" style="width: 40px; flex-shrink: 0"></div>
+<nav aria-label="Sections" class="rail">
+<a href="Main{{sfx}}.dc.html" aria-label="Drinks" class="navb on"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"></path><path d="M16 9h1.5a2.5 2.5 0 0 1 0 5H16"></path><path d="M4 21h13"></path></svg></a>
+<a href="Beans{{sfx}}.dc.html" aria-label="Beans" class="navb"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="6" ry="8.5" transform="rotate(30 12 12)"></ellipse><path d="M9 6c3 3 0 8 5 12"></path></svg></a>
+<a href="Log{{sfx}}.dc.html" aria-label="Shot log" class="navb"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"></path><path d="M4 6h.01M4 12h.01M4 18h.01"></path></svg></a>
+<a href="Care{{sfx}}.dc.html" aria-label="Care and maintenance" class="navb"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"></path></svg></a>
+</nav>
+<main style="flex-grow: 1; min-width: 0; box-sizing: border-box; padding: 20px 24px 20px 12px; display: flex; flex-direction: column; gap: 12px">
+<div style="height: 44px; display: flex; align-items: center; justify-content: space-between">
+<h1 class="h" style="font-size: 27px">Good morning</h1>
+<a href="Beans{{sfx}}.dc.html" class="glass" style="height: 44px; box-sizing: border-box; border-radius: 22px; padding: 0 16px 0 8px; display: flex; align-items: center; gap: 10px">
+<span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 50%; background: conic-gradient(var(--fill) 162deg, var(--track) 0); display: grid; place-items: center"><span style="width: 20px; height: 20px; border-radius: 50%; background: var(--well)"></span></span>
+<span style="display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2"><span style="font-size: 13px; font-weight: 700">Ethiopia Guji</span><span style="font-size: 11px; color: var(--mute)">Day 9 of 20 · roasted 1 Nov</span></span>
+</a>
+</div>
+<div style="height: 44px; display: flex; gap: 8px">
+<button class="pill on">Espresso</button>
+<button class="pill">Coffee</button>
+<button class="pill">Milk</button>
+<button class="pill">Cold</button>
+<button class="pill">Recipes</button>
+</div>
+<div style="flex-grow: 1; min-height: 0; display: flex; gap: 14px">
+<section class="glass" style="width: 230px; flex-shrink: 0; box-sizing: border-box; border-radius: 24px; padding: 16px 18px; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between">
+<span class="wisp" aria-hidden="true" style="height: 46px; right: 52px; bottom: 92px"></span>
+<span class="wisp" aria-hidden="true" style="height: 38px; right: 40px; bottom: 96px; animation-delay: 1.4s"></span>
+<span class="wisp" aria-hidden="true" style="height: 42px; right: 64px; bottom: 98px; animation-delay: 2.6s"></span>
+<div style="display: flex; flex-direction: column; gap: 5px">
+<span class="lab">Your usual</span>
+<h2 class="h" style="font-size: 24px">Single espresso</h2>
+<span style="font-size: 12px; color: var(--soft)">9 g in · 22.5 ml out</span>
+</div>
+<div style="display: flex; align-items: flex-end; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; color: var(--mute)">Grind <strong style="color: var(--ink); font-weight: 700">11</strong></span>
+<span style="font-size: 12px; color: var(--mute)">Strength <strong style="color: var(--acc); font-weight: 700; letter-spacing: 0.15em">••</strong></span>
+<span style="font-size: 12px; color: var(--mute)">Single basket</span>
+</div>
+<a href="Brew{{sfx}}.dc.html" aria-label="Start single espresso guide" class="steel halo" style="width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center">
+<span class="core" style="width: 56px; height: 56px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"></path></svg></span>
+</a>
+</div>
+</section>
+<div style="flex-grow: 1; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 10px">
+<button class="tile glass"><span class="cupg" aria-hidden="true"><span style="height: 8%; background: #E8B26A"></span><span style="height: 42%; background: #8A5A32"></span></span><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700">Double espresso</span><span style="font-size: 11px; color: var(--mute)">18 g · 45 ml</span></span></button>
+<button class="tile glass"><span class="cupg" aria-hidden="true"><span style="height: 80%; background: #5E4028"></span></span><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700">Americano</span><span style="font-size: 11px; color: var(--mute)">Single · 122 ml</span></span></button>
+<a href="Recipe{{sfx}}.dc.html" class="tile glass"><span class="cupg" aria-hidden="true"><span style="height: 28%; background: #8A5A32"></span><span style="height: 44%; background: #D9C7AE"></span><span style="height: 10%; background: #F2EFEA"></span></span><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700">Flat white</span><span style="font-size: 11px; color: var(--mute)">Recipe card · thin froth</span></span></a>
+<button class="tile glass"><span class="cupg" aria-hidden="true"><span style="height: 86%; background: #4A3220"></span></span><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700">Filter, Classic</span><span style="font-size: 11px; color: var(--mute)">Luxe basket · S to XL</span></span></button>
+<button class="tile glass"><span class="cupg" aria-hidden="true"><span style="height: 70%; background: #3B2A1E"></span><span style="height: 14%; background: #BFD3DE"></span></span><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700">Cold brew</span><span style="font-size: 11px; color: var(--mute)">Luxe basket · over ice</span></span></button>
+<button class="tile glass"><span class="cupg" aria-hidden="true"><span style="height: 30%; background: #9DB86A"></span><span style="height: 46%; background: #E4E8D2"></span></span><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700">Matcha latte</span><span style="font-size: 11px; color: var(--mute)">Community recipe</span></span></button>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":830,"height":393}}'>
+class Component extends DCLogic {
+renderVals() {
+const light = this.props.theme === 'light';
+return { themeCls: light ? 'light' : '', sfx: light ? 'Light' : '' };
+}
+}
+</script>
+</body>
+</html>

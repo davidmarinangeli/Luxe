@@ -1,0 +1,49 @@
+package com.luxe.companion.data
+
+import com.luxe.companion.data.db.BeanEntity
+import com.luxe.companion.data.db.ShotEntity
+import com.luxe.companion.data.machine.BrewTemp
+import com.luxe.companion.data.machine.DrinkKind
+import com.luxe.companion.data.machine.MachineFacts
+
+/**
+ * Per-coffee settings kept in the key/value `setting` table.
+ *
+ * Grind and brew temperature belong to the coffee in the hopper, not to the moment of
+ * brewing: each bean keeps its own "my grind" per drink, the grind the machine
+ * recommended (as typed by the owner), and its _h06 temperature. Without an active bean
+ * the scope is "none". Keys from the first slice (grind.used.*, grind.rec.*, h06) are
+ * read as a fallback so nothing set earlier is lost.
+ */
+object BrewPrefs {
+    fun scope(bean: BeanEntity?): String = bean?.id?.toString() ?: "none"
+
+    fun mineKey(scope: String, drinkId: String) = "grind.mine.$scope.$drinkId"
+    fun recKey(scope: String, drinkId: String) = "grind.rec.$scope.$drinkId"
+    fun tempKey(scope: String) = "temp.$scope"
+
+    /** When the current bag went into the hopper (epoch millis): settling shots count from here. */
+    fun bagKey(scope: String) = "bag.$scope"
+
+    /** The manual: a new bean or a refill can take 2–3 brews before the recommendation settles. */
+    const val SETTLING_SHOTS = 3
+
+    fun mine(s: Map<String, String>, scope: String, drinkId: String): Int? =
+        s[mineKey(scope, drinkId)]?.toIntOrNull() ?: s["grind.used.$drinkId"]?.toIntOrNull()
+
+    fun rec(s: Map<String, String>, scope: String, drinkId: String): Int? =
+        s[recKey(scope, drinkId)]?.toIntOrNull() ?: s["grind.rec.$drinkId"]?.toIntOrNull()
+
+    fun temp(s: Map<String, String>, scope: String): BrewTemp = BrewTemp.of(s[tempKey(scope)] ?: s["h06"])
+
+    /** Espresso shots since the current bag went in; null when no bag date (first bean: no settling). */
+    fun settlingDone(bean: BeanEntity, s: Map<String, String>, shots: List<ShotEntity>): Int? {
+        val since = s[bagKey(bean.id.toString())]?.toLongOrNull() ?: return null
+        return shots.count { sh ->
+            sh.beanId == bean.id && sh.atMillis >= since && MachineFacts.drink(sh.drinkId)?.kind == DrinkKind.ESPRESSO
+        }
+    }
+
+    /** Known-good settings per bean and drink, saved when a shot is rated balanced: "grind|dots|temp". */
+    fun goodKey(scope: String, drinkId: String) = "good.$scope.$drinkId"
+}

@@ -1,0 +1,198 @@
+package com.luxe.companion.puck
+
+import java.io.BufferedInputStream
+import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import java.net.Inet4Address
+import java.net.NetworkInterface
+import java.net.ServerSocket
+import java.net.Socket
+import java.net.SocketException
+import java.security.SecureRandom
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.concurrent.thread
+
+/**
+ * Tiny HTTP server on the local Wi-Fi for puck photos (decided direction in CLAUDE.md).
+ *
+ * The dock shows a QR code with `http://<lan ip>:PORT/p/<token>`. The owner scans it with the
+ * Pixel's camera; the page (served from here) opens the rear camera through a file input,
+ * shrinks the photo in the browser and POSTs the JPEG to `/u/<token>`. Each token is tied to one
+ * stage (before/after), works once and expires after [TOKEN_TTL_MS]. No app on the Pixel.
+ * Runs only while the puck screen is open.
+ */
+class PuckServer(private val dir: File, private val onPhoto: (stage: String, file: File) -> Unit) {
+    private class Token(val stage: String, val created: Long)
+
+    private val tokens = ConcurrentHashMap<String, Token>()
+    private var socket: ServerSocket? = null
+    private val random = SecureRandom()
+
+    val running: Boolean get() = socket?.isClosed == false
+
+    fun start() {
+        if (running) return
+        val s = runCatching { ServerSocket(PORT) }.getOrNull() ?: return
+        socket = s
+        thread(name = "puck-server", isDaemon = true) {
+            while (!s.isClosed) {
+                val client = try { s.accept() } catch (_: SocketException) { break }
+                thread(name = "puck-client", isDaemon = true) { runCatching { handle(client) }; runCatching { client.close() } }
+            }
+        }
+    }
+
+    fun stop() {
+        runCatching { socket?.close() }
+        socket = null
+        tokens.clear()
+    }
+
+    /** New one-time upload URL for [stage], or null without a Wi-Fi address. */
+    fun newUrl(stage: String): String? {
+        val ip = lanAddress() ?: return null
+        tokens.entries.removeIf { it.value.stage == stage }
+        val bytes = ByteArray(9).also { random.nextBytes(it) }
+        val t = bytes.joinToString("") { "%02x".format(it) }
+        tokens[t] = Token(stage, System.currentTimeMillis())
+        return "http://$ip:$PORT/p/$t"
+    }
+
+    private fun valid(token: String): Token? {
+        val t = tokens[token] ?: return null
+        if (System.currentTimeMillis() - t.created > TOKEN_TTL_MS) { tokens.remove(token); return null }
+        return t
+    }
+
+    private fun handle(client: Socket) {
+        client.soTimeout = 30_000
+        val input = BufferedInputStream(client.getInputStream())
+        val out = client.getOutputStream()
+        val request = readLine(input) ?: return
+        val headers = mutableMapOf<String, String>()
+        while (true) {
+            val line = readLine(input) ?: return
+            if (line.isEmpty()) break
+            val i = line.indexOf(':')
+            if (i > 0) headers[line.substring(0, i).trim().lowercase()] = line.substring(i + 1).trim()
+        }
+        val parts = request.split(" ")
+        if (parts.size < 2) return respond(out, 400, "text/plain", "bad request")
+        val method = parts[0]
+        val path = parts[1].substringBefore('?')
+        when {
+            // Connectivity check: http://<dock>:8765/ answers while the puck screen is open.
+            method == "GET" && path == "/" -> respond(
+                out, 200, HTML,
+                "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>" +
+                    "<body style='font:20px sans-serif;background:#16181b;color:#eee;padding:32px'>" +
+                    "<h2 style='color:#e8b26a'>Dock raggiungibile ✓</h2>Ora inquadra il QR sul dock.</body>",
+            )
+            method == "GET" && path.startsWith("/p/") -> {
+                val token = path.removePrefix("/p/")
+                val t = valid(token) ?: return respond(out, 410, HTML, page(null, null))
+                respond(out, 200, HTML, page(token, t.stage))
+            }
+            method == "POST" && path.startsWith("/u/") -> {
+                val token = path.removePrefix("/u/")
+                val t = valid(token) ?: return respond(out, 410, "application/json", """{"ok":false,"error":"expired"}""")
+                val length = headers["content-length"]?.toIntOrNull() ?: return respond(out, 411, "text/plain", "length required")
+                if (length <= 0 || length > MAX_BYTES) return respond(out, 413, "text/plain", "too large")
+                val bytes = readFully(input, length) ?: return respond(out, 400, "text/plain", "short body")
+                // JPEG starts with FF D8; anything else is refused.
+                if (bytes.size < 3 || bytes[0] != 0xFF.toByte() || bytes[1] != 0xD8.toByte()) {
+                    return respond(out, 415, "text/plain", "jpeg only")
+                }
+                tokens.remove(token)
+                dir.mkdirs()
+                val f = File(dir, "puck_${System.currentTimeMillis()}_${t.stage}.jpg")
+                f.writeBytes(bytes)
+                respond(out, 200, "application/json", """{"ok":true}""")
+                onPhoto(t.stage, f)
+            }
+            method == "GET" && path == "/favicon.ico" -> respond(out, 404, "text/plain", "")
+            else -> respond(out, 404, "text/plain", "not found")
+        }
+    }
+
+    private fun readLine(input: InputStream): String? {
+        val sb = StringBuilder()
+        while (true) {
+            val b = input.read()
+            if (b == -1) return if (sb.isEmpty()) null else sb.toString()
+            if (b == '\n'.code) return sb.toString().trimEnd('\r')
+            sb.append(b.toChar())
+            if (sb.length > 8192) return null
+        }
+    }
+
+    private fun readFully(input: InputStream, n: Int): ByteArray? {
+        val buf = ByteArray(n)
+        var off = 0
+        while (off < n) {
+            val r = input.read(buf, off, n - off)
+            if (r < 0) return null
+            off += r
+        }
+        return buf
+    }
+
+    private fun respond(out: OutputStream, code: Int, type: String, body: String) {
+        val bytes = body.toByteArray(Charsets.UTF_8)
+        val status = when (code) { 200 -> "OK"; 404 -> "Not Found"; 410 -> "Gone"; else -> "Error" }
+        out.write(
+            ("HTTP/1.1 $code $status\r\nContent-Type: $type\r\nContent-Length: ${bytes.size}\r\n" +
+                "Cache-Control: no-store\r\nConnection: close\r\n\r\n").toByteArray(),
+        )
+        out.write(bytes)
+        out.flush()
+    }
+
+    /** The upload page, Italian, styled like the app (dark graphite, amber). */
+    private fun page(token: String?, stage: String?): String {
+        val title = when (stage) { "before" -> "Puck prima dell'erogazione"; "after" -> "Puck dopo l'erogazione"; else -> "Codice scaduto" }
+        val body = if (token == null) {
+            "<p class=s>Questo QR è già stato usato o è scaduto. Generane uno nuovo sul telefono del dock.</p>"
+        } else {
+            """
+<p class=s>Inquadra il portafiltro dall'alto, tutto il bordo nella foto, luce senza riflessi.</p>
+<label class=cta id=pick>Scatta la foto<input id=f type=file accept="image/*" capture="environment" hidden></label>
+<p id=st class=s></p>
+<script>
+const f=document.getElementById('f'),st=document.getElementById('st'),pick=document.getElementById('pick');
+f.onchange=async()=>{const file=f.files[0];if(!file)return;st.textContent='Preparo la foto…';
+ const img=await createImageBitmap(file);const k=Math.min(1,1600/Math.max(img.width,img.height));
+ const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+ const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));st.textContent='Invio al dock…';
+ try{const r=await fetch('/u/$token',{method:'POST',headers:{'Content-Type':'image/jpeg'},body:blob});
+  if(r.ok){st.textContent='Inviata ✓ Puoi chiudere questa pagina.';pick.style.display='none';}
+  else st.textContent='Il dock ha rifiutato la foto ('+r.status+'). Genera un nuovo QR.';}
+ catch(e){st.textContent='Non raggiungo il dock: stessa rete Wi-Fi?';}};
+</script>"""
+        }
+        return """<!doctype html><html lang=it><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Luxe · $title</title><style>
+body{margin:0;min-height:100vh;background:#15181b;color:#f1e9de;font:16px/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center}
+main{max-width:420px;padding:24px}h1{font-size:28px;line-height:1.15;margin:0 0 12px;letter-spacing:-.02em}
+.l{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8d867d}.s{color:#b9b1a6}
+.cta{display:block;margin:28px 0 12px;padding:18px;border-radius:32px;background:#e8b26a;color:#1b1410;font-weight:700;text-align:center;font-size:18px}
+</style></head><body><main><div class=l>Luxe · dock</div><h1>$title</h1>$body</main></body></html>"""
+    }
+
+    companion object {
+        const val PORT = 8765
+        private const val HTML = "text/html; charset=utf-8"
+        private const val MAX_BYTES = 8 * 1024 * 1024
+        private const val TOKEN_TTL_MS = 15 * 60_000L
+
+        fun lanAddress(): String? = runCatching {
+            NetworkInterface.getNetworkInterfaces().toList()
+                .filter { it.isUp && !it.isLoopback }
+                .sortedBy { if (it.name.startsWith("wlan")) 0 else 1 }
+                .flatMap { it.inetAddresses.toList() }
+                .firstOrNull { it is Inet4Address && it.isSiteLocalAddress }?.hostAddress
+        }.getOrNull()
+    }
+}

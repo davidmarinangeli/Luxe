@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bean profile</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="luxe.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="root {{themeCls}}">
+<div aria-hidden="true" style="width: 40px; flex-shrink: 0"></div>
+<nav aria-label="Sections" class="rail">
+<a href="Main{{sfx}}.dc.html" aria-label="Drinks" class="navb"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"></path><path d="M16 9h1.5a2.5 2.5 0 0 1 0 5H16"></path><path d="M4 21h13"></path></svg></a>
+<a href="Beans{{sfx}}.dc.html" aria-label="Beans" class="navb on"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="6" ry="8.5" transform="rotate(30 12 12)"></ellipse><path d="M9 6c3 3 0 8 5 12"></path></svg></a>
+<a href="Log{{sfx}}.dc.html" aria-label="Shot log" class="navb"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"></path><path d="M4 6h.01M4 12h.01M4 18h.01"></path></svg></a>
+<a href="Care{{sfx}}.dc.html" aria-label="Care and maintenance" class="navb"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"></path></svg></a>
+</nav>
+<main style="flex-grow: 1; min-width: 0; box-sizing: border-box; padding: 20px 24px 20px 12px; display: flex; gap: 14px">
+<section style="width: 220px; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px">
+<div class="glass" style="flex-grow: 1; border-radius: 24px; padding: 16px 18px; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 5px">
+<span class="lab">Current bean</span>
+<h1 class="h" style="font-size: 24px">Ethiopia Guji</h1>
+</div>
+<div style="display: flex; align-items: center; gap: 14px">
+<div role="img" aria-label="Day 9 of 20 since roast" style="width: 92px; height: 92px; flex-shrink: 0; border-radius: 50%; background: conic-gradient(var(--fill) 162deg, var(--track) 0); display: grid; place-items: center">
+<div style="width: 74px; height: 74px; border-radius: 50%; background: var(--well); display: flex; flex-direction: column; align-items: center; justify-content: center"><span class="h" style="font-size: 26px; line-height: 1">9</span><span style="font-size: 11px; color: var(--mute)">of 20 days</span></div>
+</div>
+<p style="margin: 0; font-size: 11px; line-height: 1.45; color: var(--soft)">Roasted 1 Nov. The manual says to use beans within 20 days of roast.</p>
+</div>
+</div>
+<button class="cta" style="height: 48px">Start a new bag</button>
+</section>
+<section class="glass" style="flex-grow: 1; min-width: 0; border-radius: 24px; padding: 16px 18px; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<span class="lab">Recommended grind · last 10 shots</span>
+<span class="h" style="font-size: 20px">11 <span style="font-size: 11px; font-weight: 500; letter-spacing: 0; color: var(--mute)">now</span></span>
+</div>
+<div style="display: flex; gap: 8px; align-items: stretch">
+<div aria-hidden="true" style="height: 150px; display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; color: var(--mute); font-variant-numeric: tabular-nums"><span>14</span><span>12</span><span>10</span></div>
+<div role="img" aria-label="Recommended grind moved from 13 to 11 over the last ten shots" style="flex-grow: 1; height: 150px; display: flex; gap: 4px; border-bottom: 1px solid var(--edge)">
+<sc-for list="{{pts}}" as="p" hint-placeholder-count="10">
+<div style="flex: 1 1 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center">
+<span style="width: 10px; height: 10px; flex-shrink: 0; border-radius: 50%; background: {{p.dot}}"></span>
+<span style="width: 2px; height: {{p.b}}%; background: var(--track)"></span>
+</div>
+</sc-for>
+</div>
+</div>
+<p style="margin: 0; font-size: 12px; line-height: 1.45; color: var(--soft)">Drifting finer as the beans age. The manual calls this normal for espresso.</p>
+</section>
+<section class="glass" style="width: 196px; flex-shrink: 0; box-sizing: border-box; border-radius: 24px; padding: 16px 16px 8px; display: flex; flex-direction: column">
+<span class="lab">Known-good settings</span>
+<div class="row" style="flex-direction: column; align-items: flex-start; gap: 2px"><strong>Single espresso</strong><span>Grind 12 · two dots · temp M</span></div>
+<div class="row" style="flex-direction: column; align-items: flex-start; gap: 2px"><strong>Double espresso</strong><span>Grind 11 · two dots · temp M</span></div>
+<div class="row" style="flex-direction: column; align-items: flex-start; gap: 2px"><strong>Flat white</strong><span>Grind 11 · thin froth</span></div>
+<div class="row" style="flex-direction: column; align-items: flex-start; gap: 2px"><strong>Filter, Classic</strong><span>Grind 20 · size M</span></div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":830,"height":393}}'>
+class Component extends DCLogic {
+renderVals() {
+const light = this.props.theme === 'light';
+const vals = [13, 13, 13, 12, 12, 12, 12, 11, 12, 11];
+const pts = vals.map((v, i) => ({
+b: Math.round(((v - 10) / 4) * 93),
+dot: i === vals.length - 1 ? 'var(--fill)' : 'var(--ink)'
+}));
+return { themeCls: light ? 'light' : '', sfx: light ? 'Light' : '', pts: pts };
+}
+}
+</script>
+</body>
+</html>

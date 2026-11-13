@@ -1,0 +1,125 @@
+package com.luxe.companion.audio
+
+import android.annotation.SuppressLint
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
+import android.os.SystemClock
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.RandomAccessFile
+import kotlin.concurrent.thread
+
+/**
+ * The timer's ear. While the timer screen is open it listens to the microphone, runs [PumpDetector]
+ * and reports pump on/off through [listener] (elapsedRealtime of the change). With [keep] it also
+ * saves the audio for tuning, as below.
+ *
+ * While the timer screen is open it records the microphone to a 16 kHz mono WAV and notes when
+ * the owner taps Start, First drip and Stop, as sample positions. Those taps are the ground truth
+ * the pump detector will be tuned against. A recording with no Start tap is thrown away, so only
+ * real shots are kept. Files: `filesDir/audio/shot_<millis>.wav` + `.json`; pull them with adb.
+ */
+class PumpProbe(private val dir: File, private val listener: (on: Boolean, atElapsed: Long) -> Unit) {
+    private var rec: AudioRecord? = null
+    private var worker: Thread? = null
+    @Volatile private var running = false
+    @Volatile private var samples = 0L
+    private var startedAt = 0L
+    private var file: File? = null
+    private val marks = mutableListOf<Pair<String, Long>>()
+
+    @SuppressLint("MissingPermission") // granted with adb / device owner; failure just means no recording
+    private var keep = true
+
+    fun start(keep: Boolean) {
+        if (running) return
+        this.keep = keep
+        val min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        if (min <= 0) return
+        val r = runCatching {
+            // UNPROCESSED where available: no noise suppression eating the pump hum.
+            AudioRecord(MediaRecorder.AudioSource.UNPROCESSED, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, min * 4)
+                .takeIf { it.state == AudioRecord.STATE_INITIALIZED }
+                ?: AudioRecord(MediaRecorder.AudioSource.MIC, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, min * 4)
+        }.getOrNull()?.takeIf { it.state == AudioRecord.STATE_INITIALIZED } ?: return
+        dir.mkdirs()
+        val f = File(dir, "shot_${System.currentTimeMillis()}.wav")
+        file = f
+        synchronized(marks) { marks.clear() }
+        samples = 0
+        startedAt = SystemClock.elapsedRealtime()
+        rec = r
+        running = true
+        r.startRecording()
+        val t0 = startedAt
+        val detector = PumpDetector { on, sample ->
+            synchronized(marks) { marks += (if (on) "pump_on" else "pump_off") to sample }
+            listener(on, t0 + sample * 1000 / RATE)
+        }
+        worker = thread(name = "pump-probe", isDaemon = true) {
+            val out = if (keep) RandomAccessFile(f, "rw").apply { setLength(0); write(ByteArray(44)) } else null // header on stop
+            val buf = ShortArray(RATE / 10)
+            val bytes = ByteArray(buf.size * 2)
+            while (running) {
+                val n = r.read(buf, 0, buf.size)
+                if (n <= 0) continue
+                detector.feed(buf, n)
+                // Saving stops after MAX_S (a forgotten timer); listening goes on.
+                if (out != null && samples < RATE.toLong() * MAX_S) {
+                    for (i in 0 until n) {
+                        bytes[2 * i] = (buf[i].toInt() and 0xFF).toByte()
+                        bytes[2 * i + 1] = (buf[i].toInt() shr 8 and 0xFF).toByte()
+                    }
+                    out.write(bytes, 0, n * 2)
+                }
+                if (samples < RATE.toLong() * MAX_S) samples += n
+            }
+            out?.let { header(it, samples); it.close() }
+        }
+    }
+
+    /** A tap on the timer: "start", "drip" or "stop". */
+    fun mark(what: String) {
+        if (!running) return
+        synchronized(marks) { marks += what to samples }
+    }
+
+    fun stop() {
+        if (!running) return
+        running = false
+        worker?.join(1500)
+        runCatching { rec?.stop() }
+        rec?.release()
+        rec = null
+        val f = file ?: return
+        val m = synchronized(marks) { marks.toList() }
+        if (!keep) return
+        if (m.none { it.first == "start" }) { f.delete(); return }
+        val json = JSONObject()
+            .put("rate", RATE)
+            .put("samples", samples)
+            .put("marks", JSONArray().apply { m.forEach { (w, s) -> put(JSONObject().put("what", w).put("sample", s).put("s", s / RATE.toDouble())) } })
+        File(f.path.removeSuffix(".wav") + ".json").writeText(json.toString(1))
+    }
+
+    private fun header(out: RandomAccessFile, n: Long) {
+        val data = (n * 2).toInt()
+        fun le32(v: Int) = byteArrayOf(v.toByte(), (v shr 8).toByte(), (v shr 16).toByte(), (v shr 24).toByte())
+        fun le16(v: Int) = byteArrayOf(v.toByte(), (v shr 8).toByte())
+        out.seek(0)
+        out.write("RIFF".toByteArray()); out.write(le32(36 + data)); out.write("WAVE".toByteArray())
+        out.write("fmt ".toByteArray()); out.write(le32(16)); out.write(le16(1)); out.write(le16(1))
+        out.write(le32(RATE)); out.write(le32(RATE * 2)); out.write(le16(2)); out.write(le16(16))
+        out.write("data".toByteArray()); out.write(le32(data))
+    }
+
+    companion object {
+        const val RATE = 16_000
+        /** A forgotten open timer stops saving audio after 5 minutes (detection continues). */
+        private const val MAX_S = 300
+        /** Setting: "off" stops saving the audio (detection keeps running). */
+        const val SETTING = "probe.audio"
+    }
+}

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shot timer</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="luxe.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="root {{themeCls}}">
+<div aria-hidden="true" style="width: 40px; flex-shrink: 0"></div>
+<nav aria-label="Sections" class="rail">
+<a href="Main{{sfx}}.dc.html" aria-label="Drinks" class="navb on"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"></path><path d="M16 9h1.5a2.5 2.5 0 0 1 0 5H16"></path><path d="M4 21h13"></path></svg></a>
+<a href="Beans{{sfx}}.dc.html" aria-label="Beans" class="navb"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="6" ry="8.5" transform="rotate(30 12 12)"></ellipse><path d="M9 6c3 3 0 8 5 12"></path></svg></a>
+<a href="Log{{sfx}}.dc.html" aria-label="Shot log" class="navb"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"></path><path d="M4 6h.01M4 12h.01M4 18h.01"></path></svg></a>
+<a href="Care{{sfx}}.dc.html" aria-label="Care and maintenance" class="navb"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"></path></svg></a>
+</nav>
+<main style="flex-grow: 1; min-width: 0; box-sizing: border-box; padding: 20px 24px 20px 12px; display: flex; gap: 14px">
+<section style="width: 200px; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px">
+<div class="glass" style="border-radius: 22px; padding: 14px 16px 6px">
+<span class="lab">Now brewing</span>
+<h1 class="h" style="font-size: 20px; margin: 4px 0 6px">Single espresso</h1>
+<div class="row"><span>Grind</span><strong>11</strong></div>
+<div class="row"><span>Dose</span><strong>9 g</strong></div>
+<div class="row"><span>Target</span><strong>22.5 ml</strong></div>
+</div>
+<button class="ghost glass" onClick="{{markDrip}}">Mark first drip</button>
+<p style="margin: 0; font-size: 11px; line-height: 1.45; color: var(--mute); padding: 0 4px"><span style="color: var(--acc); font-weight: 700">Community window 25 to 30 s.</span> The manual gives no time target.</p>
+</section>
+<section style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px">
+<div class="steel" style="width: 250px; height: 250px; border-radius: 50%; position: relative; flex-shrink: 0">
+<div style="position: absolute; inset: 9px; border-radius: 50%; background: var(--well)"></div>
+<div style="position: absolute; inset: 13px; border-radius: 50%; background: conic-gradient(var(--fill) 0 {{deg}}deg, transparent 0), conic-gradient(var(--track) 0 225deg, var(--band) 225deg 270deg, var(--track) 270deg)"></div>
+<div class="face {{runCls}}" style="position: absolute; inset: 25px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center">
+<span class="lab">Seconds</span>
+<span class="h" style="font-size: 64px; line-height: 1.08; letter-spacing: -0.04em; font-variant-numeric: tabular-nums">{{tStr}}</span>
+<span style="font-size: 12px; color: var(--soft); max-width: 150px; text-align: center; line-height: 1.3">{{dripStr}}</span>
+</div>
+</div>
+<button class="cta" onClick="{{toggle}}" style="width: 200px; font-size: 15px">{{btn}}</button>
+</section>
+<section style="width: 200px; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px">
+<div class="glass" style="flex-grow: 1; border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between">
+<span class="lab">Yield in the cup</span>
+<div style="display: flex; align-items: center; justify-content: space-between">
+<button class="rb glass" aria-label="Less yield" onClick="{{less}}">−</button>
+<span style="display: flex; align-items: baseline; gap: 4px"><span class="h" style="font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums">{{yieldStr}}</span><span style="font-size: 13px; color: var(--mute)">ml</span></span>
+<button class="rb glass" aria-label="More yield" onClick="{{more}}">+</button>
+</div>
+<p style="margin: 0; font-size: 12px; line-height: 1.4; color: var(--soft); text-align: center">{{diffStr}}</p>
+</div>
+<a href="Puck{{sfx}}.dc.html" class="ghost glass">Check the puck</a>
+<a href="Coach{{sfx}}.dc.html" class="invb">Rate the taste</a>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":830,"height":393}}'>
+class Component extends DCLogic {
+state = { running: false, done: false, t: 0, drip: null, y: 22.5 };
+componentWillUnmount() {
+clearInterval(this._iv);
+}
+renderVals() {
+const light = this.props.theme === 'light';
+const s = this.state;
+const target = 22.5;
+const diff = s.y - target;
+const diffStr = diff === 0 ? 'On target, 22.5 ml.' : (diff > 0 ? '+' : '−') + Math.abs(diff).toFixed(1) + ' ml against the 22.5 ml target';
+const toggle = () => {
+if (this.state.running) {
+clearInterval(this._iv);
+this.setState({ running: false, done: true });
+} else {
+clearInterval(this._iv);
+this._t0 = Date.now();
+this.setState({ running: true, done: false, t: 0, drip: null });
+this._iv = setInterval(() => this.setState({ t: (Date.now() - this._t0) / 1000 }), 100);
+}
+};
+return {
+themeCls: light ? 'light' : '',
+sfx: light ? 'Light' : '',
+tStr: s.t.toFixed(1),
+deg: Math.min(s.t / 40, 1) * 360,
+dripStr: s.running ? (s.drip == null ? 'Tap Mark first drip when coffee appears' : 'Tap Stop when the flow ends') : s.done ? (s.drip == null ? 'Shot stopped' : 'First drip at ' + s.drip.toFixed(1) + ' s') : 'Tap Start as you press START BREW',
+runCls: s.running ? 'run' : '',
+btn: s.running ? 'Stop' : s.done ? 'New shot' : 'Start',
+toggle: toggle,
+markDrip: () => { if (this.state.running && this.state.drip == null) this.setState({ drip: this.state.t }); },
+yieldStr: s.y.toFixed(1),
+diffStr: diffStr,
+less: () => this.setState({ y: Math.max(0, s.y - 0.5) }),
+more: () => this.setState({ y: s.y + 0.5 })
+};
+}
+}
+</script>
+</body>
+</html>

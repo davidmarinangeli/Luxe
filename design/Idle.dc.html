@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Idle screen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="luxe.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="root {{themeCls}}">
+<div aria-hidden="true" style="position: absolute; inset: 0; background: var(--dim)"></div>
+<div class="drift" style="position: relative; flex-grow: 1; box-sizing: border-box; padding: 28px 36px 28px 76px; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<span class="lab">Luxe · resting</span>
+<span class="lab">{{date}}</span>
+</div>
+<div style="display: flex; align-items: flex-end; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span class="h" style="font-size: 120px; font-weight: 600; line-height: .9; letter-spacing: -0.05em; font-variant-numeric: tabular-nums">{{time}}</span>
+<span style="font-size: 13px; color: var(--soft); padding-left: 6px">Ethiopia Guji · day 9 of 20 · last shot today 07:42</span>
+</div>
+<a href="Main{{sfx}}.dc.html" aria-label="Wake and choose a drink" class="steel halo" style="width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0">
+<span class="core" style="width: 70px; height: 70px"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"></path><path d="M16 9h1.5a2.5 2.5 0 0 1 0 5H16"></path><path d="M8 2.5v2.5M11.5 2.5v2.5"></path></svg></span>
+</a>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":830,"height":393}}'>
+class Component extends DCLogic {
+state = { now: Date.now() };
+componentDidMount() {
+this._iv = setInterval(() => this.setState({ now: Date.now() }), 15000);
+}
+componentWillUnmount() {
+clearInterval(this._iv);
+}
+renderVals() {
+const light = this.props.theme === 'light';
+const d = new Date(this.state.now);
+const pad = (n) => (n < 10 ? '0' : '') + n;
+return {
+themeCls: light ? 'light' : '',
+sfx: light ? 'Light' : '',
+time: pad(d.getHours()) + ':' + pad(d.getMinutes()),
+date: d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+};
+}
+}
+</script>
+</body>
+</html>
