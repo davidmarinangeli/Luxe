@@ -128,6 +128,21 @@ everything is still open.
   granted with `adb shell pm grant` (2026-11-12). Pull with `tools/dock/pull-audio.sh`
   (→ `tools/dock/audio/`, git-ignored). Off with setting `probe.audio=off`. Purpose: tune a
   pump detector against real shots, quiet and noisy kitchen.
+- First-time setup guide (`SetupScreen.kt`, route `setup`, 2026-12-07): 13 steps in the manual's
+  "Getting started" order (printed pp. 68–75: place, unbox + accessory checklist, hand-wash, hardness
+  strip, hd on the machine, water filter soak/rinse, date +2 months, reservoir, hopper, lock the
+  portafilter, CLASSIC M+ flush, ready). Each step has a looping Canvas schematic (100-unit stage,
+  `Kit` helpers). The hardness picker writes `care.hd`; leaving the date step forward writes
+  `care.filter` = today; finishing writes `setup.done`. Countdown timers (strip 10 s / 1 min,
+  filter 5 min / 60 s) sit under the drawing. Entry: "?" on Home next to the bean chip, or an amber
+  "Prima configurazione" pill while there are no shots and no `setup.done`. Ninja's official setup
+  video is not linked: its URL is behind the QR on the machine/quick start guide and was not found
+  on the web; the intro step points there. Owner chose setup over a daily-use tour (2026-12-07).
+- Screenshot tests on the JVM (Robolectric, native graphics): `./gradlew testDebugUnitTest -Pshots`
+  writes `app/build/shots/*.png` (`SetupScreenShots`, both themes); skipped without `-Pshots`.
+  Overview sheets in `docs/screenshots/setup_guide_{dark,light}.png`. Cloud sessions can build:
+  JDK 17 + Android SDK (platform 36, build-tools 36) install from dl.google.com, `sdk.dir` in
+  `local.properties`.
 - `ui/theme/LuxeTheme.kt`: tokens from `design/luxe.css`. `ui/components/Components.kt`:
   shared pieces. `ui/screens/`: Main, Brew, Timer, Beans, Soon (placeholder).
 - No Material dependency and no real-time blur: glass is a translucent gradient.

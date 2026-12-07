@@ -43,6 +43,16 @@ android {
         compose = true
         buildConfig = true
     }
+    testOptions {
+        // Robolectric screenshot tests (SetupScreenShots) need the app's resources and fonts.
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { test ->
+            if (project.hasProperty("shots")) {
+                test.systemProperty("luxe.shots", layout.buildDirectory.dir("shots").get().asFile.path)
+                test.outputs.upToDateWhen { false }
+            }
+        }
+    }
     lint {
         // Personal sideloaded app pinned to API 29 on purpose.
         disable += "ExpiredTargetSdkVersion"
@@ -58,6 +68,10 @@ kotlin {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    // Screenshot tests on the JVM: ./gradlew testDebugUnitTest -Pshots → app/build/shots/*.png
+    testImplementation("org.robolectric:robolectric:4.15.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
     implementation(platform("androidx.compose:compose-bom:2025.07.00"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")

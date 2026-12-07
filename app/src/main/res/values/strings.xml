@@ -524,4 +524,99 @@
     <string name="gs_hw_temp_detail">Premi HOT WATER e scegli con la ghiera centrale: • bassa, •• media (predefinita), ••• alta.</string>
     <string name="gs_hw_go">START BREW per iniziare e fermare</string>
     <string name="gs_hw_go_detail">Premi di nuovo START BREW quando hai l\'acqua che ti serve.</string>
+
+    <!-- First-time setup guide (manual pages 68–75) -->
+    <string name="ob_lab">Prima configurazione</string>
+    <string name="ob_step_of">Passo %1$d di %2$d</string>
+    <string name="ob_exit">Esci</string>
+    <string name="ob_back">Indietro</string>
+    <string name="ob_next">Avanti</string>
+    <string name="ob_finish">Fine</string>
+    <string name="ob_add_bean">Aggiungi il tuo caffè</string>
+    <string name="ob_home_first">Prima configurazione</string>
+    <string name="ob_home_help">Guida alla prima configurazione</string>
+
+    <string name="ob_intro_t">Configuriamo la tua Luxe</string>
+    <string name="ob_intro_b">Si fa una volta sola, prima del primo caffè: una quindicina di minuti, passo per passo come nel manuale. Tieni a portata la striscia per la durezza, il filtro dell\'acqua e una tazza da almeno 415 ml.</string>
+    <string name="ob_video_t">Video ufficiale Ninja</string>
+    <string name="ob_video_b">Inquadra con il Pixel il codice QR sulla macchina o sulla guida rapida.</string>
+
+    <string name="ob_place_t">Un piano pulito, asciutto e in bolla</string>
+    <string name="ob_place_1">Lontano da fornelli e forno, mai all\'aperto.</string>
+    <string name="ob_place_2">Usa il cavo corto in dotazione, senza prolunghe.</string>
+    <string name="ob_place_3">Non sollevare la macchina prendendola dal supporto di macinatura.</string>
+
+    <string name="ob_unbox_t">Togli accessori e nastro</string>
+    <string name="ob_unbox_b">Il nastro è su tutti i lati della macchina. Prima di buttare l\'imballo controlla che non sia rimasto niente.</string>
+    <string name="ob_unbox_count">Tocca quello che trovi · %1$d di %2$d</string>
+    <string name="ob_acc_single">Filtro singolo</string>
+    <string name="ob_acc_double">Filtro doppio</string>
+    <string name="ob_acc_luxe">Filtro Luxe</string>
+    <string name="ob_acc_portafilter">Portafiltro</string>
+    <string name="ob_acc_disc">Disco di pulizia</string>
+    <string name="ob_acc_brush">Spazzolino</string>
+    <string name="ob_acc_funnel">Imbuto</string>
+    <string name="ob_acc_tamper">Pressino assistito</string>
+    <string name="ob_acc_tablets">Pastiglie di pulizia</string>
+    <string name="ob_acc_descale">Polvere decalcificante</string>
+    <string name="ob_acc_strip">Striscia durezza</string>
+    <string name="ob_acc_filter">Filtro dell\'acqua</string>
+    <string name="ob_acc_housing">Alloggiamento filtro</string>
+
+    <string name="ob_wash_t">Lava tutto a mano e asciuga</string>
+    <string name="ob_wash_b">Accessori e parti che si staccano: lavali a mano e asciugali bene prima di montarli.</string>
+    <string name="ob_wash_warn">Mai acqua nel macinino.</string>
+
+    <string name="ob_strip_t">Misura la durezza dell\'acqua</string>
+    <string name="ob_strip_1">Immergi del tutto la striscia per 5–10 s nell\'acqua che userai.</string>
+    <string name="ob_strip_2">Tirala fuori, scuotila leggermente e appoggiala su una superficie piana e asciutta.</string>
+    <string name="ob_strip_3">Aspetta 1 minuto.</string>
+    <string name="ob_strip_4">Quadratini viola · 0 molto dolce, 5 molto dura</string>
+    <string name="ob_timer_dip">Immersione</string>
+    <string name="ob_timer_wait">Attesa</string>
+
+    <string name="ob_hd_t">Imposta la durezza sulla macchina</string>
+    <string name="ob_hd_1">Collega la macchina alla presa.</string>
+    <string name="ob_hd_2">A sinistra del pannello compare hd 5.</string>
+    <string name="ob_hd_3">Gira la manopola centrale fino a hd %1$d.</string>
+    <string name="ob_hd_3_unknown">Gira la manopola centrale fino al numero dei quadratini viola.</string>
+    <string name="ob_hd_4">Premi la manopola per confermare.</string>
+
+    <string name="ob_filter_t">Prepara il filtro dell\'acqua</string>
+    <string name="ob_filter_1">Lascia il filtro in ammollo per 5 minuti, in acqua fredda.</string>
+    <string name="ob_filter_2">Sciacqua filtro e retina per 60 secondi.</string>
+    <string name="ob_filter_3">Togli il tappo dall\'alloggiamento, inserisci il filtro e richiudi il tappo con un clic.</string>
+    <string name="ob_timer_soak">Ammollo</string>
+    <string name="ob_timer_rinse">Risciacquo</string>
+
+    <string name="ob_date_t">Data a 2 mesi, poi nel serbatoio</string>
+    <string name="ob_date_1">Imposta la data sul filtro a 2 mesi da oggi: %1$s.</string>
+    <string name="ob_date_2">Inserisci l\'alloggiamento del filtro nel serbatoio.</string>
+    <string name="ob_date_note">Lo segno anche in Cura, così ti ricordo quando cambiarlo.</string>
+
+    <string name="ob_tank_t">Riempi il serbatoio</string>
+    <string name="ob_tank_1">Acqua fredda o a temperatura ambiente, mai calda: con acqua calda la macchina può segnalare ADD WATER.</string>
+    <string name="ob_tank_2">Fino alla linea MAX, non oltre.</string>
+
+    <string name="ob_beans_t">Riempi la tramoggia</string>
+    <string name="ob_beans_1">Togli il coperchio e versa solo chicchi interi, mai caffè macinato.</string>
+    <string name="ob_beans_2">La leva dentro la tramoggia deve essere in posizione bloccata.</string>
+    <string name="ob_beans_3">Rimetti il coperchio ben chiuso: va tenuto durante la macinatura.</string>
+
+    <string name="ob_lock_t">Aggancia il portafiltro</string>
+    <string name="ob_lock_1">Monta il filtro doppio nel portafiltro.</string>
+    <string name="ob_lock_2">Allinea il punto arancione del portafiltro con quello sul gruppo.</string>
+    <string name="ob_lock_3">Ruota finché il punto arancione arriva alla freccia del lucchetto.</string>
+
+    <string name="ob_flush_t">Risciacquo prima del primo caffè</string>
+    <string name="ob_flush_1">Gira la manopola centrale su CLASSIC e premi SIZE fino a M+.</string>
+    <string name="ob_flush_2">Almeno 415 ml d\'acqua nel serbatoio e una tazza da 415 ml o più sotto il portafiltro.</string>
+    <string name="ob_flush_3">Premi START BREW: un bip all\'inizio, uno alla fine.</string>
+    <string name="ob_flush_4">Butta l\'acqua e lava la tazza.</string>
+
+    <string name="ob_ready_t">La Luxe è pronta</string>
+    <string name="ob_ready_b">Con chicchi nuovi la macchina impiega 2–3 caffè a trovare la macinatura giusta: è normale. Aggiungi il tuo caffè e scegli la prima bevanda.</string>
+
+    <string name="ob_timer_start">%1$s · %2$s</string>
+    <string name="ob_timer_done">%1$s · fatto</string>
 </resources>
