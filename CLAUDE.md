@@ -140,10 +140,12 @@ everything is still open.
   down (scaled-down fonts space badly). The hardness picker writes `care.hd`; leaving the date step forward writes
   `care.filter` = today; finishing writes `setup.done`. Countdown timers (strip 10 s / 1 min,
   filter 5 min / 60 s) sit under the drawing. Entry: "?" on Home next to the bean chip, or an amber
-  "Prima configurazione" pill while there are no shots and no `setup.done`. Ninja's official setup
-  video (owner supplied: https://vimeo.com/1090531954, 37 s) is a QR (`QrCode` in Components, shared
+  "Prima configurazione" pill while there are no shots and no `setup.done`. Ninja's video (owner
+  supplied: https://vimeo.com/1090531954, 37 s; it is a Spanish promo spot, not a setup tutorial) is a QR (`QrCode` in Components, shared
   with the puck screen) on the intro step: the dock has no browser in kiosk mode, so the Pixel opens it.
-  Owner chose setup over a daily-use tour (2026-12-07).
+  Owner chose setup over a daily-use tour (2026-12-07). Owner on the 3D scenes (2026-12-07): "they look like
+  PS2 graphics"; three replacement directions on https://claude.ai/artifact/VyJjJHX9D58QpjKQuHpJn5
+  (A studio render loops, B light-line drawing, C real footage + owner clips); awaiting the owner's pick.
 - Screenshot tests on the JVM (Robolectric, native graphics): `./gradlew testDebugUnitTest -Pshots`
   writes `app/build/shots/*.png` (`SetupScreenShots`, both themes; `motion` test writes 100 ms frames
   of six scenes to `shots/motion/`); skipped without `-Pshots`. Overview sheets in
