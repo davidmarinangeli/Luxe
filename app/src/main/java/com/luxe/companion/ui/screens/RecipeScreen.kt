@@ -73,9 +73,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/** Setting key: the milk jug's MIN line in ml, as measured by the owner (the manual gives none). */
-const val JUG_MIN_KEY = "jug.min"
-private val JUG_MIN_OPTIONS = listOf(50, 75, 100, 125, 150, 175, 200)
 
 private class RStep(val title: String, val detail: String, val guide: Boolean = false)
 
@@ -101,14 +98,13 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
     val base = if (single && doubleBase != null) MachineFacts.SINGLE_ESPRESSO else doubleBase
     val scale = if (single) .5 else 1.0
     val milk = baseMilk(recipe)?.let { (it * scale).roundToInt() }
-    val jugMin = settings[JUG_MIN_KEY]?.toIntOrNull()
     val grind = base?.let { b ->
         val scope = BrewPrefs.scope(bean)
         BrewPrefs.mine(settings, scope, b.id) ?: BrewPrefs.rec(settings, scope, b.id)
     }
 
     val temp = BrewPrefs.temp(settings, BrewPrefs.scope(bean)).label
-    val steps = recipeSteps(recipe, base, milk, single, jugMin, grind, temp)
+    val steps = recipeSteps(recipe, base, milk, grind, temp)
     val guide = recipe.kind != DrinkKind.RECIPE
     var step by rememberSaveable(recipe.id, single) { mutableIntStateOf(0) }
     val cur = step.coerceIn(0, steps.lastIndex)
@@ -128,10 +124,7 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
                 H(stringResource(recipe.nameRes), if (stringResource(recipe.nameRes).length > 18) 22.sp else 32.sp, maxLines = 3)
             }
             if (recipe.kind == DrinkKind.FILTER) DoseStepper(settings["filter.dose.${recipe.id}"]?.toDoubleOrNull()) { vm.put("filter.dose.${recipe.id}", it) }
-            Chips(base, milk, jugMin, needsJug = milk != null) {
-                val i = JUG_MIN_OPTIONS.indexOf(jugMin ?: -1)
-                vm.put(JUG_MIN_KEY, if (i == JUG_MIN_OPTIONS.lastIndex) "" else JUG_MIN_OPTIONS[i + 1].toString())
-            }
+            Chips(base, milk)
         }
 
         /* ----- steps ----- */
@@ -171,7 +164,7 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
 }
 
 @Composable
-private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, single: Boolean, jugMin: Int?, grind: Int?, temp: String): List<RStep> {
+private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: String): List<RStep> {
     @Composable fun s(t: Int, dt: Int) = RStep(stringResource(t), stringResource(dt))
     val baseName = base?.let { stringResource(it.nameRes).lowercase() } ?: ""
 
@@ -186,20 +179,19 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, single: Boolean, jug
         guide = true,
     )
 
-    /** Fill the jug; with the single variant, respect the jug's MIN line (the manual gives no volume: VERIFY). */
-    @Composable fun jugSteps(m: Int): List<RStep> = when {
-        !single -> listOf(RStep(stringResource(R.string.rs_jug, m), stringResource(R.string.rs_jug_detail)))
-        jugMin != null && m < jugMin -> listOf(RStep(stringResource(R.string.rs_jug_min), stringResource(R.string.rs_jug_min_detail, m, jugMin)))
-        jugMin != null -> listOf(RStep(stringResource(R.string.rs_jug, m), stringResource(R.string.rs_jug_detail)))
-        else -> listOf(RStep(stringResource(R.string.rs_jug, m), stringResource(R.string.rs_jug_unknown_detail, m)))
+    /** Fill the jug between its MIN and MAX lines (65 / 235 ml on the owner's jug). */
+    @Composable fun jugStep(m: Int): RStep = when {
+        m < MachineFacts.JUG_MIN_ML -> RStep(stringResource(R.string.rs_jug_min), stringResource(R.string.rs_jug_min_detail, m, MachineFacts.JUG_MIN_ML))
+        m > MachineFacts.JUG_MAX_ML -> RStep(stringResource(R.string.rs_jug_max), stringResource(R.string.rs_jug_max_detail, m, MachineFacts.JUG_MAX_ML))
+        else -> RStep(stringResource(R.string.rs_jug, m), stringResource(R.string.rs_jug_detail))
     }
 
     @Composable fun frothStep(f: Froth) = RStep(stringResource(R.string.rs_froth, stringResource(f.nameRes)), stringResource(R.string.rs_froth_detail))
 
     return when (d.id) {
         "recipe_flat_white", "recipe_cappuccino", "recipe_latte" -> buildList {
-            add(basketStep()); add(brewStep()); addAll(jugSteps(milk!!)); add(frothStep(d.froth!!))
-            val partial = single && jugMin != null && milk < jugMin
+            add(basketStep()); add(brewStep()); add(jugStep(milk!!)); add(frothStep(d.froth!!))
+            val partial = milk < MachineFacts.JUG_MIN_ML
             add(RStep(stringResource(R.string.rs_pour), if (partial) stringResource(R.string.rs_pour_part, milk) else stringResource(R.string.rs_pour_detail)))
         }
         "recipe_cafe_au_lait" -> listOf(
@@ -340,23 +332,20 @@ private fun StepRow(n: Int, s: RStep, on: Boolean, roomy: Boolean, modifier: Mod
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Chips(base: Drink?, milk: Int?, jugMin: Int?, needsJug: Boolean, onJug: () -> Unit) {
+private fun Chips(base: Drink?, milk: Int?) {
     val c = LocalLuxe.current
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        @Composable fun chip(t: String, onClick: (() -> Unit)? = null) = Box(
-            Modifier.height(30.dp).clip(RoundedCornerShape(15.dp)).border(1.dp, c.edge, RoundedCornerShape(15.dp))
-                .then(if (onClick != null) Modifier.press(onClick = onClick) else Modifier).padding(horizontal = 10.dp),
+        @Composable fun chip(t: String) = Box(
+            Modifier.height(30.dp).clip(RoundedCornerShape(15.dp)).border(1.dp, c.edge, RoundedCornerShape(15.dp)).padding(horizontal = 10.dp),
             contentAlignment = Alignment.Center,
-        ) { Txt(t, size = 11.sp, weight = FontWeight.Bold, color = if (onClick != null) c.soft else c.ink, maxLines = 1) }
+        ) { Txt(t, size = 11.sp, weight = FontWeight.Bold, color = c.ink, maxLines = 1) }
         if (base != null) {
             base.doseG?.let { chip(stringResource(R.string.rc_chip_in, num(it))) }
             base.outputMl.values.firstOrNull()?.let { chip(stringResource(R.string.rc_chip_out, num(it))) }
             chip(stringResource(base.basket!!.shortRes))
         }
         milk?.let { chip(stringResource(R.string.rc_chip_milk, it)) }
-        if (needsJug && base != null) {
-            chip(jugMin?.let { stringResource(R.string.rc_jug_min, "$it ml") } ?: stringResource(R.string.rc_jug_min_unknown), onJug)
-        }
+        if (milk != null && base != null) chip(stringResource(R.string.rc_jug_lines, MachineFacts.JUG_MIN_ML, MachineFacts.JUG_MAX_ML))
     }
 }
 

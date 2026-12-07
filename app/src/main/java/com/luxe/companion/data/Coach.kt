@@ -20,16 +20,26 @@ enum class Level { LOW, OK, HIGH }
 /**
  * What the shot measured, judged. Time is the main extraction (the ES601EU's own ~10 s
  * pre-infusion is left out: heard by the microphone, or estimated for hand-timed shots) against
- * the community 25–30 s window. Yield is against the manual preset for the strength
- * (dose × ratio for the strengths the manual gives no volume for).
+ * the community 25–30 s window.
+ *
+ * Yield is weighed in grams (1 g of espresso is about 1 ml, crema weighs next to nothing). The
+ * machine doses its own volume, and the owner's unit pours more than the manual's preset on every
+ * single (27 g and up for 22.5 ml), so a yield is judged against what this machine usually pours
+ * for the same drink and strength ([usualG]) once there are enough weighed shots. Before that, only
+ * a yield well under the preset is flagged: over the preset says nothing about the shot.
  */
 class Reading(
     val mainS: Double?,
     val timeEstimated: Boolean,
     val time: Level?,
-    val yieldMl: Double?,
+    val yieldG: Double?,
+    /** Manual preset (dose × ratio for strengths with no stated volume), ml ≈ g. */
     val targetMl: Double?,
+    /** Median of recent weighed shots of the same drink and strength, any coffee. */
+    val usualG: Double?,
+    /** Off the usual, or off the preset when there is no usual yet. */
     val yieldPct: Double?,
+    /** Null when not judged (no reference, or over the preset with no usual yet). */
     val yield: Level?,
 )
 
@@ -81,8 +91,28 @@ class CoachAdvice(
 object Coach {
     /** The machine's own pre-infusion (1.3 s pump + ~9 s pause), measured on two shots 2026-11-12. */
     const val PRE_INFUSION_S = 10.0
-    /** Yield within ±15 % of the preset counts as on target (community). */
+    /** Yield within ±15 % of the reference counts as on target (community). */
     private const val YIELD_TOLERANCE = .15
+    /** Weighed shots of the same drink and strength needed before "the usual" exists. */
+    const val USUAL_MIN_SHOTS = 3
+    /** How many recent weighed shots the usual is the median of. */
+    private const val USUAL_WINDOW = 8
+
+    /**
+     * What this machine usually pours for [drinkId] at [dots] strength: the median of the last
+     * weighed shots pulled before [before], any coffee. Null with fewer than [USUAL_MIN_SHOTS].
+     */
+    fun usualYield(history: List<ShotEntity>, drinkId: String, dots: Int, before: Long = Long.MAX_VALUE): Double? {
+        val ys = history
+            .filter { it.drinkId == drinkId && it.strengthDots == dots && it.atMillis < before && it.yieldMl != null }
+            .sortedByDescending { it.atMillis }
+            .take(USUAL_WINDOW)
+            .map { it.yieldMl!! }
+            .sorted()
+        if (ys.size < USUAL_MIN_SHOTS) return null
+        val n = ys.size
+        return if (n % 2 == 1) ys[n / 2] else (ys[n / 2 - 1] + ys[n / 2]) / 2
+    }
 
     fun target(s: ShotEntity): Double? {
         val d = MachineFacts.drink(s.drinkId) ?: return null
@@ -93,7 +123,8 @@ object Coach {
         return d.doseG?.let { it * MachineFacts.ESPRESSO_RATIO.getValue(st) }
     }
 
-    fun read(s: ShotEntity): Reading {
+    /** @param history any shots (the shot itself and later ones are ignored for the usual yield). */
+    fun read(s: ShotEntity, history: List<ShotEntity> = emptyList()): Reading {
         val espresso = MachineFacts.drink(s.drinkId)?.kind == DrinkKind.ESPRESSO
         val main = when {
             !espresso -> null
@@ -108,26 +139,29 @@ object Coach {
             }
         }
         val t = target(s)
-        val pct = if (t != null && s.yieldMl != null) (s.yieldMl - t) / t else null
+        val usual = usualYield(history, s.drinkId, s.strengthDots, s.atMillis)
+        val ref = usual ?: t
+        val pct = if (ref != null && s.yieldMl != null) (s.yieldMl - ref) / ref else null
         val y = pct?.let {
             when {
-                it > YIELD_TOLERANCE -> Level.HIGH
+                it > YIELD_TOLERANCE -> if (usual != null) Level.HIGH else null
                 it < -YIELD_TOLERANCE -> Level.LOW
                 else -> Level.OK
             }
         }
-        return Reading(main, espresso && s.mainStartS == null && main != null, time, s.yieldMl, t, pct, y)
+        return Reading(main, espresso && s.mainStartS == null && main != null, time, s.yieldMl, t, usual, pct, y)
     }
 
     /**
      * @param earlier shots of the same bean and drink pulled before [shot], newest first.
      * @param recNow the machine's RECOMMENDED as last entered, for the newest shot only.
+     * @param history all shots, for the usual yield of this drink (any coffee).
      */
     fun advise(
         shot: ShotEntity, taste: Taste, earlier: List<ShotEntity>, settlingDone: Int?, beanDay: Int?,
-        kind: DrinkKind?, recNow: Int? = null,
+        kind: DrinkKind?, recNow: Int? = null, history: List<ShotEntity> = earlier,
     ): CoachAdvice {
-        val r = read(shot)
+        val r = read(shot, history)
         val sour = taste == Taste.SOUR
         val notes = buildList {
             if (taste != Taste.BALANCED && ((sour && r.time == Level.HIGH) || (!sour && r.time == Level.LOW))) add(CoachNote.MIXED)
@@ -200,11 +234,12 @@ object Coach {
         return advice(CoachStep.DONE_ALL, Source.MANUAL, Reason.NONE)
     }
 
-    /** Three or more measured yields in a row that each miss the preset by over 20 %, in both directions. */
+    /** The last 3–4 weighed yields (newest first) spread over 20 % around their own median, both ways. */
     fun yieldSwings(shots: List<ShotEntity>): Boolean {
-        val last = shots.filter { it.yieldMl != null }.take(4)
+        val last = shots.mapNotNull { it.yieldMl }.take(4)
         if (last.size < 3) return false
-        val dev = last.mapNotNull { s -> target(s)?.let { (s.yieldMl!! - it) / it } }
-        return dev.size >= 3 && dev.all { kotlin.math.abs(it) > .20 } && dev.any { it > 0 } && dev.any { it < 0 }
+        val m = last.sorted().let { if (it.size % 2 == 1) it[it.size / 2] else (it[it.size / 2 - 1] + it[it.size / 2]) / 2 }
+        val dev = last.map { (it - m) / m }
+        return dev.any { it > .20 } && dev.any { it < -.20 }
     }
 }

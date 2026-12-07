@@ -199,7 +199,7 @@ fun TimerScreen(vm: LuxeViewModel, setup: BrewSetup, onPuck: () -> Unit, onTaste
                 .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            YieldCard(vm, target, Modifier.weight(1f))
+            YieldCard(vm, target, vm.usualYieldG, Modifier.weight(1f))
             // Dim until the shot is over, then they light up one after the other.
             val done = phase == TimerPhase.DONE
             val puckOn by animateFloatAsState(if (done) 1f else 0f, tween(450, delayMillis = if (done) 150 else 0), label = "puckOn")
@@ -450,11 +450,12 @@ private fun PumpDot(on: Boolean) {
 }
 
 /**
- * The machine pours a preset volume by itself, so measuring is optional: a check that the
- * cup really got what the manual says. Weigh the cup empty and full, 1 g is about 1 ml.
+ * The machine pours a preset volume by itself, so weighing is optional: a check of what the cup
+ * really got, in grams (1 g is about 1 ml; crema weighs next to nothing). Compared with what this
+ * machine usually pours for the drink once there are a few weighed shots, else with the preset.
  */
 @Composable
-private fun YieldCard(vm: LuxeViewModel, target: Double?, modifier: Modifier) {
+private fun YieldCard(vm: LuxeViewModel, target: Double?, usual: Double?, modifier: Modifier) {
     val c = LocalLuxe.current
     var open by rememberSaveable { mutableStateOf(false) }
     Column(
@@ -469,8 +470,11 @@ private fun YieldCard(vm: LuxeViewModel, target: Double?, modifier: Modifier) {
             if (!measuring) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Txt(
-                        if (target == null) stringResource(R.string.yield_no_target)
-                        else stringResource(R.string.yield_explain, num(target)),
+                        when {
+                            target == null -> stringResource(R.string.yield_no_target)
+                            usual != null -> stringResource(R.string.yield_explain_usual, num(target), num(usual))
+                            else -> stringResource(R.string.yield_explain, num(target))
+                        },
                         size = 12.sp, lineHeight = 17.sp, color = c.soft,
                     )
                     Txt(stringResource(R.string.yield_how), size = 11.sp, lineHeight = 15.sp, color = c.mute)
@@ -481,20 +485,24 @@ private fun YieldCard(vm: LuxeViewModel, target: Double?, modifier: Modifier) {
                         RoundButton("−", stringResource(R.string.yield_less)) { vm.nudgeYield(-0.5) }
                         Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
                             H(sec(vm.yieldMl), 26.sp, tabular = true, maxLines = 1)
-                            Txt(stringResource(R.string.ml), Modifier.padding(bottom = 3.dp), size = 12.sp, color = c.mute)
+                            Txt(stringResource(R.string.g), Modifier.padding(bottom = 3.dp), size = 12.sp, color = c.mute)
                         }
                         RoundButton("+", stringResource(R.string.yield_more)) { vm.nudgeYield(0.5) }
                     }
-                    val diff = target?.let { vm.yieldMl - it }
+                    val ref = usual ?: target
+                    val diff = ref?.let { vm.yieldMl - it }
+                    val signed = diff?.let { (if (it > 0) "+" else "−") + num(abs(it)) } ?: ""
                     val text = when {
-                        target == null || diff == null -> stringResource(R.string.yield_no_target)
-                        abs(diff) < 0.01 -> stringResource(R.string.yield_on_target, num(target))
-                        else -> stringResource(R.string.yield_diff, (if (diff > 0) "+" else "−") + num(abs(diff)), num(target))
+                        ref == null || diff == null -> stringResource(R.string.yield_no_target)
+                        usual != null && abs(diff) < 0.01 -> stringResource(R.string.yield_on_usual, num(usual))
+                        usual != null -> stringResource(R.string.yield_diff_usual, signed, num(usual))
+                        abs(diff) < 0.01 -> stringResource(R.string.yield_on_target, num(ref))
+                        else -> stringResource(R.string.yield_diff, signed, num(ref))
                     }
                     Txt(text, Modifier.fillMaxWidth(), size = 12.sp, lineHeight = 16.sp, color = c.soft, align = TextAlign.Center)
                 }
             }
         }
-        if (!open) Ghost(stringResource(R.string.yield_measured), Modifier.fillMaxWidth(), height = 40.dp) { open = true }
+        if (!open) Ghost(stringResource(R.string.yield_measured), Modifier.fillMaxWidth(), height = 40.dp) { open = true; vm.touchYield() }
     }
 }

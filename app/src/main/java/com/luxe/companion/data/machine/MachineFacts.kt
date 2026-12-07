@@ -102,6 +102,13 @@ object MachineFacts {
 
     const val HOT_WATER_ML = 200
 
+    /**
+     * Milk jug fill lines. Not in the manual: read off the owner's ES601EU jug (2026-11-19).
+     * Recipes froth at least MIN and never more than MAX.
+     */
+    const val JUG_MIN_ML = 65
+    const val JUG_MAX_ML = 235
+
     private fun espresso(id: String, name: Int, basket: Basket, dose: Double, out: Double) = Drink(
         id, name, Category.ESPRESSO, DrinkKind.ESPRESSO, basket, dose,
         outputMl = mapOf(Strength.TWO to out), defaultStrength = Strength.TWO,

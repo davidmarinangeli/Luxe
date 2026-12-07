@@ -120,9 +120,10 @@
     <string name="phase_pre">Pre-infusione</string>
     <string name="phase_main">Estrazione</string>
     <string name="phase_total">Totale</string>
-    <string name="yield_explain">La macchina eroga da sola %1$s ml. Misurare serve solo a controllarlo.</string>
-    <string name="yield_how">Pesa la tazzina vuota e poi piena: 1 g è circa 1 ml.</string>
-    <string name="yield_measured">L\'ho misurata</string>
+    <string name="yield_explain">La macchina eroga da sola %1$s ml. Pesare serve solo a controllarlo.</string>
+    <string name="yield_explain_usual">La macchina eroga da sola %1$s ml; di solito qui pesi %2$s g.</string>
+    <string name="yield_how">Tara la bilancia con la tazzina vuota e pesa il caffè in grammi.</string>
+    <string name="yield_measured">L\'ho pesata</string>
     <string name="start_timer">Sono pronto</string>
 
     <!-- Timer -->
@@ -160,8 +161,11 @@
     <string name="yield_less">Meno resa</string>
     <string name="yield_more">Più resa</string>
     <string name="ml">ml</string>
-    <string name="yield_on_target">In linea con l\'obiettivo, %1$s ml.</string>
-    <string name="yield_diff">%1$s ml rispetto all\'obiettivo di %2$s ml</string>
+    <string name="g">g</string>
+    <string name="yield_on_target">Come il preset, %1$s ml.</string>
+    <string name="yield_diff">%1$s g rispetto al preset di %2$s ml</string>
+    <string name="yield_on_usual">Come al solito, %1$s g.</string>
+    <string name="yield_diff_usual">%1$s g rispetto ai soliti %2$s g</string>
     <string name="yield_no_target">Il manuale non indica la resa a questa intensità.</string>
     <string name="check_puck">Controlla il puck</string>
     <string name="rate_taste">Valuta il gusto</string>
@@ -289,8 +293,10 @@
     <string name="coach_time_low">sotto i 25–30 s</string>
     <string name="coach_time_ok">dentro i 25–30 s</string>
     <string name="coach_time_high">sopra i 25–30 s</string>
-    <string name="coach_yield_ok">%1$s ml in tazza, giusti</string>
-    <string name="coach_yield_vs">%1$s ml invece di %2$s</string>
+    <string name="coach_yield_usual_ok">%1$s g in tazza, come al solito</string>
+    <string name="coach_yield_vs_usual">%1$s g invece dei soliti %2$s</string>
+    <string name="coach_yield_vs">%1$s g invece dei %2$s del preset</string>
+    <string name="coach_yield_plain">%1$s g in tazza</string>
     <string name="coach_why_machine">La macchina ora consiglia %1$d ed è la direzione giusta.</string>
     <string name="coach_why_time_taste">Gusto e tempo dicono la stessa cosa: basta uno scatto.</string>
     <string name="coach_why_bitter_shorter">Un rapporto più corto lascia fuori la parte amara finale.</string>
@@ -305,8 +311,9 @@
     <string name="coach_next_grind">Ancora %1$s dopo? Poi uno scatto di macinatura.</string>
     <string name="coach_note_mixed_sour">Acido ma lento: spesso è channeling. Distribuisci bene il caffè e pressa in piano.</string>
     <string name="coach_note_mixed_bitter">Amaro ma veloce: spesso è channeling. Distribuisci bene il caffè e pressa in piano.</string>
-    <string name="coach_note_over">Più liquido del previsto. Nel bicchiere la crema gonfia il volume: pesare in grammi è più preciso.</string>
-    <string name="coach_note_under">Meno liquido del previsto: macinatura troppo fine o filtro intasato.</string>
+    <string name="coach_note_over">Più del solito (%1$s g): il puck ha trattenuto meno acqua, spesso macinatura più grossa o channeling.</string>
+    <string name="coach_note_under">Molto meno del preset della macchina: macinatura troppo fine o filtro intasato.</string>
+    <string name="coach_note_under_usual">Meno del solito (%1$s g): macinatura troppo fine o filtro intasato.</string>
     <string name="coach_note_stale">Grani a %1$d giorni dalla tostatura (il manuale dice entro 20): scorrono più veloci e fanno poca crema.</string>
     <string name="coach_note_estimated">Tempo stimato togliendo 10 s di pre-infusione. Con il timer automatico è misurato.</string>
     <string name="coach_way_coarser">più grosso</string>
@@ -390,8 +397,7 @@
     <string name="rc_chip_in">%1$s g dentro</string>
     <string name="rc_chip_out">%1$s ml fuori</string>
     <string name="rc_chip_milk">%1$s ml latte</string>
-    <string name="rc_jug_min">MIN lattiera %1$s</string>
-    <string name="rc_jug_min_unknown">MIN lattiera ? · tocca</string>
+    <string name="rc_jug_lines">Lattiera %1$d–%2$d ml</string>
     <string name="rc_layer_espresso">%1$s</string>
     <string name="rc_layer_milk">%1$d ml di latte</string>
 
@@ -403,8 +409,9 @@
     <string name="rs_jug">Versa %1$d ml di latte freddo nella lattiera</string>
     <string name="rs_jug_detail">Frusta montata, resta sotto la linea MAX.</string>
     <string name="rs_jug_min">Versa latte fino alla linea MIN della lattiera</string>
-    <string name="rs_jug_min_detail">La ricetta singola ne vuole %1$d ml, meno del minimo della lattiera (%2$d ml): monta il minimo e versane solo %1$d ml.</string>
-    <string name="rs_jug_unknown_detail">Frusta montata. Se %1$d ml restano sotto la linea MIN, versa fino alla MIN e alla fine usane solo %1$d ml (volume della MIN da verificare).</string>
+    <string name="rs_jug_min_detail">La ricetta ne vuole %1$d ml, meno della linea MIN (%2$d ml): monta il minimo e alla fine versane solo %1$d ml.</string>
+    <string name="rs_jug_max">Versa latte fino alla linea MAX della lattiera</string>
+    <string name="rs_jug_max_detail">La ricetta ne vuole %1$d ml, oltre la linea MAX (%2$d ml): fermati alla MAX, frusta montata.</string>
     <string name="rs_froth">Monta: %1$s</string>
     <string name="rs_froth_detail">Imposta MILK TYPE (vaccino o vegetale), abbassa la lancia nella lattiera, START FROTH.</string>
     <string name="rs_pour">Versa</string>

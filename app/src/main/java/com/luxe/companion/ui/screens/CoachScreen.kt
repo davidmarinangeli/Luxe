@@ -105,6 +105,7 @@ fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: ()
             beanDay = bean?.let { b -> beanDay(b) },
             kind = drink?.kind,
             recNow = recNow,
+            history = shots,
         )
     }
     val just = System.currentTimeMillis() - shot.atMillis < 10 * 60_000
@@ -119,7 +120,7 @@ fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: ()
             Row(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Taste.entries.forEach { t -> TasteButton(t, pick == t.key, Modifier.weight(1f).fillMaxHeight()) { pick = t.key } }
             }
-            Readings(shot, Coach.read(shot))
+            Readings(shot, Coach.read(shot, shots))
             DeleteLink(onDelete = { vm.deleteShot(shot); onGone() })
         }
 
@@ -201,9 +202,11 @@ private fun Readings(shot: ShotEntity, r: Reading) {
         r.mainS?.let { m ->
             Chip(stringResource(if (r.timeEstimated) R.string.coach_chip_main_est else R.string.coach_chip_main, s1(m)) + arrow(r.time), off = r.time != Level.OK)
         } ?: Chip(s1(shot.seconds) + " s")
-        r.yieldMl?.let { y ->
-            val pct = r.yieldPct?.let { p -> " · " + (if (p > 0) "+" else "−") + kotlin.math.abs(p * 100).roundToInt() + "%" } ?: ""
-            Chip(num(y) + " ml" + pct, off = r.yield != null && r.yield != Level.OK)
+        r.yieldG?.let { y ->
+            // The percentage only when the yield is judged off: over the preset with no usual yet says nothing.
+            val off = r.yield != null && r.yield != Level.OK
+            val pct = r.yieldPct?.takeIf { off }?.let { p -> " · " + (if (p > 0) "+" else "−") + kotlin.math.abs(p * 100).roundToInt() + "%" } ?: ""
+            Chip(stringResource(R.string.value_g, num(y)) + pct, off = off)
         }
         Chip(stringResource(R.string.coach_chip_grind_only, shot.grindUsed))
         Chip(Strength.ofDots(shot.strengthDots)?.glyph ?: "")
@@ -231,7 +234,7 @@ private fun DeleteLink(onDelete: () -> Unit) {
     )
 }
 
-/** "Acido: 23,5 s di estrazione, sotto i 25–30 s, e 35 ml invece di 22,5." */
+/** "Acido: 23,5 s di estrazione, sotto i 25–30 s, 31 g invece dei soliti 27." */
 @Composable
 private fun readingSentence(taste: Taste, r: Reading): String {
     val parts = mutableListOf<String>()
@@ -245,9 +248,13 @@ private fun readingSentence(taste: Taste, r: Reading): String {
         )
         parts += stringResource(if (r.timeEstimated) R.string.coach_time_est else R.string.coach_time, s1(m), where)
     }
-    if (r.yieldMl != null && r.targetMl != null) {
-        parts += if (r.yield == Level.OK) stringResource(R.string.coach_yield_ok, num(r.yieldMl))
-        else stringResource(R.string.coach_yield_vs, num(r.yieldMl), num(r.targetMl))
+    r.yieldG?.let { y ->
+        parts += when {
+            r.usualG != null && r.yield == Level.OK -> stringResource(R.string.coach_yield_usual_ok, num(y))
+            r.usualG != null -> stringResource(R.string.coach_yield_vs_usual, num(y), num(r.usualG))
+            r.targetMl != null && r.yield == Level.LOW -> stringResource(R.string.coach_yield_vs, num(y), num(r.targetMl))
+            else -> stringResource(R.string.coach_yield_plain, num(y))
+        }
     }
     val head = tasteLabel(taste)
     return if (parts.isEmpty()) "$head." else head + ": " + parts.joinToString(", ") + "."
@@ -301,8 +308,9 @@ private fun Advice(shot: ShotEntity, taste: Taste, a: CoachAdvice, bean: BeanEnt
     val notes = a.notes.take(2).map { n ->
         when (n) {
             CoachNote.MIXED -> stringResource(if (taste == Taste.SOUR) R.string.coach_note_mixed_sour else R.string.coach_note_mixed_bitter)
-            CoachNote.OVER_YIELD -> stringResource(R.string.coach_note_over)
-            CoachNote.UNDER_YIELD -> stringResource(R.string.coach_note_under)
+            CoachNote.OVER_YIELD -> stringResource(R.string.coach_note_over, num(a.reading.usualG ?: 0.0))
+            CoachNote.UNDER_YIELD -> a.reading.usualG?.let { stringResource(R.string.coach_note_under_usual, num(it)) }
+                ?: stringResource(R.string.coach_note_under)
             CoachNote.STALE -> stringResource(R.string.coach_note_stale, bean?.let { beanDay(it) } ?: 0)
             CoachNote.SETTLING -> stringResource(R.string.coach_settling, (a.settlingDone ?: 0), BrewPrefs.SETTLING_SHOTS)
             CoachNote.TIME_ESTIMATED -> stringResource(R.string.coach_note_estimated)

@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.luxe.companion.data.BrewPrefs
+import com.luxe.companion.data.Coach
 import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.data.db.BeanEntity
 import com.luxe.companion.data.db.LuxeDatabase
@@ -210,7 +211,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
             activeBean.value?.let { b -> "caffè ${b.name}" + (if (b.roastEpochDay >= 0) ", ${java.time.LocalDate.now().toEpochDay() - b.roastEpochDay} giorni dalla tostatura" else "") },
             if (stage == "after" && shot != null) "erogazione: ${"%.1f".format(shot.seconds)} s da START (la macchina fa circa 10 s di pre-infusione con pausa)" +
                 (shot.firstDripSeconds?.let { ", prima goccia a ${"%.1f".format(it)} s" } ?: "") +
-                (shot.yieldMl?.let { y -> ", resa $y ml" + (target?.let { t -> " su $t previsti" } ?: "") } ?: "") +
+                (shot.yieldMl?.let { y -> ", resa pesata $y g" + (target?.let { t -> " (la macchina eroga da sola $t ml)" } ?: "") } ?: "") +
                 (shot.taste?.let { ", gusto $it" } ?: "") else null,
         ).joinToString(", ")
     }
@@ -278,8 +279,14 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         val r = recipeFor
         setup = if (r != null && s.recipe == null) BrewSetup(s.drink, s.grindUsed, s.grindRec, s.strength, s.brewTemp, r) else s
         resetTimer()
-        yieldMl = s.targetMl ?: 0.0
+        usualYieldG = Coach.usualYield(shots.value, s.drink.id, s.strength.dots)
+        // Start the stepper where the scale usually lands, so weighing takes a tap or two.
+        yieldMl = usualYieldG?.let { Math.round(it * 2) / 2.0 } ?: s.targetMl ?: 0.0
     }
+
+    /** What this machine usually pours for the drink being timed (grams), null until a few shots are weighed. */
+    var usualYieldG by mutableStateOf<Double?>(null)
+        private set
 
     /* ----- manual shot timer ----- */
 
@@ -366,6 +373,11 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun nudgeYield(delta: Double) {
         yieldMl = (yieldMl + delta).coerceAtLeast(0.0)
+        touchYield()
+    }
+
+    /** "L'ho pesata": the value shown counts as weighed even if it needs no nudge. */
+    fun touchYield() {
         yieldTouched = true
         val id = shotId ?: return
         val y = yieldMl
