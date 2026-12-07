@@ -69,5 +69,33 @@ class SetupScreenShots {
         }
     }
 
+    /** Frames of a few scenes for an animated preview: app/build/shots/motion/s{NN}_{frame}.png. */
+    @Test fun motion() {
+        assumeTrue(out != null)
+        val dir = File(out, "motion").apply { mkdirs() }
+        val stepState = mutableStep(0)
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            LuxeTheme(false) {
+                androidx.compose.runtime.key(stepState.intValue) {
+                    Box(Modifier.size(829.dp, 393.dp).luxeBackground(DarkSteel).padding(start = 82.dp, top = 16.dp, end = 20.dp, bottom = 16.dp)) {
+                        SetupScreen(mapOf("care.hd" to "2"), { _, _ -> }, {}, {}, startAt = stepState.intValue)
+                    }
+                }
+            }
+        }
+        for (i in listOf(0, 4, 8, 10, 11, 12)) {
+            stepState.intValue = i
+            rule.mainClock.advanceTimeByFrame()
+            for (f in 0 until 45) {
+                rule.mainClock.advanceTimeBy(100L)
+                val view = rule.activity.window.decorView
+                val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+                rule.runOnUiThread { view.draw(android.graphics.Canvas(bmp)) }
+                File(dir, "s%02d_%02d.png".format(i, f)).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+        }
+    }
+
     private fun mutableStep(v: Int) = androidx.compose.runtime.mutableIntStateOf(v)
 }

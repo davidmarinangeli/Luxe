@@ -478,3 +478,26 @@ private fun RailButton(icon: IconSpec, label: String, on: Boolean, onClick: () -
         LuxeIcon(icon, 22.dp, if (on) c.ink else c.mute)
     }
 }
+
+/* ---------- QR code ---------- */
+
+/** QR on a light tile (dark modules), readable by a phone camera in both themes. */
+@Composable
+fun QrCode(url: String, size: Dp) {
+    val matrix = remember(url) {
+        com.google.zxing.qrcode.QRCodeWriter().encode(
+            url, com.google.zxing.BarcodeFormat.QR_CODE, 0, 0,
+            mapOf(
+                com.google.zxing.EncodeHintType.ERROR_CORRECTION to com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.L,
+                com.google.zxing.EncodeHintType.MARGIN to 0,
+            ),
+        )
+    }
+    Canvas(Modifier.size(size).clip(RoundedCornerShape(size / 12)).background(Color(0xFFF2EFEA)).padding(size / 16)) {
+        val n = matrix.width
+        val cell = this.size.width / n
+        for (y in 0 until n) for (x in 0 until n) {
+            if (matrix[x, y]) drawRect(Color(0xFF15181B), Offset(x * cell, y * cell), Size(cell + .5f, cell + .5f))
+        }
+    }
+}
