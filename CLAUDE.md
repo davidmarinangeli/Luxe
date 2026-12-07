@@ -76,8 +76,10 @@ everything is still open.
   bitter coarser): agreeing → "Vai a N, più grosso/fine", conflicting → "Il gusto dice l'opposto". Balanced saves
   `good.<scope>.<drink>` and makes that grind "my grind". Notes: settling, beans > 20 days,
   yield > 20 % off preset, swinging yields.
-- Recipes (`RecipeScreen.kt`): official card (double default, "Singolo" scales milk ×0.5 and
-  handles the jug MIN line: `jug.min` setting, tap the chip; unknown = VERIFY wording);
+- Recipes (`RecipeScreen.kt`): official card (double default, "Singolo" scales milk ×0.5); the jug
+  lines are fixed at MIN 65 / MAX 235 ml (`MachineFacts.JUG_*`, owner-measured 2026-11-19): below
+  MIN froth the minimum and pour only what the recipe needs, above MAX (double latte 240) stop at MAX.
+  The old `jug.min` setting is ignored (a stale `200` may still sit in the DB);
   community recipes in `CommunityAdvice.RECIPES` (pill "Community"). The same screen runs the
   filter / froth / hot-water guides (manual steps; filter has a "Dose misurata" stepper,
   `filter.dose.<drink>`). "Guida e timer" sets `vm.recipeFor` so the shot logs `recipeId`.
@@ -102,8 +104,12 @@ everything is still open.
   `shot.mainStartS` (Room v4) stores when the main run began; the coach and the 25–30 s window use the
   main run (hand-timed shots: total − 10 s, marked estimated). "Avvia a mano"/Stop remain. Not yet tried
   live on the machine.
-- Coach v2 (`data/Coach.kt`): reads main-run time (vs 25–30 s), yield (vs preset, ±15 %; other strengths =
-  dose × ratio) and taste, then one step: match RECOMMENDED → (time agrees with taste: one grind click,
+- Coach v2 (`data/Coach.kt`): reads main-run time (vs 25–30 s), yield and taste. Yield is weighed in
+  grams (stored in `shot.yieldMl`, 1 g ≈ 1 ml) and judged ±15 % against "the usual": median of the last
+  8 weighed shots of the same drink + strength, any coffee, once there are 3 (`Coach.usualYield`). Before
+  that only a yield > 15 % under the preset is flagged (the owner's singles pour 27 g+ for 22.5 ml, so
+  over the preset means nothing). The timer's yield card starts at the usual and "L'ho pesata" counts as
+  weighed. Then then one step: match RECOMMENDED → (time agrees with taste: one grind click,
   community, unless that grind was already tried with the opposite taste) → strength toward the taste
   (skipped for sour + over-yield) → temperature → grind click. Notes (max 2): channeling when taste and
   time disagree, over/under-yield, stale beans, settling. Right panel scrolls.
