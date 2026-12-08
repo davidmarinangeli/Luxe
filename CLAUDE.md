@@ -131,25 +131,30 @@ everything is still open.
 - First-time setup guide (`SetupScreen.kt`, route `setup`, 2026-12-07): 13 steps in the manual's
   "Getting started" order (printed pp. 68–75: place, unbox + accessory checklist, hand-wash, hardness
   strip, hd on the machine, water filter soak/rinse, date +2 months, reservoir, hopper, lock the
-  portafilter, CLASSIC M+ flush, ready). Each step has a looping 3D scene (`SetupArt.kt`, owner asked
-  for "slightly 3D, moving, shiny steel" over the first flat line art): a small orthographic engine on
-  a Compose Canvas (`Scene`: yaw/pitch, light fixed to the camera, culled boxes, cylinders/cones,
-  open glass vessels drawn back → inside → front, knobs, glows, contact shadows, steel turntable;
-  materials STEEL/DARK/WHITE/GLASS/AMBER/WATER/BEAN with the app's steel gradient stops). Scenes sway
-  slowly (11 s) and enter with a rise/scale; text inside scenes is laid out at real size and scaled
-  down (scaled-down fonts space badly). The hardness picker writes `care.hd`; leaving the date step forward writes
+  portafilter, CLASSIC M+ flush, ready). Each step plays a looping studio render (direction A, owner
+  picked 2026-12-08 after calling the earlier on-device Canvas "3D" "PS2 graphics"; the other options were
+  B light-line drawing and C real footage, https://claude.ai/artifact/VyJjJHX9D58QpjKQuHpJn5). Clips are
+  animated WebP in `res/raw/setup_{dark,light}_NN.webp` (660×792, 72 frames at 18 fps = 4 s loop),
+  played with `ImageDecoder` → `AnimatedImageDrawable` drawn into a Canvas (center-crop; lifted when a
+  countdown sits under it), so the phone does no 3D work. They are made in `tools/setup-art/` (README
+  there): three.js PBR scenes (brushed steel, black glass, glass, water, beans) in a seamless studio
+  sweep per theme, rendered headless (Playwright + SwiftShader, ~30 min per theme), encoded by
+  `encode.py`. Glass vessels holding water use a non-transmission glass (`glassT`): three.js does not
+  draw transmissive objects through other transmissive ones. Scenes that do not loop by themselves
+  crossfade their last frames into the first (`fade`). The hd step's number is drawn by Compose on the
+  rendered display (`HD_X/HD_Y/HD_H` from the scene's `meta`, re-run `node render.mjs hd dark 999` if the
+  camera moves). The hardness picker writes `care.hd`; leaving the date step forward writes
   `care.filter` = today; finishing writes `setup.done`. Countdown timers (strip 10 s / 1 min,
-  filter 5 min / 60 s) sit under the drawing. Entry: "?" on Home next to the bean chip, or an amber
+  filter 5 min / 60 s) sit under the clip. Entry: "?" on Home next to the bean chip, or an amber
   "Prima configurazione" pill while there are no shots and no `setup.done`. Ninja's video (owner
   supplied: https://vimeo.com/1090531954, 37 s; it is a Spanish promo spot, not a setup tutorial) is a QR (`QrCode` in Components, shared
   with the puck screen) on the intro step: the dock has no browser in kiosk mode, so the Pixel opens it.
-  Owner chose setup over a daily-use tour (2026-12-07). Owner on the 3D scenes (2026-12-07): "they look like
-  PS2 graphics"; three replacement directions on https://claude.ai/artifact/VyJjJHX9D58QpjKQuHpJn5
-  (A studio render loops, B light-line drawing, C real footage + owner clips); awaiting the owner's pick.
+  Owner chose setup over a daily-use tour (2026-12-07). Clips not yet seen on the Mi A2 Lite (playback
+  smoothness and memory unverified).
 - Screenshot tests on the JVM (Robolectric, native graphics): `./gradlew testDebugUnitTest -Pshots`
-  writes `app/build/shots/*.png` (`SetupScreenShots`, both themes; `motion` test writes 100 ms frames
-  of six scenes to `shots/motion/`); skipped without `-Pshots`. Overview sheets in
-  `docs/screenshots/setup_guide_{dark,light}.png`, animated preview `setup_guide_motion.gif`. Cloud sessions can build:
+  writes `app/build/shots/*.png` (`SetupScreenShots`, both themes); skipped without `-Pshots`. Overview
+  sheets in `docs/screenshots/setup_guide_{dark,light}.png`, animated preview `setup_guide_motion.gif`
+  (both made from the rendered frames). Cloud sessions can build:
   JDK 17 + Android SDK (platform 36, build-tools 36) install from dl.google.com, `sdk.dir` in
   `local.properties`.
 - `ui/theme/LuxeTheme.kt`: tokens from `design/luxe.css`. `ui/components/Components.kt`:

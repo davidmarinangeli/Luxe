@@ -1,15 +1,27 @@
 package com.luxe.companion.ui.screens
 
 import androidx.annotation.StringRes
+import android.graphics.ImageDecoder
+import android.graphics.drawable.Drawable
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.unit.Dp
+import com.luxe.companion.ui.theme.DmSans
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.math.max
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -56,7 +68,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -77,14 +88,10 @@ import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.glass
 import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.theme.LocalLuxe
-import com.luxe.companion.ui.theme.LuxeColors
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlin.math.PI
-import kotlin.math.min
-import kotlin.math.sin
 
 /** Ninja's own setup clip for the ES601 (Vimeo, given by the owner 2026-12-07); opens on the Pixel via QR. */
 private const val NINJA_SETUP_VIDEO = "https://vimeo.com/1090531954"
@@ -104,35 +111,35 @@ private class SetupStep(
     val points: List<Int> = emptyList(),
     val timers: List<Timer> = emptyList(),
     val extra: Extra = Extra.NONE,
-    /** Looping animation length. */
-    val loopMs: Int = 4200,
 )
+
+/** What the stage shows; its ordinal is the clip number (res/raw/setup_<theme>_<NN>.webp). */
+private enum class Art { MACHINE, LEVEL, TAPE, WASH, STRIP, HD, FILTER, DATE, TANK, BEANS, LOCK, FLUSH, READY }
 
 /** First-time setup, in the order of the manual's "Getting started" (printed pages 68–75). */
 private val STEPS = listOf(
     SetupStep(R.string.ob_intro_t, Art.MACHINE, body = R.string.ob_intro_b, extra = Extra.VIDEO),
     SetupStep(R.string.ob_place_t, Art.LEVEL, points = listOf(R.string.ob_place_1, R.string.ob_place_2, R.string.ob_place_3)),
     SetupStep(R.string.ob_unbox_t, Art.TAPE, body = R.string.ob_unbox_b, extra = Extra.ACCESSORIES),
-    SetupStep(R.string.ob_wash_t, Art.WASH, body = R.string.ob_wash_b, loopMs = 2400),
+    SetupStep(R.string.ob_wash_t, Art.WASH, body = R.string.ob_wash_b),
     SetupStep(
         R.string.ob_strip_t, Art.STRIP,
         points = listOf(R.string.ob_strip_1, R.string.ob_strip_2, R.string.ob_strip_3),
         timers = listOf(Timer(R.string.ob_timer_dip, 10), Timer(R.string.ob_timer_wait, 60)),
-        extra = Extra.HARDNESS, loopMs = 6000,
+        extra = Extra.HARDNESS,
     ),
-    SetupStep(R.string.ob_hd_t, Art.HD, points = listOf(R.string.ob_hd_1, R.string.ob_hd_2, R.string.ob_hd_3, R.string.ob_hd_4), loopMs = 5200),
+    SetupStep(R.string.ob_hd_t, Art.HD, points = listOf(R.string.ob_hd_1, R.string.ob_hd_2, R.string.ob_hd_3, R.string.ob_hd_4)),
     SetupStep(
         R.string.ob_filter_t, Art.FILTER,
         points = listOf(R.string.ob_filter_1, R.string.ob_filter_2, R.string.ob_filter_3),
         timers = listOf(Timer(R.string.ob_timer_soak, 300), Timer(R.string.ob_timer_rinse, 60)),
-        loopMs = 3000,
     ),
-    SetupStep(R.string.ob_date_t, Art.DATE, points = listOf(R.string.ob_date_1, R.string.ob_date_2), extra = Extra.DATE, loopMs = 4000),
-    SetupStep(R.string.ob_tank_t, Art.TANK, points = listOf(R.string.ob_tank_1, R.string.ob_tank_2), loopMs = 5000),
-    SetupStep(R.string.ob_beans_t, Art.BEANS, points = listOf(R.string.ob_beans_1, R.string.ob_beans_2, R.string.ob_beans_3), loopMs = 3600),
-    SetupStep(R.string.ob_lock_t, Art.LOCK, points = listOf(R.string.ob_lock_1, R.string.ob_lock_2, R.string.ob_lock_3), loopMs = 4200),
-    SetupStep(R.string.ob_flush_t, Art.FLUSH, points = listOf(R.string.ob_flush_1, R.string.ob_flush_2, R.string.ob_flush_3, R.string.ob_flush_4), loopMs = 6000),
-    SetupStep(R.string.ob_ready_t, Art.READY, body = R.string.ob_ready_b, loopMs = 3200),
+    SetupStep(R.string.ob_date_t, Art.DATE, points = listOf(R.string.ob_date_1, R.string.ob_date_2), extra = Extra.DATE),
+    SetupStep(R.string.ob_tank_t, Art.TANK, points = listOf(R.string.ob_tank_1, R.string.ob_tank_2)),
+    SetupStep(R.string.ob_beans_t, Art.BEANS, points = listOf(R.string.ob_beans_1, R.string.ob_beans_2, R.string.ob_beans_3)),
+    SetupStep(R.string.ob_lock_t, Art.LOCK, points = listOf(R.string.ob_lock_1, R.string.ob_lock_2, R.string.ob_lock_3)),
+    SetupStep(R.string.ob_flush_t, Art.FLUSH, points = listOf(R.string.ob_flush_1, R.string.ob_flush_2, R.string.ob_flush_3, R.string.ob_flush_4)),
+    SetupStep(R.string.ob_ready_t, Art.READY, body = R.string.ob_ready_b),
 )
 
 private val ACCESSORIES = listOf(
@@ -145,12 +152,9 @@ private val ACCESSORIES = listOf(
 private const val FILTER_MONTHS = 2L
 
 
-/** Water in the drawings: a pale blue, the one colour besides the accent that means something. */
-private fun water(c: LuxeColors) = if (c.isLight) Color(0xFF6FA6D6).copy(alpha = .45f) else Color(0xFF8DB8D8).copy(alpha = .38f)
-
 /**
  * First-time setup of the machine, step by step from the manual, each step with a looping
- * schematic drawing. Hardness and the filter date go straight into Care.
+ * studio clip (rendered by tools/setup-art). Hardness and the filter date go straight into Care.
  */
 @Composable
 fun SetupScreen(vm: LuxeViewModel, onExit: () -> Unit, onAddBean: () -> Unit) {
@@ -191,12 +195,13 @@ fun SetupScreen(
                 label = "stage",
             ) { i ->
                 val st = STEPS[i]
-                Column(Modifier.fillMaxSize()) {
-                    Box(Modifier.weight(1f).fillMaxWidth()) { Stage(st, hd = hd, filterDue = filterDue) }
-                    // Timers sit under the drawing of what they time (strip, filter).
+                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp))) {
+                    // Timers float over the bottom of the clip of what they time (strip, filter); the clip moves up for them.
+                    val lift = if (st.timers.isEmpty()) 0.dp else (st.timers.size * 46 + 10).dp / 2
+                    Stage(st, hd = hd, lift = lift)
                     if (st.timers.isNotEmpty()) {
                         Column(
-                            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) { st.timers.forEach { StepTimer(it, Modifier.fillMaxWidth()) } }
                     }
@@ -421,30 +426,102 @@ private fun StepTimer(t: Timer, modifier: Modifier = Modifier) {
 
 /* ============================== the stage ============================== */
 
+/** One looping clip per step and theme, in [Art] order. */
+/** Purple of a test-strip pad at the highest hardness (the picker uses it). */
+private val StripPurple = Color(0xFF9A63D6)
+
+private val CLIPS_DARK = intArrayOf(
+    R.raw.setup_dark_00, R.raw.setup_dark_01, R.raw.setup_dark_02, R.raw.setup_dark_03, R.raw.setup_dark_04,
+    R.raw.setup_dark_05, R.raw.setup_dark_06, R.raw.setup_dark_07, R.raw.setup_dark_08, R.raw.setup_dark_09,
+    R.raw.setup_dark_10, R.raw.setup_dark_11, R.raw.setup_dark_12,
+)
+private val CLIPS_LIGHT = intArrayOf(
+    R.raw.setup_light_00, R.raw.setup_light_01, R.raw.setup_light_02, R.raw.setup_light_03, R.raw.setup_light_04,
+    R.raw.setup_light_05, R.raw.setup_light_06, R.raw.setup_light_07, R.raw.setup_light_08, R.raw.setup_light_09,
+    R.raw.setup_light_10, R.raw.setup_light_11, R.raw.setup_light_12,
+)
+
+/**
+ * Where the machine's display shows "hd N" in the HD clip: centre and cap height as fractions
+ * of the frame (from tools/setup-art, `meta` of the hd scene). The number is the owner's, so the
+ * app writes it on the rendered glass.
+ */
+private const val HD_X = 0.2482f
+private const val HD_Y = 0.3886f
+private const val HD_H = 0.0676f
+
+/** Draws an animated drawable (AnimatedImageDrawable) and redraws whenever it asks to. */
 @Composable
-private fun Stage(s: SetupStep, hd: Int?, filterDue: LocalDate) {
+private fun rememberClip(id: Int): Drawable? {
+    val ctx = LocalContext.current
+    val clip by produceState<Drawable?>(null, id) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { ImageDecoder.decodeDrawable(ImageDecoder.createSource(ctx.resources, id)) }.getOrNull()
+        }
+    }
+    return clip
+}
+
+@Composable
+private fun Stage(s: SetupStep, hd: Int?, lift: Dp) {
     val c = LocalLuxe.current
+    val clip = rememberClip((if (c.isLight) CLIPS_LIGHT else CLIPS_DARK)[s.art.ordinal])
     val tm = rememberTextMeasurer()
-    // Entrance once (0 → 1), the step's loop (0 → 1), and a slow swing that turns the camera.
     val enter = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { enter.animateTo(1f, tween(1400, easing = FastOutSlowInEasing)) }
-    val inf = rememberInfiniteTransition(label = "stage")
-    val loop by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(s.loopMs, easing = LinearEasing), RepeatMode.Restart), label = "t")
-    val swing by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(11000, easing = LinearEasing), RepeatMode.Restart), label = "sway")
+    LaunchedEffect(clip) { if (clip != null) enter.animateTo(1f, tween(700, easing = FastOutSlowInEasing)) }
+    // The drawable keeps its callback weakly: hold it here. Each frame it asks for, we redraw.
+    var tick by remember { mutableIntStateOf(0) }
+    val handler = remember { Handler(Looper.getMainLooper()) }
+    val cb = remember {
+        object : Drawable.Callback {
+            override fun invalidateDrawable(who: Drawable) { tick++ }
+            override fun scheduleDrawable(who: Drawable, what: Runnable, `when`: Long) { handler.postAtTime(what, who, `when`) }
+            override fun unscheduleDrawable(who: Drawable, what: Runnable) { handler.removeCallbacks(what, who) }
+        }
+    }
+    DisposableEffect(clip) {
+        val d = clip
+        d?.callback = cb
+        (d as? android.graphics.drawable.Animatable)?.start()
+        onDispose {
+            (d as? android.graphics.drawable.Animatable)?.stop()
+            d?.callback = null
+        }
+    }
     Canvas(
-        Modifier.fillMaxSize().padding(12.dp).graphicsLayer {
-            val e = enter.value
-            alpha = e.coerceIn(0f, 1f)
-            translationY = (1f - e) * 24.dp.toPx()
-            scaleX = .94f + .06f * e
-            scaleY = .94f + .06f * e
+        Modifier.fillMaxSize().graphicsLayer {
+            alpha = enter.value
+            scaleX = 1.04f - .04f * enter.value
+            scaleY = 1.04f - .04f * enter.value
         },
     ) {
-        val u = min(size.width, size.height) / 100f
-        val ox = (size.width - 100 * u) / 2
-        val oy = (size.height - 100 * u) / 2
-        withTransform({ translate(ox, oy); scale(u, u, Offset.Zero) }) {
-            setupArt(s.art, c, tm, u, enter.value, loop, sin(swing * 2 * PI.toFloat()), hd ?: 3, filterDue)
+        tick
+        val d = clip ?: return@Canvas
+        val iw = d.intrinsicWidth.toFloat()
+        val ih = d.intrinsicHeight.toFloat()
+        val liftPx = lift.toPx()
+        val k = max(size.width / iw, (size.height + liftPx) / ih)
+        val ox = (size.width - iw * k) / 2
+        val oy = (size.height - ih * k) / 2 - liftPx
+        drawIntoCanvas { cv ->
+            val n = cv.nativeCanvas
+            n.save()
+            n.translate(ox, oy)
+            n.scale(k, k)
+            d.setBounds(0, 0, iw.toInt(), ih.toInt())
+            d.draw(n)
+            n.restore()
+        }
+        if (s.art == Art.HD) {
+            // "hd N" on the display glass, in the display's own white with a little glow.
+            val cm = HD_H * ih * k // one centimetre on the panel, in px
+            val capPx = cm * .55f
+            val style = TextStyle(
+                color = Color.White.copy(alpha = .95f), fontFamily = DmSans, fontWeight = FontWeight.Medium,
+                fontSize = (capPx / .7f).toSp(), shadow = Shadow(Color.White.copy(alpha = .55f), blurRadius = capPx * .35f),
+            )
+            val r = tm.measure("hd " + (hd?.toString() ?: "5"), style)
+            drawText(r, topLeft = Offset(ox + HD_X * iw * k - r.size.width / 2f, oy + HD_Y * ih * k + cm * .4f - r.size.height / 2f))
         }
     }
 }
