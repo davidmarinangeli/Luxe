@@ -7,3 +7,6 @@ local.properties
 *.iml
 captures/
 tools/dock/audio/
+tools/setup-art/node_modules/
+tools/setup-art/out/
+tools/setup-art/*.log

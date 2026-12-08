@@ -1,0 +1,6 @@
+{
+  "name": "luxe-setup-art",
+  "private": true,
+  "description": "Studio renders for the first-time setup guide: three.js scenes rendered headless to looping WebP clips.",
+  "dependencies": { "three": "0.170.0" }
+}

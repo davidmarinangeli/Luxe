@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import { makeStudio } from './studio.js';
+import { SCENES } from './scenes.js';
+const q = new URLSearchParams(location.search);
+for (const [name, file] of [['DM Sans', 'dm_sans.ttf'], ['Plus Jakarta Sans', 'plus_jakarta_sans.ttf']]) {
+  const f = new FontFace(name, `url(../../app/src/main/res/font/${file})`, { weight: '100 900' }); await f.load(); document.fonts.add(f);
+}
+const S = makeStudio(q.get('theme') || 'dark');
+const sc = SCENES[q.get('scene') || 'machine'];
+const update = sc.build(S);
+window.frames = sc.frames || 72;
+window.frame = (i, n) => { update(i / n, i); return S.render(); };
+window.meta = () => (sc.meta ? sc.meta(S) : null);
+window.ready = true;
+</script></body></html>
