@@ -55,13 +55,19 @@ class CoachScreenShots {
         verdict = "Puck bagnato", checks = "!Troppo fine: acqua sopra il puck, superficie molle\n+Bordo pulito", issue = "wet",
     )
 
+    /** Step 1: a shot not rated yet opens on the question. */
+    @Test fun askStep() = render(
+        "coach_ask", taste = null, seconds = 38.0,
+        verdict = "Puck bagnato", checks = "!Troppo fine", issue = "wet",
+    )
+
     /** A photo Gemini did not class (call failed): "Rianalizza". */
     @Test fun unclassedPuck() = render(
         "coach_puck_retry", taste = "sour", seconds = 31.0,
         verdict = "Foto nitida", checks = "+Esposizione corretta\n!Verdetto Gemini non disponibile: timeout", issue = null,
     )
 
-    private fun render(name: String, taste: String, seconds: Double, verdict: String, checks: String, issue: String?) {
+    private fun render(name: String, taste: String?, seconds: Double, verdict: String, checks: String, issue: String?) {
         assumeTrue(out != null)
         out!!.mkdirs()
         val app = ApplicationProvider.getApplicationContext<Application>()

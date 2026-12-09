@@ -127,6 +127,14 @@ everything is still open.
   `PuckEntity.file(filesDir)` falls back to the file name under this app's `pucks/` (copied databases).
   Puck rules are community, labelled so. The advice updates live when the verdict arrives (`CoachPuckTest`,
   `CoachScreenShots` → `app/build/shots/coach_puck_*.png`).
+- Coach is two steps (2026-12-09, owner chose proposal A "Tre manopole" from
+  https://claude.ai/artifact/QzmsTbrJcd6LARQTXDk23p, with better taste choices): step 1 "Com'era?" alone, breathing
+  amber glow, three glass cards (steel knob with a taste wave: sour jagged, balanced round, bitter a heavy dip; word;
+  how it feels) over a citrus→roast strip. Tap → the card lifts, the others dim, 0.8 s later the evaluation slides in:
+  left "Lo shot in breve" (tiles: main run on the 25–30 s bar, yield vs usual/preset, grind vs recommended,
+  intensity · temp) + puck tile (photo, class, Gemini's first warning, Rianalizza) + delete; right the one next
+  step and "Salva nel registro". "Cambia" goes back. A shot already rated opens on step 2.
+  Screenshots `docs/screenshots/coach_ask_dark.png`, `coach_result_dark.png`.
 - Brew guide: step 3 (tamp) has "Foto del puck · facoltativa" (before photo); step 5 (Eroga) holds the only
   forward action, "Sono pronto" → timer (no CTA in the right column). Timer while waiting: the ring face says
   "Premi sulla macchina / START / BREW" (second labels hidden), "In ascolto" below, "Avvia a mano" as

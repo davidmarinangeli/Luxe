@@ -276,6 +276,21 @@
     <!-- Coach -->
     <string name="coach_when">%1$s · %2$s</string>
     <string name="coach_just_now">adesso</string>
+    <string name="coach_ask_short">Com\'era?</string>
+    <string name="coach_feel_sour">aspro, pizzica la lingua</string>
+    <string name="coach_feel_balanced">dolce, rotondo</string>
+    <string name="coach_feel_bitter">secco, resta in bocca</string>
+    <string name="coach_change">Cambia</string>
+    <string name="coach_summary">Lo shot in breve</string>
+    <string name="coach_tile_time">Estrazione</string>
+    <string name="coach_tile_total">Totale</string>
+    <string name="coach_tile_yield">In tazza</string>
+    <string name="coach_tile_not_weighed">non pesata</string>
+    <string name="coach_tile_usual">il solito %1$s g</string>
+    <string name="coach_tile_preset">preset %1$s ml</string>
+    <string name="coach_tile_grind">Macinatura</string>
+    <string name="coach_tile_rec">consigliata %1$d</string>
+    <string name="coach_tile_strength">Intensità · temp.</string>
     <string name="coach_ask">Com\'era il gusto?</string>
     <string name="coach_pick">Scegli il gusto: ti propongo un solo passo, uno alla volta, nell\'ordine del manuale.</string>
     <string name="coach_chip_grind">Macinatura %1$d, cons. %2$d</string>
