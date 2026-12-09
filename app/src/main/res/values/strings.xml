@@ -182,8 +182,8 @@
     <string name="roast_unknown_body">Data di tostatura non indicata sul sacchetto.</string>
     <string name="beans_current">Caffè in uso</string>
     <string name="beans_ring_of">di %1$d giorni</string>
-    <string name="beans_fresh">Tostato il %1$s. Il manuale consiglia di usarlo entro %2$d giorni dalla tostatura.</string>
-    <string name="beans_stale">Tostato il %1$s: oltre i %2$d giorni del manuale. Meno crema, valuta un sacchetto nuovo.</string>
+    <string name="beans_fresh">Tostato il %1$s. Lo tieni buono fino a %2$d giorni dalla tostatura (il manuale consiglia entro %3$d).</string>
+    <string name="beans_stale">Tostato il %1$s: oltre i tuoi %2$d giorni (il manuale ne indica %3$d). Meno crema, valuta un sacchetto nuovo.</string>
     <string name="beans_temp">Temperatura · _h06</string>
     <string name="beans_temp_hint">Dal manuale: tostatura scura LO o M, chiara M o HI.</string>
     <string name="beans_new_bag">Nuovo sacchetto</string>
@@ -314,7 +314,7 @@
     <string name="coach_note_over">Più del solito (%1$s g): il puck ha trattenuto meno acqua, spesso macinatura più grossa o channeling.</string>
     <string name="coach_note_under">Molto meno del preset della macchina: macinatura troppo fine o filtro intasato.</string>
     <string name="coach_note_under_usual">Meno del solito (%1$s g): macinatura troppo fine o filtro intasato.</string>
-    <string name="coach_note_stale">Grani a %1$d giorni dalla tostatura (il manuale dice entro 20): scorrono più veloci e fanno poca crema.</string>
+    <string name="coach_note_stale">Grani a %1$d giorni dalla tostatura, oltre i tuoi %2$d (il manuale dice entro %3$d): scorrono più veloci e fanno poca crema.</string>
     <string name="coach_note_estimated">Tempo stimato togliendo 10 s di pre-infusione. Con il timer automatico è misurato.</string>
     <string name="coach_way_coarser">più grosso</string>
     <string name="coach_way_finer">più fine</string>
@@ -341,6 +341,28 @@
     <string name="coach_now">adesso</string>
     <string name="coach_save">Salva nel registro</string>
     <string name="coach_delete">Elimina shot</string>
+    <string name="coach_chip_puck">Puck: %1$s</string>
+    <string name="coach_chip_puck_busy">Puck: in analisi…</string>
+    <string name="coach_chip_no_puck">Puck non fotografato</string>
+    <string name="coach_puck_ok">regolare</string>
+    <string name="coach_puck_channeling">channeling</string>
+    <string name="coach_puck_uneven">pressato storto</string>
+    <string name="coach_puck_wet">bagnato</string>
+    <string name="coach_puck_unclear">foto poco chiara</string>
+    <string name="coach_sentence_puck_ok">puck regolare</string>
+    <string name="coach_sentence_puck_channeling">puck con channeling</string>
+    <string name="coach_sentence_puck_uneven">puck pressato storto</string>
+    <string name="coach_sentence_puck_wet">puck bagnato</string>
+    <string name="coach_prep_head">Prima sistema il puck</string>
+    <string name="coach_prep_why_channeling">Buchi o crepe: l\'acqua è passata da lì, così tempo e gusto non dicono nulla sulla macinatura. Lascia le impostazioni e rifai lo shot curando il puck.</string>
+    <string name="coach_prep_why_uneven">Pressato storto o con caffè sul bordo: l\'acqua scorre dal lato più basso, così tempo e gusto non dicono nulla sulla macinatura. Lascia le impostazioni e rifai lo shot curando il puck.</string>
+    <string name="coach_prep_1">livella il caffè</string>
+    <string name="coach_prep_2">pressa a fondo</string>
+    <string name="coach_prep_3">bordo pulito</string>
+    <string name="coach_prep_next">Pressa finché il pressino tocca il funnel e pulisci il bordo del filtro (manuale). Puck uniforme ma ancora %1$s? Allora si passa alle leve del manuale.</string>
+    <string name="coach_note_puck_channeling">Buono, ma il puck mostra channeling: la prossima volta livella il caffè e pressa fino al funnel, o il gusto potrebbe cambiare da uno shot all\'altro.</string>
+    <string name="coach_note_puck_uneven">Buono, ma il puck è pressato storto: livella il caffè e pressa fino al funnel, con il bordo del filtro pulito.</string>
+    <string name="coach_note_puck_wet">Puck molle o con acqua sopra: spesso macinatura troppo fine o filtro poco pieno (giudizio della community, il manuale non dà criteri).</string>
     <string name="coach_delete_confirm">Tocca di nuovo per eliminare</string>
 
     <!-- Care -->

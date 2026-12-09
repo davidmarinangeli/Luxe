@@ -1,6 +1,15 @@
 package com.luxe.companion.ui.screens
 
+import android.graphics.BitmapFactory
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
@@ -54,6 +63,8 @@ import com.luxe.companion.data.CoachAdvice
 import com.luxe.companion.data.CoachNote
 import com.luxe.companion.data.CoachStep
 import com.luxe.companion.data.Level
+import com.luxe.companion.data.PuckIssue
+import com.luxe.companion.data.db.PuckEntity
 import com.luxe.companion.data.Reading
 import com.luxe.companion.data.Reason
 import com.luxe.companion.data.Source
@@ -81,6 +92,7 @@ import kotlin.math.roundToInt
 @Composable
 fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: () -> Unit) {
     val shots by vm.shots.collectAsState()
+    val pucks by vm.pucks.collectAsState()
     val beans by vm.beans.collectAsState()
     val settings by vm.settings.collectAsState()
     val shot = shots.firstOrNull { it.id == shotId }
@@ -98,6 +110,9 @@ fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: ()
     // For the newest shot of this coffee and drink, the machine's RECOMMENDED value entered since then wins.
     val newest = shots.none { it.beanId == shot.beanId && it.drinkId == shot.drinkId && it.atMillis > shot.atMillis }
     val recNow = if (newest) BrewPrefs.rec(settings, shot.beanId?.toString() ?: "none", shot.drinkId) else null
+    // The after-brew puck photo of this shot: its class counts in the advice, and updates it when Gemini answers.
+    val after = pucks.filter { it.shotId == shot.id && it.stage == "after" }.maxByOrNull { it.atMillis }
+    val puck = PuckIssue.of(after?.issue)
     val advice = taste?.let {
         Coach.advise(
             shot, it, earlier,
@@ -106,6 +121,7 @@ fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: ()
             kind = drink?.kind,
             recNow = recNow,
             history = shots,
+            puck = puck,
         )
     }
     val just = System.currentTimeMillis() - shot.atMillis < 10 * 60_000
@@ -120,7 +136,7 @@ fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: ()
             Row(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Taste.entries.forEach { t -> TasteButton(t, pick == t.key, Modifier.weight(1f).fillMaxHeight()) { pick = t.key } }
             }
-            Readings(shot, Coach.read(shot, shots))
+            Readings(shot, Coach.read(shot, shots), after, after != null && after.id in vm.analysing)
             DeleteLink(onDelete = { vm.deleteShot(shot); onGone() })
         }
 
@@ -196,7 +212,7 @@ private fun s1(v: Double) = String.format(Locale.ITALY, "%.1f", v)
 /** What the shot measured, each with its verdict: amber when off target. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Readings(shot: ShotEntity, r: Reading) {
+private fun Readings(shot: ShotEntity, r: Reading, after: PuckEntity?, analysing: Boolean) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val arrow = { l: Level? -> when (l) { Level.LOW -> " ↓"; Level.HIGH -> " ↑"; else -> "" } }
         r.mainS?.let { m ->
@@ -211,16 +227,58 @@ private fun Readings(shot: ShotEntity, r: Reading) {
         Chip(stringResource(R.string.coach_chip_grind_only, shot.grindUsed))
         Chip(Strength.ofDots(shot.strengthDots)?.glyph ?: "")
         shot.brewTemp?.let { Chip(BrewTemp.of(it).label) }
+        if (after != null) PuckChip(after, analysing)
+        else Chip(stringResource(R.string.coach_chip_no_puck), muted = true)
     }
 }
 
+/** The after-brew puck as part of the shot's summary: photo and verdict, amber when it shows a problem. */
 @Composable
-private fun Chip(text: String, off: Boolean = false) {
+private fun PuckChip(p: PuckEntity, analysing: Boolean) {
+    val c = LocalLuxe.current
+    val issue = PuckIssue.of(p.issue)
+    val off = issue?.badPrep == true || issue == PuckIssue.WET
+    val bmp by produceState<ImageBitmap?>(null, p.path) {
+        value = withContext(Dispatchers.IO) {
+            BitmapFactory.decodeFile(p.path, BitmapFactory.Options().apply { inSampleSize = 8 })?.asImageBitmap()
+        }
+    }
+    val label = when {
+        analysing || p.verdict == null -> stringResource(R.string.coach_chip_puck_busy)
+        issue != null -> stringResource(R.string.coach_chip_puck, stringResource(puckWord(issue)))
+        else -> stringResource(R.string.coach_chip_puck, p.verdict)
+    }
+    Row(
+        Modifier.height(30.dp).border(1.dp, if (off) c.acc else c.edge, RoundedCornerShape(15.dp)).padding(start = 4.dp, end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Box(Modifier.size(22.dp).clip(CircleShape).background(c.track)) {
+            bmp?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+        }
+        Txt(label, size = 12.sp, weight = FontWeight.Bold, color = if (off) c.acc else c.ink, maxLines = 1)
+    }
+}
+
+private fun puckWord(p: PuckIssue) = when (p) {
+    PuckIssue.OK -> R.string.coach_puck_ok
+    PuckIssue.CHANNELING -> R.string.coach_puck_channeling
+    PuckIssue.UNEVEN -> R.string.coach_puck_uneven
+    PuckIssue.WET -> R.string.coach_puck_wet
+    PuckIssue.UNCLEAR -> R.string.coach_puck_unclear
+}
+
+@Composable
+private fun Chip(text: String, off: Boolean = false, muted: Boolean = false) {
     val c = LocalLuxe.current
     Box(
         Modifier.height(30.dp).border(1.dp, if (off) c.acc else c.edge, RoundedCornerShape(15.dp)).padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
-    ) { Txt(text, size = 12.sp, weight = FontWeight.Bold, color = if (off) c.acc else c.ink, maxLines = 1) }
+    ) {
+        Txt(
+            text, size = 12.sp, weight = if (muted) FontWeight.Normal else FontWeight.Bold,
+            color = if (off) c.acc else if (muted) c.mute else c.ink, maxLines = 1,
+        )
+    }
 }
 
 @Composable
@@ -236,7 +294,7 @@ private fun DeleteLink(onDelete: () -> Unit) {
 
 /** "Acido: 23,5 s di estrazione, sotto i 25–30 s, 31 g invece dei soliti 27." */
 @Composable
-private fun readingSentence(taste: Taste, r: Reading): String {
+private fun readingSentence(taste: Taste, r: Reading, puck: PuckIssue?): String {
     val parts = mutableListOf<String>()
     r.mainS?.let { m ->
         val where = stringResource(
@@ -256,6 +314,13 @@ private fun readingSentence(taste: Taste, r: Reading): String {
             else -> stringResource(R.string.coach_yield_plain, num(y))
         }
     }
+    when (puck) {
+        PuckIssue.OK -> R.string.coach_sentence_puck_ok
+        PuckIssue.CHANNELING -> R.string.coach_sentence_puck_channeling
+        PuckIssue.UNEVEN -> R.string.coach_sentence_puck_uneven
+        PuckIssue.WET -> R.string.coach_sentence_puck_wet
+        PuckIssue.UNCLEAR, null -> null
+    }?.let { parts += stringResource(it) }
     val head = tasteLabel(taste)
     return if (parts.isEmpty()) "$head." else head + ": " + parts.joinToString(", ") + "."
 }
@@ -271,6 +336,7 @@ private fun Advice(shot: ShotEntity, taste: Taste, a: CoachAdvice, bean: BeanEnt
     val way = { to: Int -> if (to > shot.grindUsed) coarser else finer }
 
     val head = when (a.step) {
+        CoachStep.PUCK_PREP -> stringResource(R.string.coach_prep_head)
         CoachStep.MATCH_GRIND, CoachStep.GRIND_NUDGE -> stringResource(R.string.coach_head_grind, a.grindTo ?: 0, way(a.grindTo ?: 0))
         CoachStep.CONFLICT -> stringResource(R.string.coach_conflict_head)
         CoachStep.STRENGTH -> stringResource(R.string.coach_head_strength, a.strengthTo?.glyph ?: "")
@@ -283,7 +349,9 @@ private fun Advice(shot: ShotEntity, taste: Taste, a: CoachAdvice, bean: BeanEnt
             else stringResource(R.string.coach_keep_body_nobean, shotDrinkName(shot), shot.grindUsed, strength?.glyph ?: "—", temp?.label ?: "—")
         CoachStep.CONFLICT -> stringResource(R.string.coach_conflict_body, a.grindTo ?: 0, way(a.grindTo ?: 0), tasteWord)
         CoachStep.DONE_ALL -> stringResource(R.string.coach_done_body)
-        else -> readingSentence(taste, a.reading) + " " + when (a.reason) {
+        CoachStep.PUCK_PREP -> readingSentence(taste, a.reading, a.puck) + " " +
+            stringResource(if (a.puck == PuckIssue.UNEVEN) R.string.coach_prep_why_uneven else R.string.coach_prep_why_channeling)
+        else -> readingSentence(taste, a.reading, a.puck) + " " + when (a.reason) {
             Reason.MACHINE_AGREES -> stringResource(R.string.coach_why_machine, a.grindTo ?: 0)
             Reason.TIME_AND_TASTE -> stringResource(R.string.coach_why_time_taste)
             Reason.BITTER_SHORTER -> stringResource(R.string.coach_why_bitter_shorter)
@@ -298,6 +366,7 @@ private fun Advice(shot: ShotEntity, taste: Taste, a: CoachAdvice, bean: BeanEnt
         }
     }
     val next = when (a.step) {
+        CoachStep.PUCK_PREP -> stringResource(R.string.coach_prep_next, tasteWord)
         CoachStep.MATCH_GRIND, CoachStep.GRIND_NUDGE -> stringResource(R.string.coach_next_strength, tasteWord)
         CoachStep.CONFLICT -> stringResource(R.string.coach_conflict_next, tasteWord)
         CoachStep.STRENGTH -> stringResource(R.string.coach_next_temp, tasteWord)
@@ -307,11 +376,14 @@ private fun Advice(shot: ShotEntity, taste: Taste, a: CoachAdvice, bean: BeanEnt
     }
     val notes = a.notes.take(2).map { n ->
         when (n) {
+            CoachNote.PUCK_CHANNELING -> stringResource(R.string.coach_note_puck_channeling)
+            CoachNote.PUCK_UNEVEN -> stringResource(R.string.coach_note_puck_uneven)
+            CoachNote.PUCK_WET -> stringResource(R.string.coach_note_puck_wet)
             CoachNote.MIXED -> stringResource(if (taste == Taste.SOUR) R.string.coach_note_mixed_sour else R.string.coach_note_mixed_bitter)
             CoachNote.OVER_YIELD -> stringResource(R.string.coach_note_over, num(a.reading.usualG ?: 0.0))
             CoachNote.UNDER_YIELD -> a.reading.usualG?.let { stringResource(R.string.coach_note_under_usual, num(it)) }
                 ?: stringResource(R.string.coach_note_under)
-            CoachNote.STALE -> stringResource(R.string.coach_note_stale, bean?.let { beanDay(it) } ?: 0)
+            CoachNote.STALE -> stringResource(R.string.coach_note_stale, bean?.let { beanDay(it) } ?: 0, BrewPrefs.BEAN_OK_DAYS, MachineFacts.BEAN_FRESH_DAYS)
             CoachNote.SETTLING -> stringResource(R.string.coach_settling, (a.settlingDone ?: 0), BrewPrefs.SETTLING_SHOTS)
             CoachNote.TIME_ESTIMATED -> stringResource(R.string.coach_note_estimated)
         }
@@ -322,6 +394,15 @@ private fun Advice(shot: ShotEntity, taste: Taste, a: CoachAdvice, bean: BeanEnt
         // The lever, drawn: what to set on the machine.
         Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) {
             when (a.step) {
+                // Leave the settings as they are: three things to do with the puck, in order.
+                CoachStep.PUCK_PREP -> Options(
+                    listOf(
+                        "1" to stringResource(R.string.coach_prep_1),
+                        "2" to stringResource(R.string.coach_prep_2),
+                        "3" to stringResource(R.string.coach_prep_3),
+                    ),
+                    current = -1, target = -1, all = true,
+                )
                 CoachStep.MATCH_GRIND, CoachStep.GRIND_NUDGE, CoachStep.CONFLICT -> a.grindTo?.let { GrindMove(shot.grindUsed, it, compact = true) }
                 CoachStep.STRENGTH -> Options(
                     Strength.entries.map { it.glyph to stringResource(strengthRatio(it)) },

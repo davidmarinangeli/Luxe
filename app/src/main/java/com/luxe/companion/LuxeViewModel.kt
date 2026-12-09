@@ -182,15 +182,15 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
             val result = withContext(Dispatchers.IO) {
                 val basic = PuckCheck.basic(file)
                 val usable = basic.checks.all { it.startsWith("+") }
-                if (key != null && usable) PuckCheck.gemini(file, stage, context, key)?.let { g ->
-                    PuckResult(g.verdict, g.checks, g.source)
-                } ?: PuckResult(basic.verdict, basic.checks + "!Verdetto Gemini non disponibile: ${PuckCheck.lastError ?: "errore"}", basic.source)
+                if (key != null && usable) PuckCheck.gemini(file, stage, context, key)
+                    ?: PuckResult(basic.verdict, basic.checks + "!Verdetto Gemini non disponibile: ${PuckCheck.lastError ?: "errore"}", basic.source)
                 else basic
             }
             dao.updatePuck(
                 PuckEntity(
                     id = id, atMillis = System.currentTimeMillis(), shotId = linkTo, stage = stage, path = file.path,
                     verdict = result.verdict, checks = result.checks.joinToString("\n"), source = result.source,
+                    issue = result.issue,
                 ),
             )
             analysing = analysing - id

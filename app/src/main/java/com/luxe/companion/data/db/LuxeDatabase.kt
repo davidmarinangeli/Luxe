@@ -74,6 +74,8 @@ data class PuckEntity(
     val checks: String? = null,
     /** "device" (our basic checks only) or "gemini". */
     val source: String? = null,
+    /** Gemini's class of the puck ([com.luxe.companion.data.PuckIssue] key), null if not classified. */
+    val issue: String? = null,
 )
 
 /** Small key/value store: theme, _h06 mirror, last grind and strength per drink. */
@@ -142,7 +144,7 @@ interface LuxeDao {
     fun shots(): Flow<List<ShotEntity>>
 }
 
-@Database(entities = [BeanEntity::class, ShotEntity::class, SettingEntity::class, PuckEntity::class], version = 4, exportSchema = false)
+@Database(entities = [BeanEntity::class, ShotEntity::class, SettingEntity::class, PuckEntity::class], version = 5, exportSchema = false)
 abstract class LuxeDatabase : RoomDatabase() {
     abstract fun dao(): LuxeDao
 
@@ -171,12 +173,19 @@ abstract class LuxeDatabase : RoomDatabase() {
             }
         }
 
+        /** v5: the class Gemini gives a puck (ok, channeling, uneven, wet, unclear). */
+        private val V4_V5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE puck ADD COLUMN issue TEXT")
+            }
+        }
+
         @Volatile
         private var instance: LuxeDatabase? = null
 
         fun get(context: Context): LuxeDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, LuxeDatabase::class.java, "luxe.db")
-                .addMigrations(V1_V2, V2_V3, V3_V4)
+                .addMigrations(V1_V2, V2_V3, V3_V4, V4_V5)
                 .build().also { instance = it }
         }
     }

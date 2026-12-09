@@ -66,7 +66,7 @@ everything is still open.
   Test: `am start … --ei shelf_s 15 --ei sleep_s 60` (until restart), `--ez shelf true`.
   Double-tap-to-wake: `/proc/tp_wakeup_gesture` exists (0 by default);
   `tools/dock/dt2w.sh` sets it to 1 at boot (installed 2026-11-12 as `/data/adb/service.d/luxe-dt2w.sh`; physical double tap not tested remotely).
-- Room is at v4 (migrations: v2 `shot.recipeId`, v3 `puck` table, v4 `shot.mainStartS`). Keep adding migrations, never
+- Room is at v5 (migrations: v2 `shot.recipeId`, v3 `puck` table, v4 `shot.mainStartS`, v5 `puck.issue`). Keep adding migrations, never
   destructive fallback: the owner's log lives there.
 - Log + coach (`LogScreen.kt`, `CoachScreen.kt`, rules in `data/Coach.kt`): timer → "Valuta il
   gusto" → coach for that shot; any log row reopens it. Coach order from the manual: match
@@ -113,6 +113,15 @@ everything is still open.
   community, unless that grind was already tried with the opposite taste) → strength toward the taste
   (skipped for sour + over-yield) → temperature → grind click. Notes (max 2): channeling when taste and
   time disagree, over/under-yield, stale beans, settling. Right panel scrolls.
+  Puck in the evaluation (owner, 2026-12-09: "important"): Gemini also classes each puck photo in `puck.issue`
+  (ok / channeling / uneven / wet / unclear; older rows have none). The coach reads the shot's after-brew puck:
+  shown as a chip with the photo in the summary ("Puck: channeling", amber when off; "Puck non fotografato"
+  otherwise) and in the reading sentence; channeling or uneven + a non-balanced taste → step PUCK_PREP first
+  ("Prima sistema il puck": level, tamp until the tamper meets the funnel, clean rim; settings unchanged),
+  since time and taste then say nothing about the grind; balanced + channeling/uneven → note; wet → note except
+  the luxe basket (manual: water on a quad puck is normal); a good puck silences the "spesso è channeling" note.
+  Puck rules are community, labelled so. The advice updates live when the verdict arrives (`CoachPuckTest`,
+  `CoachScreenShots` → `app/build/shots/coach_puck_*.png`).
 - Brew guide: step 3 (tamp) has "Foto del puck · facoltativa" (before photo); step 5 (Eroga) holds the only
   forward action, "Sono pronto" → timer (no CTA in the right column). Timer while waiting: the ring face says
   "Premi sulla macchina / START / BREW" (second labels hidden), "In ascolto" below, "Avvia a mano" as
@@ -201,6 +210,10 @@ everything is still open.
   grams ground per filter size/strength, so this is unknown, not confirmed. Keep filter
   drinks in the app but low priority; a useful feature is logging the real dose (weigh
   the portafilter before and after grinding) so the owner can see what each size uses.
+- Bean freshness window: the owner accepts beans up to **90 days** from roast (2026-12-09,
+  `BrewPrefs.BEAN_OK_DAYS`): rings, "giorno N di 90", the stale warning and the coach's stale note use it;
+  the texts still quote the manual's "use within 20 days" (`MachineFacts.BEAN_FRESH_DAYS`). Roast-date
+  −/+ buttons repeat while held.
 - Owner's unit (confirmed by owner 2026-11-10): has single, double and luxe baskets and
   mostly uses the single; froth styles are steamed, thin, thick and cold foam (no
   Extra-Thick); all filter styles use the luxe basket.

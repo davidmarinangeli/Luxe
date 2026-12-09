@@ -9,8 +9,11 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** One analysed photo: a short headline and check lines ("+" ok, "!" warning, first character). */
-class PuckResult(val verdict: String, val checks: List<String>, val source: String)
+/**
+ * One analysed photo: a short headline, check lines ("+" ok, "!" warning, first character) and,
+ * from Gemini, the puck's class ([com.luxe.companion.data.PuckIssue] key) for the coach.
+ */
+class PuckResult(val verdict: String, val checks: List<String>, val source: String, val issue: String? = null)
 
 /**
  * Puck checks. The manual has no puck criteria, so every rule here is ours (or Gemini's):
@@ -92,7 +95,13 @@ Valuta solo ciò che si vede. Criteri ${if (stage == "before")
         "dopo: puck compatto e intero, niente buchi o fori di channeling, niente crepe, colore uniforme, niente pozza d'acqua (sul quad un po' d'acqua è normale secondo il manuale)."}
 Se il contesto descrive l'erogazione, collega ciò che vedi ai numeri (per esempio puck fangoso o acquoso con erogazione lenta: macinatura troppo fine; buchi o crepe con erogazione veloce: channeling) e usa un check per l'indicazione principale. Non inventare dati che non vedi.
 Se la foto non mostra un portafiltro, dillo.
-Rispondi solo in JSON: {"verdict": "titolo di 2-4 parole in italiano, massimo 28 caratteri", "checks": [{"ok": true|false, "text": "frase breve in italiano, max 6 parole, indica la posizione a ore se serve"}]} con 3-5 checks.
+Classifica il puck in "issue", una sola parola:
+- "ok": ${if (stage == "before") "superficie piana, pressatura uniforme, bordo pulito" else "puck compatto e intero, niente buchi né crepe, colore uniforme"};
+- "channeling": buchi, fori, crepe o bordi staccati dal filtro, segni che l'acqua ha trovato una via facile;
+- "uneven": pressatura storta o non livellata, caffè ammucchiato da un lato, polvere sul bordo del filtro;
+- "wet": puck fangoso o con acqua in superficie${if (stage == "after") " (sul quad un po' d'acqua è normale: allora non usare wet)" else ""};
+- "unclear": la foto non permette di giudicare.
+Rispondi solo in JSON: {"verdict": "titolo di 2-4 parole in italiano, massimo 28 caratteri", "issue": "ok|channeling|uneven|wet|unclear", "checks": [{"ok": true|false, "text": "frase breve in italiano, max 6 parole, indica la posizione a ore se serve"}]} con 3-5 checks.
 """.trimIndent()
 
     /** Gemini verdict. Network call: run off the main thread. Null on any failure ([lastError] says why). */
@@ -159,6 +168,7 @@ Rispondi solo in JSON: {"verdict": "titolo di 2-4 parole in italiano, massimo 28
             val c = arr.getJSONObject(i)
             (if (c.optBoolean("ok")) "+" else "!") + c.optString("text")
         }
-        return PuckResult(j.optString("verdict", "Verdetto"), checks, "gemini")
+        val issue = j.optString("issue").lowercase().trim().takeIf { it in setOf("ok", "channeling", "uneven", "wet", "unclear") }
+        return PuckResult(j.optString("verdict", "Verdetto"), checks, "gemini", issue)
     }
 }

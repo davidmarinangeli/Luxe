@@ -200,7 +200,7 @@ private fun SetupButton(first: Boolean, onClick: () -> Unit) {
 private fun BeanChip(bean: BeanEntity?, onClick: () -> Unit) {
     val c = LocalLuxe.current
     val day = bean?.let { beanDay(it) }
-    val fraction = if (day == null) 0f else (day.toFloat() / MachineFacts.BEAN_FRESH_DAYS).coerceIn(0f, 1f)
+    val fraction = if (day == null) 0f else (day.toFloat() / BrewPrefs.BEAN_OK_DAYS).coerceIn(0f, 1f)
     Row(
         Modifier
             .press(onClick = onClick)
@@ -220,7 +220,7 @@ private fun BeanChip(bean: BeanEntity?, onClick: () -> Unit) {
             val sub = when {
                 bean == null -> stringResource(R.string.bean_none_sub)
                 day == null -> stringResource(R.string.roast_unknown_short)
-                else -> stringResource(R.string.bean_day, day, MachineFacts.BEAN_FRESH_DAYS, roastLabel(bean.roastEpochDay))
+                else -> stringResource(R.string.bean_day, day, BrewPrefs.BEAN_OK_DAYS, roastLabel(bean.roastEpochDay))
             }
             Txt(sub, size = 11.sp, color = c.mute, lineHeight = 13.2.sp, maxLines = 1)
         }

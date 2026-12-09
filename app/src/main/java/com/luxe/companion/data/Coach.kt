@@ -1,6 +1,7 @@
 package com.luxe.companion.data
 
 import com.luxe.companion.data.db.ShotEntity
+import com.luxe.companion.data.machine.Basket
 import com.luxe.companion.data.machine.BrewTemp
 import com.luxe.companion.data.machine.CommunityAdvice
 import com.luxe.companion.data.machine.DrinkKind
@@ -16,6 +17,22 @@ enum class Taste(val key: String) {
 }
 
 enum class Level { LOW, OK, HIGH }
+
+/**
+ * What the after-brew puck photo shows, as Gemini classes it. The manual has no puck criteria:
+ * these are our (community) readings. A puck that channeled or was tamped unevenly makes time
+ * and taste say nothing reliable about the grind.
+ */
+enum class PuckIssue(val key: String) {
+    OK("ok"), CHANNELING("channeling"), UNEVEN("uneven"), WET("wet"), UNCLEAR("unclear");
+
+    /** Water went around the coffee instead of through it. */
+    val badPrep get() = this == CHANNELING || this == UNEVEN
+
+    companion object {
+        fun of(s: String?): PuckIssue? = entries.firstOrNull { it.key == s }
+    }
+}
 
 /**
  * What the shot measured, judged. Time is the main extraction (the ES601EU's own ~10 s
@@ -44,7 +61,7 @@ class Reading(
 )
 
 /** The lever to move next. The manual's order is grind (match RECOMMENDED), strength, temperature. */
-enum class CoachStep { MATCH_GRIND, CONFLICT, GRIND_NUDGE, STRENGTH, TEMP, DONE_ALL, KEEP }
+enum class CoachStep { PUCK_PREP, MATCH_GRIND, CONFLICT, GRIND_NUDGE, STRENGTH, TEMP, DONE_ALL, KEEP }
 
 /** Where the step comes from, shown as its label. */
 enum class Source { MANUAL, COMMUNITY }
@@ -69,10 +86,12 @@ enum class Reason {
 }
 
 /** Extra lines under the step, at most two shown, most useful first. */
-enum class CoachNote { MIXED, OVER_YIELD, UNDER_YIELD, STALE, SETTLING, TIME_ESTIMATED }
+enum class CoachNote { PUCK_CHANNELING, PUCK_UNEVEN, PUCK_WET, MIXED, OVER_YIELD, UNDER_YIELD, STALE, SETTLING, TIME_ESTIMATED }
 
 class CoachAdvice(
     val step: CoachStep,
+    /** The after-brew puck, when photographed and classed. */
+    val puck: PuckIssue?,
     val source: Source,
     val reason: Reason,
     val reading: Reading,
@@ -156,25 +175,37 @@ object Coach {
      * @param earlier shots of the same bean and drink pulled before [shot], newest first.
      * @param recNow the machine's RECOMMENDED as last entered, for the newest shot only.
      * @param history all shots, for the usual yield of this drink (any coffee).
+     * @param puck what the after-brew puck photo shows, if one was taken and classed.
      */
     fun advise(
         shot: ShotEntity, taste: Taste, earlier: List<ShotEntity>, settlingDone: Int?, beanDay: Int?,
-        kind: DrinkKind?, recNow: Int? = null, history: List<ShotEntity> = earlier,
+        kind: DrinkKind?, recNow: Int? = null, history: List<ShotEntity> = earlier, puck: PuckIssue? = null,
     ): CoachAdvice {
         val r = read(shot, history)
         val sour = taste == Taste.SOUR
+        // A channeled or unevenly tamped puck: fix the prep before reading time and taste as a grind problem.
+        val prepFirst = taste != Taste.BALANCED && puck?.badPrep == true
         val notes = buildList {
-            if (taste != Taste.BALANCED && ((sour && r.time == Level.HIGH) || (!sour && r.time == Level.LOW))) add(CoachNote.MIXED)
+            // The puck first: it is the photo's verdict on this very shot.
+            if (!prepFirst && puck == PuckIssue.CHANNELING) add(CoachNote.PUCK_CHANNELING)
+            if (!prepFirst && puck == PuckIssue.UNEVEN) add(CoachNote.PUCK_UNEVEN)
+            // Manual: a quad (luxe basket) may leave water on the puck, "this is normal".
+            if (puck == PuckIssue.WET && MachineFacts.drink(shot.drinkId)?.basket != Basket.LUXE) add(CoachNote.PUCK_WET)
+            // Taste and time disagreeing usually means channeling: said only when the puck photo has not settled it.
+            val mixed = taste != Taste.BALANCED && ((sour && r.time == Level.HIGH) || (!sour && r.time == Level.LOW))
+            if (mixed && puck != PuckIssue.OK && puck?.badPrep != true) add(CoachNote.MIXED)
             if (r.yield == Level.HIGH) add(CoachNote.OVER_YIELD)
             if (r.yield == Level.LOW) add(CoachNote.UNDER_YIELD)
-            if (beanDay != null && beanDay > MachineFacts.BEAN_FRESH_DAYS) add(CoachNote.STALE)
+            if (beanDay != null && beanDay > BrewPrefs.BEAN_OK_DAYS) add(CoachNote.STALE)
             if (settlingDone != null && settlingDone < BrewPrefs.SETTLING_SHOTS) add(CoachNote.SETTLING)
             if (r.timeEstimated) add(CoachNote.TIME_ESTIMATED)
         }
         fun advice(step: CoachStep, src: Source, why: Reason, grind: Int? = null, st: Strength? = null, tp: BrewTemp? = null, tried: Int? = null) =
-            CoachAdvice(step, src, why, r, notes, settlingDone, grind, st, tp, tried)
+            CoachAdvice(step, puck, src, why, r, notes, settlingDone, grind, st, tp, tried)
 
         if (taste == Taste.BALANCED) return advice(CoachStep.KEEP, Source.MANUAL, Reason.NONE)
+        // The puck rules are ours (community); the fixes it points to (tamp to the funnel, clean rim) are the manual's.
+        if (prepFirst) return advice(CoachStep.PUCK_PREP, Source.COMMUNITY, Reason.NONE)
 
         // 1 = finest, 25 = coarsest. Sour wants finer (lower), bitter coarser (higher).
         val finer = sour

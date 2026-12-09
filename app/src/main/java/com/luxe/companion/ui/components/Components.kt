@@ -1,5 +1,8 @@
 package com.luxe.companion.ui.components
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.rememberCoroutineScope
 import android.os.SystemClock
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -344,10 +347,29 @@ fun InvButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit)
 
 /** Round glass stepper button (.rb.glass). */
 @Composable
-fun RoundButton(symbol: String, description: String, onClick: () -> Unit) {
+fun RoundButton(symbol: String, description: String, repeat: Boolean = false, onClick: () -> Unit) {
+    val latest by rememberUpdatedState(onClick)
+    val scope = rememberCoroutineScope()
+    // With [repeat], holding the button keeps stepping, faster and faster (long date ranges).
+    val touch = if (!repeat) Modifier.press(onClick = onClick) else Modifier.pointerInput(Unit) {
+        detectTapGestures(onPress = {
+            latest()
+            val job = scope.launch {
+                delay(400)
+                var gap = 140L
+                while (true) {
+                    latest()
+                    delay(gap)
+                    gap = (gap * 85 / 100).coerceAtLeast(35L)
+                }
+            }
+            tryAwaitRelease()
+            job.cancel()
+        })
+    }
     Box(
         Modifier
-            .press(onClick = onClick)
+            .then(touch)
             .size(44.dp)
             .glass(CircleShape)
             .semantics { contentDescription = description },

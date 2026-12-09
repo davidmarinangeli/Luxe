@@ -221,7 +221,7 @@ private fun Overview(
 private fun FreshRow(bean: BeanEntity) {
     val c = LocalLuxe.current
     val day = beanDay(bean)
-    val max = MachineFacts.BEAN_FRESH_DAYS
+    val max = BrewPrefs.BEAN_OK_DAYS
     val target = if (day == null) 0f else (day.toFloat() / max).coerceIn(0f, 1f)
     val sweep = remember { Animatable(0f) }
     LaunchedEffect(target) { sweep.animateTo(target, tween(900)) }
@@ -243,8 +243,8 @@ private fun FreshRow(bean: BeanEntity) {
         }
         val text = when {
             day == null -> stringResource(R.string.roast_unknown_body)
-            day > max -> stringResource(R.string.beans_stale, roastLabel(bean.roastEpochDay), max)
-            else -> stringResource(R.string.beans_fresh, roastLabel(bean.roastEpochDay), max)
+            day > max -> stringResource(R.string.beans_stale, roastLabel(bean.roastEpochDay), max, MachineFacts.BEAN_FRESH_DAYS)
+            else -> stringResource(R.string.beans_fresh, roastLabel(bean.roastEpochDay), max, MachineFacts.BEAN_FRESH_DAYS)
         }
         Txt(text, Modifier.weight(1f), size = 11.sp, color = c.soft, lineHeight = 15.sp)
     }
@@ -498,7 +498,7 @@ private fun NameInput(value: String, onChange: (String) -> Unit, onDone: () -> U
 private fun RoastPicker(roast: Long, known: Boolean, today: Long, onShift: (Long) -> Unit, onToggleUnknown: () -> Unit) {
     val c = LocalLuxe.current
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        RoundButton("−", stringResource(R.string.ed_day_back)) { onShift(-1) }
+        RoundButton("−", stringResource(R.string.ed_day_back), repeat = true) { onShift(-1) }
         Column(Modifier.width(132.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             H(if (known) roastLabel(roast) else "—", 22.sp, maxLines = 1, color = if (known) c.ink else c.mute)
             val ago = (today - roast).toInt()
@@ -511,7 +511,7 @@ private fun RoastPicker(roast: Long, known: Boolean, today: Long, onShift: (Long
                 size = 11.sp, color = c.mute, maxLines = 1,
             )
         }
-        RoundButton("+", stringResource(R.string.ed_day_fwd)) { onShift(1) }
+        RoundButton("+", stringResource(R.string.ed_day_fwd), repeat = true) { onShift(1) }
         Spacer(Modifier.width(4.dp))
         Box(
             Modifier
