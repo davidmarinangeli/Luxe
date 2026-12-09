@@ -1,0 +1,52 @@
+package com.luxe.companion.update
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageInstaller
+import com.luxe.companion.MainActivity
+
+/**
+ * The installer's result, and the "app replaced" broadcast after a self-update. On success Android
+ * has already killed the old process; the dock comes back because the app is the home app, and
+ * this receiver also asks for the activity in case nothing else does.
+ */
+class UpdateReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        when (intent.action) {
+            Intent.ACTION_MY_PACKAGE_REPLACED -> relaunch(ctx)
+            ACTION_STATUS -> when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+                PackageInstaller.STATUS_SUCCESS -> relaunch(ctx)
+                // Not device owner (a normal phone): Android wants a confirmation screen.
+                PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                    @Suppress("DEPRECATION")
+                    val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+                    if (confirm != null) runCatching { ctx.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                }
+                else -> Updater.onInstallFailed(ctx, describe(status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)))
+            }
+        }
+    }
+
+    private fun relaunch(ctx: Context) {
+        runCatching {
+            ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+
+    private fun describe(status: Int, message: String?): String = when (status) {
+        PackageInstaller.STATUS_FAILURE_CONFLICT ->
+            if (message?.contains("UPDATE_INCOMPATIBLE") == true || message?.contains("signatures") == true)
+                "firma diversa: l'APK non è firmato con la chiave di questa installazione"
+            else "conflitto con la versione installata"
+        PackageInstaller.STATUS_FAILURE_STORAGE -> "spazio insufficiente"
+        PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "APK non compatibile con questo telefono"
+        PackageInstaller.STATUS_FAILURE_ABORTED -> "installazione annullata"
+        PackageInstaller.STATUS_FAILURE_BLOCKED -> "installazione bloccata dal sistema"
+        else -> message?.takeIf { it.isNotBlank() } ?: "installazione non riuscita"
+    }
+
+    companion object {
+        const val ACTION_STATUS = "com.luxe.companion.UPDATE_STATUS"
+    }
+}
