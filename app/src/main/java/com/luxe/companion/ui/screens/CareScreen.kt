@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,7 +36,16 @@ import com.luxe.companion.ui.components.Lab
 import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.glass
 import com.luxe.companion.ui.theme.LocalLuxe
+import com.luxe.companion.BuildConfig
+import com.luxe.companion.ui.components.Cta
+import com.luxe.companion.update.UpdateKeys
+import com.luxe.companion.update.UpdateState
+import com.luxe.companion.update.Updater
+import androidx.compose.ui.platform.LocalContext
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /** Setting keys for care (values: epoch day, or the hidden-menu value as set on the machine). */
 object CareKeys {
@@ -96,6 +106,7 @@ fun CareScreen(vm: LuxeViewModel) {
             }
             LoggedCard(vm, s, CareKeys.CLEAN, R.string.care_clean, R.string.care_clean_how, extra = null)
             LoggedCard(vm, s, CareKeys.DESCALE, R.string.care_descale, R.string.care_descale_how, extra = hd?.let { stringResource(R.string.care_hd, it) })
+            UpdateRow(s)
         }
 
         /* ----- hidden menu ----- */
@@ -127,7 +138,7 @@ fun CareScreen(vm: LuxeViewModel) {
 @Composable
 private fun ColumnScope.CareCard(title: String, action: String, onAction: () -> Unit, body: @Composable ColumnScope.() -> Unit) {
     Row(
-        Modifier.weight(1f).fillMaxWidth().glass(20.dp).padding(start = 16.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
+        Modifier.weight(1f).fillMaxWidth().glass(20.dp).padding(start = 16.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -174,5 +185,64 @@ private fun MenuRow(n: Int, label: Int, value: String, note: String? = null, las
     InfoRow("_h0$n  " + stringResource(label), last = last, onClick = onClick) {
         if (note != null) Txt(note, size = 9.sp, color = c.mute, maxLines = 1)
         Txt(value, size = 12.sp, weight = FontWeight.Bold, color = if (onClick != null) c.ink else c.soft, maxLines = 1)
+    }
+}
+
+/** "0.1.57" for a release's version code, in the same form as this build's versionName. */
+private fun versionLabel(code: Int) = BuildConfig.VERSION_NAME.substringBeforeLast('.') + ".$code"
+
+private fun clock(ms: Long): String =
+    Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm"))
+
+/** App version and updates: "Cerca aggiornamenti", plus what the 4-hour check found. */
+@Composable
+private fun UpdateRow(s: Map<String, String>) {
+    val c = LocalLuxe.current
+    val ctx = LocalContext.current
+    val state by Updater.state.collectAsState()
+    val done = s[UpdateKeys.DONE]?.split(':')?.takeIf { it.size == 2 && it[0] == BuildConfig.VERSION_CODE.toString() }
+        ?.get(1)?.toLongOrNull()
+    val tokenExp = s[UpdateKeys.TOKEN_EXP]?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        ?.takeIf { it.isBefore(LocalDate.now().plusDays(30)) }
+
+    var line: String = when (val u = state) {
+        UpdateState.NotConfigured -> stringResource(R.string.upd_not_configured)
+        UpdateState.Idle -> done?.let { stringResource(R.string.upd_done, roastLabel(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()), clock(it)) }
+            ?: stringResource(R.string.upd_idle)
+        UpdateState.Checking -> stringResource(R.string.upd_checking)
+        is UpdateState.UpToDate -> stringResource(R.string.upd_up_to_date, clock(u.atMs))
+        is UpdateState.Downloading -> stringResource(R.string.upd_downloading, versionLabel(u.release.code), (u.progress * 100).toInt())
+        is UpdateState.Ready -> stringResource(R.string.upd_ready, versionLabel(u.release.code))
+        is UpdateState.Installing -> stringResource(R.string.upd_installing, versionLabel(u.release.code))
+        is UpdateState.Failed -> stringResource(R.string.upd_failed, u.reason)
+    }
+    // First, so the one-line row never cuts it off.
+    if (tokenExp != null) line = stringResource(R.string.upd_token_exp, roastLabel(tokenExp.toEpochDay())) + " · " + line
+    val warn = state is UpdateState.Failed || state is UpdateState.Ready || tokenExp != null
+
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 46.dp).glass(20.dp).padding(start = 16.dp, end = 5.dp, top = 5.dp, bottom = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Txt(stringResource(R.string.upd_title, BuildConfig.VERSION_NAME), size = 12.sp, weight = FontWeight.Bold)
+            // One line normally; a failure reason may take two.
+            Txt(line, size = 11.sp, color = if (warn) c.acc else c.soft, maxLines = if (state is UpdateState.Failed) 2 else 1, lineHeight = 13.sp)
+        }
+        val ready = (state as? UpdateState.Ready) ?: (state as? UpdateState.Failed)?.ready
+        if (ready != null) {
+            Cta(stringResource(R.string.upd_install), Modifier.width(156.dp), height = 36.dp, fontSize = 13.sp) {
+                Updater.install(ctx, ready)
+            }
+        } else {
+            val busy = state is UpdateState.Checking || state is UpdateState.Downloading || state is UpdateState.Installing
+            Ghost(
+                stringResource(R.string.upd_check),
+                Modifier.width(156.dp),
+                height = 36.dp,
+                enabled = Updater.configured && !busy,
+            ) { Updater.check(ctx) }
+        }
     }
 }
