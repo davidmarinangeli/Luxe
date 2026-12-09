@@ -84,6 +84,9 @@ import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.glass
 import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.theme.LocalLuxe
+import com.luxe.companion.ui.components.fadeBottom
+import com.luxe.companion.ui.components.NoteCard
+import com.luxe.companion.ui.components.NumberDisc
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -193,7 +196,7 @@ fun SetupScreen(
                 val st = STEPS[i]
                 Box(Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp))) {
                     // Timers float over the bottom of the clip of what they time (strip, filter); the clip moves up for them.
-                    val lift = if (st.timers.isEmpty()) 0.dp else (st.timers.size * 46 + 10).dp / 2
+                    val lift = if (st.timers.isEmpty()) 0.dp else (st.timers.size * 50 + 10).dp / 2
                     Stage(st, lift = lift)
                     if (st.timers.isNotEmpty()) {
                         Column(
@@ -207,13 +210,17 @@ fun SetupScreen(
 
         /* ----- the words ----- */
         Column(Modifier.weight(1f).fillMaxHeight()) {
-            Row(Modifier.fillMaxWidth().height(28.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {
                 Lab(stringResource(R.string.ob_lab) + " · " + stringResource(R.string.ob_step_of, step + 1, STEPS.size), Modifier.weight(1f))
-                Txt(
-                    stringResource(R.string.ob_exit),
-                    Modifier.press(onClick = onExit).padding(horizontal = 8.dp, vertical = 4.dp),
-                    size = 12.sp, weight = FontWeight.SemiBold, color = c.mute,
-                )
+                // Quiet way out: the guide can be reopened from Care.
+                Row(
+                    Modifier.press(onClick = onExit).height(36.dp).padding(horizontal = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LuxeIcon(Icons.Back, 14.dp, c.mute)
+                    Txt(stringResource(R.string.ob_exit), size = 14.sp, weight = FontWeight.SemiBold, color = c.mute, maxLines = 1)
+                }
             }
             Progress(step, STEPS.size) { step = it }
             AnimatedContent(
@@ -230,14 +237,14 @@ fun SetupScreen(
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 if (step == last) {
-                    Ghost(stringResource(R.string.ob_add_bean), Modifier.width(190.dp)) {
+                    Ghost(stringResource(R.string.ob_add_bean), Modifier.width(200.dp), icon = Icons.Plus) {
                         put(SETUP_DONE_KEY, today.toEpochDay().toString())
                         onAddBean()
                     }
-                } else {
-                    Ghost(stringResource(R.string.ob_back), Modifier.width(110.dp), enabled = step > 0) { if (step > 0) step-- }
+                } else if (step > 0) {
+                    Ghost(stringResource(R.string.ob_back), Modifier.width(140.dp), icon = Icons.Back) { step-- }
                 }
-                Cta(stringResource(if (step == last) R.string.ob_finish else R.string.ob_next), Modifier.width(150.dp), height = 48.dp) { forward() }
+                Cta(stringResource(if (step == last) R.string.ob_finish else R.string.ob_next), Modifier.width(200.dp)) { forward() }
             }
         }
     }
@@ -269,33 +276,38 @@ private fun Progress(step: Int, count: Int, onPick: (Int) -> Unit) {
 private fun Words(s: SetupStep, hd: Int?, filterDue: LocalDate, onHardness: (Int) -> Unit) {
     val c = LocalLuxe.current
     val dateLabel = filterDue.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ITALY))
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val scroll = rememberScrollState()
+    Column(
+        Modifier.fillMaxSize().then(if (scroll.canScrollForward) Modifier.fadeBottom(.82f) else Modifier).verticalScroll(scroll),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         H(stringResource(s.title), 26.sp)
-        s.body?.let { Txt(stringResource(it), size = 15.sp, lineHeight = 21.sp, color = c.soft) }
+        s.body?.let { Txt(stringResource(it), size = 18.sp, lineHeight = 25.sp, color = c.soft) }
         if (s.points.isNotEmpty()) {
             val tight = s.points.size >= 4
-            Column(verticalArrangement = Arrangement.spacedBy(if (tight) 5.dp else 8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(if (tight) 6.dp else 10.dp)) {
                 s.points.forEachIndexed { n, res ->
                     val text = when (res) {
                         R.string.ob_hd_3 -> if (hd != null) stringResource(res, hd) else stringResource(R.string.ob_hd_3_unknown)
                         R.string.ob_date_1 -> stringResource(res, dateLabel)
                         else -> stringResource(res)
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(Modifier.padding(top = 1.dp).size(20.dp).clip(CircleShape).border(1.dp, c.edge, CircleShape), contentAlignment = Alignment.Center) {
-                            Txt((n + 1).toString(), size = 11.sp, weight = FontWeight.Bold, color = c.soft)
-                        }
-                        Txt(text, size = if (tight) 14.sp else 15.sp, lineHeight = if (tight) 19.sp else 21.sp, color = c.soft)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        NumberDisc((n + 1).toString(), 26.dp)
+                        Txt(
+                            text, Modifier.padding(top = if (tight) 2.dp else 1.dp),
+                            size = if (tight) 16.sp else 17.sp, lineHeight = if (tight) 21.sp else 23.sp, color = c.ink,
+                        )
                     }
                 }
             }
         }
-        if (s.art == Art.WASH) Txt(stringResource(R.string.ob_wash_warn), size = 15.sp, weight = FontWeight.Bold, color = c.acc)
+        if (s.art == Art.WASH) NoteCard(stringResource(R.string.ob_wash_warn), inline = true)
         when (s.extra) {
             Extra.VIDEO -> VideoCard()
             Extra.ACCESSORIES -> Accessories()
             Extra.HARDNESS -> HardnessPicker(hd, onHardness)
-            Extra.DATE -> Txt(stringResource(R.string.ob_date_note), size = 12.sp, color = c.mute)
+            Extra.DATE -> Txt(stringResource(R.string.ob_date_note), size = 14.sp, color = c.mute, lineHeight = 19.sp)
             Extra.NONE -> Unit
         }
     }
@@ -305,17 +317,17 @@ private fun Words(s: SetupStep, hd: Int?, filterDue: LocalDate, onHardness: (Int
 private fun VideoCard() {
     val c = LocalLuxe.current
     Row(
-        Modifier.fillMaxWidth().glass(18.dp).padding(10.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        Modifier.fillMaxWidth().glass(20.dp).padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        QrCode(NINJA_SETUP_VIDEO, 84.dp)
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(22.dp).clip(CircleShape).background(c.fill), contentAlignment = Alignment.Center) { LuxeIcon(Icons.Play, 11.dp, c.onFill) }
-                Txt(stringResource(R.string.ob_video_t), size = 14.sp, weight = FontWeight.Bold)
+        QrCode(NINJA_SETUP_VIDEO, 92.dp)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(28.dp).clip(CircleShape).background(c.fill), contentAlignment = Alignment.Center) { LuxeIcon(Icons.Play, 13.dp, c.onFill) }
+                Txt(stringResource(R.string.ob_video_t), size = 16.sp, weight = FontWeight.Bold)
             }
-            Txt(stringResource(R.string.ob_video_b), size = 12.sp, lineHeight = 16.sp, color = c.soft)
+            Txt(stringResource(R.string.ob_video_b), size = 14.sp, lineHeight = 19.sp, color = c.soft)
         }
     }
 }
@@ -327,18 +339,22 @@ private fun Accessories() {
     var found by rememberSaveable { mutableStateOf(setOf<Int>()) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Lab(stringResource(R.string.ob_unbox_count, found.size, ACCESSORIES.size), color = if (found.size == ACCESSORIES.size) c.acc else c.mute)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ACCESSORIES.forEach { res ->
                 val on = res in found
-                val shape = RoundedCornerShape(15.dp)
-                Box(
+                val shape = RoundedCornerShape(18.dp)
+                Row(
                     Modifier.press { found = if (on) found - res else found + res }
-                        .height(28.dp).clip(shape)
-                        .background(if (on) c.fill else Color.Transparent)
-                        .border(1.dp, if (on) c.fill else c.edge, shape)
-                        .padding(horizontal = 10.dp),
-                    contentAlignment = Alignment.Center,
-                ) { Txt(stringResource(res), size = 11.sp, weight = FontWeight.SemiBold, color = if (on) c.onFill else c.soft, maxLines = 1) }
+                        .height(36.dp).clip(shape)
+                        .background(if (on) c.inv else c.chip)
+                        .border(1.dp, if (on) c.inv else c.line, shape)
+                        .padding(start = if (on) 8.dp else 14.dp, end = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (on) LuxeIcon(Icons.Check, 16.dp, c.acc)
+                    Txt(stringResource(res), size = 14.sp, weight = FontWeight.SemiBold, color = if (on) c.onInv else c.soft, maxLines = 1)
+                }
             }
         }
     }
@@ -353,11 +369,11 @@ private fun HardnessPicker(hd: Int?, onPick: (Int) -> Unit) {
             for (n in 0..5) {
                 val on = n == hd
                 Box(
-                    Modifier.press { onPick(n) }.size(38.dp).clip(CircleShape)
+                    Modifier.press { onPick(n) }.size(44.dp).clip(CircleShape)
                         .background(if (on) StripPurple else Color.Transparent)
                         .border(1.5.dp, if (on) StripPurple else c.edge, CircleShape),
                     contentAlignment = Alignment.Center,
-                ) { Txt(n.toString(), size = 15.sp, weight = FontWeight.Bold, color = if (on) Color.White else c.ink) }
+                ) { H(n.toString(), 18.sp, color = if (on) Color.White else c.ink, tabular = true, maxLines = 1) }
             }
         }
     }
@@ -387,7 +403,7 @@ private fun StepTimer(t: Timer, modifier: Modifier = Modifier) {
     }
     val label = stringResource(t.label)
     val clock = "%d:%02d".format(left / 60, left % 60)
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(22.dp)
     Row(
         modifier.press {
             when {
@@ -396,8 +412,8 @@ private fun StepTimer(t: Timer, modifier: Modifier = Modifier) {
                 else -> startedAt = System.currentTimeMillis()
             }
         }
-            .height(40.dp).clip(shape)
-            .background(if (done) c.fill else Color.Transparent)
+            .height(44.dp).clip(shape)
+            .background(if (done) c.fill else c.chip)
             .border(1.dp, if (running) c.acc else if (done) c.fill else c.edge, shape)
             .padding(start = 8.dp, end = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -415,7 +431,7 @@ private fun StepTimer(t: Timer, modifier: Modifier = Modifier) {
         }
         Txt(
             if (done) stringResource(R.string.ob_timer_done, label) else stringResource(R.string.ob_timer_start, label, clock),
-            size = 13.sp, weight = FontWeight.Bold, color = if (done) c.onFill else if (running) c.acc else c.ink, maxLines = 1,
+            size = 14.sp, weight = FontWeight.Bold, color = if (done) c.onFill else if (running) c.acc else c.ink, maxLines = 1, minSize = 12.sp,
         )
     }
 }

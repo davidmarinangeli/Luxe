@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -36,9 +37,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.LinearGradientShader
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
@@ -74,24 +78,26 @@ import com.luxe.companion.ui.theme.LuxeColors
 fun Txt(
     text: String,
     modifier: Modifier = Modifier,
-    size: TextUnit = 13.sp,
+    size: TextUnit = 14.sp,
     color: Color = LocalLuxe.current.ink,
     weight: FontWeight = FontWeight.Normal,
     lineHeight: TextUnit = TextUnit.Unspecified,
     align: TextAlign = TextAlign.Start,
     maxLines: Int = Int.MAX_VALUE,
-) = Txt(AnnotatedString(text), modifier, size, color, weight, lineHeight, align, maxLines)
+    minSize: TextUnit = TextUnit.Unspecified,
+) = Txt(AnnotatedString(text), modifier, size, color, weight, lineHeight, align, maxLines, minSize)
 
 @Composable
 fun Txt(
     text: AnnotatedString,
     modifier: Modifier = Modifier,
-    size: TextUnit = 13.sp,
+    size: TextUnit = 14.sp,
     color: Color = LocalLuxe.current.ink,
     weight: FontWeight = FontWeight.Normal,
     lineHeight: TextUnit = TextUnit.Unspecified,
     align: TextAlign = TextAlign.Start,
     maxLines: Int = Int.MAX_VALUE,
+    minSize: TextUnit = TextUnit.Unspecified,
 ) {
     BasicText(
         text = text,
@@ -106,8 +112,17 @@ fun Txt(
         ),
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
+        autoSize = shrinkTo(minSize, size),
     )
 }
+
+/**
+ * [minSize] set: the text shrinks in half-sp steps, down to it, until it fits its lines instead of being cut
+ * (labels of actions and names that can be long).
+ */
+private fun shrinkTo(minSize: TextUnit, size: TextUnit): TextAutoSize? =
+    if (minSize == TextUnit.Unspecified || minSize.value >= size.value) null
+    else TextAutoSize.StepBased(minFontSize = minSize, maxFontSize = size, stepSize = 0.5.sp)
 
 /** Heading: Plus Jakarta Sans Bold, tight tracking (.h in luxe.css). */
 @Composable
@@ -119,6 +134,7 @@ fun H(
     tabular: Boolean = false,
     letterSpacing: TextUnit = (-0.025).em,
     maxLines: Int = 2,
+    minSize: TextUnit = TextUnit.Unspecified,
 ) {
     BasicText(
         text = text,
@@ -129,28 +145,29 @@ fun H(
             fontFamily = Jakarta,
             fontWeight = FontWeight.Bold,
             letterSpacing = letterSpacing,
-            lineHeight = size * 1.1f,
+            lineHeight = 1.1.em,
             fontFeatureSettings = if (tabular) "tnum" else null,
         ),
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
+        autoSize = shrinkTo(minSize, size),
     )
 }
 
-/** Small uppercase label (.lab). */
+/** Eyebrow: small uppercase label (.t-eye, 12 px bold, .12em). */
 @Composable
-fun Lab(text: String, modifier: Modifier = Modifier, color: Color = LocalLuxe.current.mute) {
+fun Lab(text: String, modifier: Modifier = Modifier, color: Color = LocalLuxe.current.mute, maxLines: Int = 1) {
     BasicText(
         text = text.uppercase(),
         modifier = modifier,
         style = TextStyle(
             color = color,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontFamily = DmSans,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             letterSpacing = 0.12.em,
         ),
-        maxLines = 1,
+        maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
     )
 }
@@ -180,10 +197,25 @@ fun Modifier.press(enabled: Boolean = true, onClick: () -> Unit): Modifier {
 @Composable
 fun Modifier.glass(shape: Shape): Modifier {
     val c = LocalLuxe.current
+    // Lit from above (proposal A): the rim is brightest along the top edge and fades towards the bottom.
+    val rim = remember(c) {
+        Brush.verticalGradient(
+            listOf(c.glassBd.copy(alpha = (c.glassBd.alpha * 1.6f).coerceAtMost(1f)), c.glassBd.copy(alpha = c.glassBd.alpha * .55f)),
+        )
+    }
     return this
         .clip(shape)
-        .background(Brush.linearGradient(listOf(c.glassA, c.glassB)))
-        .border(1.dp, c.glassBd, shape)
+        .background(remember(c) { glassFill(c) })
+        .border(1.dp, rim, shape)
+}
+
+/** linear-gradient(160deg, glassA, glassB): mostly top to bottom, leaning right. */
+private fun glassFill(c: LuxeColors) = object : ShaderBrush() {
+    override fun createShader(size: Size) = LinearGradientShader(
+        from = Offset(size.width * .32f, 0f),
+        to = Offset(size.width * .68f, size.height),
+        colors = listOf(c.glassA, c.glassB),
+    )
 }
 
 @Composable
@@ -264,68 +296,140 @@ fun Modifier.luxeBackground(c: LuxeColors): Modifier = this.drawBehind {
     }
 }
 
-/* ---------- Buttons ---------- */
+/* ---------- Buttons (proposal A "Vetrina") ---------- */
 
-/** Category pill (.pill / .pill.on). */
+/**
+ * Filter chip (.a-chip): 44 dp pill, an icon in a 32 dp circle, a 15 sp label.
+ * Selected = inverted with the icon circle in amber. [badge] replaces the icon with a figure (a count).
+ */
 @Composable
-fun Pill(label: String, on: Boolean, onClick: () -> Unit) {
+fun Pill(
+    label: String,
+    on: Boolean,
+    icon: IconSpec? = null,
+    badge: String? = null,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     val c = LocalLuxe.current
     val shape = RoundedCornerShape(22.dp)
     val bg by animateColorAsState(if (on) c.inv else c.inv.copy(alpha = 0f), tween(220), label = "pillBg")
-    val bd by animateColorAsState(if (on) c.inv else c.glassBd, tween(220), label = "pillBd")
     val fg by animateColorAsState(if (on) c.onInv else c.soft, tween(220), label = "pillFg")
-    Box(
-        Modifier
+    val dot by animateColorAsState(if (on) c.fill else c.chip, tween(220), label = "pillDot")
+    val glyph by animateColorAsState(if (on) c.onFill else c.mute, tween(220), label = "pillGlyph")
+    val hasLead = icon != null || badge != null
+    Row(
+        modifier
             .press(onClick = onClick)
             .height(44.dp)
-            .clip(shape)
-            .background(bg)
-            .border(1.dp, bd, shape)
-            .padding(horizontal = 18.dp),
-        contentAlignment = Alignment.Center,
+            .then(if (on) Modifier.clip(shape).background(bg) else Modifier.glass(shape))
+            .padding(start = if (hasLead) 5.dp else 18.dp, end = if (hasLead) 14.dp else 18.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Txt(label, size = 13.sp, weight = FontWeight.SemiBold, color = fg)
+        if (hasLead) {
+            Box(Modifier.size(32.dp).clip(CircleShape).background(dot), contentAlignment = Alignment.Center) {
+                if (icon != null) LuxeIcon(icon, 18.dp, glyph)
+                else H(badge!!, 14.sp, color = glyph, tabular = true, maxLines = 1)
+            }
+        }
+        Txt(label, size = 15.sp, weight = FontWeight.SemiBold, color = fg, maxLines = 1, minSize = 13.sp)
     }
 }
 
-/** Primary amber call to action (.cta). */
+/** The machine's knob as the end of the amber action: steel ring, dark core, amber glyph. */
+@Composable
+fun CtaKnob(size: Dp = 44.dp, icon: IconSpec = Icons.Arrow) {
+    Box(Modifier.size(size).steel(shadowDrop = .05f), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(size * (32f / 44f)).core(), contentAlignment = Alignment.Center) {
+            LuxeIcon(icon, size * (16f / 44f), Color(0xFFE8B26A))
+        }
+    }
+}
+
+/**
+ * Primary amber action (.a-cta): one per screen, bottom right. Label on the left, the steel knob
+ * on the right. [enabled] = false greys it out (say why next to it with [DimReason]).
+ */
 @Composable
 fun Cta(
     label: String,
     modifier: Modifier = Modifier,
+    height: Dp = 56.dp,
+    fontSize: TextUnit = 16.sp,
+    trailing: IconSpec? = Icons.Arrow,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    val c = LocalLuxe.current
+    val shape = RoundedCornerShape(height / 2)
+    Row(
+        modifier
+            .press(enabled, onClick)
+            .height(height)
+            .then(if (enabled) Modifier.shadow(10.dp, shape, ambientColor = c.fill, spotColor = c.fill) else Modifier)
+            .clip(shape)
+            .background(if (enabled) c.fill else c.hover)
+            .then(if (enabled) Modifier else Modifier.border(1.dp, c.line, shape))
+            .padding(start = 22.dp, end = if (trailing != null) (height - 44.dp) / 2 else 22.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Txt(
+            label, Modifier.weight(1f), size = fontSize, weight = FontWeight.Bold,
+            color = if (enabled) c.onFill else c.mute, maxLines = 1,
+            align = if (trailing == null) TextAlign.Center else TextAlign.Start,
+            minSize = 13.sp,
+        )
+        if (trailing != null) {
+            if (enabled) CtaKnob(minOf(44.dp, height - 8.dp), trailing)
+            else LuxeIcon(trailing, 18.dp, c.mute)
+        }
+    }
+}
+
+/** Why an action is not available yet ("dopo lo shot"), next to the dimmed action. */
+@Composable
+fun DimReason(text: String, modifier: Modifier = Modifier) =
+    Txt(text, modifier, size = 14.sp, color = LocalLuxe.current.mute, weight = FontWeight.Medium)
+
+/** Glass secondary action (.a-sec): 52 dp, 15 sp. */
+@Composable
+fun Ghost(
+    label: String,
+    modifier: Modifier = Modifier,
     height: Dp = 52.dp,
-    fontSize: TextUnit = 14.sp,
-    trailing: IconSpec? = null,
+    enabled: Boolean = true,
+    icon: IconSpec? = null,
     onClick: () -> Unit,
 ) {
     val c = LocalLuxe.current
     Row(
         modifier
-            .press(onClick = onClick)
-            .height(height)
-            .clip(RoundedCornerShape(height / 2))
-            .background(c.fill),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Txt(label, size = fontSize, weight = FontWeight.Bold, color = c.onFill)
-        if (trailing != null) LuxeIcon(trailing, 18.dp, c.onFill)
-    }
-}
-
-/** Glass secondary button (.ghost.glass). */
-@Composable
-fun Ghost(label: String, modifier: Modifier = Modifier, height: Dp = 48.dp, enabled: Boolean = true, onClick: () -> Unit) {
-    val c = LocalLuxe.current
-    Box(
-        modifier
             .press(enabled, onClick)
             .height(height)
             .glass(height / 2)
-            .graphicsLayer { alpha = if (enabled) 1f else .45f },
-        contentAlignment = Alignment.Center,
+            .graphicsLayer { alpha = if (enabled) 1f else .45f }
+            .padding(horizontal = 18.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Txt(label, size = 13.sp, weight = FontWeight.SemiBold, color = c.ink)
+        if (icon != null) LuxeIcon(icon, 18.dp, c.soft)
+        Txt(label, size = 15.sp, weight = FontWeight.SemiBold, color = c.ink, maxLines = 1, minSize = 13.sp)
+    }
+}
+
+/** Quiet text action (.a-link): amber, with an arrow. */
+@Composable
+fun LinkAction(label: String, modifier: Modifier = Modifier, arrow: Boolean = true, onClick: () -> Unit) {
+    val c = LocalLuxe.current
+    Row(
+        modifier.press(onClick = onClick).height(44.dp).padding(horizontal = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Txt(label, size = 15.sp, weight = FontWeight.SemiBold, color = c.acc, maxLines = 1)
+        if (arrow) LuxeIcon(Icons.Arrow, 16.dp, c.acc)
     }
 }
 
@@ -336,12 +440,12 @@ fun InvButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit)
     Box(
         modifier
             .press(onClick = onClick)
-            .height(48.dp)
-            .clip(RoundedCornerShape(24.dp))
+            .height(52.dp)
+            .clip(RoundedCornerShape(26.dp))
             .background(c.inv),
         contentAlignment = Alignment.Center,
     ) {
-        Txt(label, size = 13.sp, weight = FontWeight.Bold, color = c.onInv)
+        Txt(label, size = 15.sp, weight = FontWeight.Bold, color = c.onInv)
     }
 }
 
@@ -394,14 +498,14 @@ fun InfoRow(label: String, last: Boolean = false, onClick: (() -> Unit)? = null,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Txt(label, Modifier.weight(1f), size = 12.sp, color = c.mute, maxLines = 1)
+        Txt(label, Modifier.weight(1f), size = 14.sp, color = c.mute, maxLines = 1)
         value()
     }
 }
 
 @Composable
 fun Strong(text: String, color: Color = LocalLuxe.current.ink) =
-    Txt(text, size = 14.sp, weight = FontWeight.Bold, color = color, maxLines = 1)
+    Txt(text, size = 15.sp, weight = FontWeight.Bold, color = color, maxLines = 1)
 
 /* ---------- Icons (paths copied from the design SVGs, 24 unit grid) ---------- */
 
@@ -413,7 +517,36 @@ object Icons {
     val Log = IconSpec(listOf("M8 6h12M8 12h12M8 18h12", "M4 6h.01M4 12h.01M4 18h.01"))
     val Drop = IconSpec(listOf("M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"))
     val Play = IconSpec(listOf("M8 5.5v13l11-6.5z"), filled = true)
-    val Arrow = IconSpec(listOf("M5 12h14M13 6l6 6-6 6"), stroke = 2f)
+    val Arrow = IconSpec(listOf("M5 12h14M13 6l6 6-6 6"), stroke = 2.4f)
+    val Back = IconSpec(listOf("M19 12H5M11 6l-6 6 6 6"), stroke = 2.2f)
+    // Chip icons from the proposal A boards (stroke 2 at 18 dp).
+    val Espresso = IconSpec(listOf("M4 8h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z", "M17 10h1.5a2.5 2.5 0 0 1 0 5H17"), stroke = 2f)
+    val Filter = IconSpec(listOf("M5 5h14l-5 7v6l-4 2v-8z"), stroke = 2f)
+    val Milk = IconSpec(listOf("M7 3h10l-1.5 18h-7z", "M8 9h8"), stroke = 2f)
+    val Cold = IconSpec(listOf("M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"), stroke = 2f)
+    val Book = IconSpec(listOf("M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z", "M5 17a3 3 0 0 1 3-3h10"), stroke = 2f)
+    val People = IconSpec(listOf("M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M3 20a6 6 0 0 1 12 0", "M16 5.5a3 3 0 0 1 0 5.5", "M18 14.5a5 5 0 0 1 3 4.5"), stroke = 2f)
+    val Chart = IconSpec(listOf("M3 17l5-5 4 3 8-8", "M15 7h5v5"), stroke = 2f)
+    val BeanSmall = IconSpec(listOf("M9 6c3 3 0 8 5 12"), stroke = 2f, bean = true)
+    val Check = IconSpec(listOf("M5 12.5l4.5 4.5L19 7.5"), stroke = 2.4f)
+    val Plus = IconSpec(listOf("M12 5v14M5 12h14"), stroke = 2.2f)
+    val Minus = IconSpec(listOf("M5 12h14"), stroke = 2.2f)
+    val Camera = IconSpec(listOf("M4 8h3l2-3h6l2 3h3v11H4z", "M12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"), stroke = 2f)
+    val Trash = IconSpec(listOf("M4 7h16", "M9 7V4h6v3", "M6 7l1 13h10l1-13"), stroke = 2f)
+    val More = IconSpec(listOf("M5 12h.01M12 12h.01M19 12h.01"), stroke = 3.2f)
+    val Mic = IconSpec(listOf("M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z", "M5.5 11a6.5 6.5 0 0 0 13 0", "M12 17.5V21"), stroke = 2f)
+    /** The machine's side grind dial: a knob with its marker (the machine's RECOMMENDED value). */
+    val Dial = IconSpec(listOf("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M12 3v3.5"), stroke = 2.2f)
+    val Wifi = IconSpec(listOf("M2.5 9a14 14 0 0 1 19 0", "M5.5 12.5a9.5 9.5 0 0 1 13 0", "M8.8 16a4.6 4.6 0 0 1 6.4 0", "M12 19.6v.01"), stroke = 2.2f)
+    val Clock = IconSpec(listOf("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M12 7v5l3 2"), stroke = 2f)
+    val Scale = IconSpec(listOf("M4 9h16l-2 11H6z", "M9 9V7a3 3 0 0 1 6 0v2"), stroke = 2f)
+    val Thermo = IconSpec(listOf("M10 4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0z", "M12 10v6"), stroke = 2f)
+    val Refresh = IconSpec(listOf("M20 11a8 8 0 1 0-2.3 5.7", "M20 5v6h-6"), stroke = 2f)
+    val Edit = IconSpec(listOf("M4 20h4L19 9l-4-4L4 16z", "M13.5 6.5l4 4"), stroke = 2f)
+    val Swap = IconSpec(listOf("M4 8h14l-4-4", "M20 16H6l4 4"), stroke = 2f)
+    val Bag = IconSpec(listOf("M6 7h12l1 14H5z", "M9 10V6a3 3 0 0 1 6 0v4"), stroke = 2f)
+    val Water = IconSpec(listOf("M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"), stroke = 2f)
+    val Leaf = IconSpec(listOf("M5 19c0-9 6-14 15-14 0 9-5 15-14 15", "M5 19l7-7"), stroke = 2f)
 }
 
 @Composable

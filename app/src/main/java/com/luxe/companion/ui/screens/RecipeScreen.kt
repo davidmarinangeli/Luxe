@@ -1,22 +1,17 @@
 package com.luxe.companion.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,13 +20,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,17 +35,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.luxe.companion.LuxeViewModel
@@ -61,18 +65,25 @@ import com.luxe.companion.data.machine.DrinkKind
 import com.luxe.companion.data.machine.Froth
 import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.ui.components.Cta
+import com.luxe.companion.ui.components.DrinkGlass
 import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
+import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.Lab
-import com.luxe.companion.ui.components.Pill
+import com.luxe.companion.ui.components.Layer
+import com.luxe.companion.ui.components.LinkAction
+import com.luxe.companion.ui.components.Liquid
+import com.luxe.companion.ui.components.NoteCard
+import com.luxe.companion.ui.components.NumberDisc
+import com.luxe.companion.ui.components.Segmented
+import com.luxe.companion.ui.components.Tag
 import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.glass
+import com.luxe.companion.ui.components.glassOf
 import com.luxe.companion.ui.components.press
+import com.luxe.companion.ui.theme.DmSans
 import com.luxe.companion.ui.theme.LocalLuxe
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
-
 
 private class RStep(val title: String, val detail: String, val guide: Boolean = false)
 
@@ -109,55 +120,65 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
     var step by rememberSaveable(recipe.id, single) { mutableIntStateOf(0) }
     val cur = step.coerceIn(0, steps.lastIndex)
 
+    val usuallySingle = doubleBase != null && !single && usualId == MachineFacts.SINGLE_ESPRESSO.id
+    fun forward() { if (cur == steps.lastIndex) onDone() else step = cur + 1 }
+
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        /* ----- the glass and what goes in ----- */
+        /* ----- the glass (or the jug) and what goes in ----- */
         Column(
-            Modifier.width(236.dp).fillMaxHeight().glass(24.dp).padding(18.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
+            Modifier.width(240.dp).fillMaxHeight().glass(24.dp).padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            BigGlass(recipeLayers(recipe.id), key = recipe.id + single)
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Lab(
-                    stringResource(if (guide) R.string.rc_source_manual else if (community) R.string.rc_source_community else R.string.rc_source_card),
-                    color = if (community && !guide) c.acc else c.mute,
-                )
-                H(stringResource(recipe.nameRes), if (stringResource(recipe.nameRes).length > 18) 22.sp else 32.sp, maxLines = 3)
+            Lab(
+                stringResource(if (guide) R.string.rc_source_manual else if (community) R.string.rc_source_community else R.string.rc_source_card),
+                color = if (community && !guide) c.acc else c.mute,
+                maxLines = 2,
+            )
+            H(stringResource(recipe.nameRes), 26.sp, maxLines = 3)
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
+                key(recipe.id, single) {
+                    if (recipe.kind == DrinkKind.FROTH) Jug(Modifier.fillMaxSize())
+                    else LabelledGlass(recipe, base, milk)
+                }
             }
             if (recipe.kind == DrinkKind.FILTER) DoseStepper(settings["filter.dose.${recipe.id}"]?.toDoubleOrNull()) { vm.put("filter.dose.${recipe.id}", it) }
-            Chips(base, milk)
+            else Facts(recipe, base, milk)
         }
 
-        /* ----- steps ----- */
-        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        /* ----- cook mode: done steps fold into the dots, the open one is big, the next ones dimmed ----- */
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth().height(44.dp).padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Lab(stringResource(R.string.rc_step_of, cur + 1, steps.size), Modifier.weight(1f))
                 if (doubleBase != null) {
-                    if (usualId == MachineFacts.SINGLE_ESPRESSO.id && !single) {
-                        Txt(stringResource(R.string.rc_usually_single), Modifier.padding(end = 10.dp), size = 11.sp, color = c.acc, weight = FontWeight.SemiBold)
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Pill(stringResource(R.string.rc_double), !single) { single = false }
-                        Pill(stringResource(R.string.rc_single), single) { single = true }
+                    Segmented(
+                        listOf(stringResource(R.string.rc_double), stringResource(R.string.rc_single)),
+                        if (single) 1 else 0,
+                    ) { single = it == 1 }
+                }
+            }
+            Column(Modifier.weight(1f).fillMaxWidth().clipToBounds(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val s = steps[cur]
+                // The open step takes the height its text needs (scrolling past the column); the steps
+                // still to come share what is left and are cut off at the bottom when there is no room.
+                OpenRecipeStep(
+                    cur + 1, s,
+                    note = if (cur == 0 && usuallySingle) stringResource(R.string.rc_usually_single) else null,
+                    modifier = Modifier,
+                    onGuide = { base?.let { vm.recipeFor = recipe; onGuide(it) } },
+                    onClick = ::forward,
+                )
+                Column(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+                    for (i in cur + 1..steps.lastIndex) {
+                        UpcomingStep(i + 1, steps[i].title) { step = i }
                     }
                 }
             }
-            // The open step takes the height it needs; the others share what is left, so the list
-            // always fills the column. Fewer steps, bigger type.
-            val roomy = steps.size <= 5
-            Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                steps.forEachIndexed { i, s ->
-                    StepRow(
-                        i + 1, s, on = i == cur, roomy = roomy,
-                        modifier = if (i == cur) Modifier else Modifier.weight(1f),
-                        onGuide = { base?.let { vm.recipeFor = recipe; onGuide(it) } },
-                    ) { step = i }
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
-                Ghost(stringResource(R.string.rc_back), Modifier.width(110.dp), enabled = cur > 0) { step = (cur - 1).coerceAtLeast(0) }
-                Cta(stringResource(if (cur == steps.lastIndex) R.string.rc_done else R.string.rc_next), Modifier.width(170.dp), height = 48.dp) {
-                    if (cur == steps.lastIndex) onDone() else step = cur + 1
-                }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                StepDotsRow(steps.size, cur) { step = it }
+                Spacer(Modifier.weight(1f))
+                // No way back from the first step: there is nothing behind it.
+                if (cur > 0) LinkAction(stringResource(R.string.rc_back), arrow = false, modifier = Modifier.padding(end = 8.dp)) { step = cur - 1 }
+                Cta(stringResource(if (cur == steps.lastIndex) R.string.rc_done else R.string.rc_next), Modifier.width(250.dp), onClick = ::forward)
             }
         }
     }
@@ -288,91 +309,205 @@ private fun DoseStepper(dose: Double?, onChange: (String) -> Unit) {
         Lab(stringResource(R.string.gs_dose))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             com.luxe.companion.ui.components.RoundButton("−", "−") { onChange(((dose ?: 20.0) - 0.5).coerceAtLeast(5.0).toString()) }
-            H(dose?.let { num(it) + " g" } ?: stringResource(R.string.gs_dose_unknown), 20.sp, tabular = true)
+            H(dose?.let { num(it) + " g" } ?: stringResource(R.string.gs_dose_unknown), 22.sp, tabular = true)
             com.luxe.companion.ui.components.RoundButton("+", "+") { onChange(((dose ?: 19.5) + 0.5).toString()) }
         }
-        Txt(stringResource(R.string.gs_dose_note), size = 10.sp, color = c.mute, lineHeight = 13.sp)
+        Txt(stringResource(R.string.gs_dose_note), size = 14.sp, color = c.mute, lineHeight = 18.sp)
     }
 }
 
+/** The open step: amber number, title, the instruction at 18 sp with amounts in bold, notes inside. */
 @Composable
-private fun StepRow(n: Int, s: RStep, on: Boolean, roomy: Boolean, modifier: Modifier, onGuide: () -> Unit, onClick: () -> Unit) {
+private fun OpenRecipeStep(n: Int, s: RStep, note: String?, modifier: Modifier, onGuide: () -> Unit, onClick: () -> Unit) {
     val c = LocalLuxe.current
-    val shape = RoundedCornerShape(18.dp)
-    val bg by animateColorAsState(if (on) c.hover else Color.Transparent, tween(300), label = "stepBg")
-    val dot = if (roomy) 36.dp else 30.dp
     Row(
-        modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(bg)
-            .then(if (on) Modifier.border(1.dp, c.glassBd, shape) else Modifier)
-            .press(onClick = onClick)
-            .padding(start = 10.dp, end = 14.dp, top = if (on) 12.dp else 2.dp, bottom = if (on) 14.dp else 2.dp),
+        modifier.fillMaxWidth().press(onClick = onClick).glass(22.dp).padding(start = 16.dp, end = 18.dp, top = 16.dp, bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = if (on) Alignment.Top else Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.size(dot).clip(CircleShape).background(if (on) c.fill else Color.Transparent)
-                .border(1.dp, if (on) c.fill else c.edge, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) { Txt(n.toString(), size = if (roomy) 15.sp else 13.sp, weight = FontWeight.Bold, color = if (on) c.onFill else c.soft) }
-        Column(Modifier.weight(1f).padding(top = if (on) 4.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (on) H(s.title, if (roomy) 24.sp else 20.sp, maxLines = 2)
-            else Txt(s.title, size = if (roomy) 17.sp else 15.sp, weight = FontWeight.SemiBold, color = c.soft, maxLines = 1)
-            AnimatedVisibility(on, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Txt(s.detail, size = if (roomy) 16.sp else 14.sp, color = c.soft, lineHeight = if (roomy) 23.sp else 20.sp)
-                    if (s.guide) Ghost(stringResource(R.string.rc_guide), Modifier.width(170.dp), height = 40.dp, onClick = onGuide)
-                }
+        NumberDisc(n.toString(), 38.dp)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            H(s.title, 23.sp, maxLines = 3, modifier = Modifier.padding(top = 5.dp))
+            Txt(markAmounts(s.detail), size = 18.sp, color = c.soft, lineHeight = 25.sp)
+            if (note != null) NoteCard(note, inline = true)
+            if (s.guide) Ghost(stringResource(R.string.rc_guide), Modifier.width(200.dp), height = 48.dp, icon = Icons.Play, onClick = onGuide)
+        }
+    }
+}
+
+/** A step still to come, dimmed: tap to jump to it. */
+@Composable
+private fun UpcomingStep(n: Int, title: String, onClick: () -> Unit) {
+    val c = LocalLuxe.current
+    Row(
+        Modifier.fillMaxWidth().press(onClick = onClick).height(34.dp).padding(horizontal = 16.dp).graphicsLayer { alpha = .5f },
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(38.dp), contentAlignment = Alignment.Center) { H(n.toString(), 20.sp, color = c.ink, maxLines = 1) }
+        Txt(title, size = 20.sp, weight = FontWeight.SemiBold, color = c.ink, maxLines = 1)
+    }
+}
+
+/** Progress dots, each a touch target that jumps to its step. */
+@Composable
+private fun StepDotsRow(count: Int, current: Int, onPick: (Int) -> Unit) {
+    val c = LocalLuxe.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        for (i in 0 until count) {
+            Box(Modifier.press { onPick(i) }.height(32.dp).width(if (i == current) 30.dp else 16.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.size(if (i == current) 22.dp else 6.dp, 6.dp).clip(RoundedCornerShape(3.dp))
+                        .background(if (i == current) c.fill else if (i < current) c.acc.copy(alpha = .5f) else c.track),
+                )
             }
         }
+    }
+}
+
+/** Amounts ("120 ml", "18 g", "MIN", "MAX") in bold ink inside an instruction. */
+@Composable
+private fun markAmounts(text: String): AnnotatedString {
+    val ink = LocalLuxe.current.ink
+    val re = Regex("""\d+(?:[.,]\d+)?\s?(?:ml|g|s|°C|min)\b|\bMIN\b|\bMAX\b""")
+    return buildAnnotatedString {
+        var at = 0
+        re.findAll(text).forEach { m ->
+            append(text.substring(at, m.range.first))
+            withStyle(SpanStyle(color = ink, fontWeight = FontWeight.Bold)) { append(m.value) }
+            at = m.range.last + 1
+        }
+        append(text.substring(at))
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Chips(base: Drink?, milk: Int?) {
-    val c = LocalLuxe.current
+private fun Facts(recipe: Drink, base: Drink?, milk: Int?) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        @Composable fun chip(t: String) = Box(
-            Modifier.height(30.dp).clip(RoundedCornerShape(15.dp)).border(1.dp, c.edge, RoundedCornerShape(15.dp)).padding(horizontal = 10.dp),
-            contentAlignment = Alignment.Center,
-        ) { Txt(t, size = 11.sp, weight = FontWeight.Bold, color = c.ink, maxLines = 1) }
         if (base != null) {
-            base.doseG?.let { chip(stringResource(R.string.rc_chip_in, num(it))) }
-            base.outputMl.values.firstOrNull()?.let { chip(stringResource(R.string.rc_chip_out, num(it))) }
-            chip(stringResource(base.basket!!.shortRes))
+            Tag(
+                stringResource(R.string.rc_basket_dose, stringResource(base.basket!!.shortRes).lowercase(), num(base.doseG ?: 0.0)),
+                stringResource(R.string.rc_tag_basket),
+            )
         }
-        milk?.let { chip(stringResource(R.string.rc_chip_milk, it)) }
-        if (milk != null && base != null) chip(stringResource(R.string.rc_jug_lines, MachineFacts.JUG_MIN_ML, MachineFacts.JUG_MAX_ML))
+        if (milk != null || recipe.kind == DrinkKind.FROTH || recipe.froth != null) {
+            Tag(stringResource(R.string.rc_jug_range, MachineFacts.JUG_MIN_ML, MachineFacts.JUG_MAX_ML), stringResource(R.string.rc_tag_jug))
+        }
     }
 }
 
-/** The .cup glass: layers fill bottom-up, one after the other. */
+/**
+ * The recipe's glass, big, with a leader line and a label for each layer: "schiuma", "120 ml latte",
+ * "45 ml doppio". Labels keep at least one line apart.
+ */
 @Composable
-private fun BigGlass(layers: List<Pair<Float, Color>>, key: String) {
+private fun LabelledGlass(recipe: Drink, base: Drink?, milk: Int?) {
     val c = LocalLuxe.current
-    val anims = remember(key) { layers.map { Animatable(0f) } }
-    LaunchedEffect(key) {
-        anims.forEachIndexed { i, a ->
-            launch { delay(350L * i); a.animateTo(1f, tween(1400)) }
-        }
-    }
-    Canvas(Modifier.size(92.dp, 112.dp)) {
-        val r = 30.dp.toPx()
-        val shape = Path().apply {
-            addRoundRect(RoundRect(Rect(Offset.Zero, size), CornerRadius(4.dp.toPx()), CornerRadius(4.dp.toPx()), CornerRadius(r), CornerRadius(r)))
-        }
-        clipPath(shape) {
-            drawRect(c.track)
-            var y = size.height
-            layers.forEachIndexed { i, (h, col) ->
-                val px = size.height * h * anims[i].value
-                drawRect(col, Offset(0f, y - px), Size(size.width, px))
-                y -= px
+    val spec = glassOf(recipe)
+    val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val maxH = 150f
+        val scale = minOf(maxH / spec.h, 80f / spec.outerW)
+        val gh = spec.h * scale
+        val gw = spec.outerW * scale
+        val labels = spec.layers.map { layerLabel(it, base, milk) }
+        Box(Modifier.fillMaxWidth().height((gh + 14f).dp)) {
+            DrinkGlass(spec, scale, Modifier.padding(start = 6.dp, top = 10.dp), steam = spec.hot, delayMs = 120)
+            // Centre of each layer, bottom-up, then pushed apart so two labels never touch.
+            val total = spec.layers.sumOf { it.f.toDouble() }.toFloat()
+            var acc = 0f
+            val centres = spec.layers.map { l -> val y = gh - gh * (acc + l.f / 2f); acc += l.f; y }.toMutableList()
+            for (i in 1 until centres.size) if (centres[i - 1] - centres[i] < 22f) centres[i] = centres[i - 1] - 22f
+            labels.forEachIndexed { i, label ->
+                if (label == null) return@forEachIndexed
+                val y = centres[i] + 10f - 10f
+                Row(
+                    Modifier.padding(start = (gw + 16f).dp, top = (y + 10f - 9f).coerceAtLeast(0f).dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.width(14.dp).height(1.dp).background(c.edge))
+                    Txt(label, size = 14.sp, color = c.ink, maxLines = 1)
+                }
             }
+            if (total <= 0f) Spacer(Modifier)
         }
-        drawPath(shape, c.edge, style = Stroke(2.dp.toPx()))
     }
 }
+
+@Composable
+private fun layerLabel(l: Layer, base: Drink?, milk: Int?): AnnotatedString? {
+    val ink = LocalLuxe.current.ink
+    fun bold(amount: String, rest: String) = buildAnnotatedString {
+        withStyle(SpanStyle(color = ink, fontWeight = FontWeight.Bold)) { append(amount) }
+        append(rest)
+    }
+    return when (l.color) {
+        Liquid.Foam -> AnnotatedString(stringResource(R.string.rc_l_foam))
+        Liquid.Milk -> if (milk != null) bold(stringResource(R.string.rc_l_milk_ml, milk), stringResource(R.string.rc_l_milk)) else AnnotatedString(stringResource(R.string.rc_l_milk))
+        Liquid.Coffee, Liquid.Filter, Liquid.ColdBrew, Liquid.Americano -> {
+            val out = base?.outputMl?.values?.firstOrNull()
+            if (out != null) bold(num(out) + " ml ", stringResource(base.basket!!.shortRes).lowercase()) else AnnotatedString(stringResource(R.string.rc_l_coffee))
+        }
+        Liquid.Matcha -> AnnotatedString(stringResource(R.string.rc_l_matcha))
+        Liquid.Cocoa -> AnnotatedString(stringResource(R.string.rc_l_cocoa))
+        Liquid.Syrup -> AnnotatedString(stringResource(R.string.rc_l_syrup))
+        else -> if (l.ice) AnnotatedString(stringResource(R.string.rc_l_ice)) else null
+    }
+}
+
+/** The milk jug with its MIN and MAX lines (owner-measured 65 / 235 ml), milk between them. */
+@Composable
+private fun Jug(modifier: Modifier) {
+    val c = LocalLuxe.current
+    val minLabel = stringResource(R.string.rc_jug_min, MachineFacts.JUG_MIN_ML)
+    val maxLabel = stringResource(R.string.rc_jug_max, MachineFacts.JUG_MAX_ML)
+    val measurer = rememberTextMeasurer()
+    val style = TextStyle(fontFamily = DmSans, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = c.ink)
+    val level = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { level.animateTo(1f, tween(1400)) }
+    Canvas(modifier) {
+        val h = size.height.coerceAtMost(170.dp.toPx())
+        val top = size.height - h
+        val bw = 84.dp.toPx() // bottom width
+        val tw = 68.dp.toPx() // top width: the jug narrows towards the spout
+        val x0 = 6.dp.toPx()
+        val body = Path().apply {
+            moveTo(x0 + (bw - tw) / 2f, top)
+            lineTo(x0, size.height - 10.dp.toPx())
+            quadraticTo(x0, size.height, x0 + 10.dp.toPx(), size.height)
+            lineTo(x0 + bw - 10.dp.toPx(), size.height)
+            quadraticTo(x0 + bw, size.height, x0 + bw, size.height - 10.dp.toPx())
+            lineTo(x0 + bw - (bw - tw) / 2f, top)
+            close()
+        }
+        fun yFor(ml: Int) = size.height - h * ml / 290f
+        clipPath(body) {
+            drawRect(c.chip)
+            val milkTop = yFor(((MachineFacts.JUG_MIN_ML + MachineFacts.JUG_MAX_ML) / 2f * level.value).toInt())
+            drawRect(Liquid.Milk, Offset(0f, milkTop), Size(size.width, size.height - milkTop))
+            drawRect(Liquid.Foam, Offset(0f, milkTop), Size(size.width, 8.dp.toPx()))
+            drawRect(
+                Brush.horizontalGradient(0f to Color.Black.copy(alpha = .22f), .3f to Color.Transparent, .7f to Color.Transparent, 1f to Color.Black.copy(alpha = .26f), startX = x0, endX = x0 + bw),
+            )
+        }
+        // Steel rim and handle.
+        drawPath(body, c.edge, style = Stroke(2.dp.toPx()))
+        val hx = x0 + bw - (bw - tw) / 4f
+        drawPath(
+            Path().apply {
+                moveTo(hx, top + h * .18f)
+                cubicTo(hx + 30.dp.toPx(), top + h * .18f, hx + 30.dp.toPx(), top + h * .62f, x0 + bw - 2.dp.toPx(), top + h * .66f)
+            },
+            c.edge, style = Stroke(2.5f.dp.toPx(), cap = StrokeCap.Round),
+        )
+        // MIN and MAX: a line across and a label to the right.
+        listOf(MachineFacts.JUG_MAX_ML to maxLabel, MachineFacts.JUG_MIN_ML to minLabel).forEach { (ml, label) ->
+            val y = yFor(ml)
+            drawLine(c.fill, Offset(x0 + 6.dp.toPx(), y), Offset(x0 + bw + 24.dp.toPx(), y), 2.dp.toPx(), StrokeCap.Round)
+            val t = measurer.measure(label, style)
+            drawText(t, topLeft = Offset(x0 + bw + 30.dp.toPx(), y - t.size.height / 2f))
+        }
+    }
+}
+

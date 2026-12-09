@@ -57,6 +57,8 @@ android {
         unitTests.all { test ->
             if (project.hasProperty("shots")) {
                 test.systemProperty("luxe.shots", layout.buildDirectory.dir("shots").get().asFile.path)
+                // -Pscreens=beans,care renders only those screens of AllScreensShots.
+                project.findProperty("screens")?.let { test.systemProperty("luxe.screens", it.toString()) }
                 test.outputs.upToDateWhen { false }
             }
         }

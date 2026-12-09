@@ -67,6 +67,12 @@ import com.luxe.companion.ui.components.Cta
 import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Icons
+import com.luxe.companion.ui.components.DimReason
+import com.luxe.companion.data.Coach
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import com.luxe.companion.ui.components.InfoRow
 import com.luxe.companion.ui.components.InvButton
 import com.luxe.companion.ui.components.Lab
@@ -122,7 +128,7 @@ fun TimerScreen(vm: LuxeViewModel, setup: BrewSetup, onPuck: () -> Unit, onTaste
                     .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
             ) {
                 Lab(stringResource(R.string.now_brewing))
-                H(stringResource(drink.nameRes), 20.sp, Modifier.padding(top = 3.dp, bottom = 2.dp), maxLines = 1)
+                H(stringResource(drink.nameRes), 22.sp, Modifier.padding(top = 4.dp, bottom = 2.dp), maxLines = 2)
                 InfoRow(stringResource(R.string.grind)) { Strong(setup.grindUsed.toString()) }
                 InfoRow(stringResource(R.string.row_dose)) {
                     Strong(drink.doseG?.let { stringResource(R.string.value_g, num(it)) } ?: "—")
@@ -148,26 +154,6 @@ fun TimerScreen(vm: LuxeViewModel, setup: BrewSetup, onPuck: () -> Unit, onTaste
                 PhaseRow(stringResource(R.string.phase_main), main?.let { sec((elapsed - it).coerceAtLeast(0.0)) + " s" }, accent = main != null)
                 if (drip != null) PhaseRow(stringResource(R.string.phase_drip), sec(drip) + " s", accent = false)
                 PhaseRow(stringResource(R.string.phase_total), if (phase == TimerPhase.READY) null else sec(elapsed) + " s", accent = false)
-                if (timed) {
-                    val shown = ringSeconds(vm)
-                    val verdict = when {
-                        phase != TimerPhase.DONE -> R.string.community_note
-                        shown < CommunityAdvice.SHOT_MIN_S -> R.string.community_under
-                        shown > CommunityAdvice.SHOT_MAX_S -> R.string.community_over
-                        else -> R.string.community_inside
-                    }
-                    Txt(
-                        buildAnnotatedString {
-                            withStyle(SpanStyle(color = c.acc, fontWeight = FontWeight.Bold)) {
-                                append(stringResource(R.string.community_window, CommunityAdvice.SHOT_MIN_S, CommunityAdvice.SHOT_MAX_S))
-                            }
-                            append(" " + stringResource(verdict).trim()) // resources drop leading spaces
-                        },
-                        size = 11.sp, lineHeight = 15.sp, color = c.mute,
-                    )
-                } else {
-                    Txt(stringResource(R.string.no_time_target), size = 11.sp, lineHeight = 15.sp, color = c.mute)
-                }
             }
         }
 
@@ -180,14 +166,15 @@ fun TimerScreen(vm: LuxeViewModel, setup: BrewSetup, onPuck: () -> Unit, onTaste
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             ShotRing(vm, timed)
-            if (phase != TimerPhase.DONE) PumpDot(vm.pumpOn) else Box(Modifier.height(14.dp))
+            if (phase != TimerPhase.DONE) PumpDot(vm.pumpOn) else WindowLine(vm, timed)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (phase == TimerPhase.RUNNING) DripButton(marked = vm.firstDripS != null) { vm.markFirstDrip() }
                 // The machine's START BREW starts the timer; by hand is only the fallback.
                 when (phase) {
-                    TimerPhase.READY -> Ghost(stringResource(R.string.timer_manual_start), Modifier.width(232.dp), height = 52.dp) { vm.startShot() }
-                    TimerPhase.RUNNING -> Cta(stringResource(R.string.timer_stop), Modifier.width(168.dp), height = 56.dp, fontSize = 16.sp) { vm.stopShot() }
-                    TimerPhase.DONE -> Ghost(stringResource(R.string.timer_new), Modifier.width(232.dp), height = 52.dp) { vm.resetTimer() }
+                    TimerPhase.READY -> Ghost(stringResource(R.string.timer_manual_start), Modifier.width(220.dp), icon = Icons.Play) { vm.startShot() }
+                    TimerPhase.RUNNING -> Cta(stringResource(R.string.timer_stop), Modifier.width(168.dp), trailing = null) { vm.stopShot() }
+                    // Quiet: once the shot is over the amber goes to the taste.
+                    TimerPhase.DONE -> Ghost(stringResource(R.string.timer_new), Modifier.width(200.dp), icon = Icons.Refresh) { vm.resetTimer() }
                 }
             }
         }
@@ -199,9 +186,10 @@ fun TimerScreen(vm: LuxeViewModel, setup: BrewSetup, onPuck: () -> Unit, onTaste
                 .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            YieldCard(vm, target, vm.usualYieldG, Modifier.weight(1f))
-            // Dim until the shot is over, then they light up one after the other.
+            if (phase == TimerPhase.READY) ReadyCard(Modifier.weight(1f)) else YieldCard(vm, target, vm.usualYieldG, Modifier.weight(1f))
+            // Dim until the shot is over (and say so), then they light up one after the other.
             val done = phase == TimerPhase.DONE
+            if (!done) DimReason(stringResource(R.string.timer_after_shot), Modifier.padding(start = 6.dp))
             val puckOn by animateFloatAsState(if (done) 1f else 0f, tween(450, delayMillis = if (done) 150 else 0), label = "puckOn")
             val tasteOn by animateFloatAsState(if (done) 1f else 0f, tween(450, delayMillis = if (done) 450 else 0), label = "tasteOn")
             Ghost(
@@ -211,7 +199,7 @@ fun TimerScreen(vm: LuxeViewModel, setup: BrewSetup, onPuck: () -> Unit, onTaste
                     val k = .94f + .06f * puckOn
                     scaleX = k; scaleY = k
                 },
-                enabled = done, onClick = onPuck,
+                enabled = done, icon = Icons.Camera, onClick = onPuck,
             )
             Box(
                 Modifier.fillMaxWidth().graphicsLayer {
@@ -220,8 +208,8 @@ fun TimerScreen(vm: LuxeViewModel, setup: BrewSetup, onPuck: () -> Unit, onTaste
                     scaleX = k; scaleY = k
                 },
             ) {
-                if (done) Cta(stringResource(R.string.rate_taste), Modifier.fillMaxWidth().then(Modifier.drawBehindPulseIf(true)), height = 52.dp, fontSize = 15.sp, onClick = onTaste)
-                else InvButton(stringResource(R.string.rate_taste), Modifier.fillMaxWidth()) {}
+                if (done) Cta(stringResource(R.string.rate_taste), Modifier.fillMaxWidth().then(Modifier.drawBehindPulseIf(true)), onClick = onTaste)
+                else Cta(stringResource(R.string.rate_taste), Modifier.fillMaxWidth(), enabled = false) {}
             }
         }
     }
@@ -231,8 +219,8 @@ fun TimerScreen(vm: LuxeViewModel, setup: BrewSetup, onPuck: () -> Unit, onTaste
 private fun PhaseRow(label: String, value: String?, accent: Boolean) {
     val c = LocalLuxe.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Txt(label, Modifier.weight(1f), size = 13.sp, color = c.soft, maxLines = 1)
-        H(value ?: "—", 18.sp, color = if (accent) c.acc else c.ink, tabular = true, maxLines = 1)
+        Txt(label, Modifier.weight(1f), size = 15.sp, color = c.soft, maxLines = 1)
+        H(value ?: "—", 19.sp, color = if (accent) c.acc else c.ink, tabular = true, maxLines = 1)
     }
 }
 
@@ -283,7 +271,7 @@ private fun ShotRing(vm: LuxeViewModel, timed: Boolean) {
     }
     // The drip marker pops in when the first drop is marked.
     val dripPop by animateFloatAsState(if (vm.firstDripS != null) 1f else 0f, spring(dampingRatio = .45f), label = "pop")
-    val labelStyle = TextStyle(fontFamily = DmSans, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = c.mute)
+    val labelStyle = TextStyle(fontFamily = DmSans, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = c.mute)
 
     Box(Modifier.size(262.dp), contentAlignment = Alignment.Center) {
         // Static layer: bezel, track, community band, second ticks, band labels, face.
@@ -389,20 +377,32 @@ private fun ShotRing(vm: LuxeViewModel, timed: Boolean) {
                 Lab(stringResource(R.string.timer_now_machine))
                 // One word per line, each centred: big enough to read from across the kitchen.
                 stringResource(R.string.timer_press).split("\n").forEach { w -> H(w, 36.sp, color = c.acc, maxLines = 1) }
-                Txt(stringResource(R.string.timer_press_sub), Modifier.widthIn(max = 140.dp), size = 12.sp, lineHeight = 15.6.sp, color = c.soft, align = TextAlign.Center)
+                Txt(stringResource(R.string.timer_press_sub), Modifier.widthIn(max = 150.dp), size = 14.sp, lineHeight = 18.sp, color = c.soft, align = TextAlign.Center)
             }
         } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
             val main = vm.mainStartS
+            // Done and timed by hand: the extraction is estimated as the total less the pre-infusion,
+            // as the coach does; the total stays readable underneath.
+            val estimate = phase == TimerPhase.DONE && timed && main == null && vm.elapsedS - Coach.PRE_INFUSION_S > 3
             Lab(
                 stringResource(
                     when {
                         main != null -> R.string.seconds_main
+                        estimate -> R.string.seconds_est
                         vm.heard && phase == TimerPhase.RUNNING -> R.string.seconds_pre
                         else -> R.string.seconds
                     },
                 ),
             )
-            H(sec(ringSeconds(vm)), 66.sp, tabular = true, letterSpacing = (-0.04).em, maxLines = 1)
+            H(
+                sec(if (estimate) vm.elapsedS - Coach.PRE_INFUSION_S else ringSeconds(vm)), 64.sp,
+                tabular = true, letterSpacing = (-0.04).em, maxLines = 1,
+            )
+            if (phase == TimerPhase.DONE && (main != null || estimate)) {
+                // The total is in the phases card; a long line here would run into the ring's "25" mark.
+                if (estimate) Txt(stringResource(R.string.timer_total_est), size = 14.sp, color = c.soft, maxLines = 1)
+                return@Column
+            }
             val hint = when (phase) {
                 TimerPhase.READY -> stringResource(R.string.timer_ready)
                 TimerPhase.RUNNING -> stringResource(
@@ -415,7 +415,7 @@ private fun ShotRing(vm: LuxeViewModel, timed: Boolean) {
                 TimerPhase.DONE -> stringResource(if (vm.heard) R.string.timer_heard_stop else R.string.timer_stopped)
             }
             AnimatedContent(hint, transitionSpec = { (fadeIn(tween(200)) + scaleIn(initialScale = .95f)) togetherWith fadeOut(tween(90)) }, label = "hint") { h ->
-                Txt(h, Modifier.widthIn(max = 150.dp), size = 12.sp, lineHeight = 15.6.sp, color = c.soft, align = TextAlign.Center)
+                Txt(h, Modifier.widthIn(max = 160.dp), size = 14.sp, lineHeight = 18.sp, color = c.soft, align = TextAlign.Center)
             }
 
         }
@@ -439,13 +439,67 @@ private fun Modifier.drawBehindPulseIf(on: Boolean): Modifier {
     }
 }
 
-/** Small live indicator: listening (grey) or pump heard (amber). */
+/** Live chip: listening (a slow amber pulse) or pump heard (solid amber). */
 @Composable
 private fun PumpDot(on: Boolean) {
     val c = LocalLuxe.current
-    Row(Modifier.height(14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(8.dp).drawBehind { drawCircle(if (on) c.acc else c.mute) })
-        Txt(stringResource(if (on) R.string.pump_on else R.string.pump_listening), size = 10.sp, weight = FontWeight.Bold, color = if (on) c.acc else c.mute)
+    val pulse = rememberInfiniteTransition(label = "ear").animateFloat(0f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Restart), label = "p")
+    Row(
+        Modifier.height(34.dp).clip(RoundedCornerShape(17.dp)).background(c.chip).border(1.dp, if (on) c.acc else c.line, RoundedCornerShape(17.dp))
+            .padding(start = 10.dp, end = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LuxeIcon(Icons.Mic, 16.dp, if (on) c.acc else c.soft)
+        Box(
+            Modifier.size(14.dp).drawBehind {
+                val r = size.minDimension / 2f
+                if (!on) drawCircle(c.fill.copy(alpha = .45f * (1f - pulse.value)), radius = r * (.4f + .6f * pulse.value))
+                drawCircle(if (on) c.fill else c.fill.copy(alpha = .8f), radius = r * .4f)
+            },
+        )
+        Txt(stringResource(if (on) R.string.pump_on else R.string.pump_listening), size = 14.sp, weight = FontWeight.Bold, color = if (on) c.acc else c.ink)
+    }
+}
+
+/** Under the ring once the shot is over: the community window and where this shot landed. */
+@Composable
+private fun WindowLine(vm: LuxeViewModel, timed: Boolean) {
+    val c = LocalLuxe.current
+    if (!timed) {
+        Txt(stringResource(R.string.no_time_target), size = 14.sp, color = c.mute, maxLines = 1)
+        return
+    }
+    val main = vm.mainStartS?.let { vm.elapsedS - it } ?: (vm.elapsedS - Coach.PRE_INFUSION_S)
+    val verdict = when {
+        main < CommunityAdvice.SHOT_MIN_S -> R.string.timer_window_under
+        main > CommunityAdvice.SHOT_MAX_S -> R.string.timer_window_over
+        else -> R.string.timer_window_in
+    }
+    Row(Modifier.height(34.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(18.dp, 6.dp).clip(RoundedCornerShape(3.dp)).background(c.band))
+        Txt(
+            buildAnnotatedString {
+                append(stringResource(R.string.timer_window, CommunityAdvice.SHOT_MIN_S, CommunityAdvice.SHOT_MAX_S) + " · ")
+                withStyle(SpanStyle(color = if (verdict == R.string.timer_window_in) c.ink else c.acc, fontWeight = FontWeight.Bold)) {
+                    append(stringResource(verdict))
+                }
+            },
+            size = 14.sp, color = c.mute, maxLines = 1,
+        )
+    }
+}
+
+/** Before the shot the right column says what to do now. */
+@Composable
+private fun ReadyCard(modifier: Modifier) {
+    val c = LocalLuxe.current
+    Column(
+        modifier.fillMaxWidth().glass(22.dp).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Lab(stringResource(R.string.timer_now))
+        Txt(stringResource(R.string.timer_ready_note), size = 16.sp, lineHeight = 22.sp, color = c.ink)
     }
 }
 
@@ -475,9 +529,9 @@ private fun YieldCard(vm: LuxeViewModel, target: Double?, usual: Double?, modifi
                             usual != null -> stringResource(R.string.yield_explain_usual, num(target), num(usual))
                             else -> stringResource(R.string.yield_explain, num(target))
                         },
-                        size = 12.sp, lineHeight = 17.sp, color = c.soft,
+                        size = 15.sp, lineHeight = 20.sp, color = c.soft,
                     )
-                    Txt(stringResource(R.string.yield_how), size = 11.sp, lineHeight = 15.sp, color = c.mute)
+                    Txt(stringResource(R.string.yield_how), size = 14.sp, lineHeight = 18.sp, color = c.mute)
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -485,7 +539,7 @@ private fun YieldCard(vm: LuxeViewModel, target: Double?, usual: Double?, modifi
                         RoundButton("−", stringResource(R.string.yield_less)) { vm.nudgeYield(-0.5) }
                         Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
                             H(sec(vm.yieldMl), 26.sp, tabular = true, maxLines = 1)
-                            Txt(stringResource(R.string.g), Modifier.padding(bottom = 3.dp), size = 12.sp, color = c.mute)
+                            Txt(stringResource(R.string.g), Modifier.padding(bottom = 3.dp), size = 14.sp, color = c.mute)
                         }
                         RoundButton("+", stringResource(R.string.yield_more)) { vm.nudgeYield(0.5) }
                     }
@@ -499,10 +553,10 @@ private fun YieldCard(vm: LuxeViewModel, target: Double?, usual: Double?, modifi
                         abs(diff) < 0.01 -> stringResource(R.string.yield_on_target, num(ref))
                         else -> stringResource(R.string.yield_diff, signed, num(ref))
                     }
-                    Txt(text, Modifier.fillMaxWidth(), size = 12.sp, lineHeight = 16.sp, color = c.soft, align = TextAlign.Center)
+                    Txt(text, Modifier.fillMaxWidth(), size = 14.sp, lineHeight = 18.sp, color = c.soft, align = TextAlign.Center)
                 }
             }
         }
-        if (!open) Ghost(stringResource(R.string.yield_measured), Modifier.fillMaxWidth(), height = 40.dp) { open = true; vm.touchYield() }
+        if (!open) Ghost(stringResource(R.string.yield_measured), Modifier.fillMaxWidth(), height = 46.dp, icon = Icons.Scale) { open = true; vm.touchYield() }
     }
 }

@@ -203,7 +203,7 @@ class MainActivity : ComponentActivity() {
                             )
                             }
                         }
-                        composable("care") { CareScreen(vm) }
+                        composable("care") { CareScreen(vm, onSetup = { nav.navigate("setup") }) }
                         composable("setup") { SetupScreen(vm, onExit = { home() }, onAddBean = { home(); beans() }) }
                         composable("puck/{after}") { e ->
                             PuckScreen(vm, afterShot = e.arguments?.getString("after") == "true", onContinue = { nav.popBackStack() })

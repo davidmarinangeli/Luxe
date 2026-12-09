@@ -24,6 +24,7 @@ import com.luxe.companion.TimerPhase
 import com.luxe.companion.data.db.BeanEntity
 import com.luxe.companion.data.db.LuxeDatabase
 import com.luxe.companion.data.db.PuckEntity
+import com.luxe.companion.data.db.SettingEntity
 import com.luxe.companion.data.db.ShotEntity
 import com.luxe.companion.data.machine.BrewTemp
 import com.luxe.companion.data.machine.MachineFacts
@@ -102,6 +103,14 @@ class AllScreensShots {
                     verdict = "Puck compatto", checks = "+Superficie asciutta\n!Bordo sporco a ore 3", source = "gemini", issue = "ok",
                 ),
             )
+            listOf("espresso_single" to (13 to 12), "espresso_double" to (11 to 10), "americano_single" to (null to 14)).forEach { (d, g) ->
+                g.first?.let { dao.put(SettingEntity("grind.mine.$bean.$d", it.toString())) }
+                dao.put(SettingEntity("grind.rec.$bean.$d", g.second.toString()))
+            }
+            val today = LocalDate.now().toEpochDay()
+            dao.put(SettingEntity("care.filter", (today - 40).toString()))
+            dao.put(SettingEntity("care.clean", (today - 12).toString()))
+            dao.put(SettingEntity("care.hd", "3"))
             last
         }
         val vm = LuxeViewModel(app)
@@ -116,7 +125,7 @@ class AllScreensShots {
                     if (screen == "shelf") ShelfScreen(vm)
                     else Row {
                         val section = when (screen) {
-                            "beans" -> Section.BEANS
+                            "beans", "beans_bag", "beans_new" -> Section.BEANS
                             "log", "coach_ask", "coach" -> Section.LOG
                             "care" -> Section.CARE
                             else -> Section.DRINKS
@@ -129,6 +138,8 @@ class AllScreensShots {
                                     "brew" -> BrewScreen(vm, single, {}, {})
                                     "timer", "timer_done" -> vm.setup?.let { TimerScreen(vm, it, {}, {}) }
                                     "beans" -> BeansScreen(vm) {}
+                                    "beans_bag" -> BeansScreen(vm, startIn = "bag") {}
+                                    "beans_new" -> BeansScreen(vm, startIn = "new") {}
                                     "log" -> LogScreen(vm) {}
                                     "coach_ask" -> CoachScreen(vm, shotId, {}, {})
                                     "coach" -> CoachScreen(vm, shotId - 1, {}, {})
@@ -157,12 +168,14 @@ class AllScreensShots {
             rule.runOnUiThread { view.draw(Canvas(bmp)) }
             File(out, "all_${name}_${if (light) "light" else "dark"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        val screens = listOf("main", "brew", "timer", "timer_done", "beans", "log", "coach_ask", "coach", "care", "recipe", "community", "froth", "puck", "setup", "shelf")
+        val screens = listOf("main", "brew", "timer", "timer_done", "beans", "beans_bag", "beans_new", "log", "coach_ask", "coach", "care", "recipe", "community", "froth", "puck", "setup", "shelf")
+        val only = System.getProperty("luxe.screens")?.split(",")?.map { it.trim() }
         for (l in listOf(false, true)) {
             light = l
             for (s in screens) {
                 if (s == "timer") rule.runOnUiThread { vm.startTimerFor(BrewSetup(single, 13, 12, Strength.TWO, BrewTemp.M)) }
                 if (s == "timer_done") rule.runOnUiThread { fakeDone(vm) }
+                if (only != null && s !in only) continue
                 screen = s
                 shoot(s)
             }

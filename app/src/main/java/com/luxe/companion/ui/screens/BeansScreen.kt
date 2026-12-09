@@ -41,9 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.SolidColor
@@ -53,6 +51,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -62,12 +61,21 @@ import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
 import com.luxe.companion.data.BrewPrefs
 import com.luxe.companion.data.db.BeanEntity
-import com.luxe.companion.data.db.ShotEntity
+import com.luxe.companion.data.machine.Basket
 import com.luxe.companion.data.machine.BrewTemp
 import com.luxe.companion.data.machine.Drink
 import com.luxe.companion.data.machine.DrinkKind
 import com.luxe.companion.data.machine.MachineFacts
+import com.luxe.companion.ui.components.CardHead
 import com.luxe.companion.ui.components.Cta
+import com.luxe.companion.ui.components.Gap
+import com.luxe.companion.ui.components.Icons
+import com.luxe.companion.ui.components.LuxeIcon
+import com.luxe.companion.ui.components.NoteCard
+import com.luxe.companion.ui.components.NumberDisc
+import com.luxe.companion.ui.components.Pill
+import com.luxe.companion.ui.components.RoundIcon
+import com.luxe.companion.ui.components.Segmented
 import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Lab
@@ -88,12 +96,21 @@ private sealed interface BeanEdit {
 }
 
 @Composable
-fun BeansScreen(vm: LuxeViewModel, onDrink: (Drink) -> Unit) {
+fun BeansScreen(vm: LuxeViewModel, startIn: String? = null, onDrink: (Drink) -> Unit) {
     val beans by vm.beans.collectAsState()
     val active by vm.activeBean.collectAsState()
     val settings by vm.settings.collectAsState()
     val shots by vm.shots.collectAsState()
-    var edit by remember { mutableStateOf<BeanEdit?>(null) }
+    // [startIn] "bag" or "new": start on that editor (screenshot tests).
+    var edit by remember {
+        mutableStateOf<BeanEdit?>(
+            when (startIn) {
+                "bag" -> active?.let { BeanEdit.Bag(it) }
+                "new" -> BeanEdit.New
+                else -> null
+            },
+        )
+    }
 
     // First visit with no beans at all: go straight to adding the one in the hopper.
     LaunchedEffect(beans.isEmpty(), active) {
@@ -118,7 +135,6 @@ fun BeansScreen(vm: LuxeViewModel, onDrink: (Drink) -> Unit) {
     }
 }
 
-/** Espresso shots pulled with this bean since its current bag went in. */
 /* ======================= overview ======================= */
 
 @Composable
@@ -131,89 +147,62 @@ private fun Overview(
     onDrink: (Drink) -> Unit,
     onEdit: (BeanEdit) -> Unit,
 ) {
-    val c = LocalLuxe.current
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        /* ----- current bean ----- */
-        Column(Modifier.width(236.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        CurrentBean(vm, active, settings, Modifier.width(244.dp).fillMaxHeight(), onEdit)
+        GrindGrid(active, settings, settled, Modifier.weight(1f).fillMaxHeight(), onDrink)
+
+        /* ----- all beans, and the one amber action ----- */
+        Column(Modifier.width(214.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
                     .glass(24.dp)
-                    .press { active?.let { onEdit(BeanEdit.Edit(it)) } }
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
+                    .padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 12.dp),
             ) {
-                if (active == null) {
-                    Lab(stringResource(R.string.beans_current))
-                    H(stringResource(R.string.bean_none), 22.sp)
-                    Txt(stringResource(R.string.beans_empty_body), size = 12.sp, color = c.soft, lineHeight = 17.sp)
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Lab(stringResource(R.string.beans_current))
-                        H(active.name, 24.sp)
-                    }
-                    FreshRow(active)
-                    val scope = BrewPrefs.scope(active)
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Lab(stringResource(R.string.beans_temp))
-                        TempPills(BrewPrefs.temp(settings, scope)) { vm.put(BrewPrefs.tempKey(scope), it.name) }
-                        Txt(stringResource(R.string.beans_temp_hint), size = 11.sp, color = c.mute, lineHeight = 14.sp)
-                    }
-                }
-            }
-            if (active == null) Cta(stringResource(R.string.beans_add), Modifier.fillMaxWidth(), height = 52.dp) { onEdit(BeanEdit.New) }
-            else Cta(stringResource(R.string.beans_new_bag), Modifier.fillMaxWidth(), height = 52.dp) { onEdit(BeanEdit.Bag(active)) }
-        }
-
-        /* ----- grind per drink for this bean ----- */
-        Column(
-            Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .glass(24.dp)
-                .padding(horizontal = 18.dp, vertical = 14.dp),
-        ) {
-            Lab(stringResource(R.string.beans_grind))
-            if (settled != null && settled < BrewPrefs.SETTLING_SHOTS) {
-                Txt(
-                    stringResource(R.string.beans_settling, settled, BrewPrefs.SETTLING_SHOTS),
-                    Modifier.padding(top = 6.dp),
-                    size = 12.sp, color = c.acc, lineHeight = 16.sp,
-                )
-            }
-            Spacer(Modifier.height(4.dp))
-            val scope = BrewPrefs.scope(active)
-            val drinks = MachineFacts.DRINKS.filter { it.hasBrewGuide }
-            drinks.forEachIndexed { i, d ->
-                GrindRow(
-                    d,
-                    mine = BrewPrefs.mine(settings, scope, d.id),
-                    rec = BrewPrefs.rec(settings, scope, d.id),
-                    last = i == drinks.lastIndex,
-                    modifier = Modifier.weight(1f),
-                ) { onDrink(d) }
-            }
-        }
-
-        /* ----- all beans ----- */
-        Column(Modifier.width(200.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .glass(24.dp)
-                    .padding(horizontal = 12.dp, vertical = 14.dp),
-            ) {
-                Lab(stringResource(R.string.beans_list), Modifier.padding(start = 6.dp, bottom = 8.dp))
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Lab(stringResource(R.string.beans_list), Modifier.padding(start = 6.dp, bottom = 10.dp))
+                Column(
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     beans.forEach { b ->
                         BeanItem(b) { onEdit(if (b.active) BeanEdit.Edit(b) else BeanEdit.Switch(b)) }
                     }
+                    AddItem { onEdit(BeanEdit.New) }
                 }
             }
-            Ghost(stringResource(R.string.beans_add_other), Modifier.fillMaxWidth(), height = 52.dp) { onEdit(BeanEdit.New) }
+            if (active == null) Cta(stringResource(R.string.beans_add_short), Modifier.fillMaxWidth()) { onEdit(BeanEdit.New) }
+            else Cta(stringResource(R.string.beans_new_bag), Modifier.fillMaxWidth()) { onEdit(BeanEdit.Bag(active)) }
         }
+    }
+}
+
+/** Hero card of the coffee in the hopper: name, freshness ring, its _h06. */
+@Composable
+private fun CurrentBean(vm: LuxeViewModel, active: BeanEntity?, settings: Map<String, String>, modifier: Modifier, onEdit: (BeanEdit) -> Unit) {
+    val c = LocalLuxe.current
+    Column(
+        modifier
+            .glass(24.dp)
+            .padding(start = 18.dp, end = 14.dp, top = 14.dp, bottom = 16.dp),
+    ) {
+        CardHead(stringResource(R.string.beans_current), Modifier.height(36.dp)) {
+            if (active != null) RoundIcon(Icons.Edit, stringResource(R.string.beans_edit), size = 36.dp) { onEdit(BeanEdit.Edit(active)) }
+        }
+        if (active == null) {
+            H(stringResource(R.string.bean_none), 24.sp, maxLines = 2)
+            Gap(h = 10.dp)
+            Txt(stringResource(R.string.beans_empty_body), size = 16.sp, color = c.soft, lineHeight = 22.sp)
+            return@Column
+        }
+        H(active.name, 24.sp, maxLines = 2, modifier = Modifier.padding(end = 4.dp), minSize = 18.sp)
+        Gap(h = 12.dp)
+        FreshRow(active)
+        Spacer(Modifier.weight(1f))
+        val scope = BrewPrefs.scope(active)
+        Lab(stringResource(R.string.beans_temp), Modifier.padding(bottom = 8.dp))
+        TempPills(BrewPrefs.temp(settings, scope)) { vm.put(BrewPrefs.tempKey(scope), it.name) }
+        Txt(stringResource(R.string.beans_temp_hint), Modifier.padding(top = 8.dp), size = 14.sp, color = c.mute, lineHeight = 19.sp)
     }
 }
 
@@ -222,124 +211,197 @@ private fun FreshRow(bean: BeanEntity) {
     val c = LocalLuxe.current
     val day = beanDay(bean)
     val max = BrewPrefs.BEAN_OK_DAYS
+    val stale = day != null && day > max
     val target = if (day == null) 0f else (day.toFloat() / max).coerceIn(0f, 1f)
     val sweep = remember { Animatable(0f) }
     LaunchedEffect(target) { sweep.animateTo(target, tween(900)) }
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(88.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val w = 9.dp.toPx()
                 val tl = Offset(w / 2, w / 2)
                 val sz = Size(size.width - w, size.height - w)
                 drawArc(c.track, 0f, 360f, false, tl, sz, style = Stroke(w))
                 if (sweep.value > 0f) {
-                    drawArc(if (day != null && day > max) c.mute else c.fill, -90f, 360f * sweep.value, false, tl, sz, style = Stroke(w, cap = StrokeCap.Round))
+                    drawArc(if (stale) c.bit else c.fill, -90f, 360f * sweep.value, false, tl, sz, style = Stroke(w, cap = StrokeCap.Round))
                 }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 H(day?.toString() ?: "—", 26.sp, tabular = true, maxLines = 1)
-                Txt(stringResource(R.string.beans_ring_of, max), size = 10.sp, color = c.mute, maxLines = 1)
+                Txt(stringResource(R.string.beans_ring_of, max), size = 13.sp, color = c.mute, maxLines = 1)
             }
         }
-        val text = when {
-            day == null -> stringResource(R.string.roast_unknown_body)
-            day > max -> stringResource(R.string.beans_stale, roastLabel(bean.roastEpochDay), max, MachineFacts.BEAN_FRESH_DAYS)
-            else -> stringResource(R.string.beans_fresh, roastLabel(bean.roastEpochDay), max, MachineFacts.BEAN_FRESH_DAYS)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            if (day == null) {
+                Lab(stringResource(R.string.beans_roasted))
+                H("—", 20.sp, maxLines = 1, color = c.mute)
+                Txt(stringResource(R.string.roast_unknown_short), size = 14.sp, color = c.mute, lineHeight = 18.sp)
+            } else {
+                Lab(stringResource(R.string.beans_roasted))
+                H(roastLabel(bean.roastEpochDay), 20.sp, maxLines = 1)
+                Txt(
+                    if (stale) stringResource(R.string.beans_stale_short, max)
+                    else stringResource(R.string.beans_fresh_short, max, MachineFacts.BEAN_FRESH_DAYS),
+                    size = 14.sp, color = if (stale) c.acc else c.mute, lineHeight = 18.sp,
+                )
+            }
         }
-        Txt(text, Modifier.weight(1f), size = 11.sp, color = c.soft, lineHeight = 15.sp)
     }
 }
 
 @Composable
 private fun TempPills(value: BrewTemp, onPick: (BrewTemp) -> Unit) {
+    Segmented(
+        BrewTemp.entries.map { it.label },
+        BrewTemp.entries.indexOf(value),
+        Modifier.fillMaxWidth(),
+        fill = true,
+    ) { onPick(BrewTemp.entries[it]) }
+}
+
+/**
+ * Grind per drink for this coffee, as a drink × basket grid: the big number is "my grind" (the machine's
+ * recommended while none is set), the caption the machine's. Every cell has the same size; tap opens the guide.
+ */
+@Composable
+private fun GrindGrid(active: BeanEntity?, settings: Map<String, String>, settled: Int?, modifier: Modifier, onDrink: (Drink) -> Unit) {
     val c = LocalLuxe.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(40.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(c.well)
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    val scope = BrewPrefs.scope(active)
+    val families = listOf(
+        R.string.beans_fam_espresso to DrinkKind.ESPRESSO,
+        R.string.beans_fam_americano to DrinkKind.AMERICANO,
+        R.string.beans_fam_cold to DrinkKind.COLD_PRESSED,
+    )
+    val baskets = listOf(Basket.SINGLE, Basket.DOUBLE, Basket.LUXE)
+    Column(
+        modifier
+            .glass(24.dp)
+            .padding(horizontal = 16.dp, vertical = 16.dp),
     ) {
-        BrewTemp.entries.forEach { t ->
-            val on = t == value
-            Box(
-                Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(17.dp))
-                    .background(if (on) c.inv else c.inv.copy(alpha = 0f))
-                    .press { onPick(t) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Txt(t.label, size = 14.sp, weight = FontWeight.Bold, color = if (on) c.onInv else c.soft)
+        CardHead(stringResource(R.string.beans_grind), Modifier.padding(start = 2.dp)) {
+            LuxeIcon(Icons.Dial, 15.dp, c.mute)
+            Gap(w = 5.dp)
+            Txt(stringResource(R.string.beans_legend_machine), size = 13.sp, weight = FontWeight.Medium, color = c.mute, maxLines = 1)
+        }
+        if (settled != null && settled < BrewPrefs.SETTLING_SHOTS) {
+            NoteCard(
+                stringResource(R.string.beans_settling_short, settled, BrewPrefs.SETTLING_SHOTS),
+                Modifier.padding(top = 10.dp), inline = true, size = 14.sp,
+            )
+        }
+        Box(Modifier.weight(1f).fillMaxWidth().padding(top = 10.dp)) {
+            val gap = 6.dp
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    listOf(R.string.beans_col_single, R.string.beans_col_double, R.string.beans_col_quad).forEach {
+                        Txt(stringResource(it), Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, color = c.mute, align = TextAlign.Center, maxLines = 1)
+                    }
+                }
+                families.forEach { (name, kind) ->
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Txt(stringResource(name), Modifier.padding(start = 2.dp), size = 15.sp, weight = FontWeight.Bold, color = c.soft, maxLines = 1)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                            baskets.forEach { b ->
+                                val d = MachineFacts.DRINKS.firstOrNull { it.kind == kind && it.basket == b }
+                                if (d == null) Spacer(Modifier.weight(1f))
+                                else GrindCell(
+                                    mine = BrewPrefs.mine(settings, scope, d.id),
+                                    rec = BrewPrefs.rec(settings, scope, d.id),
+                                    modifier = Modifier.weight(1f),
+                                ) { onDrink(d) }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun GrindRow(d: Drink, mine: Int?, rec: Int?, last: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun GrindCell(mine: Int?, rec: Int?, modifier: Modifier, onClick: () -> Unit) {
     val c = LocalLuxe.current
-    Row(
+    val shape = RoundedCornerShape(16.dp)
+    val set = mine != null || rec != null
+    Column(
         modifier
-            .fillMaxWidth()
             .press(onClick = onClick)
-            .then(
-                if (last) Modifier else Modifier.hairline(c.line),
-            ),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .height(62.dp)
+            .clip(shape)
+            .background(if (set) c.chip else Color.Transparent)
+            .border(1.dp, c.line, shape),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Txt(stringResource(d.nameRes), Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, maxLines = 1)
-        if (mine == null && rec == null) {
-            Txt(stringResource(R.string.beans_grind_unset), size = 12.sp, color = c.mute)
+        if (!set) {
+            H("—", 22.sp, color = c.mute, maxLines = 1)
+            Txt(stringResource(R.string.beans_cell_set), size = 14.sp, weight = FontWeight.SemiBold, color = c.acc, maxLines = 1)
         } else {
-            Txt(
-                if (rec == null) stringResource(R.string.beans_machine_unknown) else stringResource(R.string.beans_machine, rec),
-                size = 12.sp, color = c.mute,
-            )
-            Row(Modifier.width(54.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.Bottom) {
-                H((mine ?: rec).toString(), 22.sp, tabular = true, maxLines = 1)
+            H((mine ?: rec).toString(), 24.sp, tabular = true, maxLines = 1, color = if (mine != null) c.ink else c.soft)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                LuxeIcon(Icons.Dial, 13.dp, c.mute)
+                Txt(rec?.toString() ?: "?", size = 14.sp, weight = FontWeight.SemiBold, color = c.mute, maxLines = 1)
             }
         }
     }
-}
-
-private fun Modifier.hairline(color: Color): Modifier = drawBehind {
-    drawLine(color, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
 }
 
 @Composable
 private fun BeanItem(b: BeanEntity, onClick: () -> Unit) {
     val c = LocalLuxe.current
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(18.dp)
+    val day = beanDay(b)
     Row(
         Modifier
             .fillMaxWidth()
             .press(onClick = onClick)
             .clip(shape)
-            .background(if (b.active) c.hover else c.hover.copy(alpha = 0f))
-            .border(1.dp, if (b.active) c.acc.copy(alpha = .55f) else c.line, shape)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+            .background(if (b.active) c.hover else c.chip)
+            .border(1.dp, if (b.active) c.acc.copy(alpha = .6f) else c.line, shape)
+            .padding(start = 10.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(if (b.active) c.fill else c.track))
-        Column(Modifier.weight(1f)) {
-            Txt(b.name, size = 14.sp, weight = FontWeight.Bold, maxLines = 1)
-            val day = beanDay(b)
+        FreshRing(
+            if (day == null) 0f else day.toFloat() / BrewPrefs.BEAN_OK_DAYS,
+            size = 26.dp,
+            stale = day != null && day > BrewPrefs.BEAN_OK_DAYS,
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Txt(b.name, size = 15.sp, weight = FontWeight.Bold, maxLines = 2, lineHeight = 19.sp)
             Txt(
                 when {
                     b.active && day != null -> stringResource(R.string.beans_in_use_day, day)
                     b.active -> stringResource(R.string.beans_in_use)
                     day != null -> stringResource(R.string.beans_day, day)
-                    else -> stringResource(R.string.roast_unknown_short)
+                    else -> stringResource(R.string.roast_unknown_list)
                 },
-                size = 11.sp, color = if (b.active) c.acc else c.mute, maxLines = 1,
+                size = 14.sp, color = if (b.active) c.acc else c.mute, maxLines = 1,
             )
         }
+    }
+}
+
+/** Last row of the list: another coffee. */
+@Composable
+private fun AddItem(onClick: () -> Unit) {
+    val c = LocalLuxe.current
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .press(onClick = onClick)
+            .height(48.dp)
+            .clip(shape)
+            .border(1.dp, c.line, shape)
+            .padding(start = 8.dp, end = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(30.dp).clip(CircleShape).background(c.chip), contentAlignment = Alignment.Center) {
+            LuxeIcon(Icons.Plus, 16.dp, c.acc)
+        }
+        Txt(stringResource(R.string.beans_add_other), size = 15.sp, weight = FontWeight.SemiBold, color = c.soft, maxLines = 1)
     }
 }
 
@@ -388,18 +450,18 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
                 .weight(1f)
                 .fillMaxHeight()
                 .glass(24.dp)
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(start = 22.dp, end = 18.dp, top = 16.dp, bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Lab(title, color = c.acc)
+            Lab(title, color = c.acc, maxLines = 2)
             if (e is BeanEdit.New || e is BeanEdit.Edit) {
                 Field(stringResource(R.string.ed_name)) {
                     NameInput(name, { name = it }) { focus.clearFocus() }
                 }
             }
             if (e is BeanEdit.Switch) {
-                H(e.bean.name, 26.sp)
-                Txt(stringResource(R.string.ed_switch_body), size = 13.sp, color = c.soft, lineHeight = 18.sp)
+                H(e.bean.name, 26.sp, maxLines = 2)
+                Txt(stringResource(R.string.ed_switch_body), size = 16.sp, color = c.soft, lineHeight = 22.sp)
             } else {
                 Field(stringResource(R.string.ed_roast)) {
                     RoastPicker(roast, roastKnown, today, onShift = { roast = (roast + it).coerceAtMost(today); roastKnown = true }) {
@@ -415,22 +477,30 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
             Spacer(Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (e is BeanEdit.Edit) {
-                    Ghost(
-                        stringResource(if (confirmDelete) R.string.ed_delete_confirm else R.string.ed_delete),
-                        Modifier.width(150.dp),
+                    Row(
+                        Modifier
+                            .press { if (confirmDelete) { vm.deleteBean(e.bean); onDone() } else confirmDelete = true }
+                            .height(48.dp)
+                            .padding(horizontal = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (confirmDelete) { vm.deleteBean(e.bean); onDone() } else confirmDelete = true
+                        LuxeIcon(Icons.Trash, 18.dp, if (confirmDelete) c.acc else c.mute)
+                        Txt(
+                            stringResource(if (confirmDelete) R.string.ed_delete_confirm else R.string.ed_delete),
+                            size = 14.sp, weight = FontWeight.SemiBold, color = if (confirmDelete) c.acc else c.mute, maxLines = 1,
+                        )
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                if (canCancel) Ghost(stringResource(R.string.ed_cancel), Modifier.width(120.dp)) { focus.clearFocus(); onDone() }
+                if (canCancel) Ghost(stringResource(R.string.ed_cancel), Modifier.width(130.dp)) { focus.clearFocus(); onDone() }
                 val cta = when (e) {
                     is BeanEdit.Switch -> R.string.ed_use
                     is BeanEdit.Bag -> R.string.ed_bag_save
                     BeanEdit.New -> R.string.ed_add
                     else -> R.string.ed_save
                 }
-                Cta(stringResource(cta), Modifier.width(180.dp).graphicsAlpha(canSave), height = 48.dp) { if (canSave) save() }
+                Cta(stringResource(cta), Modifier.width(220.dp), enabled = canSave) { save() }
             }
         }
 
@@ -438,11 +508,11 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
         if (e !is BeanEdit.Edit) {
             Column(
                 Modifier
-                    .width(300.dp)
+                    .width(318.dp)
                     .fillMaxHeight()
                     .glass(24.dp)
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(start = 18.dp, end = 16.dp, top = 18.dp, bottom = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Lab(stringResource(R.string.steps_title))
                 val steps = if (e is BeanEdit.Bag) {
@@ -452,8 +522,10 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
                 }
                 steps.forEachIndexed { i, s -> MachineStep(i + 1, stringResource(s)) }
                 Spacer(Modifier.weight(1f))
-                if (e !is BeanEdit.Bag) Txt(stringResource(R.string.steps_h04), size = 11.sp, color = c.mute, lineHeight = 15.sp)
-                Txt(stringResource(R.string.steps_settle), size = 12.sp, color = c.acc, lineHeight = 16.sp)
+                NoteCard(
+                    stringResource(if (e is BeanEdit.Bag) R.string.steps_settle_short else R.string.steps_settle_h04),
+                    inline = true, size = 14.sp,
+                )
             }
         }
     }
@@ -474,10 +546,10 @@ private fun NameInput(value: String, onChange: (String) -> Unit, onDone: () -> U
         Modifier
             .fillMaxWidth()
             .height(50.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(c.well)
-            .border(1.dp, c.line, RoundedCornerShape(16.dp))
-            .padding(horizontal = 16.dp),
+            .border(1.dp, c.line, RoundedCornerShape(18.dp))
+            .padding(horizontal = 18.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         if (value.isEmpty()) Txt(stringResource(R.string.ed_name_hint), size = 20.sp, color = c.mute)
@@ -499,8 +571,8 @@ private fun RoastPicker(roast: Long, known: Boolean, today: Long, onShift: (Long
     val c = LocalLuxe.current
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         RoundButton("−", stringResource(R.string.ed_day_back), repeat = true) { onShift(-1) }
-        Column(Modifier.width(132.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            H(if (known) roastLabel(roast) else "—", 22.sp, maxLines = 1, color = if (known) c.ink else c.mute)
+        Column(Modifier.width(118.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            H(if (known) roastLabel(roast) else "—", 24.sp, maxLines = 1, color = if (known) c.ink else c.mute)
             val ago = (today - roast).toInt()
             Txt(
                 when {
@@ -508,36 +580,22 @@ private fun RoastPicker(roast: Long, known: Boolean, today: Long, onShift: (Long
                     ago == 0 -> stringResource(R.string.ed_today)
                     else -> pluralStringResource(R.plurals.ed_days_ago, ago, ago)
                 },
-                size = 11.sp, color = c.mute, maxLines = 1,
+                size = 14.sp, color = c.mute, maxLines = 1,
             )
         }
         RoundButton("+", stringResource(R.string.ed_day_fwd), repeat = true) { onShift(1) }
         Spacer(Modifier.width(4.dp))
-        Box(
-            Modifier
-                .press(onClick = onToggleUnknown)
-                .height(40.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(if (!known) c.inv else c.inv.copy(alpha = 0f))
-                .border(1.dp, if (!known) c.inv else c.glassBd, RoundedCornerShape(20.dp))
-                .padding(horizontal = 14.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Txt(stringResource(R.string.ed_roast_none), size = 12.sp, weight = FontWeight.SemiBold, color = if (!known) c.onInv else c.soft)
-        }
+        Pill(stringResource(R.string.ed_roast_none), on = !known, icon = if (known) null else Icons.Check, onClick = onToggleUnknown)
     }
 }
 
 @Composable
 private fun MachineStep(n: Int, text: String) {
     val c = LocalLuxe.current
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.size(24.dp).clip(CircleShape).background(c.well), contentAlignment = Alignment.Center) {
-            Txt(n.toString(), size = 12.sp, weight = FontWeight.Bold, color = c.acc)
-        }
-        Txt(text, Modifier.weight(1f).padding(top = 3.dp), size = 13.sp, color = c.ink, lineHeight = 17.sp)
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        NumberDisc(n.toString(), 28.dp)
+        Txt(text, Modifier.weight(1f).padding(top = 3.dp), size = 15.sp, color = c.ink, lineHeight = 20.sp)
     }
 }
 
-private fun Modifier.graphicsAlpha(enabled: Boolean): Modifier =
-    graphicsLayer { alpha = if (enabled) 1f else .4f }
+

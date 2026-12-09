@@ -26,6 +26,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.foundation.Canvas
+import com.luxe.companion.ui.components.tasteColor
+import com.luxe.companion.data.Taste
 import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
 import com.luxe.companion.data.BrewPrefs
@@ -99,26 +103,41 @@ fun ShelfScreen(vm: LuxeViewModel) {
                 Lab(at.format(DATE))
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     H(
                         at.format(TIME), 128.sp, tabular = true, maxLines = 1,
                         letterSpacing = (-0.05).em,
                     )
                     val b = bean
                     val scope = BrewPrefs.scope(b)
-                    val parts = buildList {
-                        if (b != null) {
-                            add(b.name)
-                            val day = beanDay(b)
-                            add(
+                    if (b != null) {
+                        val day = beanDay(b)
+                        Txt(
+                            b.name + " · " + (
                                 if (day == null) stringResource(R.string.roast_unknown_short)
-                                else stringResource(R.string.shelf_day, day, BrewPrefs.BEAN_OK_DAYS),
+                                else stringResource(R.string.shelf_day, day, BrewPrefs.BEAN_OK_DAYS)
+                                ),
+                            Modifier.padding(start = 6.dp), size = 18.sp, color = c.soft, maxLines = 1, minSize = 14.sp,
+                        )
+                    }
+                    // The last shot with its taste as a coloured dot (amber ring: not rated yet).
+                    shots.firstOrNull()?.let { last ->
+                        val taste = Taste.of(last.taste)
+                        Row(
+                            Modifier.padding(start = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Canvas(Modifier.size(12.dp)) {
+                                if (taste == null) drawCircle(c.acc, radius = size.minDimension / 2f - 1.dp.toPx(), style = Stroke(2.dp.toPx()))
+                                else drawCircle(tasteColor(taste, c))
+                            }
+                            Txt(
+                                lastShot(last.atMillis, at.toLocalDate()) + " · " +
+                                    (taste?.let { tasteLabel(it) } ?: stringResource(R.string.log_to_rate)).lowercase(),
+                                size = 16.sp, color = c.soft, maxLines = 1, minSize = 13.sp,
                             )
                         }
-                        shots.firstOrNull()?.let { add(lastShot(it.atMillis, at.toLocalDate())) }
-                    }
-                    if (parts.isNotEmpty()) {
-                        Txt(parts.joinToString(" · "), Modifier.padding(start = 6.dp), size = 15.sp, color = c.soft, maxLines = 1)
                     }
                     val usual = MachineFacts.drink(usualId) ?: MachineFacts.SINGLE_ESPRESSO
                     val grind = BrewPrefs.mine(settings, scope, usual.id) ?: BrewPrefs.rec(settings, scope, usual.id)
@@ -127,7 +146,7 @@ fun ShelfScreen(vm: LuxeViewModel) {
                         if (grind == null) stringResource(R.string.shelf_usual_nogrind, stringResource(usual.nameRes), temp)
                         else stringResource(R.string.shelf_usual, stringResource(usual.nameRes), grind, temp),
                         Modifier.padding(start = 6.dp),
-                        size = 13.sp, color = c.mute, maxLines = 1,
+                        size = 15.sp, color = c.mute, maxLines = 1, minSize = 13.sp,
                     )
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -136,7 +155,7 @@ fun ShelfScreen(vm: LuxeViewModel) {
                             LuxeIcon(Icons.Cup, 24.dp, c.acc)
                         }
                     }
-                    Txt(stringResource(R.string.shelf_wake), size = 11.sp, color = c.mute, weight = FontWeight.Medium)
+                    Txt(stringResource(R.string.shelf_wake), size = 14.sp, color = c.mute, weight = FontWeight.Medium)
                 }
             }
         }

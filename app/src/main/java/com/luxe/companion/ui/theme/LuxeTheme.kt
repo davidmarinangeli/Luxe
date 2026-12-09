@@ -50,6 +50,13 @@ class LuxeColors(
     val bg1: Color,
     val bg1Stop: Float,
     val bg2: Color,
+    /** Taste colours (proposal A): sour, balanced, bitter; and "ok" for a good puck. */
+    val sour: Color,
+    val bal: Color,
+    val bit: Color,
+    val ok: Color,
+    /** Fill of chip icon circles and tags (.a-chip i, .a-tag). */
+    val chip: Color,
 )
 
 private fun white(a: Float) = Color.White.copy(alpha = a)
@@ -89,13 +96,18 @@ val DarkSteel = LuxeColors(
     bg1 = Color(0xFF171A1D),
     bg1Stop = .46f,
     bg2 = Color(0xFF0C0E10),
+    sour = Color(0xFFDCCD62),
+    bal = Color(0xFFE8B26A),
+    bit = Color(0xFFB27A4A),
+    ok = Color(0xFF9FCB8E),
+    chip = white(.08f),
 )
 
 val NordicLight = LuxeColors(
     isLight = true,
     ink = Color(0xFF14171A),
     soft = Color(0xFF3D444B),
-    mute = Color(0xFF59616A),
+    mute = Color(0xFF555D66),
     acc = Color(0xFF8A4F0C),
     fill = Color(0xFFE0A04C),
     onFill = Color(0xFF1A1408),
@@ -125,6 +137,11 @@ val NordicLight = LuxeColors(
     bg1 = Color(0xFFECEEF0),
     bg1Stop = .48f,
     bg2 = Color(0xFFDDE1E4),
+    sour = Color(0xFF7D7108),
+    bal = Color(0xFF9A5A12),
+    bit = Color(0xFF6E4120),
+    ok = Color(0xFF2F6B2A),
+    chip = ink(.06f),
 )
 
 val LocalLuxe = staticCompositionLocalOf { DarkSteel }
@@ -148,7 +165,7 @@ private fun jakarta(w: Int) = Font(
 val DmSans = FontFamily(dmSans(400), dmSans(500), dmSans(600), dmSans(700))
 
 /** Heading face. */
-val Jakarta = FontFamily(jakarta(600), jakarta(700))
+val Jakarta = FontFamily(jakarta(600), jakarta(700), jakarta(800))
 
 @Composable
 fun LuxeTheme(light: Boolean, content: @Composable () -> Unit) {

@@ -6,6 +6,27 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.em
+import com.luxe.companion.data.Coach
+import com.luxe.companion.data.Level
+import com.luxe.companion.data.PuckIssue
+import com.luxe.companion.data.db.PuckEntity
+import com.luxe.companion.ui.components.BigFigure
+import com.luxe.companion.ui.components.DayHeader
+import com.luxe.companion.ui.components.fadeBottom
+import com.luxe.companion.ui.components.DrinkGlass
+import com.luxe.companion.ui.components.Icons
+import com.luxe.companion.ui.components.LuxeIcon
+import com.luxe.companion.ui.components.TasteChip
+import com.luxe.companion.ui.components.glassOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,36 +83,58 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private enum class LogFilter(val label: Int) {
-    ALL(R.string.log_all), ESPRESSO(R.string.log_espresso), MILK(R.string.log_milk), BEAN(R.string.log_bean), TREND(R.string.log_trend)
+    ALL(R.string.log_all), ESPRESSO(R.string.log_espresso), MILK(R.string.log_milk), BEAN(R.string.log_bean)
 }
 
 private val HM = DateTimeFormatter.ofPattern("HH:mm", Locale.ITALY)
 private val DAY = DateTimeFormatter.ofPattern("EEE d MMM HH:mm", Locale.ITALY)
-
-/** Column widths of the table (When, Drink, Grind, Time, Yield; Taste takes the rest). */
-private val COLS = listOf(118.dp, 190.dp, 150.dp, 70.dp, 70.dp)
+private val DAY_HEAD = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ITALY)
 
 @Composable
 fun LogScreen(vm: LuxeViewModel, onShot: (Long) -> Unit) {
     val c = LocalLuxe.current
     val shots by vm.shots.collectAsState()
+    val pucks by vm.pucks.collectAsState()
+    val beans by vm.beans.collectAsState()
     val bean by vm.activeBean.collectAsState()
     var filter by rememberSaveable { mutableStateOf(LogFilter.ALL) }
+    var trend by rememberSaveable { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-            H(stringResource(R.string.log_title), 27.sp, Modifier.weight(1f), maxLines = 1)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                LogFilter.entries.forEach { f -> Pill(stringResource(f.label), filter == f) { filter = f } }
+            H(stringResource(R.string.log_title), 26.sp, Modifier.padding(end = 14.dp), maxLines = 1)
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                LogFilter.entries.forEach { f ->
+                    Pill(
+                        stringResource(f.label), on = filter == f && !trend,
+                        icon = when (f) {
+                            LogFilter.ALL -> null
+                            LogFilter.ESPRESSO -> Icons.Espresso
+                            LogFilter.MILK -> Icons.Milk
+                            LogFilter.BEAN -> Icons.BeanSmall
+                        },
+                        badge = if (f == LogFilter.ALL) shots.size.toString() else null,
+                    ) { filter = f; trend = false }
+                }
             }
+            // The grind drift chart: a round button that stays lit while the chart is shown.
+            val desc = stringResource(R.string.log_trend)
+            Box(
+                Modifier
+                    .press { trend = !trend }
+                    .size(44.dp)
+                    .then(if (trend) Modifier.clip(CircleShape).background(c.inv) else Modifier.glass(CircleShape))
+                    .semantics { contentDescription = desc },
+                contentAlignment = Alignment.Center,
+            ) { LuxeIcon(Icons.Chart, 20.dp, if (trend) c.onInv else c.ink) }
         }
         AnimatedContent(
-            filter == LogFilter.TREND,
+            trend,
             Modifier.weight(1f).fillMaxWidth(),
             transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) },
             label = "logView",
-        ) { trend ->
-            if (trend) {
+        ) { showTrend ->
+            if (showTrend) {
                 DriftChart(vm, Modifier.fillMaxSize())
             } else {
                 val list = shots.filter { s ->
@@ -102,21 +145,31 @@ fun LogScreen(vm: LuxeViewModel, onShot: (Long) -> Unit) {
                         else -> true
                     }
                 }
-                Box(
-                    Modifier.fillMaxSize().glass(24.dp).padding(horizontal = 8.dp, vertical = 6.dp),
-                ) {
-                    if (list.isEmpty()) {
+                if (list.isEmpty()) {
+                    Box(Modifier.fillMaxSize().glass(24.dp), contentAlignment = Alignment.Center) {
                         Txt(
                             stringResource(if (shots.isEmpty()) R.string.log_empty else R.string.log_empty_filter),
-                            Modifier.align(Alignment.Center).width(380.dp),
-                            size = 14.sp, color = c.soft, lineHeight = 20.sp,
+                            Modifier.width(440.dp),
+                            size = 16.sp, color = c.soft, lineHeight = 23.sp,
                             align = androidx.compose.ui.text.style.TextAlign.Center,
                         )
-                    } else {
-                        Column(Modifier.fillMaxSize()) {
-                            HeaderRow()
-                            LazyColumn(Modifier.weight(1f)) {
-                                items(list, key = { it.id }) { s -> ShotRow(s) { onShot(s.id) } }
+                    }
+                } else {
+                    val afterPuck = remember(pucks) {
+                        pucks.filter { it.stage == "after" && it.shotId != null }.associateBy { it.shotId!! }
+                    }
+                    val days = remember(list) {
+                        list.groupBy { LocalDateTime.ofInstant(Instant.ofEpochMilli(it.atMillis), ZoneId.systemDefault()).toLocalDate() }
+                    }
+                    LazyColumn(
+                        Modifier.fillMaxSize().fadeBottom(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 36.dp),
+                    ) {
+                        days.forEach { (day, dayShots) ->
+                            item(key = "d$day") { DayHeader(dayLabel(day), stringResource(R.string.log_count, dayShots.size)) }
+                            items(dayShots, key = { it.id }) { s ->
+                                ShotRow(s, beans.firstOrNull { it.id == s.beanId }?.name, afterPuck[s.id]) { onShot(s.id) }
                             }
                         }
                     }
@@ -126,17 +179,14 @@ fun LogScreen(vm: LuxeViewModel, onShot: (Long) -> Unit) {
     }
 }
 
+/** Fades the last rows out, so the list reads as continuing below. */
 @Composable
-private fun RowScope.Cell(i: Int, content: @Composable () -> Unit) {
-    val m = if (i < COLS.size) Modifier.width(COLS[i]) else Modifier.weight(1f)
-    Box(m.padding(horizontal = 10.dp)) { content() }
-}
-
-@Composable
-private fun HeaderRow() {
-    Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
-        listOf(R.string.log_when, R.string.log_drink, R.string.log_grind, R.string.log_time, R.string.log_yield, R.string.log_taste)
-            .forEachIndexed { i, r -> Cell(i) { Lab(stringResource(r)) } }
+private fun dayLabel(d: LocalDate): String {
+    val today = LocalDate.now()
+    return when (d) {
+        today -> stringResource(R.string.day_today)
+        today.minusDays(1) -> stringResource(R.string.day_yesterday)
+        else -> d.format(DAY_HEAD)
     }
 }
 
@@ -167,39 +217,75 @@ fun shotDrinkName(s: ShotEntity): String {
     return if (recipe == null) drink else stringResource(R.string.log_for_recipe, recipe, drink)
 }
 
+/** Taste chip for a shot; amber outline while not rated. */
 @Composable
-private fun ShotRow(s: ShotEntity, onClick: () -> Unit) {
+fun ShotTaste(taste: Taste?, modifier: Modifier = Modifier) =
+    TasteChip(taste, taste?.let { tasteLabel(it) } ?: stringResource(R.string.log_to_rate), modifier)
+
+/**
+ * One shot as a 76 dp glass card (roomier after the owner's "seems cramped", 2026-12-09): the glass, the drink
+ * with time / coffee / puck, then the numbers that matter big: extraction (main run, amber outside 25-30 s),
+ * yield, grind (amber off the recommended), and the taste chip.
+ */
+@Composable
+private fun ShotRow(s: ShotEntity, beanName: String?, puck: PuckEntity?, onClick: () -> Unit) {
     val c = LocalLuxe.current
+    val drink = MachineFacts.drink(s.drinkId)
+    val recipe = MachineFacts.drink(s.recipeId)
+    val reading = remember(s) { Coach.read(s) }
     Row(
         Modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .heightIn(min = 74.dp)
             .press(onClick = onClick)
-            .drawBehind { drawLine(c.line, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) },
+            .glass(20.dp)
+            .padding(start = 12.dp, end = 16.dp, top = 11.dp, bottom = 11.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Cell(0) { Txt(whenLabel(s.atMillis), size = 13.sp, color = c.soft, maxLines = 1) }
-        Cell(1) { Txt(shotDrinkName(s), size = 13.sp, weight = FontWeight.Bold, maxLines = 1) }
-        Cell(2) {
-            Txt(
-                buildAnnotatedString {
-                    val off = s.grindRec != null && s.grindRec != s.grindUsed
-                    withStyle(if (off) SpanStyle(color = c.acc, fontWeight = FontWeight.Bold) else SpanStyle()) { append(s.grindUsed.toString()) }
-                    append(" / " + (s.grindRec?.toString() ?: "—"))
-                },
-                size = 13.sp, color = c.soft, maxLines = 1,
-            )
-        }
-        Cell(3) { Txt(String.format(Locale.ITALY, "%.1f s", s.seconds), size = 13.sp, color = c.soft, maxLines = 1) }
-        Cell(4) { Txt(s.yieldMl?.let { num(it) + " g" } ?: "—", size = 13.sp, color = c.soft, maxLines = 1) }
-        Cell(5) {
-            val t = Taste.of(s.taste)
-            when (t) {
-                null -> Txt(stringResource(R.string.log_rate), size = 13.sp, color = c.acc, weight = FontWeight.SemiBold, maxLines = 1)
-                Taste.BALANCED -> Txt(tasteLabel(t), size = 13.sp, weight = FontWeight.Bold, maxLines = 1)
-                else -> Txt(tasteLabel(t), size = 13.sp, color = c.soft, maxLines = 1)
+        Box(Modifier.width(52.dp).height(46.dp), contentAlignment = Alignment.Center) {
+            (recipe ?: drink)?.let { d ->
+                val spec = glassOf(d)
+                DrinkGlass(spec, scale = (44f / maxOf(spec.h, spec.outerW)).coerceAtMost(.85f), steam = false, pour = false)
             }
         }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            val name = recipe?.let { stringResource(it.nameRes) } ?: drink?.let { stringResource(it.nameRes) } ?: s.drinkId
+            H(name, 17.sp, maxLines = 2, letterSpacing = (-0.015).em)
+            val t = LocalDateTime.ofInstant(Instant.ofEpochMilli(s.atMillis), ZoneId.systemDefault()).format(HM)
+            val bean = beanName?.substringBefore(' ')?.takeIf { it.length >= 4 } ?: beanName
+            val meta = listOfNotNull(
+                t,
+                bean,
+                recipe?.let { drink?.let { d -> stringResource(d.nameRes).lowercase(Locale.ITALY) } },
+                PuckIssue.of(puck?.issue)?.let { stringResource(R.string.log_puck, stringResource(puckWord(it))) },
+            ).joinToString(" · ")
+            Txt(meta, size = 14.sp, color = c.soft, maxLines = 2, lineHeight = 18.sp)
+        }
+        val main = reading.mainS
+        BigFigure(
+            if (main != null) String.format(Locale.ITALY, "%.1f", main) else String.format(Locale.ITALY, "%.1f", s.seconds),
+            "s",
+            if (main == null) stringResource(R.string.log_total)
+            else if (reading.timeEstimated) stringResource(R.string.log_extraction_est)
+            else stringResource(R.string.log_extraction),
+            Modifier.width(92.dp),
+            color = if (reading.time != null && reading.time != Level.OK) c.acc else c.ink,
+        )
+        BigFigure(
+            s.yieldMl?.let { num(it) } ?: "—", if (s.yieldMl != null) "g" else "",
+            stringResource(if (s.yieldMl != null) R.string.log_in_cup else R.string.log_not_weighed),
+            Modifier.width(78.dp),
+            color = if (s.yieldMl == null) c.mute else c.ink,
+        )
+        val off = s.grindRec != null && s.grindRec != s.grindUsed
+        BigFigure(
+            s.grindUsed.toString(), "",
+            s.grindRec?.let { stringResource(R.string.log_grind_rec, it) } ?: stringResource(R.string.log_grind_only),
+            Modifier.width(84.dp),
+            color = if (off) c.acc else c.ink,
+        )
+        Box(Modifier.width(132.dp), contentAlignment = Alignment.CenterEnd) { ShotTaste(Taste.of(s.taste)) }
     }
 }
 
@@ -220,7 +306,7 @@ private fun DriftChart(vm: LuxeViewModel, modifier: Modifier) {
     val series = mine.filter { it.drinkId == drinkId }
     val bag = bean?.let { settings[BrewPrefs.bagKey(it.id.toString())]?.toLongOrNull() }
 
-    Column(modifier.glass(24.dp).padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier.glass(24.dp).padding(horizontal = 22.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val name = drinkId?.let { MachineFacts.drink(it) }?.let { stringResource(it.nameRes) } ?: "—"
         Row(verticalAlignment = Alignment.CenterVertically) {
             Lab(stringResource(R.string.drift_title, listOfNotNull(bean?.name, name).joinToString(" · ")), Modifier.weight(1f))
@@ -230,7 +316,7 @@ private fun DriftChart(vm: LuxeViewModel, modifier: Modifier) {
         }
         if (series.size < 2) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Txt(stringResource(R.string.drift_empty), size = 14.sp, color = c.soft)
+                Txt(stringResource(R.string.drift_empty), size = 16.sp, color = c.soft)
             }
         } else {
             val values = series.flatMap { listOfNotNull(it.grindUsed, it.grindRec) }
@@ -238,9 +324,9 @@ private fun DriftChart(vm: LuxeViewModel, modifier: Modifier) {
             val hi = (values.max() + 1).coerceAtMost(MachineFacts.GRIND_COARSEST)
             val bagLabel = stringResource(R.string.drift_new_bag)
             Row(Modifier.weight(1f).fillMaxWidth()) {
-                Column(Modifier.width(26.dp).fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-                    Txt(hi.toString(), size = 11.sp, color = c.mute)
-                    Txt(lo.toString(), size = 11.sp, color = c.mute)
+                Column(Modifier.width(30.dp).fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+                    Txt(hi.toString(), size = 14.sp, color = c.mute)
+                    Txt(lo.toString(), size = 14.sp, color = c.mute)
                 }
                 Canvas(Modifier.weight(1f).fillMaxSize().padding(vertical = 7.dp)) {
                     val n = series.size
@@ -270,24 +356,24 @@ private fun DriftChart(vm: LuxeViewModel, modifier: Modifier) {
                 }
             }
             Row {
-                Txt(whenLabel(series.first().atMillis), size = 11.sp, color = c.mute, modifier = Modifier.padding(start = 26.dp).weight(1f))
-                if (bag != null && series.indexOfFirst { it.atMillis >= bag } > 0) Txt("┆ $bagLabel", size = 11.sp, color = c.mute, modifier = Modifier.weight(1f))
-                Txt(whenLabel(series.last().atMillis), size = 11.sp, color = c.mute)
+                Txt(whenLabel(series.first().atMillis), size = 14.sp, color = c.mute, modifier = Modifier.padding(start = 30.dp).weight(1f))
+                if (bag != null && series.indexOfFirst { it.atMillis >= bag } > 0) Txt("┆ $bagLabel", size = 14.sp, color = c.mute, modifier = Modifier.weight(1f))
+                Txt(whenLabel(series.last().atMillis), size = 14.sp, color = c.mute)
             }
         }
-        Txt(stringResource(R.string.drift_note), size = 12.sp, color = c.soft)
+        Txt(stringResource(R.string.drift_note), size = 14.sp, color = c.soft)
     }
 }
 
 @Composable
 private fun Legend(colour: Color, label: String, dashed: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Canvas(Modifier.width(18.dp).height(8.dp)) {
+        Canvas(Modifier.width(20.dp).height(8.dp)) {
             drawLine(
                 colour, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 2.dp.toPx(),
                 pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(6f, 4f)) else null,
             )
         }
-        Txt(label, size = 11.sp, color = LocalLuxe.current.soft)
+        Txt(label, size = 14.sp, color = LocalLuxe.current.soft)
     }
 }

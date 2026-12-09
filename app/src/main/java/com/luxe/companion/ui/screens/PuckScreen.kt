@@ -72,6 +72,12 @@ import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.components.steel
 import com.luxe.companion.ui.theme.DmSans
 import com.luxe.companion.ui.theme.LocalLuxe
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import com.luxe.companion.ui.components.BangDisc
+import com.luxe.companion.ui.components.Pill
+import com.luxe.companion.ui.components.LuxeIcon
+import com.luxe.companion.ui.components.Icons
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -114,22 +120,34 @@ fun PuckScreen(vm: LuxeViewModel, afterShot: Boolean, onContinue: () -> Unit) {
         /* ----- QR ----- */
         Column(Modifier.width(232.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(
-                Modifier.weight(1f).fillMaxWidth().glass(22.dp).padding(14.dp),
+                Modifier.weight(1f).fillMaxWidth().glass(24.dp).padding(horizontal = 14.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Lab(stringResource(R.string.pk_scan))
                 val u = url
                 if (u == null) {
-                    Txt(stringResource(R.string.pk_no_wifi), size = 12.sp, color = c.soft)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.size(56.dp).clip(CircleShape).background(c.chip), contentAlignment = Alignment.Center) {
+                            LuxeIcon(Icons.Wifi, 26.dp, c.mute)
+                        }
+                        Txt(
+                            stringResource(R.string.pk_no_wifi), size = 16.sp, color = c.soft, lineHeight = 22.sp,
+                            align = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                    }
                 } else {
                     AnimatedContent(u, transitionSpec = { (fadeIn(tween(300)) + scaleIn(initialScale = .92f)) togetherWith fadeOut(tween(120)) }, label = "qr") { Qr(it) }
                     // The Pixel must reach this address: same Wi-Fi, not mobile data.
-                    Txt(stringResource(R.string.pk_same_wifi, u.substringAfter("//").substringBefore("/p/")), size = 11.sp, lineHeight = 14.sp, color = c.mute, align = androidx.compose.ui.text.style.TextAlign.Center)
+                    Txt(
+                        stringResource(R.string.pk_same_wifi, u.substringAfter("//").substringBefore("/p/")),
+                        size = 14.sp, lineHeight = 18.sp, color = c.mute, maxLines = 3, minSize = 12.sp,
+                        align = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Dots()
-                    Txt(stringResource(if (stage == "before") R.string.pk_waiting_before else R.string.pk_waiting_after), size = 12.sp, color = c.soft, maxLines = 2)
+                    Txt(stringResource(if (stage == "before") R.string.pk_waiting_before else R.string.pk_waiting_after), size = 14.sp, weight = FontWeight.Medium, color = c.soft, maxLines = 2)
                 }
             }
         }
@@ -149,7 +167,7 @@ fun PuckScreen(vm: LuxeViewModel, afterShot: Boolean, onContinue: () -> Unit) {
                 else -> null
             }
             androidx.compose.animation.AnimatedVisibility(
-                label != null, Modifier.align(Alignment.BottomEnd).padding(14.dp),
+                label != null, Modifier.align(Alignment.BottomEnd).padding(16.dp),
                 enter = fadeIn(tween(300)) + scaleIn(initialScale = .8f), exit = fadeOut(tween(150)),
             ) {
                 Fab(label.orEmpty(), add = other == null) { stage = if (stage == "before") "after" else "before" }
@@ -157,43 +175,37 @@ fun PuckScreen(vm: LuxeViewModel, afterShot: Boolean, onContinue: () -> Unit) {
         }
 
         /* ----- verdict ----- */
-        Column(Modifier.width(196.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.width(222.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val p = if (stage == "before") before else after
-            Column(Modifier.weight(1f).fillMaxWidth().glass(22.dp).padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Column(Modifier.weight(1f).fillMaxWidth().glass(24.dp).padding(start = 16.dp, end = 14.dp, top = 16.dp, bottom = 14.dp)) {
                 Lab(stringResource(R.string.pk_verdict))
-                when {
-                    p == null -> H(stringResource(R.string.pk_none), 18.sp, Modifier.padding(top = 4.dp))
-                    p.verdict == null -> H(stringResource(R.string.pk_analysing), 20.sp, Modifier.padding(top = 4.dp))
-                    else -> {
-                        H(p.verdict, if (p.verdict.length > 26) 18.sp else 22.sp, Modifier.padding(top = 4.dp, bottom = 6.dp), maxLines = 3)
-                        p.checks.orEmpty().lines().filter { it.isNotBlank() }.take(5).forEach { Check(it) }
+                Column(Modifier.weight(1f).padding(top = 6.dp).verticalScroll(rememberScrollState())) {
+                    when {
+                        p == null -> H(stringResource(R.string.pk_none), 20.sp)
+                        p.verdict == null -> H(stringResource(R.string.pk_analysing), 20.sp)
+                        else -> {
+                            H(p.verdict, 20.sp, Modifier.padding(bottom = 6.dp), maxLines = 4, minSize = 16.sp)
+                            p.checks.orEmpty().lines().filter { it.isNotBlank() }.take(5).forEach { Check(it) }
+                        }
                     }
                 }
-                Box(Modifier.weight(1f))
                 val hasKey = geminiKey(settings) != null
-                Txt(stringResource(if (hasKey) R.string.pk_rules else R.string.pk_rules_nokey), size = 10.sp, color = c.mute, lineHeight = 13.sp)
+                Txt(
+                    stringResource(if (hasKey) R.string.pk_rules else R.string.pk_rules_nokey),
+                    Modifier.padding(top = 8.dp), size = 14.sp, color = c.mute, lineHeight = 18.sp, maxLines = 3, minSize = 12.sp,
+                )
                 // A key built in from local.properties needs no field on the dock.
                 if (BuildConfig.GEMINI_KEY.isBlank()) KeyField(hasKey) { vm.put(GEMINI_KEY, it.trim()) }
             }
-            Cta(stringResource(if (afterShot) R.string.pk_back_timer else R.string.pk_continue), Modifier.fillMaxWidth(), height = 48.dp, fontSize = 13.sp, onClick = onContinue)
+            Cta(stringResource(if (afterShot) R.string.pk_back_timer else R.string.pk_continue), Modifier.fillMaxWidth(), onClick = onContinue)
         }
     }
 }
 
-/** Floating pill over the photo: add the after photo, or switch to the other one. */
+/** Floating chip over the photo: add the after photo, or switch to the other one. */
 @Composable
-private fun Fab(label: String, add: Boolean, onClick: () -> Unit) {
-    val c = LocalLuxe.current
-    Row(
-        Modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(c.inv).press(onClick = onClick).padding(start = 14.dp, end = 20.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        val fg = c.onInv
-        if (add) Txt("+", size = 22.sp, weight = FontWeight.Bold, color = fg) else CameraGlyph(fg)
-        Txt(label, size = 14.sp, weight = FontWeight.Bold, color = fg, maxLines = 1)
-    }
-}
+private fun Fab(label: String, add: Boolean, onClick: () -> Unit) =
+    Pill(label, on = true, icon = if (add) Icons.Plus else Icons.Camera, onClick = onClick)
 
 @Composable
 private fun Qr(url: String) = com.luxe.companion.ui.components.QrCode(url, 196.dp)
@@ -225,9 +237,9 @@ private fun PhotoCard(title: String, p: PuckEntity?, hint: String) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         ) {
-            Box(Modifier.size(64.dp).clip(CircleShape).background(c.track), contentAlignment = Alignment.Center) { CameraGlyph(c.soft) }
-            H(title, 24.sp)
-            Txt(hint, size = 15.sp, color = c.soft, lineHeight = 21.sp, align = androidx.compose.ui.text.style.TextAlign.Center)
+            Box(Modifier.size(64.dp).clip(CircleShape).background(c.chip), contentAlignment = Alignment.Center) { LuxeIcon(Icons.Camera, 28.dp, c.soft) }
+            H(title, 24.sp, maxLines = 2)
+            Txt(hint, size = 16.sp, color = c.soft, lineHeight = 22.sp, align = androidx.compose.ui.text.style.TextAlign.Center)
         }
         return
     }
@@ -239,34 +251,21 @@ private fun PhotoCard(title: String, p: PuckEntity?, hint: String) {
         }
     }
     Column(
-        Modifier.fillMaxSize().glass(22.dp).padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 14.dp),
+        Modifier.fillMaxSize().glass(24.dp).padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(Modifier.fillMaxWidth()) {
             Lab(title, Modifier.weight(1f))
-            Txt(stringResource(R.string.pk_received, Instant.ofEpochMilli(p.atMillis).atZone(ZoneId.systemDefault()).format(HM)), size = 11.sp, color = c.soft)
+            Txt(stringResource(R.string.pk_received, Instant.ofEpochMilli(p.atMillis).atZone(ZoneId.systemDefault()).format(HM)), size = 14.sp, color = c.mute, maxLines = 1)
         }
         // The photo takes all the height that is left.
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
             val d = minOf(maxWidth, maxHeight)
             Box(Modifier.size(d).steel(), contentAlignment = Alignment.Center) {
                 bmp?.let { Image(it, null, Modifier.size(d * .86f).clip(CircleShape), contentScale = ContentScale.Crop) }
-                    ?: Txt(stringResource(R.string.pk_analysing), size = 12.sp, color = c.soft)
+                    ?: Txt(stringResource(R.string.pk_analysing), size = 14.sp, color = c.soft)
             }
         }
-    }
-}
-
-@Composable
-private fun CameraGlyph(colour: Color) {
-    Canvas(Modifier.size(24.dp)) {
-        val s = size.width / 24f
-        val st = Stroke(1.6f * s)
-        drawRoundRect(colour, Offset(3 * s, 7 * s), Size(18 * s, 13 * s), androidx.compose.ui.geometry.CornerRadius(3 * s), style = st)
-        drawCircle(colour, 3.5f * s, Offset(12 * s, 13.5f * s), style = st)
-        drawLine(colour, Offset(8 * s, 7 * s), Offset(9.5f * s, 4 * s), 1.6f * s)
-        drawLine(colour, Offset(9.5f * s, 4 * s), Offset(14.5f * s, 4 * s), 1.6f * s)
-        drawLine(colour, Offset(14.5f * s, 4 * s), Offset(16 * s, 7 * s), 1.6f * s)
     }
 }
 
@@ -275,11 +274,12 @@ private fun Check(line: String) {
     val c = LocalLuxe.current
     val ok = line.startsWith("+")
     Row(
-        Modifier.fillMaxWidth().drawBehind { drawLine(c.line, Offset(0f, size.height), Offset(size.width, size.height), 1f) }.padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.fillMaxWidth().drawBehind { drawLine(c.line, Offset(0f, size.height), Offset(size.width, size.height), 1f) }.padding(vertical = 7.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Txt(if (ok) "✓" else "⚠", size = 12.sp, color = if (ok) c.soft else c.acc, weight = FontWeight.Bold)
-        Txt(line.drop(1), size = 12.sp, color = if (ok) c.soft else c.acc, weight = if (ok) FontWeight.Normal else FontWeight.SemiBold, lineHeight = 16.sp)
+        if (ok) Box(Modifier.padding(top = 1.dp).size(18.dp), contentAlignment = Alignment.Center) { LuxeIcon(Icons.Check, 16.dp, c.soft) }
+        else Box(Modifier.padding(top = 1.dp)) { BangDisc(18.dp) }
+        Txt(line.drop(1), size = 14.sp, color = if (ok) c.soft else c.ink, weight = if (ok) FontWeight.Normal else FontWeight.SemiBold, lineHeight = 19.sp)
     }
 }
 
@@ -292,23 +292,23 @@ private fun KeyField(hasKey: Boolean, onSave: (String) -> Unit) {
     if (!open) {
         Txt(
             stringResource(if (hasKey) R.string.pk_key_set else R.string.pk_key_none),
-            Modifier.press { open = true }.padding(top = 6.dp),
-            size = 11.sp, color = if (hasKey) c.mute else c.acc, weight = FontWeight.SemiBold,
+            Modifier.press { open = true }.padding(top = 8.dp),
+            size = 15.sp, color = if (hasKey) c.mute else c.acc, weight = FontWeight.SemiBold,
         )
     } else {
         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(Modifier.weight(1f).height(32.dp).clip(RoundedCornerShape(10.dp)).background(c.track).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
-                if (text.isEmpty()) Txt(stringResource(R.string.pk_key_hint), size = 11.sp, color = c.mute)
+            Box(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(14.dp)).background(c.well).padding(horizontal = 10.dp), contentAlignment = Alignment.CenterStart) {
+                if (text.isEmpty()) Txt(stringResource(R.string.pk_key_hint), size = 14.sp, color = c.mute, maxLines = 1)
                 BasicTextField(
                     text, { text = it }, singleLine = true,
-                    textStyle = TextStyle(color = c.ink, fontSize = 11.sp, fontFamily = DmSans),
+                    textStyle = TextStyle(color = c.ink, fontSize = 14.sp, fontFamily = DmSans),
                     cursorBrush = SolidColor(c.acc),
                 )
             }
             Txt(
                 stringResource(R.string.pk_key_save),
                 Modifier.press { onSave(text); text = ""; open = false },
-                size = 12.sp, color = c.acc, weight = FontWeight.Bold,
+                size = 15.sp, color = c.acc, weight = FontWeight.Bold,
             )
         }
     }

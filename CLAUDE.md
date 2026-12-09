@@ -174,8 +174,8 @@ everything is still open.
   front close-up) nor for the water filter soak/date (steps 7–8 reuse the reservoir shot): own clips could
   replace them. The hd step shows the machine's own hd 05→03 (no overlay). The hardness picker writes `care.hd`; leaving the date step forward writes
   `care.filter` = today; finishing writes `setup.done`. Countdown timers (strip 10 s / 1 min,
-  filter 5 min / 60 s) sit under the clip (the clip is lifted). Entry: "?" on Home next to the bean chip, or an amber
-  "Prima configurazione" pill while there are no shots and no `setup.done`. The intro step's QR (`QrCode` in
+  filter 5 min / 60 s) sit under the clip (the clip is lifted). Entry: "Prima configurazione" on Care (Home's "?" went
+  with the Vetrina redesign), or Home's hero card offers it ("Inizia") while there are no shots and no `setup.done`. The intro step's QR (`QrCode` in
   Components, shared with the puck screen) opens the full Ninja video on YouTube (DIwZvdYx9jo; it was the owner's
   Vimeo link https://vimeo.com/1090531954 until 2026-12-09, a 37 s Spanish promo, not a tutorial): the dock has no browser in kiosk mode, so the Pixel opens it.
   Owner chose setup over a daily-use tour (2026-12-07). Clips not yet seen on the Mi A2 Lite.
@@ -184,11 +184,23 @@ everything is still open.
   Mac's `~/.android/debug.keystore` signs that one). No Gemini key built in (type it on the dock), not device owner
   (no kiosk), RECORD_AUDIO needs `pm grant`.
 - Design review 2026-12-09 (owner: tiles basic, chips/CTAs basic, text too small, log items small; "do it again from
-  the ground up"): `AllScreensShots` renders all 15 screens inside the rail with a lived-in DB (`app/build/shots/all_*.png`).
-  Review + three component proposals (A Vetrina: lit glass per tile, icon chips, knob CTA; B Strumento: keycaps with LEDs,
-  basket gauges, amber readouts; C Rivista: tile filled like a cup, big figures, tonal chips with counts), each on Home,
-  log and recipe steps, shared type scale (sentences ≥ 14 px, steps 18 px): https://claude.ai/artifact/G4GjLshMWVwfAHjd9eKxQd.
-  Owner to pick one; then apply it to every screen.
+  the ground up"): `AllScreensShots` renders every screen inside the rail with a lived-in DB (`app/build/shots/all_*.png`;
+  `-Pscreens=beans,care` renders only those). Three proposals on https://claude.ai/artifact/G4GjLshMWVwfAHjd9eKxQd (A Vetrina,
+  B Strumento, C Rivista). **Owner chose A "Vetrina" and it is applied to every screen** (2026-12-09, overview sheets
+  `docs/screenshots/vetrina_{dark,light}.jpg`). Owner's comments on the canvas, both applied: log rows were "too tight,
+  seems cramped" (rows ≥ 74 dp, 16 dp gaps); tiles must not differ by their text ("adapted to the worst case":
+  `fitOneLine` picks one size for every name/spec of a grid, `TileName` keeps glass and spec at the same place).
+  Rules of A: type scale display 40 / title 26 / head 20 / step 18 / body 16 / caption 14 (no sentence under 14 sp) /
+  eyebrow 12; one amber `Cta` per screen, bottom right (label + steel knob), `Ghost` 52 dp for the rest, `LinkAction`
+  for quiet ones; never truncate: action labels and long names shrink (`Txt`/`H` `minSize`, Compose auto-size) instead;
+  a dimmed action says why (`DimReason`). Pieces in `ui/components/Vetrina.kt`: `DrinkGlass` (real layered glass per
+  drink, pour + steam + amber floor glow, `glassOf(drink)`), `Tag`, `TasteChip` (sour/balanced/bitter colours in the
+  theme), `NoteCard`, `NumberDisc`, `ProgressDots`, `Segmented`, `DayHeader`, `BigFigure`, `RoundIcon`, `fadeBottom`;
+  icon chips are `Pill(icon = …)`. Screens: Home hero card holds the bean (ring, name, day) and "Prepara"; categories
+  are icon chips (Community stays a chip); Log groups by day with a trend toggle; Beans shows grind as a drink × basket
+  grid (big = my grind, dial glyph = machine) and the bean list with "Altro caffè" as its last row, "Nuovo sacchetto"
+  bottom right; Care has status chips and the way into the setup guide; Puck keeps one photo at a time with the
+  floating chip.
 - Screenshot tests on the JVM (Robolectric, native graphics): `./gradlew testDebugUnitTest -Pshots`
   writes `app/build/shots/*.png` (`SetupScreenShots`, both themes); skipped without `-Pshots`. Overview
   sheets in `docs/screenshots/setup_guide_{dark,light}.png` (posters on the stage), animated preview
@@ -201,7 +213,7 @@ everything is still open.
 - Layout departs from the design canvas on owner feedback (2026-11-11): no 40 dp notch
   spacer; the rail sits on the left edge with two icons above and two below the notch
   (notch is y 120–273 dp of 393); greeting moved into the "usual" card label; drink tiles
-  show dose/output as big numbers and animate in (stagger + filling cup).
+  show the drink's glass, name and dose → output, and animate in (stagger + pouring glass).
 - Theme switch for now: long-press the "Buonasera · il tuo solito" label, or
   `adb shell am start -n com.luxe.companion/.MainActivity --es theme light|dark`.
 - Brew guide: drag around the dial like the machine's crown (haptic tick per click).
@@ -258,6 +270,7 @@ everything is still open.
   thin wrappers). Canvas: https://claude.ai/artifact/DrWFxFxJu9R1bsRsqXWJWR. Screens are
   829×393 dp landscape with a 40 dp notch inset on the left. Design copy is English and
   sample data is placeholder; the app itself is Italian.
+- Components follow proposal A "Vetrina" (owner, 2026-12-09): see the design-review note in the code map.
 - Shot timer is manual: tap Start when pressing START BREW, optional "first drip" tap,
   tap Stop when the flow ends. Time is compared only to the community 25–30 s window.
 

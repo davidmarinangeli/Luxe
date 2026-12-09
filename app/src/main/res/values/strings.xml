@@ -13,8 +13,8 @@
     <string name="greet_afternoon">Buon pomeriggio</string>
     <string name="greet_evening">Buonasera</string>
     <string name="cat_espresso">Espresso</string>
-    <string name="cat_coffee">Caffè filtro</string>
-    <string name="cat_milk">Latte</string>
+    <string name="cat_coffee">Filtro</string>
+    <string name="cat_milk">Con latte</string>
     <string name="cat_cold">Freddo</string>
     <string name="cat_recipes">Ricette</string>
     <string name="bean_none">Nessun caffè in uso</string>
@@ -85,7 +85,7 @@
     <string name="step_brew_title">Eroga</string>
     <string name="step_brew_detail">Tazzina sotto il beccuccio e STRENGTH su %1$s. Poi tocca qui sotto: il dock ascolta la pompa.</string>
     <string name="step_puck_photo">Foto del puck · facoltativa</string>
-    <string name="dial_label">Macinatura · ruota la ghiera</string>
+    <string name="dial_label">Ruota la ghiera</string>
     <string name="dial_rec">consigliata</string>
     <string name="row_basket">Filtro</string>
     <string name="row_dose">Dose</string>
@@ -102,8 +102,8 @@
     <string name="dial_mine">la tua</string>
     <string name="seg_mine">La tua</string>
     <string name="seg_machine">Macchina</string>
-    <string name="hint_rec_editing">Ruota la ghiera fino al valore RECOMMENDED che vedi sul display.</string>
-    <string name="hint_rec_unknown">Tocca «Macchina» per segnare anche il valore RECOMMENDED del display.</string>
+    <string name="hint_rec_editing">Ruota fino al RECOMMENDED che vedi sul display.</string>
+    <string name="hint_rec_unknown">Tocca «Macchina» per segnare il RECOMMENDED del display.</string>
     <string name="hint_same">Uguale al consiglio della macchina.</string>
     <plurals name="hint_coarser_than">
         <item quantity="one">%1$d scatto più grossa del consiglio della macchina.</item>
@@ -187,7 +187,22 @@
     <string name="beans_fresh">Tostato il %1$s. Lo tieni buono fino a %2$d giorni dalla tostatura (il manuale consiglia entro %3$d).</string>
     <string name="beans_stale">Tostato il %1$s: oltre i tuoi %2$d giorni (il manuale ne indica %3$d). Meno crema, valuta un sacchetto nuovo.</string>
     <string name="beans_temp">Temperatura · _h06</string>
-    <string name="beans_temp_hint">Dal manuale: tostatura scura LO o M, chiara M o HI.</string>
+    <string name="beans_temp_hint">Tostatura scura LO o M, chiara M o HI.</string>
+    <string name="beans_roasted">Tostato il</string>
+    <string name="beans_fresh_short">buono fino al giorno %1$d (manuale: %2$d)</string>
+    <string name="beans_stale_short">oltre i %1$d giorni: meno crema</string>
+    <string name="beans_edit">Modifica il caffè</string>
+    <string name="beans_add_short">Aggiungi caffè</string>
+    <string name="beans_fam_espresso">Espresso</string>
+    <string name="beans_fam_americano">Americano</string>
+    <string name="beans_fam_cold">Cold-pressed</string>
+    <string name="beans_col_single">Singolo</string>
+    <string name="beans_col_double">Doppio</string>
+    <string name="beans_col_quad">Quad</string>
+    <string name="beans_cell_set">imposta</string>
+    <string name="beans_legend_machine">= macchina</string>
+    <string name="beans_settling_short">Sacchetto nuovo: shot %1$d di %2$d di assestamento.</string>
+    <string name="roast_unknown_list">data non indicata</string>
     <string name="beans_new_bag">Nuovo sacchetto</string>
     <string name="beans_add">Aggiungi il tuo caffè</string>
     <string name="beans_add_other">Altro caffè</string>
@@ -196,7 +211,7 @@
     <string name="beans_in_use">in uso</string>
     <string name="beans_in_use_day">in uso · giorno %1$d</string>
     <string name="beans_day">giorno %1$d</string>
-    <string name="beans_grind">Macinatura con questo caffè</string>
+    <string name="beans_grind">Macinatura</string>
     <string name="beans_machine">macchina %1$d</string>
     <string name="beans_machine_unknown">macchina ?</string>
     <string name="beans_grind_unset">non ancora impostata</string>
@@ -231,8 +246,8 @@
     <string name="steps_switch_4">Versa i nuovi grani.</string>
     <string name="steps_bag_1">Versa i grani del sacchetto nuovo nel contenitore.</string>
     <string name="steps_bag_2">Segna qui la data di tostatura stampata sul sacchetto.</string>
-    <string name="steps_h04">Facoltativo: _h04 → YES riporta il consigliato al valore di fabbrica.</string>
-    <string name="steps_settle">I primi 2–3 shot servono alla macchina per assestare il consigliato. È normale.</string>
+    <string name="steps_settle_h04">I primi 2–3 shot servono alla macchina per assestare il consigliato. Facoltativo: _h04 → YES lo riporta al valore di fabbrica.</string>
+    <string name="steps_settle_short">I primi 2–3 shot servono alla macchina per assestare il consigliato.</string>
 
     <!-- Shelf mode -->
     <string name="shelf_label">Luxe · a riposo</string>
@@ -245,7 +260,7 @@
     <string name="shelf_usual_nogrind">Il tuo solito: %1$s · %2$s</string>
 
     <!-- Shot log -->
-    <string name="log_title">Registro degli shot</string>
+    <string name="log_title">Registro</string>
     <string name="log_all">Tutti</string>
     <string name="log_espresso">Espresso</string>
     <string name="log_milk">Con latte</string>
@@ -298,7 +313,7 @@
     <string name="coach_chip_grind">Macinatura %1$d, cons. %2$d</string>
     <string name="coach_chip_grind_only">Macinatura %1$d</string>
     <string name="coach_src_manual">Prossimo shot · leva del manuale</string>
-    <string name="coach_src_community">Prossimo shot · consiglio della community</string>
+    <string name="coach_src_community">Prossimo shot · consiglio community</string>
     <string name="coach_head_grind">Macina a %1$d, %2$s</string>
     <string name="coach_head_strength">STRENGTH su %1$s</string>
     <string name="coach_head_temp">Temperatura su %1$s</string>
@@ -387,27 +402,30 @@
 
     <!-- Care -->
     <string name="care_title">Cura</string>
-    <string name="care_lights">Segui le spie della macchina: il manuale non fissa intervalli</string>
+    <string name="care_lights">Segui le spie: il manuale non fissa intervalli.</string>
+    <string name="care_setup">Prima configurazione</string>
+    <string name="care_st_change">Cambia il</string>
+    <string name="care_st_expired">Scaduto il</string>
+    <string name="care_st_fitted">Montato</string>
+    <string name="care_st_done">Fatto</string>
+    <string name="care_st_last">Ultima</string>
+    <string name="care_st_never">mai</string>
     <string name="care_filter">Filtro dell\'acqua</string>
-    <string name="care_filter_on">Montato il %1$s · da sostituire entro il %2$s (ghiera dei 2 mesi)</string>
-    <string name="care_filter_none">Non registrato · si sostituisce ogni 2 mesi (ghiera della data)</string>
-    <string name="care_filter_late">Montato il %1$s · scaduto il %2$s: sostituiscilo</string>
+    <string name="care_filter_on">Montato il %1$s. Si cambia ogni 2 mesi: la ghiera sul filtro segna la data.</string>
+    <string name="care_filter_none">Si cambia ogni 2 mesi: la ghiera sul filtro segna la data. Tocca Sostituito quando lo monti.</string>
+    <string name="care_filter_late">Montato il %1$s: oltre i 2 mesi, sostituiscilo.</string>
     <string name="care_replaced">Sostituito</string>
     <string name="care_clean">Ciclo di pulizia</string>
-    <string name="care_clean_how">Quando si accende CLEAN · circa 6 min · disco e 1 pastiglia sul filtro doppio, serbatoio al massimo</string>
+    <string name="care_clean_how">Alla spia CLEAN: disco e 1 pastiglia nel filtro doppio, serbatoio pieno. Circa 6 min.</string>
     <string name="care_descale">Decalcificazione</string>
-    <string name="care_descale_how">Quando si accende DESCALE · circa 90 min · tazza da 550 ml o più, poi risciacquo M+ Classic e PURGE</string>
-    <string name="care_last">Ultima volta il %1$s</string>
-    <string name="care_never">Non ancora registrata</string>
-    <string name="care_hd">durezza dell\'acqua hd %1$d</string>
+    <string name="care_descale_how">Alla spia DESCALE: tazza da 550 ml o più, poi risciacquo M+ Classic e PURGE. Circa 90 min.</string>
     <string name="care_log_clean">Fatto</string>
-    <string name="care_log_descale">Fatto</string>
     <string name="care_undo">Annulla</string>
     <string name="care_menu">Menu nascosto · SIZE 3 s</string>
-    <string name="care_menu_hint">Tocca un valore per segnare com\'è impostato sulla tua macchina. _h06 segue il caffè in uso.</string>
+    <string name="care_menu_hint">Tocca un valore per segnarlo come sulla macchina. _h06 segue il caffè.</string>
     <string name="h01">Segnali acustici</string>
     <string name="h02">Modalità Eco</string>
-    <string name="h03">Mostra macinatura consigliata</string>
+    <string name="h03">Mostra il consigliato</string>
     <string name="h04">Reset Barista Assist</string>
     <string name="h05">Ripristino di fabbrica</string>
     <string name="h06">Temperatura caffè</string>
@@ -423,11 +441,11 @@
     <string name="drink_cr_matcha_cloud">Matcha cloud</string>
     <string name="drink_cr_matcha_hot">Matcha latte caldo</string>
     <string name="drink_cr_matcha_iced">Matcha latte freddo</string>
-    <string name="drink_cr_brown_sugar">Espresso freddo zucchero di canna e avena</string>
+    <string name="drink_cr_brown_sugar">Shakerato canna e avena</string>
     <string name="drink_cr_sweet_cream">Cold foam alla vaniglia</string>
     <string name="drink_cr_ice_cubes">Cubetti di caffè</string>
     <string name="rc_source_card">Dalla scheda ricette</string>
-    <string name="rc_source_community">Ricetta della community · non dal manuale</string>
+    <string name="rc_source_community">Community · non dal manuale</string>
     <string name="rc_step_of">Passo %1$d di %2$d</string>
     <string name="rc_double">Doppio · ricetta</string>
     <string name="rc_single">Singolo</string>
@@ -507,11 +525,11 @@
     <string name="cs_on_top">Versa sopra la bevanda.</string>
 
     <!-- Puck check -->
-    <string name="pk_scan">Inquadra con il Pixel</string>
+    <string name="pk_scan">Scansiona con il Pixel</string>
     <string name="pk_waiting_before">In attesa della foto prima</string>
     <string name="pk_waiting_after">In attesa della foto dopo</string>
-    <string name="pk_same_wifi">Pixel sulla stessa Wi-Fi del dock (non dati mobili) · %1$s</string>
-    <string name="pk_no_wifi">Il dock non è sul Wi-Fi: niente QR.</string>
+    <string name="pk_same_wifi">Pixel sulla stessa Wi-Fi, non sui dati mobili · %1$s</string>
+    <string name="pk_no_wifi">Il dock non è sul Wi-Fi: niente QR per ora.</string>
     <string name="pk_before">Prima</string>
     <string name="pk_after">Dopo</string>
     <string name="pk_before_brew">Prima dell\'erogazione</string>
@@ -525,13 +543,13 @@
     <string name="pk_see_before">Vedi il prima</string>
     <string name="pk_analysing">Analizzo…</string>
     <string name="pk_none">Nessuna foto ancora</string>
-    <string name="pk_rules">Regole nostre più Gemini. Il manuale non ha criteri per il puck.</string>
-    <string name="pk_rules_nokey">Solo controlli della foto. Con una chiave Gemini arriva il verdetto sul puck.</string>
-    <string name="pk_key_set">Gemini attivo · tocca per cambiare</string>
+    <string name="pk_rules">Regole community e Gemini: il manuale non giudica il puck.</string>
+    <string name="pk_rules_nokey">Solo controlli della foto. Con una chiave Gemini arriva il verdetto.</string>
+    <string name="pk_key_set">Gemini attivo · cambia chiave</string>
     <string name="pk_key_none">Aggiungi chiave Gemini</string>
     <string name="pk_key_hint">Incolla la chiave API</string>
     <string name="pk_key_save">Salva</string>
-    <string name="pk_continue">Continua all\'erogazione</string>
+    <string name="pk_continue">Vai all\'erogazione</string>
     <string name="pk_back_timer">Torna al timer</string>
     <string name="pk_context">%1$s · %2$s g · macinatura %3$d</string>
 
@@ -552,7 +570,7 @@
     <string name="gs_filter_brew_detail_temp">Punto arancione su punto arancione, ruota fino al lucchetto, START BREW. Temperatura _h06: %1$s.</string>
     <string name="gs_dose">Dose misurata</string>
     <string name="gs_dose_unknown">— g</string>
-    <string name="gs_dose_note">Il manuale non dice quanti grammi macina il filtro: segnalo tu.</string>
+    <string name="gs_dose_note">Il manuale non dice quanti grammi macina il filtro: pesalo e segnalo qui.</string>
     <string name="gs_froth_jug">Latte freddo nella lattiera</string>
     <string name="gs_froth_jug_detail">Frusta montata, tra le linee MIN e MAX. Latte intero o vegetale barista, freddo, lattiera asciutta a temperatura ambiente. Il latte di cocco non tiene la schiuma.</string>
     <string name="gs_froth_type">Imposta MILK TYPE</string>
@@ -661,4 +679,68 @@
 
     <string name="ob_timer_start">%1$s · %2$s</string>
     <string name="ob_timer_done">%1$s · fatto</string>
+
+    <!-- Proposal A "Vetrina" (2026-12-09) -->
+    <string name="home_prepare">Prepara</string>
+    <string name="home_welcome">Benvenuto</string>
+    <string name="home_setup_body">13 passi dal manuale, dalla scatola al primo caffè.</string>
+    <string name="home_setup_go">Inizia</string>
+    <string name="tag_grind">Macina</string>
+    <string name="tag_strength">Intensità</string>
+    <string name="tag_temp">Temp.</string>
+    <string name="bean_day_of">giorno %1$d / %2$d</string>
+    <string name="spec_arrow">"%1$s g → "</string>
+    <string name="spec_ml">%1$s ml</string>
+    <string name="spec_milk">%1$s ml latte</string>
+    <string name="spec_filter">Luxe · da S a XL</string>
+    <string name="spec_filter_ice">Luxe · con ghiaccio</string>
+    <string name="spec_hot_water">a temperatura</string>
+    <string name="spec_froth">con la frusta</string>
+    <string name="spec_base_double">doppio</string>
+    <string name="spec_base_filter">filtro</string>
+    <string name="spec_base_cold_brew">cold brew</string>
+    <string name="spec_base_cocoa">cacao</string>
+    <string name="spec_community">Community</string>
+    <string name="day_today">Oggi</string>
+    <string name="day_yesterday">Ieri</string>
+    <string name="log_count">%1$d shot</string>
+    <string name="log_extraction">estrazione</string>
+    <string name="log_extraction_est">stimata</string>
+    <string name="log_in_cup">in tazza</string>
+    <string name="log_not_weighed">non pesata</string>
+    <string name="log_grind_rec">macina · %1$d</string>
+    <string name="log_grind_only">macina</string>
+    <string name="log_puck">puck %1$s</string>
+    <string name="log_to_rate">Da valutare</string>
+    <string name="log_total">totale</string>
+    <string name="brew_step_of">Passo %1$d di %2$d</string>
+    <string name="brew_next">Avanti</string>
+    <string name="brew_then">Poi</string>
+    <string name="brew_back">Indietro</string>
+    <string name="brew_temp_sub">_h06 · di questo caffè</string>
+    <string name="timer_now">Adesso</string>
+    <string name="timer_ready_note">Premi START BREW sulla macchina. Il timer parte da solo quando sente la pompa; se non la sente, «Avvia a mano».</string>
+    <string name="timer_after_shot">Dopo lo shot</string>
+    <string name="timer_window">Finestra community %1$d–%2$d s</string>
+    <string name="timer_window_in">dentro la finestra</string>
+    <string name="timer_window_under">più breve</string>
+    <string name="timer_window_over">più lungo</string>
+    <string name="seconds_est">Estrazione · s</string>
+    <string name="timer_total_est">stimata</string>
+    <string name="brew_ratio">rapporto %1$s:1</string>
+    <string name="rc_tag_basket">Filtro</string>
+    <string name="rc_tag_jug">Lattiera</string>
+    <string name="rc_jug_range">%1$d–%2$d ml</string>
+    <string name="rc_basket_dose">%1$s · %2$s g</string>
+    <string name="rc_l_foam">schiuma</string>
+    <string name="rc_l_milk">latte</string>
+    <string name="rc_l_milk_ml">"%1$d ml "</string>
+    <string name="rc_l_coffee">caffè</string>
+    <string name="rc_l_ice">ghiaccio</string>
+    <string name="rc_l_matcha">matcha</string>
+    <string name="rc_l_cocoa">cacao</string>
+    <string name="rc_l_syrup">sciroppo</string>
+    <string name="rc_l_water">acqua</string>
+    <string name="rc_jug_max">MAX %1$d ml</string>
+    <string name="rc_jug_min">MIN %1$d ml</string>
 </resources>

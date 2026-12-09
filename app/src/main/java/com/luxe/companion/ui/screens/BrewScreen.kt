@@ -81,6 +81,14 @@ import com.luxe.companion.data.machine.DrinkKind
 import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.data.machine.Strength
 import com.luxe.companion.ui.components.Cta
+import com.luxe.companion.ui.components.LuxeIcon
+import com.luxe.companion.ui.components.NumberDisc
+import com.luxe.companion.ui.components.markBold
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.layout.Spacer
 import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Icons
@@ -133,44 +141,51 @@ fun BrewScreen(vm: LuxeViewModel, drink: Drink, onStartTimer: () -> Unit, onPuck
         }
     }
 
+    val steps = brewSteps(drink, strength, mine, rec)
+    val setup = BrewSetup(drink, mine, rec, strength, temp.takeIf { drink.tempControl })
+    val last = steps.size
+    fun advance() {
+        if (step == GRIND_STEP) vm.markGrindNext()
+        if (step < last) step++ else { vm.startTimerFor(setup); onStartTimer() }
+    }
+
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        /* ----- steps: the open one gets the room, the others shrink to one line ----- */
+        /* ----- cook mode: the open step big, the next one dimmed, dots for the rest ----- */
         Column(
             Modifier
-                .width(262.dp)
+                .width(290.dp)
                 .fillMaxHeight(),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column(Modifier.padding(start = 6.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                val b = bean
-                val day = b?.let { beanDay(it) }
-                Lab(
-                    when {
-                        b == null -> stringResource(R.string.bean_none)
-                        day == null -> b.name
-                        else -> stringResource(R.string.bean_day_short, b.name, day)
-                    },
-                )
+            Column(Modifier.padding(start = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Lab(stringResource(R.string.brew_step_of, step, last))
                 H(stringResource(drink.nameRes), 24.sp, maxLines = 1)
             }
-            val steps = brewSteps(drink, strength, mine, rec)
-            val setup = BrewSetup(drink, mine, rec, strength, temp.takeIf { drink.tempControl })
-            steps.forEachIndexed { i, (title, detail) ->
-                val n = i + 1
-                if (n == step) {
-                    // After tamping is when the before-brew puck photo makes sense.
-                    val extra = if (n == TAMP_STEP) stringResource(R.string.step_puck_photo) to { vm.startTimerFor(setup); onPuck() } else null
-                    // The last step is where brewing happens: its card holds the only way forward.
-                    val go = if (n == steps.size) stringResource(R.string.start_timer) to { vm.startTimerFor(setup); onStartTimer() } else null
-                    OpenStep(
-                        n, title, detail, last = n == steps.size, modifier = Modifier.weight(1f), extra = extra, go = go,
-                        ear = if (n == GRIND_STEP) { { GrindEar(vm) } } else null,
+            val (title, detail) = steps[step - 1]
+            // After tamping is when the before-brew puck photo makes sense.
+            val extra = if (step == TAMP_STEP) stringResource(R.string.step_puck_photo) to { vm.startTimerFor(setup); onPuck() } else null
+            OpenStep(
+                step, title, detail, Modifier.weight(1f), extra = extra,
+                ear = if (step == GRIND_STEP) { { GrindEar(vm) } } else null,
+                onNext = ::advance,
+            )
+            if (step < last) {
+                NextStep(step + 1, steps[step].first) { step++ }
+            } else {
+                Spacer(Modifier.height(34.dp))
+            }
+            Row(Modifier.fillMaxWidth().height(28.dp).padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                StepDots(last, step - 1) { step = it + 1 }
+                Spacer(Modifier.weight(1f))
+                if (step > 1) {
+                    Row(
+                        Modifier.press { step-- }.height(28.dp).padding(horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (n == GRIND_STEP) vm.markGrindNext()
-                        if (n < steps.size) step = n + 1
+                        LuxeIcon(Icons.Back, 16.dp, c.mute)
+                        Txt(stringResource(R.string.brew_back), size = 14.sp, weight = FontWeight.SemiBold, color = c.mute)
                     }
-                } else {
-                    ClosedStep(n, title, done = n < step) { step = n }
                 }
             }
         }
@@ -190,10 +205,11 @@ fun BrewScreen(vm: LuxeViewModel, drink: Drink, onStartTimer: () -> Unit, onPuck
                 recommended = rec,
                 caption = stringResource(if (editingRec) R.string.dial_rec else R.string.dial_mine),
                 captionAccent = editingRec,
+                diameter = 200.dp,
             ) { v ->
                 vm.put(if (editingRec) BrewPrefs.recKey(scope, drink.id) else BrewPrefs.mineKey(scope, drink.id), v.toString())
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.glass(24.dp).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 Segment(stringResource(R.string.seg_mine), mine.toString(), on = !editingRec) { editingRec = false }
                 Segment(stringResource(R.string.seg_machine), rec?.toString() ?: "?", on = editingRec) {
                     if (rec == null) vm.put(BrewPrefs.recKey(scope, drink.id), mine.toString())
@@ -207,13 +223,13 @@ fun BrewScreen(vm: LuxeViewModel, drink: Drink, onStartTimer: () -> Unit, onPuck
                 mine > rec -> pluralStringResource(R.plurals.hint_coarser_than, mine - rec, mine - rec)
                 else -> pluralStringResource(R.plurals.hint_finer_than, rec - mine, rec - mine)
             }
-            Txt(hint, Modifier.height(36.dp), size = 12.sp, color = c.soft, lineHeight = 16.8.sp, align = TextAlign.Center)
+            Txt(hint, Modifier.fillMaxWidth().height(57.dp), size = 14.sp, color = c.soft, lineHeight = 19.sp, align = TextAlign.Center)
         }
 
-        /* ----- settings for this drink and this coffee ----- */
+        /* ----- settings for this drink and this coffee, then the one amber action ----- */
         Column(
             Modifier
-                .width(196.dp)
+                .width(212.dp)
                 .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -222,8 +238,7 @@ fun BrewScreen(vm: LuxeViewModel, drink: Drink, onStartTimer: () -> Unit, onPuck
                     .fillMaxWidth()
                     .weight(1f)
                     .glass(22.dp)
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.SpaceEvenly,
+                    .padding(horizontal = 16.dp, vertical = 2.dp),
             ) {
                 SetRow(stringResource(R.string.row_basket), drink.basket?.let { stringResource(it.shortRes) } ?: "—")
                 SetRow(stringResource(R.string.row_dose), drink.doseG?.let { stringResource(R.string.value_g, num(it)) })
@@ -232,22 +247,24 @@ fun BrewScreen(vm: LuxeViewModel, drink: Drink, onStartTimer: () -> Unit, onPuck
                     stringResource(R.string.strength),
                     buildAnnotatedString {
                         withStyle(SpanStyle(color = c.acc, letterSpacing = 0.15.em)) { append(strength.glyph) }
-                        if (drink.kind != DrinkKind.AMERICANO) append("  " + num(MachineFacts.ESPRESSO_RATIO.getValue(strength)) + ":1")
                     },
-                    sub = stringResource(R.string.tap_to_change),
+                    sub = if (drink.kind != DrinkKind.AMERICANO) stringResource(R.string.brew_ratio, num(MachineFacts.ESPRESSO_RATIO.getValue(strength))) else null,
+                    cycles = true,
                 ) { vm.put("strength.${drink.id}", strength.next().dots.toString()) }
                 if (drink.tempControl) {
-                    val b = bean
                     SetRow(
                         stringResource(R.string.row_temp),
                         buildAnnotatedString { append(temp.label) },
-                        sub = if (b == null) stringResource(R.string.temp_for_coffee) else stringResource(R.string.temp_for_bean, b.name),
+                        sub = stringResource(R.string.brew_temp_sub),
                         last = true,
+                        cycles = true,
                     ) { vm.put(BrewPrefs.tempKey(scope), temp.next().name) }
                 } else {
                     SetRow(stringResource(R.string.row_temp), stringResource(R.string.value_na), last = true)
                 }
             }
+            // Bottom right, always: "Avanti", and on the last step the way to the timer.
+            Cta(stringResource(if (step == last) R.string.start_timer else R.string.brew_next), Modifier.fillMaxWidth(), onClick = ::advance)
         }
     }
 }
@@ -289,24 +306,39 @@ private fun GrindEar(vm: LuxeViewModel) {
     }
     val shown by animateFloatAsState(level, tween(100), label = "level")
     val on = vm.grinding
-    Row(Modifier.fillMaxWidth().height(26.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(if (on) c.fill else c.mute))
+    // Listening: an amber pulse; grinding: a solid amber dot and the seconds counting.
+    val pulse = rememberInfiniteTransition(label = "ear").animateFloat(
+        0f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Restart), label = "p",
+    )
+    Row(
+        Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(14.dp)).background(c.fill.copy(alpha = if (c.isLight) .16f else .10f))
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            Modifier.size(18.dp).drawBehind {
+                val r = size.minDimension / 2f
+                if (!on) drawCircle(c.fill.copy(alpha = .5f * (1f - pulse.value)), radius = r * (.45f + .55f * pulse.value))
+                drawCircle(c.fill, radius = r * .42f)
+            },
+        )
         Txt(
             if (on) stringResource(R.string.grind_ear_on, String.format(Locale.ITALY, "%.1f", (now - vm.grindStartedAt) / 1000.0))
             else stringResource(R.string.grind_ear_listening),
-            size = 12.sp, weight = FontWeight.SemiBold, color = if (on) c.acc else c.soft, maxLines = 1,
+            size = 14.sp, weight = FontWeight.SemiBold, color = if (on) c.acc else c.ink, maxLines = 1,
         )
-        Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(c.track)) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth(shown).background(if (on) c.fill else c.soft))
+        Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(c.track)) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(shown).background(c.fill))
         }
     }
 }
 
-/** The step being done right now: big, takes all the spare height. Tap to move on. */
+/** The step being done right now: number disc, title, the full instruction at 18 sp. Tap to move on. */
 @Composable
 private fun OpenStep(
-    n: Int, title: String, detail: String, last: Boolean, modifier: Modifier,
-    extra: Pair<String, () -> Unit>? = null, go: Pair<String, () -> Unit>? = null,
+    n: Int, title: String, detail: String, modifier: Modifier,
+    extra: Pair<String, () -> Unit>? = null,
     ear: (@Composable () -> Unit)? = null, onNext: () -> Unit,
 ) {
     val c = LocalLuxe.current
@@ -314,62 +346,65 @@ private fun OpenStep(
         modifier
             .fillMaxWidth()
             .press(onClick = onNext)
-            .glass(20.dp)
-            .padding(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .glass(22.dp)
+            .padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            StepBadge(n, on = true, done = false, size = 32.dp)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            NumberDisc(n.toString(), 38.dp)
             AnimatedContent(title, transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(90)) }, label = "title") { t ->
-                H(t, 19.sp, maxLines = 2)
+                H(t, 22.sp, maxLines = 2)
             }
         }
         AnimatedContent(
             detail,
-            Modifier.weight(1f),
+            Modifier.weight(1f, fill = false),
             transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(90)) },
             label = "detail",
         ) { d ->
-            Txt(d, Modifier.fillMaxWidth(), size = 15.sp, lineHeight = 21.sp, color = c.ink)
+            // Shrinks (to 14 sp at most) rather than cut a long instruction.
+            Txt(markBold(d), Modifier.fillMaxWidth(), size = 18.sp, lineHeight = 1.38.em, color = c.soft, minSize = 14.sp)
         }
+        Spacer(Modifier.weight(.001f))
         ear?.invoke()
-        extra?.let { (label, act) -> Ghost(label, Modifier.fillMaxWidth(), height = 40.dp, onClick = act) }
-        go?.let { (label, act) -> Cta(label, Modifier.fillMaxWidth(), height = 52.dp, fontSize = 15.sp, trailing = Icons.Arrow, onClick = act) }
-        if (!last && extra == null) {
-            Txt(stringResource(R.string.step_next), Modifier.fillMaxWidth(), size = 11.sp, color = c.mute, align = TextAlign.End)
-        }
+        extra?.let { (label, act) -> Ghost(label, Modifier.fillMaxWidth(), height = 48.dp, icon = Icons.Camera, onClick = act) }
     }
 }
 
+/** The step after this one, dimmed: tap to jump to it. */
 @Composable
-private fun ClosedStep(n: Int, title: String, done: Boolean, onClick: () -> Unit) {
+private fun NextStep(n: Int, title: String, onClick: () -> Unit) {
     val c = LocalLuxe.current
     Row(
         Modifier
             .fillMaxWidth()
             .press(onClick = onClick)
             .height(34.dp)
-            .padding(horizontal = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = 16.dp)
+            .graphicsLayer { alpha = .55f },
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StepBadge(n, on = false, done = done, size = 24.dp)
-        Txt(title, size = 13.sp, weight = FontWeight.SemiBold, color = if (done) c.mute else c.soft, maxLines = 1)
+        Box(Modifier.width(38.dp), contentAlignment = Alignment.Center) { H(n.toString(), 20.sp, color = c.ink, maxLines = 1) }
+        H(title, 20.sp, color = c.ink, maxLines = 1)
     }
 }
 
+/** Progress dots; each one is a 28 dp touch target that jumps to its step. */
 @Composable
-private fun StepBadge(n: Int, on: Boolean, done: Boolean, size: Dp) {
+private fun StepDots(count: Int, current: Int, onPick: (Int) -> Unit) {
     val c = LocalLuxe.current
-    Box(
-        Modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(if (on) c.fill else Color.Transparent)
-            .border(1.dp, if (on) c.fill else if (done) c.acc.copy(alpha = .5f) else c.edge, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Txt(if (done) "✓" else n.toString(), size = 12.sp, weight = FontWeight.Bold, color = if (on) c.onFill else if (done) c.acc else c.soft)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        for (i in 0 until count) {
+            Box(Modifier.press { onPick(i) }.height(28.dp).width(if (i == current) 30.dp else 16.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier
+                        .size(if (i == current) 22.dp else 6.dp, 6.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(if (i == current) c.fill else if (i < current) c.acc.copy(alpha = .5f) else c.track),
+                )
+            }
+        }
     }
 }
 
@@ -378,9 +413,9 @@ private fun StepBadge(n: Int, on: Boolean, done: Boolean, size: Dp) {
 private fun ColumnScope.SetRow(label: String, value: String?, sub: String? = null, last: Boolean = false, onClick: (() -> Unit)? = null) {
     val c = LocalLuxe.current
     if (value == null) {
-        SetRowBody(label, sub, last, onClick) { Txt(stringResource(R.string.value_unknown), size = 13.sp, color = c.mute, maxLines = 1) }
+        SetRowBody(label, sub, last, onClick) { Txt(stringResource(R.string.value_unknown), size = 14.sp, color = c.mute, maxLines = 1) }
     } else {
-        SetRowBody(label, sub, last, onClick) { Txt(value, size = 18.sp, weight = FontWeight.Bold, maxLines = 1) }
+        SetRowBody(label, sub, last, onClick) { H(value, 19.sp, maxLines = 1) }
     }
 }
 
@@ -390,8 +425,15 @@ private fun ColumnScope.SetRow(
     value: androidx.compose.ui.text.AnnotatedString,
     sub: String? = null,
     last: Boolean = false,
+    cycles: Boolean = false,
     onClick: (() -> Unit)? = null,
-) = SetRowBody(label, sub, last, onClick) { Txt(value, size = 18.sp, weight = FontWeight.Bold, maxLines = 1) }
+) = SetRowBody(label, sub, last, onClick) {
+    // A tap cycles the value, as the machine's button does: say so with the swap glyph.
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Txt(value, size = 19.sp, weight = FontWeight.Bold, maxLines = 1)
+        if (cycles) LuxeIcon(Icons.Swap, 16.dp, LocalLuxe.current.mute)
+    }
+}
 
 @Composable
 private fun ColumnScope.SetRowBody(label: String, sub: String?, last: Boolean, onClick: (() -> Unit)?, value: @Composable () -> Unit) {
@@ -408,8 +450,8 @@ private fun ColumnScope.SetRowBody(label: String, sub: String?, last: Boolean, o
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Txt(label, size = 13.sp, color = c.soft, maxLines = 1)
-            if (sub != null) Txt(sub, size = 10.sp, color = c.mute, maxLines = 1)
+            Txt(label, size = 15.sp, color = c.soft, maxLines = 1)
+            if (sub != null) Txt(sub, size = 13.sp, color = c.mute, maxLines = 1)
         }
         value()
     }
@@ -419,20 +461,19 @@ private fun ColumnScope.SetRowBody(label: String, sub: String?, last: Boolean, o
 @Composable
 private fun Segment(label: String, value: String, on: Boolean, onClick: () -> Unit) {
     val c = LocalLuxe.current
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(21.dp)
     Row(
         Modifier
             .press(onClick = onClick)
-            .height(40.dp)
+            .height(42.dp)
             .clip(shape)
             .background(if (on) c.inv else Color.Transparent)
-            .border(1.dp, if (on) c.inv else c.glassBd, shape)
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Txt(label, size = 12.sp, weight = FontWeight.SemiBold, color = if (on) c.onInv else c.soft)
-        Txt(value, size = 15.sp, weight = FontWeight.Bold, color = if (on) c.onInv else c.ink)
+        Txt(label, size = 14.sp, weight = FontWeight.SemiBold, color = if (on) c.onInv else c.soft)
+        H(value, 17.sp, color = if (on) c.onInv else c.ink, maxLines = 1, tabular = true)
     }
 }
 
@@ -577,7 +618,7 @@ fun GrindDial(
             AnimatedContent(shown, transitionSpec = { fadeIn(tween(90)) togetherWith fadeOut(tween(60)) }, label = "v") { v ->
                 H(v.toString(), 34.sp, tabular = true, maxLines = 1)
             }
-            Txt(caption, size = 11.sp, color = if (captionAccent) c.acc else c.mute, maxLines = 1)
+            Txt(caption, size = 13.sp, color = if (captionAccent) c.acc else c.mute, maxLines = 1)
         }
     }
 }

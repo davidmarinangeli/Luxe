@@ -97,6 +97,8 @@ import com.luxe.companion.data.machine.BrewTemp
 import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.data.machine.Strength
 import com.luxe.companion.ui.components.Cta
+import com.luxe.companion.ui.components.LinkAction
+import com.luxe.companion.ui.components.NoteCard
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.Lab
@@ -107,6 +109,8 @@ import com.luxe.companion.ui.components.glass
 import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.components.steel
 import com.luxe.companion.ui.theme.LocalLuxe
+import com.luxe.companion.ui.components.Gap
+import com.luxe.companion.ui.components.fadeBottom
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -179,12 +183,9 @@ fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: ()
                     verticalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
                     Row(Modifier.rise(t, 0), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Lab(label, Modifier.weight(1f))
-                        taste?.let { TasteChip(it) }
-                        Txt(
-                            stringResource(R.string.coach_change), Modifier.press { evaluated = false }.padding(horizontal = 4.dp, vertical = 6.dp),
-                            size = 12.sp, color = c.mute, weight = FontWeight.SemiBold,
-                        )
+                        Txt(label, Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, color = c.soft, lineHeight = 18.sp, maxLines = 2)
+                        taste?.let { ShotTaste(it) }
+                        LinkAction(stringResource(R.string.coach_change), arrow = false) { evaluated = false }
                     }
                     H(stringResource(R.string.coach_summary), 20.sp, Modifier.rise(t, 1))
                     Summary(shot, reading, t)
@@ -200,6 +201,7 @@ fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: ()
                     Lab(
                         stringResource(if (advice?.source == Source.COMMUNITY) R.string.coach_src_community else R.string.coach_src_manual),
                         color = if (advice?.source == Source.COMMUNITY) c.acc else c.mute,
+                        maxLines = 2,
                     )
                     AnimatedContent(
                         advice?.step to pick,
@@ -208,15 +210,21 @@ fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: ()
                         label = "coachSwap",
                     ) { _ ->
                         if (advice == null || taste == null) {
-                            Txt(stringResource(R.string.coach_pick), size = 15.sp, color = c.soft, lineHeight = 22.sp)
+                            Txt(stringResource(R.string.coach_pick), size = 16.sp, color = c.soft, lineHeight = 22.sp)
                         } else {
                             // Scrolls when the notes run long, so nothing is ever cut off.
-                            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                            val scroll = rememberScrollState()
+                            Column(
+                                Modifier.fillMaxSize()
+                                    .then(if (scroll.canScrollForward) Modifier.fadeBottom(.8f) else Modifier)
+                                    .verticalScroll(scroll),
+                            ) {
                                 Advice(shot, taste, advice, bean)
+                                Gap(h = 16.dp)
                             }
                         }
                     }
-                    Cta(stringResource(R.string.coach_save), Modifier.fillMaxWidth(), height = 48.dp) {
+                    Cta(stringResource(R.string.coach_save), Modifier.fillMaxWidth()) {
                         pick?.let { vm.rate(shot, it) }
                         onSaved()
                     }
@@ -267,7 +275,7 @@ private fun Ask(label: String, r: Reading, pick: String?, armed: String?, onPick
                 },
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Lab(stats)
+                Txt(stats, size = 15.sp, weight = FontWeight.SemiBold, color = c.soft, maxLines = 1)
                 H(stringResource(R.string.coach_ask_short), 46.sp)
             }
         }
@@ -276,7 +284,6 @@ private fun Ask(label: String, r: Reading, pick: String?, armed: String?, onPick
                 TasteCard(tt, phase, i, on = chosen == tt.key, dim = armed != null && armed != tt.key) { onPick(tt.key) }
             }
         }
-        Spectrum(Taste.entries.indexOfFirst { it.key == chosen })
     }
 }
 
@@ -328,7 +335,7 @@ private fun TasteCard(t: Taste, phase: State<Float>, i: Int, on: Boolean, dim: B
             ) { TasteWave(t, if (on) Color(0xFF1A1408) else c.acc) }
         }
         H(tasteLabel(t), 21.sp, maxLines = 1)
-        Txt(stringResource(tasteFeel(t)), size = 12.sp, color = c.mute, maxLines = 1)
+        Txt(stringResource(tasteFeel(t)), size = 14.sp, color = c.soft, maxLines = 1)
     }
 }
 
@@ -363,43 +370,8 @@ private fun tasteFeel(t: Taste) = when (t) {
     Taste.BITTER -> R.string.coach_feel_bitter
 }
 
-/** The three as one scale, citrus to roast, a dot under each card; the chosen one swells. */
-@Composable
-private fun Spectrum(chosen: Int) {
-    val c = LocalLuxe.current
-    val grow = Taste.entries.indices.map { i ->
-        animateFloatAsState(if (i == chosen) 1.6f else 1f, spring(dampingRatio = .5f, stiffness = Spring.StiffnessMediumLow), label = "dot$i")
-    }
-    Canvas(Modifier.size(CARD_W * 3 + CARD_GAP * 2, 14.dp)) {
-        val y = size.height / 2
-        val h = 6.dp.toPx()
-        drawRoundRect(
-            Brush.horizontalGradient(listOf(Color(0xFFCBBD5C), Color(0xFFE8B26A), Color(0xFF5C3A22))),
-            topLeft = Offset(0f, y - h / 2), size = Size(size.width, h), cornerRadius = CornerRadius(h / 2),
-        )
-        val step = (CARD_W + CARD_GAP).toPx()
-        grow.forEachIndexed { i, g ->
-            val cx = CARD_W.toPx() / 2 + i * step
-            val r = 6.dp.toPx() * g.value
-            drawCircle(Color.Black.copy(alpha = .4f), r + 3.dp.toPx(), Offset(cx, y))
-            drawCircle(if (i == chosen) c.fill else c.ink, r, Offset(cx, y))
-        }
-    }
-}
 
 /* ----- step 2: the shot in brief ----- */
-
-@Composable
-private fun TasteChip(t: Taste) {
-    val c = LocalLuxe.current
-    Row(
-        Modifier.height(30.dp).border(1.dp, c.fill, RoundedCornerShape(15.dp)).padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(Modifier.size(9.dp).clip(CircleShape).background(c.fill))
-        Txt(tasteLabel(t), size = 12.sp, weight = FontWeight.Bold, maxLines = 1)
-    }
-}
 
 /** Time on the 25–30 s window, yield, grind, intensity and temperature: four tiles. */
 @Composable
@@ -452,7 +424,7 @@ private fun Tile(label: String, value: String, modifier: Modifier, off: Boolean 
 }
 
 @Composable
-private fun Sub(text: String) = Txt(text, size = 12.sp, color = LocalLuxe.current.mute, maxLines = 1)
+private fun Sub(text: String) = Txt(text, size = 14.sp, color = LocalLuxe.current.mute, maxLines = 1)
 
 /** 15–40 s, the community 25–30 s window as a band, this shot's main run as a mark. */
 @Composable
@@ -508,19 +480,19 @@ private fun PuckTile(p: PuckEntity?, analysing: Boolean, modifier: Modifier, rea
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            H(title, 15.sp, color = if (off) c.acc else if (p == null) c.mute else c.ink, maxLines = 1)
-            warning?.let { Txt(it, size = 12.sp, color = c.soft, lineHeight = 16.sp, maxLines = 2) }
+            H(title, 16.sp, color = if (off) c.acc else if (p == null) c.mute else c.ink, maxLines = 1)
+            warning?.let { Txt(it, size = 14.sp, color = c.soft, lineHeight = 18.sp, maxLines = 3) }
         }
         if (canRetry) {
             Txt(
                 stringResource(R.string.coach_puck_retry), Modifier.press { reanalyse(p!!) }.padding(vertical = 6.dp),
-                size = 12.sp, weight = FontWeight.Bold, color = c.acc, maxLines = 1,
+                size = 14.sp, weight = FontWeight.Bold, color = c.acc, maxLines = 1,
             )
         }
     }
 }
 
-private fun puckWord(p: PuckIssue) = when (p) {
+fun puckWord(p: PuckIssue) = when (p) {
     PuckIssue.OK -> R.string.coach_puck_ok
     PuckIssue.CHANNELING -> R.string.coach_puck_channeling
     PuckIssue.UNEVEN -> R.string.coach_puck_uneven
@@ -532,11 +504,18 @@ private fun puckWord(p: PuckIssue) = when (p) {
 private fun DeleteLink(onDelete: () -> Unit) {
     val c = LocalLuxe.current
     var armed by rememberSaveable { mutableStateOf(false) }
-    Txt(
-        stringResource(if (armed) R.string.coach_delete_confirm else R.string.coach_delete),
-        Modifier.press { if (armed) onDelete() else armed = true }.padding(vertical = 6.dp),
-        size = 12.sp, color = if (armed) c.acc else c.mute, weight = FontWeight.SemiBold,
-    )
+    // Two taps: the first arms it (amber), the second deletes.
+    Row(
+        Modifier.press { if (armed) onDelete() else armed = true }.height(40.dp).padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LuxeIcon(Icons.Trash, 18.dp, if (armed) c.acc else c.mute)
+        Txt(
+            stringResource(if (armed) R.string.coach_delete_confirm else R.string.coach_delete),
+            size = 14.sp, color = if (armed) c.acc else c.mute, weight = FontWeight.SemiBold, maxLines = 1,
+        )
+    }
 }
 
 /** "Acido: 23,5 s di estrazione, sotto i 25–30 s, 31 g invece dei soliti 27." */
@@ -672,9 +651,9 @@ private fun Advice(shot: ShotEntity, taste: Taste, a: CoachAdvice, bean: BeanEnt
                 CoachStep.DONE_ALL -> {}
             }
         }
-        Txt(why, size = 15.sp, lineHeight = 22.sp, color = c.soft)
-        notes.forEach { Txt(it, size = 13.sp, lineHeight = 18.sp, color = c.acc, weight = FontWeight.SemiBold) }
-        Txt(next, size = 13.sp, lineHeight = 18.sp, color = c.mute)
+        Txt(why, size = 16.sp, lineHeight = 22.sp, color = c.soft)
+        notes.forEach { NoteCard(it, inline = true) }
+        Txt(next, size = 14.sp, lineHeight = 19.sp, color = c.mute)
     }
 }
 
@@ -729,8 +708,8 @@ private fun Options(items: List<Pair<String, String>>, current: Int, target: Int
                         i == current -> stringResource(R.string.coach_now)
                         else -> small
                     },
-                    size = 12.sp, color = if (isTarget) c.onFill else if (i == current) c.acc else c.mute,
-                    weight = if (isTarget || i == current) FontWeight.Bold else FontWeight.Normal, maxLines = 1,
+                    size = 14.sp, color = if (isTarget) c.onFill else if (i == current) c.acc else c.mute,
+                    weight = if (isTarget || i == current) FontWeight.Bold else FontWeight.Normal, maxLines = 1, minSize = 12.sp,
                 )
             }
         }
