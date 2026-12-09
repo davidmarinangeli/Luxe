@@ -1,0 +1,180 @@
+package com.luxe.companion.ui
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import com.luxe.companion.BrewSetup
+import com.luxe.companion.LuxeViewModel
+import com.luxe.companion.TimerPhase
+import com.luxe.companion.data.db.BeanEntity
+import com.luxe.companion.data.db.LuxeDatabase
+import com.luxe.companion.data.db.PuckEntity
+import com.luxe.companion.data.db.ShotEntity
+import com.luxe.companion.data.machine.BrewTemp
+import com.luxe.companion.data.machine.MachineFacts
+import com.luxe.companion.data.machine.Strength
+import com.luxe.companion.ui.components.NavRail
+import com.luxe.companion.ui.components.Section
+import com.luxe.companion.ui.components.luxeBackground
+import com.luxe.companion.ui.screens.BeansScreen
+import com.luxe.companion.ui.screens.BrewScreen
+import com.luxe.companion.ui.screens.CareScreen
+import com.luxe.companion.ui.screens.CoachScreen
+import com.luxe.companion.ui.screens.LogScreen
+import com.luxe.companion.ui.screens.MainScreen
+import com.luxe.companion.ui.screens.PuckScreen
+import com.luxe.companion.ui.screens.RecipeScreen
+import com.luxe.companion.ui.screens.SetupScreen
+import com.luxe.companion.ui.screens.ShelfScreen
+import com.luxe.companion.ui.screens.TimerScreen
+import com.luxe.companion.ui.theme.DarkSteel
+import com.luxe.companion.ui.theme.LuxeTheme
+import com.luxe.companion.ui.theme.NordicLight
+import kotlinx.coroutines.runBlocking
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.time.LocalDate
+
+/**
+ * Every screen inside the app's chrome (rail + paddings) with a lived-in database: two beans, a week of
+ * shots, a puck. For design reviews. Only with -Pshots → app/build/shots/all_<screen>_<theme>.png.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [29], qualifiers = "w829dp-h393dp-land-xhdpi")
+class AllScreensShots {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val out = System.getProperty("luxe.shots")?.let { File(it) }
+
+    @Test fun everyScreen() {
+        assumeTrue(out != null)
+        out!!.mkdirs()
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val photo = File(app.filesDir, "puck_all.jpg")
+        Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888).also { b ->
+            val cv = Canvas(b)
+            cv.drawColor(Color.rgb(60, 60, 62))
+            cv.drawCircle(200f, 200f, 170f, Paint().apply { color = Color.rgb(74, 52, 38) })
+            photo.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        }
+        val dao = LuxeDatabase.get(app).dao()
+        val day = 86_400_000L
+        val now = System.currentTimeMillis()
+        val shotId = runBlocking {
+            dao.insertBean(BeanEntity(name = "Lavazza Tierra", roastEpochDay = LocalDate.now().minusDays(60).toEpochDay(), active = false))
+            val bean = dao.insertBean(BeanEntity(name = "Mokador 100% Arabica", roastEpochDay = LocalDate.now().minusDays(24).toEpochDay(), active = true))
+            val tastes = listOf("sour", "sour", "balanced", "bitter", "balanced", "balanced", null)
+            var last = 0L
+            tastes.forEachIndexed { i, t ->
+                last = dao.insertShot(
+                    ShotEntity(
+                        atMillis = now - (tastes.size - i) * day / 2, drinkId = if (i % 3 == 2) "espresso_double" else "espresso_single",
+                        beanId = bean, grindUsed = 14 - i / 2, grindRec = 12, strengthDots = 2, brewTemp = "M",
+                        seconds = 33.0 + i * 1.7, firstDripSeconds = 13.5, yieldMl = 26.0 + i, taste = t, mainStartS = 10.4,
+                    ),
+                )
+            }
+            dao.insertPuck(
+                PuckEntity(
+                    atMillis = now, shotId = last, stage = "after", path = photo.path,
+                    verdict = "Puck compatto", checks = "+Superficie asciutta\n!Bordo sporco a ore 3", source = "gemini", issue = "ok",
+                ),
+            )
+            last
+        }
+        val vm = LuxeViewModel(app)
+        val single = MachineFacts.drink("espresso_single")!!
+        var screen by mutableStateOf("main")
+        var light by mutableStateOf(false)
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            LuxeTheme(light) {
+                val c = if (light) NordicLight else DarkSteel
+                Box(Modifier.size(829.dp, 393.dp).luxeBackground(c)) {
+                    if (screen == "shelf") ShelfScreen(vm)
+                    else Row {
+                        val section = when (screen) {
+                            "beans" -> Section.BEANS
+                            "log", "coach_ask", "coach" -> Section.LOG
+                            "care" -> Section.CARE
+                            else -> Section.DRINKS
+                        }
+                        NavRail(section, emptyMap()) {}
+                        Box(Modifier.weight(1f).fillMaxHeight().padding(start = 10.dp, top = 16.dp, end = 20.dp, bottom = 16.dp)) {
+                            androidx.compose.runtime.key(screen) {
+                                when (screen) {
+                                    "main" -> MainScreen(vm, {}, {}, {})
+                                    "brew" -> BrewScreen(vm, single, {}, {})
+                                    "timer", "timer_done" -> vm.setup?.let { TimerScreen(vm, it, {}, {}) }
+                                    "beans" -> BeansScreen(vm) {}
+                                    "log" -> LogScreen(vm) {}
+                                    "coach_ask" -> CoachScreen(vm, shotId, {}, {})
+                                    "coach" -> CoachScreen(vm, shotId - 1, {}, {})
+                                    "care" -> CareScreen(vm)
+                                    "recipe" -> RecipeScreen(vm, MachineFacts.drink("recipe_flat_white")!!, {}, {})
+                                    "community" -> RecipeScreen(vm, MachineFacts.drink("cr_matcha_cloud")!!, {}, {})
+                                    "froth" -> RecipeScreen(vm, MachineFacts.drink("froth_thin")!!, {}, {})
+                                    "puck" -> PuckScreen(vm, afterShot = false) {}
+                                    "setup" -> SetupScreen(emptyMap(), { _, _ -> }, {}, {}, startAt = 3)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        fun settle() {
+            androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+            repeat(25) { Thread.sleep(60); rule.mainClock.advanceTimeByFrame() }
+            rule.mainClock.advanceTimeBy(2500)
+        }
+        fun shoot(name: String) {
+            settle()
+            val view = rule.activity.window.decorView
+            val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            rule.runOnUiThread { view.draw(Canvas(bmp)) }
+            File(out, "all_${name}_${if (light) "light" else "dark"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        val screens = listOf("main", "brew", "timer", "timer_done", "beans", "log", "coach_ask", "coach", "care", "recipe", "community", "froth", "puck", "setup", "shelf")
+        for (l in listOf(false, true)) {
+            light = l
+            for (s in screens) {
+                if (s == "timer") rule.runOnUiThread { vm.startTimerFor(BrewSetup(single, 13, 12, Strength.TWO, BrewTemp.M)) }
+                if (s == "timer_done") rule.runOnUiThread { fakeDone(vm) }
+                screen = s
+                shoot(s)
+            }
+        }
+    }
+
+    /** A finished 34 s shot without running the ticker (setters are private). */
+    private fun fakeDone(vm: LuxeViewModel) {
+        fun set(name: String, v: Any?, type: Class<*>) =
+            LuxeViewModel::class.java.getDeclaredMethod(name, type).apply { isAccessible = true }.invoke(vm, v)
+        set("setPhase", TimerPhase.DONE, TimerPhase::class.java)
+        set("setElapsedS", 34.2, Double::class.javaPrimitiveType!!)
+        set("setFirstDripS", 14.1, java.lang.Double::class.java)
+    }
+}

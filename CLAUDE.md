@@ -183,6 +183,12 @@ everything is still open.
   next to the dock's app: a cloud build is signed with another debug key, so it cannot update the real app (the
   Mac's `~/.android/debug.keystore` signs that one). No Gemini key built in (type it on the dock), not device owner
   (no kiosk), RECORD_AUDIO needs `pm grant`.
+- Design review 2026-12-09 (owner: tiles basic, chips/CTAs basic, text too small, log items small; "do it again from
+  the ground up"): `AllScreensShots` renders all 15 screens inside the rail with a lived-in DB (`app/build/shots/all_*.png`).
+  Review + three component proposals (A Vetrina: lit glass per tile, icon chips, knob CTA; B Strumento: keycaps with LEDs,
+  basket gauges, amber readouts; C Rivista: tile filled like a cup, big figures, tonal chips with counts), each on Home,
+  log and recipe steps, shared type scale (sentences ≥ 14 px, steps 18 px): https://claude.ai/artifact/G4GjLshMWVwfAHjd9eKxQd.
+  Owner to pick one; then apply it to every screen.
 - Screenshot tests on the JVM (Robolectric, native graphics): `./gradlew testDebugUnitTest -Pshots`
   writes `app/build/shots/*.png` (`SetupScreenShots`, both themes); skipped without `-Pshots`. Overview
   sheets in `docs/screenshots/setup_guide_{dark,light}.png` (posters on the stage), animated preview
