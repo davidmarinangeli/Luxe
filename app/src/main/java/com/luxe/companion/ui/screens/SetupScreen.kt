@@ -1,22 +1,19 @@
 package com.luxe.companion.ui.screens
 
+import android.content.Context
+import android.graphics.SurfaceTexture
+import android.media.MediaPlayer
+import android.view.Surface
+import android.view.TextureView
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.annotation.StringRes
-import android.graphics.ImageDecoder
-import android.graphics.drawable.Drawable
-import android.os.Handler
-import android.os.Looper
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.produceState
-import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.Dp
-import com.luxe.companion.ui.theme.DmSans
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlin.math.max
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -72,7 +69,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.luxe.companion.LuxeViewModel
@@ -93,8 +89,8 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Ninja's own setup clip for the ES601 (Vimeo, given by the owner 2026-12-07); opens on the Pixel via QR. */
-private const val NINJA_SETUP_VIDEO = "https://vimeo.com/1090531954"
+/** Ninja's official "Getting started" video for the Luxe Café Premier (5 min); opens on the Pixel via QR. */
+private const val NINJA_SETUP_VIDEO = "https://www.youtube.com/watch?v=DIwZvdYx9jo"
 
 /** Setting key: epoch day the first-time setup guide was finished. */
 const val SETUP_DONE_KEY = "setup.done"
@@ -198,7 +194,7 @@ fun SetupScreen(
                 Box(Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp))) {
                     // Timers float over the bottom of the clip of what they time (strip, filter); the clip moves up for them.
                     val lift = if (st.timers.isEmpty()) 0.dp else (st.timers.size * 46 + 10).dp / 2
-                    Stage(st, hd = hd, lift = lift)
+                    Stage(st, lift = lift)
                     if (st.timers.isNotEmpty()) {
                         Column(
                             Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
@@ -426,102 +422,104 @@ private fun StepTimer(t: Timer, modifier: Modifier = Modifier) {
 
 /* ============================== the stage ============================== */
 
-/** One looping clip per step and theme, in [Art] order. */
 /** Purple of a test-strip pad at the highest hardness (the picker uses it). */
 private val StripPurple = Color(0xFF9A63D6)
 
-private val CLIPS_DARK = intArrayOf(
-    R.raw.setup_dark_00, R.raw.setup_dark_01, R.raw.setup_dark_02, R.raw.setup_dark_03, R.raw.setup_dark_04,
-    R.raw.setup_dark_05, R.raw.setup_dark_06, R.raw.setup_dark_07, R.raw.setup_dark_08, R.raw.setup_dark_09,
-    R.raw.setup_dark_10, R.raw.setup_dark_11, R.raw.setup_dark_12,
+/**
+ * One looping clip per step, in [Art] order, cut from Ninja's "Getting started" video
+ * (tools/setup-video), with its first frame as a poster shown until the clip plays.
+ */
+private val CLIPS = intArrayOf(
+    R.raw.setup_00, R.raw.setup_01, R.raw.setup_02, R.raw.setup_03, R.raw.setup_04, R.raw.setup_05, R.raw.setup_06,
+    R.raw.setup_07, R.raw.setup_08, R.raw.setup_09, R.raw.setup_10, R.raw.setup_11, R.raw.setup_12,
 )
-private val CLIPS_LIGHT = intArrayOf(
-    R.raw.setup_light_00, R.raw.setup_light_01, R.raw.setup_light_02, R.raw.setup_light_03, R.raw.setup_light_04,
-    R.raw.setup_light_05, R.raw.setup_light_06, R.raw.setup_light_07, R.raw.setup_light_08, R.raw.setup_light_09,
-    R.raw.setup_light_10, R.raw.setup_light_11, R.raw.setup_light_12,
+private val POSTERS = intArrayOf(
+    R.drawable.setup_poster_00, R.drawable.setup_poster_01, R.drawable.setup_poster_02, R.drawable.setup_poster_03,
+    R.drawable.setup_poster_04, R.drawable.setup_poster_05, R.drawable.setup_poster_06, R.drawable.setup_poster_07,
+    R.drawable.setup_poster_08, R.drawable.setup_poster_09, R.drawable.setup_poster_10, R.drawable.setup_poster_11,
+    R.drawable.setup_poster_12,
 )
+private const val CLIP_W = 660f
+private const val CLIP_H = 792f
+/** Robolectric (screenshot tests) cannot draw a TextureView: there the poster stands in. */
+private val ON_JVM = android.os.Build.FINGERPRINT == "robolectric"
 
 /**
- * Where the machine's display shows "hd N" in the HD clip: centre and cap height as fractions
- * of the frame (from tools/setup-art, `meta` of the hd scene). The number is the owner's, so the
- * app writes it on the rendered glass.
+ * The step's clip, covering the card (lifted by [lift] when countdowns sit under it). Played by the
+ * hardware decoder on a TextureView; the poster stays underneath until the first frame is drawn.
  */
-private const val HD_X = 0.2482f
-private const val HD_Y = 0.3886f
-private const val HD_H = 0.0676f
-
-/** Draws an animated drawable (AnimatedImageDrawable) and redraws whenever it asks to. */
 @Composable
-private fun rememberClip(id: Int): Drawable? {
-    val ctx = LocalContext.current
-    val clip by produceState<Drawable?>(null, id) {
-        value = withContext(Dispatchers.IO) {
-            runCatching { ImageDecoder.decodeDrawable(ImageDecoder.createSource(ctx.resources, id)) }.getOrNull()
-        }
-    }
-    return clip
-}
-
-@Composable
-private fun Stage(s: SetupStep, hd: Int?, lift: Dp) {
-    val c = LocalLuxe.current
-    val clip = rememberClip((if (c.isLight) CLIPS_LIGHT else CLIPS_DARK)[s.art.ordinal])
-    val tm = rememberTextMeasurer()
+private fun Stage(s: SetupStep, lift: Dp) {
+    val i = s.art.ordinal
     val enter = remember { Animatable(0f) }
-    LaunchedEffect(clip) { if (clip != null) enter.animateTo(1f, tween(700, easing = FastOutSlowInEasing)) }
-    // The drawable keeps its callback weakly: hold it here. Each frame it asks for, we redraw.
-    var tick by remember { mutableIntStateOf(0) }
-    val handler = remember { Handler(Looper.getMainLooper()) }
-    val cb = remember {
-        object : Drawable.Callback {
-            override fun invalidateDrawable(who: Drawable) { tick++ }
-            override fun scheduleDrawable(who: Drawable, what: Runnable, `when`: Long) { handler.postAtTime(what, who, `when`) }
-            override fun unscheduleDrawable(who: Drawable, what: Runnable) { handler.removeCallbacks(what, who) }
-        }
-    }
-    DisposableEffect(clip) {
-        val d = clip
-        d?.callback = cb
-        (d as? android.graphics.drawable.Animatable)?.start()
-        onDispose {
-            (d as? android.graphics.drawable.Animatable)?.stop()
-            d?.callback = null
-        }
-    }
-    Canvas(
+    LaunchedEffect(Unit) { enter.animateTo(1f, tween(700, easing = FastOutSlowInEasing)) }
+    BoxWithConstraints(
         Modifier.fillMaxSize().graphicsLayer {
             alpha = enter.value
             scaleX = 1.04f - .04f * enter.value
             scaleY = 1.04f - .04f * enter.value
         },
+        contentAlignment = Alignment.Center,
     ) {
-        tick
-        val d = clip ?: return@Canvas
-        val iw = d.intrinsicWidth.toFloat()
-        val ih = d.intrinsicHeight.toFloat()
-        val liftPx = lift.toPx()
-        val k = max(size.width / iw, (size.height + liftPx) / ih)
-        val ox = (size.width - iw * k) / 2
-        val oy = (size.height - ih * k) / 2 - liftPx
-        drawIntoCanvas { cv ->
-            val n = cv.nativeCanvas
-            n.save()
-            n.translate(ox, oy)
-            n.scale(k, k)
-            d.setBounds(0, 0, iw.toInt(), ih.toInt())
-            d.draw(n)
-            n.restore()
-        }
-        if (s.art == Art.HD) {
-            // "hd N" on the display glass, in the display's own white with a little glow.
-            val cm = HD_H * ih * k // one centimetre on the panel, in px
-            val capPx = cm * .55f
-            val style = TextStyle(
-                color = Color.White.copy(alpha = .95f), fontFamily = DmSans, fontWeight = FontWeight.Medium,
-                fontSize = (capPx / .7f).toSp(), shadow = Shadow(Color.White.copy(alpha = .55f), blurRadius = capPx * .35f),
+        val k = max(maxWidth.value / CLIP_W, (maxHeight.value + lift.value) / CLIP_H)
+        Box(Modifier.offset(y = -lift / 2).requiredSize((CLIP_W * k).dp, (CLIP_H * k).dp)) {
+            Image(painterResource(POSTERS[i]), null, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
+            if (!ON_JVM) AndroidView(
+                factory = { ClipView(it) },
+                modifier = Modifier.matchParentSize(),
+                update = { it.play(CLIPS[i]) },
+                onRelease = { it.release() },
             )
-            val r = tm.measure("hd " + (hd?.toString() ?: "5"), style)
-            drawText(r, topLeft = Offset(ox + HD_X * iw * k - r.size.width / 2f, oy + HD_Y * ih * k + cm * .4f - r.size.height / 2f))
         }
     }
+}
+
+/** A muted, looping raw-resource video; fades in on its first rendered frame. */
+private class ClipView(ctx: Context) : TextureView(ctx), TextureView.SurfaceTextureListener {
+    private var player: MediaPlayer? = null
+    private var surface: Surface? = null
+    private var res = 0
+
+    init {
+        surfaceTextureListener = this
+        isOpaque = false
+        alpha = 0f
+    }
+
+    fun play(id: Int) {
+        if (id == res) return
+        res = id
+        alpha = 0f
+        start()
+    }
+
+    private fun start() {
+        val sf = surface ?: return
+        if (res == 0) return
+        player?.release()
+        player = runCatching {
+            MediaPlayer().apply {
+                resources.openRawResourceFd(res).use { setDataSource(it) }
+                setSurface(sf)
+                isLooping = true
+                setVolume(0f, 0f)
+                setOnInfoListener { _, what, _ ->
+                    if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) animate().alpha(1f).setDuration(250).start()
+                    false
+                }
+                setOnPreparedListener { it.start() }
+                prepareAsync()
+            }
+        }.getOrNull()
+    }
+
+    fun release() {
+        player?.release(); player = null
+        surface?.release(); surface = null
+    }
+
+    override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) { surface = Surface(st); start() }
+    override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {}
+    override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean { release(); alpha = 0f; return true }
+    override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
 }

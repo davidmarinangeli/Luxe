@@ -131,30 +131,27 @@ everything is still open.
 - First-time setup guide (`SetupScreen.kt`, route `setup`, 2026-12-07): 13 steps in the manual's
   "Getting started" order (printed pp. 68–75: place, unbox + accessory checklist, hand-wash, hardness
   strip, hd on the machine, water filter soak/rinse, date +2 months, reservoir, hopper, lock the
-  portafilter, CLASSIC M+ flush, ready). Each step plays a looping studio render (direction A, owner
-  picked 2026-12-08 after calling the earlier on-device Canvas "3D" "PS2 graphics"; the other options were
-  B light-line drawing and C real footage, https://claude.ai/artifact/VyJjJHX9D58QpjKQuHpJn5). Clips are
-  animated WebP in `res/raw/setup_{dark,light}_NN.webp` (660×792, 72 frames at 18 fps = 4 s loop),
-  played with `ImageDecoder` → `AnimatedImageDrawable` drawn into a Canvas (center-crop; lifted when a
-  countdown sits under it), so the phone does no 3D work. They are made in `tools/setup-art/` (README
-  there): three.js PBR scenes (brushed steel, black glass, glass, water, beans) in a seamless studio
-  sweep per theme, rendered headless (Playwright + SwiftShader, ~30 min per theme), encoded by
-  `encode.py`. Glass vessels holding water use a non-transmission glass (`glassT`): three.js does not
-  draw transmissive objects through other transmissive ones. Scenes that do not loop by themselves
-  crossfade their last frames into the first (`fade`). The hd step's number is drawn by Compose on the
-  rendered display (`HD_X/HD_Y/HD_H` from the scene's `meta`, re-run `node render.mjs hd dark 999` if the
-  camera moves). The hardness picker writes `care.hd`; leaving the date step forward writes
+  portafilter, CLASSIC M+ flush, ready). Each step plays a short looping clip of real footage cut from
+  Ninja's official "Getting started" video (YouTube DIwZvdYx9jo, owner downloaded it 2026-12-09; sources on
+  branch `video-source`, `media/source/`). History of the art: flat line art → on-device Canvas "3D" ("PS2
+  graphics") → three.js studio renders (direction A, 2026-12-08: "still looks like a 2008 videogame", removed,
+  `tools/setup-art` is in git history) → real footage (direction C, 2026-12-09). Clips: `res/raw/setup_NN.mp4`
+  (660×792 H.264, no audio, 1.4–10 s, ~2.7 MB in all) + `drawable-nodpi/setup_poster_NN.jpg`, made by
+  `tools/setup-video/clips.py` (README there: time ranges and crops per step, 0.5 s dissolve loop). Played
+  by `ClipView` (MediaPlayer on a TextureView, muted, looping, fades in on the first frame; poster beneath;
+  under Robolectric only the poster). Ninja's video has no shot for placing the machine (step 2 shows a
+  front close-up) nor for the water filter soak/date (steps 7–8 reuse the reservoir shot): own clips could
+  replace them. The hd step shows the machine's own hd 05→03 (no overlay). The hardness picker writes `care.hd`; leaving the date step forward writes
   `care.filter` = today; finishing writes `setup.done`. Countdown timers (strip 10 s / 1 min,
-  filter 5 min / 60 s) sit under the clip. Entry: "?" on Home next to the bean chip, or an amber
-  "Prima configurazione" pill while there are no shots and no `setup.done`. Ninja's video (owner
-  supplied: https://vimeo.com/1090531954, 37 s; it is a Spanish promo spot, not a setup tutorial) is a QR (`QrCode` in Components, shared
-  with the puck screen) on the intro step: the dock has no browser in kiosk mode, so the Pixel opens it.
-  Owner chose setup over a daily-use tour (2026-12-07). Clips not yet seen on the Mi A2 Lite (playback
-  smoothness and memory unverified).
+  filter 5 min / 60 s) sit under the clip (the clip is lifted). Entry: "?" on Home next to the bean chip, or an amber
+  "Prima configurazione" pill while there are no shots and no `setup.done`. The intro step's QR (`QrCode` in
+  Components, shared with the puck screen) opens the full Ninja video on YouTube (DIwZvdYx9jo; it was the owner's
+  Vimeo link https://vimeo.com/1090531954 until 2026-12-09, a 37 s Spanish promo, not a tutorial): the dock has no browser in kiosk mode, so the Pixel opens it.
+  Owner chose setup over a daily-use tour (2026-12-07). Clips not yet seen on the Mi A2 Lite.
 - Screenshot tests on the JVM (Robolectric, native graphics): `./gradlew testDebugUnitTest -Pshots`
   writes `app/build/shots/*.png` (`SetupScreenShots`, both themes); skipped without `-Pshots`. Overview
-  sheets in `docs/screenshots/setup_guide_{dark,light}.png`, animated preview `setup_guide_motion.gif`
-  (both made from the rendered frames). Cloud sessions can build:
+  sheets in `docs/screenshots/setup_guide_{dark,light}.png` (posters on the stage), animated preview
+  `setup_guide_motion.gif` (from the clips). Cloud sessions can build:
   JDK 17 + Android SDK (platform 36, build-tools 36) install from dl.google.com, `sdk.dir` in
   `local.properties`.
 - `ui/theme/LuxeTheme.kt`: tokens from `design/luxe.css`. `ui/components/Components.kt`:

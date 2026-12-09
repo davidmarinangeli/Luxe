@@ -23,8 +23,8 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * Renders every step of the first-time setup guide to PNG, both themes (the stage shows the clip's
- * first frame when Robolectric can decode it). Only with -Pshots: ./gradlew testDebugUnitTest -Pshots → app/build/shots/.
+ * Renders every step of the first-time setup guide to PNG, both themes (the stage shows each clip's
+ * poster: video does not play under Robolectric). Only with -Pshots: ./gradlew testDebugUnitTest -Pshots → app/build/shots/.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -57,10 +57,8 @@ class SetupScreenShots {
             lightState.value = light
             stepState.intValue = i
             androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
-            // The clip decodes on Dispatchers.IO and lands on the main looper: let both run.
-            repeat(20) { Thread.sleep(80); rule.mainClock.advanceTimeByFrame() }
+            repeat(3) { rule.mainClock.advanceTimeByFrame() }
             rule.mainClock.advanceTimeBy(1600)
-            repeat(6) { Thread.sleep(50); rule.mainClock.advanceTimeByFrame() }
             val view = rule.activity.window.decorView
             val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
             rule.runOnUiThread { view.draw(android.graphics.Canvas(bmp)) }
