@@ -29,6 +29,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -86,8 +89,9 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 @Composable
-fun MainScreen(vm: LuxeViewModel, onDrink: (Drink) -> Unit, onBeans: () -> Unit) {
+fun MainScreen(vm: LuxeViewModel, onDrink: (Drink) -> Unit, onBeans: () -> Unit, onSetup: () -> Unit) {
     val settings by vm.settings.collectAsState()
+    val shots by vm.shots.collectAsState()
     val bean by vm.activeBean.collectAsState()
     val usualId by vm.usualDrinkId.collectAsState()
     val usual = MachineFacts.drink(usualId)?.takeIf { it.hasBrewGuide } ?: MachineFacts.SINGLE_ESPRESSO
@@ -107,6 +111,8 @@ fun MainScreen(vm: LuxeViewModel, onDrink: (Drink) -> Unit, onBeans: () -> Unit)
                 Pill(stringResource(cat.nameRes), on = cat == category) { category = cat }
             }
             Spacer(Modifier.weight(1f))
+            // Until the first shot (and while the guide was never finished) the way in is spelled out.
+            SetupButton(first = shots.isEmpty() && settings[SETUP_DONE_KEY] == null, onClick = onSetup)
             BeanChip(bean, onBeans)
         }
         Row(
@@ -167,11 +173,34 @@ fun beanDay(bean: BeanEntity): Int? =
 fun roastLabel(epochDay: Long): String =
     LocalDate.ofEpochDay(epochDay).format(DateTimeFormatter.ofPattern("d MMM", Locale.ITALY))
 
+/** Way into the first-time setup guide: a "?" knob, or a labelled pill on a fresh install. */
+@Composable
+private fun SetupButton(first: Boolean, onClick: () -> Unit) {
+    val c = LocalLuxe.current
+    val desc = stringResource(R.string.ob_home_help)
+    if (first) {
+        Row(
+            Modifier.press(onClick = onClick).height(44.dp).clip(RoundedCornerShape(22.dp)).background(c.fill).padding(horizontal = 16.dp)
+                .semantics { contentDescription = desc },
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LuxeIcon(Icons.Play, 14.dp, c.onFill)
+            Txt(stringResource(R.string.ob_home_first), size = 13.sp, weight = FontWeight.Bold, color = c.onFill)
+        }
+    } else {
+        Box(
+            Modifier.press(onClick = onClick).size(44.dp).glass(22.dp).semantics { contentDescription = desc },
+            contentAlignment = Alignment.Center,
+        ) { H("?", 18.sp, color = c.soft) }
+    }
+}
+
 @Composable
 private fun BeanChip(bean: BeanEntity?, onClick: () -> Unit) {
     val c = LocalLuxe.current
     val day = bean?.let { beanDay(it) }
-    val fraction = if (day == null) 0f else (day.toFloat() / MachineFacts.BEAN_FRESH_DAYS).coerceIn(0f, 1f)
+    val fraction = if (day == null) 0f else (day.toFloat() / BrewPrefs.BEAN_OK_DAYS).coerceIn(0f, 1f)
     Row(
         Modifier
             .press(onClick = onClick)
@@ -191,7 +220,7 @@ private fun BeanChip(bean: BeanEntity?, onClick: () -> Unit) {
             val sub = when {
                 bean == null -> stringResource(R.string.bean_none_sub)
                 day == null -> stringResource(R.string.roast_unknown_short)
-                else -> stringResource(R.string.bean_day, day, MachineFacts.BEAN_FRESH_DAYS, roastLabel(bean.roastEpochDay))
+                else -> stringResource(R.string.bean_day, day, BrewPrefs.BEAN_OK_DAYS, roastLabel(bean.roastEpochDay))
             }
             Txt(sub, size = 11.sp, color = c.mute, lineHeight = 13.2.sp, maxLines = 1)
         }

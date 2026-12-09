@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -136,14 +137,24 @@ fun CareScreen(vm: LuxeViewModel) {
 }
 
 @Composable
-private fun ColumnScope.CareCard(title: String, action: String, onAction: () -> Unit, body: @Composable ColumnScope.() -> Unit) {
+private fun ColumnScope.CareCard(
+    title: String,
+    action: String,
+    onAction: () -> Unit,
+    status: (@Composable RowScope.() -> Unit)? = null,
+    body: @Composable ColumnScope.() -> Unit,
+) {
     Row(
         Modifier.weight(1f).fillMaxWidth().glass(20.dp).padding(start = 16.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Txt(title, size = 14.sp, weight = FontWeight.Bold)
+            // The status (last time done) sits beside the title, so the card keeps a line for the app row.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Txt(title, size = 14.sp, weight = FontWeight.Bold, maxLines = 1)
+                status?.invoke(this)
+            }
             body()
         }
         Ghost(action, Modifier.width(104.dp), height = 44.dp, onClick = onAction)
@@ -167,15 +178,18 @@ private fun ColumnScope.LoggedCard(vm: LuxeViewModel, s: Map<String, String>, ke
                 vm.put(key, today.toString())
             }
         },
+        status = {
+            Txt(
+                listOfNotNull(
+                    last?.let { stringResource(R.string.care_last, roastLabel(it)) } ?: stringResource(R.string.care_never),
+                    extra,
+                ).joinToString(" · "),
+                Modifier.weight(1f, fill = false),
+                size = 11.sp, color = if (doneToday) c.acc else c.mute, maxLines = 1,
+            )
+        },
     ) {
         Txt(stringResource(how), size = 11.sp, color = c.soft, lineHeight = 14.sp)
-        Txt(
-            listOfNotNull(
-                last?.let { stringResource(R.string.care_last, roastLabel(it)) } ?: stringResource(R.string.care_never),
-                extra,
-            ).joinToString(" · "),
-            size = 11.sp, color = if (doneToday) c.acc else c.mute,
-        )
     }
 }
 

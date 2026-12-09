@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.luxe.companion.data.BrewPrefs
+import com.luxe.companion.data.Coach
 import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.data.db.BeanEntity
 import com.luxe.companion.data.db.LuxeDatabase
@@ -17,6 +18,8 @@ import com.luxe.companion.data.machine.BrewTemp
 import com.luxe.companion.data.machine.Drink
 import com.luxe.companion.data.machine.Strength
 import com.luxe.companion.data.db.PuckEntity
+import com.luxe.companion.data.db.file
+import com.luxe.companion.audio.GrindDetector
 import com.luxe.companion.audio.PumpProbe
 import com.luxe.companion.puck.PuckCheck
 import com.luxe.companion.puck.PuckResult
@@ -174,50 +177,142 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         // An after-brew photo belongs to the shot just timed; a before-brew one is attached when the shot is saved.
         val linkTo = if (stage == "after") shotId else null
         viewModelScope.launch {
-            val id = dao.insertPuck(PuckEntity(atMillis = System.currentTimeMillis(), shotId = linkTo, stage = stage, path = file.path))
-            analysing = analysing + id
-            val context = puckContext(stage, linkTo)
+            val p = PuckEntity(atMillis = System.currentTimeMillis(), shotId = linkTo, stage = stage, path = file.path)
+            analyse(p.copy(id = dao.insertPuck(p)))
+        }
+    }
+
+    /**
+     * Classify a photo that has no verdict class yet (an older row, or a Gemini call that failed):
+     * the coach's "Rianalizza" link.
+     */
+    fun reanalyse(p: PuckEntity) {
+        if (p.id in analysing) return
+        viewModelScope.launch { analyse(p) }
+    }
+
+    private suspend fun analyse(p: PuckEntity) {
+        analysing = analysing + p.id
+        try {
+            val file = p.file(getApplication<Application>().filesDir)
+            val shot = p.shotId?.let { id -> shots.value.firstOrNull { it.id == id } }
+            val context = if (shot != null) shotContext(p.stage, shot) else puckContext()
             val key = geminiKey(settings.value)
             val result = withContext(Dispatchers.IO) {
                 val basic = PuckCheck.basic(file)
                 val usable = basic.checks.all { it.startsWith("+") }
-                if (key != null && usable) PuckCheck.gemini(file, stage, context, key)?.let { g ->
-                    PuckResult(g.verdict, g.checks, g.source)
-                } ?: PuckResult(basic.verdict, basic.checks + "!Verdetto Gemini non disponibile: ${PuckCheck.lastError ?: "errore"}", basic.source)
+                if (key != null && usable) PuckCheck.gemini(file, p.stage, context, key)
+                    ?: PuckResult(basic.verdict, basic.checks + "!Verdetto Gemini non disponibile: ${PuckCheck.lastError ?: "errore"}", basic.source)
                 else basic
             }
             dao.updatePuck(
-                PuckEntity(
-                    id = id, atMillis = System.currentTimeMillis(), shotId = linkTo, stage = stage, path = file.path,
-                    verdict = result.verdict, checks = result.checks.joinToString("\n"), source = result.source,
+                p.copy(
+                    path = file.path, verdict = result.verdict, checks = result.checks.joinToString("\n"),
+                    source = result.source, issue = result.issue,
                 ),
             )
-            analysing = analysing - id
+        } finally {
+            analysing = analysing - p.id
         }
     }
 
-    /** What Gemini is told besides the photo: basket, dose, grind, and for an after photo how the shot went. */
-    private fun puckContext(stage: String, shotId: Long?): String {
+    /** What Gemini is told for a photo not yet tied to a shot: the brew being set up. */
+    private fun puckContext(): String {
         val s = setup ?: return "non indicato"
-        val shot = shotId?.let { id -> shots.value.firstOrNull { it.id == id } }
-        val target = s.targetMl
         return listOfNotNull(
             s.drink.basket?.name?.lowercase()?.let { "filtro $it" },
             s.drink.doseG?.let { "dose $it g" },
             "macinatura ${s.grindUsed}" + (s.grindRec?.let { " (consigliata dalla macchina $it, scala 1 fine – 25 grossa)" } ?: ""),
             "intensità ${s.strength.dots} puntini",
             s.brewTemp?.let { "temperatura ${it.name}" },
-            activeBean.value?.let { b -> "caffè ${b.name}" + (if (b.roastEpochDay >= 0) ", ${java.time.LocalDate.now().toEpochDay() - b.roastEpochDay} giorni dalla tostatura" else "") },
-            if (stage == "after" && shot != null) "erogazione: ${"%.1f".format(shot.seconds)} s da START (la macchina fa circa 10 s di pre-infusione con pausa)" +
+            beanAge(activeBean.value),
+        ).joinToString(", ")
+    }
+
+    /** What Gemini is told for a photo of a saved shot: its settings, and for an after photo how it went. */
+    private fun shotContext(stage: String, shot: ShotEntity): String {
+        val drink = MachineFacts.drink(shot.drinkId)
+        val target = drink?.outputMl?.entries?.firstOrNull { it.key.dots == shot.strengthDots }?.value
+        return listOfNotNull(
+            drink?.basket?.name?.lowercase()?.let { "filtro $it" },
+            drink?.doseG?.let { "dose $it g" },
+            "macinatura ${shot.grindUsed}" + (shot.grindRec?.let { " (consigliata dalla macchina $it, scala 1 fine – 25 grossa)" } ?: ""),
+            "intensità ${shot.strengthDots} puntini",
+            shot.brewTemp?.let { "temperatura $it" },
+            beanAge(beans.value.firstOrNull { it.id == shot.beanId }),
+            if (stage == "after") "erogazione: ${"%.1f".format(shot.seconds)} s da START (la macchina fa circa 10 s di pre-infusione con pausa)" +
                 (shot.firstDripSeconds?.let { ", prima goccia a ${"%.1f".format(it)} s" } ?: "") +
-                (shot.yieldMl?.let { y -> ", resa $y ml" + (target?.let { t -> " su $t previsti" } ?: "") } ?: "") +
+                (shot.yieldMl?.let { y -> ", resa pesata $y g" + (target?.let { t -> " (la macchina eroga da sola $t ml)" } ?: "") } ?: "") +
                 (shot.taste?.let { ", gusto $it" } ?: "") else null,
         ).joinToString(", ")
+    }
+
+    private fun beanAge(b: BeanEntity?): String? = b?.let {
+        "caffè ${it.name}" + (if (it.roastEpochDay >= 0) ", ${java.time.LocalDate.now().toEpochDay() - it.roastEpochDay} giorni dalla tostatura" else "")
     }
 
     override fun onCleared() {
         server.stop()
         probe.stop()
+        grindProbe.stop()
+    }
+
+    /* ----- the grinder's ear (brew guide, grind step) ----- */
+
+    private var grindDetector: GrindDetector? = null
+    private val grindProbe = PumpProbe(
+        File(app.filesDir, "audio"), prefix = "grind", keepMark = "next", event = "grind",
+        detector = { cb -> GrindDetector(cb).also { grindDetector = it } },
+    ) { on, at -> viewModelScope.launch { onGrind(on, at) } }
+
+    /** Listening on the grind step (false: no microphone, or the step is not open). */
+    var grindListening by mutableStateOf(false)
+        private set
+    /** The grinder is running right now, as heard; when it started (elapsedRealtime). */
+    var grinding by mutableStateOf(false)
+        private set
+    var grindStartedAt by mutableStateOf(0L)
+        private set
+    /** Counts up each time a full grind (≥ [GrindDetector.MIN_GRIND_S]) is heard ending: the step moves on. */
+    var grindsHeard by mutableStateOf(0)
+        private set
+    /** Seconds of the last grind heard. */
+    var lastGrindS by mutableStateOf<Double?>(null)
+        private set
+
+    /** Grind step open: listen for the grinder (audio saved for tuning unless the setting says "off"). */
+    fun startGrindEar() {
+        grinding = false
+        grindProbe.start(keep = settings.value[PumpProbe.SETTING] != "off")
+        grindListening = grindDetector != null
+    }
+
+    fun stopGrindEar() {
+        grindProbe.stop()
+        grindDetector = null
+        grindListening = false
+        grinding = false
+    }
+
+    /** The owner tapped on to the next step: ground truth for tuning. */
+    fun markGrindNext() = grindProbe.mark("next")
+
+    /** How loud the treble is over the room, 0..1, for the step's meter. */
+    fun grindLevel(): Float = ((grindDetector?.overFloor ?: 0.0) / 30.0).coerceIn(0.0, 1.0).toFloat()
+
+    private fun onGrind(on: Boolean, at: Long) {
+        if (on) {
+            grinding = true
+            grindStartedAt = at
+            return
+        }
+        if (!grinding) return
+        grinding = false
+        val s = (at - grindStartedAt) / 1000.0
+        if (s >= GrindDetector.MIN_GRIND_S) {
+            lastGrindS = s
+            grindsHeard++
+        }
     }
 
     /* ----- the microphone timer ----- */
@@ -278,8 +373,14 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         val r = recipeFor
         setup = if (r != null && s.recipe == null) BrewSetup(s.drink, s.grindUsed, s.grindRec, s.strength, s.brewTemp, r) else s
         resetTimer()
-        yieldMl = s.targetMl ?: 0.0
+        usualYieldG = Coach.usualYield(shots.value, s.drink.id, s.strength.dots)
+        // Start the stepper where the scale usually lands, so weighing takes a tap or two.
+        yieldMl = usualYieldG?.let { Math.round(it * 2) / 2.0 } ?: s.targetMl ?: 0.0
     }
+
+    /** What this machine usually pours for the drink being timed (grams), null until a few shots are weighed. */
+    var usualYieldG by mutableStateOf<Double?>(null)
+        private set
 
     /* ----- manual shot timer ----- */
 
@@ -366,6 +467,11 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun nudgeYield(delta: Double) {
         yieldMl = (yieldMl + delta).coerceAtLeast(0.0)
+        touchYield()
+    }
+
+    /** "L'ho pesata": the value shown counts as weighed even if it needs no nudge. */
+    fun touchYield() {
         yieldTouched = true
         val id = shotId ?: return
         val y = yieldMl

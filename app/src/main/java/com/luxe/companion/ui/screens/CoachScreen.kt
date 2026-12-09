@@ -1,6 +1,35 @@
 package com.luxe.companion.ui.screens
 
+import android.graphics.BitmapFactory
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.State
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import com.luxe.companion.data.machine.CommunityAdvice
+import kotlinx.coroutines.delay
+import kotlin.math.PI
+import kotlin.math.sin
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
@@ -33,6 +62,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -54,6 +84,9 @@ import com.luxe.companion.data.CoachAdvice
 import com.luxe.companion.data.CoachNote
 import com.luxe.companion.data.CoachStep
 import com.luxe.companion.data.Level
+import com.luxe.companion.data.PuckIssue
+import com.luxe.companion.data.db.PuckEntity
+import com.luxe.companion.data.db.file
 import com.luxe.companion.data.Reading
 import com.luxe.companion.data.Reason
 import com.luxe.companion.data.Source
@@ -81,6 +114,7 @@ import kotlin.math.roundToInt
 @Composable
 fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: () -> Unit) {
     val shots by vm.shots.collectAsState()
+    val pucks by vm.pucks.collectAsState()
     val beans by vm.beans.collectAsState()
     val settings by vm.settings.collectAsState()
     val shot = shots.firstOrNull { it.id == shotId }
@@ -98,6 +132,9 @@ fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: ()
     // For the newest shot of this coffee and drink, the machine's RECOMMENDED value entered since then wins.
     val newest = shots.none { it.beanId == shot.beanId && it.drinkId == shot.drinkId && it.atMillis > shot.atMillis }
     val recNow = if (newest) BrewPrefs.rec(settings, shot.beanId?.toString() ?: "none", shot.drinkId) else null
+    // The after-brew puck photo of this shot: its class counts in the advice, and updates it when Gemini answers.
+    val after = pucks.filter { it.shotId == shot.id && it.stage == "after" }.maxByOrNull { it.atMillis }
+    val puck = PuckIssue.of(after?.issue)
     val advice = taste?.let {
         Coach.advise(
             shot, it, earlier,
@@ -105,119 +142,390 @@ fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: ()
             beanDay = bean?.let { b -> beanDay(b) },
             kind = drink?.kind,
             recNow = recNow,
+            history = shots,
+            puck = puck,
         )
     }
     val just = System.currentTimeMillis() - shot.atMillis < 10 * 60_000
-
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-        /* ----- the question, and what the shot measured ----- */
-        Column(Modifier.width(316.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Lab(stringResource(R.string.coach_when, shotDrinkName(shot), if (just) stringResource(R.string.coach_just_now) else whenLabel(shot.atMillis)))
-                H(stringResource(R.string.coach_ask), 28.sp)
-            }
-            Row(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Taste.entries.forEach { t -> TasteButton(t, pick == t.key, Modifier.weight(1f).fillMaxHeight()) { pick = t.key } }
-            }
-            Readings(shot, Coach.read(shot))
-            DeleteLink(onDelete = { vm.deleteShot(shot); onGone() })
+    val label = stringResource(R.string.coach_when, shotDrinkName(shot), if (just) stringResource(R.string.coach_just_now) else whenLabel(shot.atMillis))
+    val reading = Coach.read(shot, shots)
+    // Two steps: the question alone, then the evaluation slides in. A shot already rated opens on the evaluation.
+    var evaluated by rememberSaveable(shotId) { mutableStateOf(shot.taste != null) }
+    var armed by remember(shotId) { mutableStateOf<String?>(null) }
+    LaunchedEffect(armed) {
+        if (armed != null) {
+            delay(800)
+            evaluated = true
+            armed = null
         }
+    }
+    val t by animateFloatAsState(if (evaluated) 1f else 0f, tween(750, easing = CubicBezierEasing(.22f, 1f, .36f, 1f)), label = "steps")
 
-        /* ----- one next step ----- */
-        Column(
-            Modifier.weight(1f).fillMaxHeight().glass(24.dp).padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Lab(
-                stringResource(if (advice?.source == Source.COMMUNITY) R.string.coach_src_community else R.string.coach_src_manual),
-                color = if (advice?.source == Source.COMMUNITY) c.acc else c.mute,
-            )
-            AnimatedContent(
-                advice?.step to pick,
-                Modifier.weight(1f).fillMaxWidth(),
-                transitionSpec = { (fadeIn(tween(400)) + slideInVertically(tween(500)) { it / 24 }) togetherWith fadeOut(tween(120)) },
-                label = "coachSwap",
-            ) { _ ->
-                if (advice == null || taste == null) {
-                    Txt(stringResource(R.string.coach_pick), size = 15.sp, color = c.soft, lineHeight = 22.sp)
-                } else {
-                    // Scrolls when the notes run long, so nothing is ever cut off.
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                        Advice(shot, taste, advice, bean)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val w = constraints.maxWidth.toFloat()
+        if (t < 1f) {
+            Box(Modifier.fillMaxSize().graphicsLayer { translationX = -.28f * w * t; alpha = 1f - t }) {
+                Ask(label, reading, pick, armed) { key -> if (armed == null) { pick = key; armed = key } }
+            }
+        }
+        if (t > 0f) {
+            Row(
+                Modifier.fillMaxSize().graphicsLayer { translationX = .45f * w * (1f - t); alpha = t },
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                /* ----- what the shot measured ----- */
+                Column(
+                    Modifier.width(340.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    Row(Modifier.rise(t, 0), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Lab(label, Modifier.weight(1f))
+                        taste?.let { TasteChip(it) }
+                        Txt(
+                            stringResource(R.string.coach_change), Modifier.press { evaluated = false }.padding(horizontal = 4.dp, vertical = 6.dp),
+                            size = 12.sp, color = c.mute, weight = FontWeight.SemiBold,
+                        )
+                    }
+                    H(stringResource(R.string.coach_summary), 20.sp, Modifier.rise(t, 1))
+                    Summary(shot, reading, t)
+                    PuckTile(after, after != null && after.id in vm.analysing, Modifier.rise(t, 4)) { vm.reanalyse(it) }
+                    Box(Modifier.rise(t, 5)) { DeleteLink(onDelete = { vm.deleteShot(shot); onGone() }) }
+                }
+
+                /* ----- one next step ----- */
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().rise(t, 2).glass(24.dp).padding(horizontal = 20.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Lab(
+                        stringResource(if (advice?.source == Source.COMMUNITY) R.string.coach_src_community else R.string.coach_src_manual),
+                        color = if (advice?.source == Source.COMMUNITY) c.acc else c.mute,
+                    )
+                    AnimatedContent(
+                        advice?.step to pick,
+                        Modifier.weight(1f).fillMaxWidth(),
+                        transitionSpec = { (fadeIn(tween(400)) + slideInVertically(tween(500)) { it / 24 }) togetherWith fadeOut(tween(120)) },
+                        label = "coachSwap",
+                    ) { _ ->
+                        if (advice == null || taste == null) {
+                            Txt(stringResource(R.string.coach_pick), size = 15.sp, color = c.soft, lineHeight = 22.sp)
+                        } else {
+                            // Scrolls when the notes run long, so nothing is ever cut off.
+                            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                                Advice(shot, taste, advice, bean)
+                            }
+                        }
+                    }
+                    Cta(stringResource(R.string.coach_save), Modifier.fillMaxWidth(), height = 48.dp) {
+                        pick?.let { vm.rate(shot, it) }
+                        onSaved()
                     }
                 }
             }
-            Cta(stringResource(R.string.coach_save), Modifier.fillMaxWidth(), height = 48.dp) {
-                pick?.let { vm.rate(shot, it) }
-                onSaved()
-            }
         }
-    }
-}
-
-@Composable
-private fun TasteButton(t: Taste, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val c = LocalLuxe.current
-    val lift by animateDpAsState(if (on) (-6).dp else 0.dp, spring(dampingRatio = .55f, stiffness = Spring.StiffnessMediumLow), label = "lift")
-    val shape = RoundedCornerShape(22.dp)
-    Column(
-        modifier
-            .offset(y = lift)
-            .press(onClick = onClick)
-            .glass(shape)
-            .then(if (on) Modifier.border(2.dp, c.fill, shape) else Modifier),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
-    ) {
-        Box(Modifier.size(60.dp).steel(), contentAlignment = Alignment.Center) {
-            if (on) {
-                Box(
-                    Modifier.size(42.dp).drawBehind {
-                        drawCircle(
-                            Brush.radialGradient(
-                                listOf(Color(0xFFF3C88D), Color(0xFFC98F45)),
-                                center = Offset(size.width * .35f, size.height * .3f),
-                                radius = size.minDimension * .75f,
-                            ),
-                        )
-                    },
-                )
-            } else {
-                Box(Modifier.size(42.dp).core())
-            }
-        }
-        Txt(tasteLabel(t), size = 15.sp, weight = FontWeight.SemiBold, color = if (on) c.ink else c.soft)
     }
 }
 
 private fun s1(v: Double) = String.format(Locale.ITALY, "%.1f", v)
 
-/** What the shot measured, each with its verdict: amber when off target. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Step 2's pieces rise in one after the other as the evaluation slides in. */
+private fun Modifier.rise(t: Float, i: Int): Modifier = graphicsLayer {
+    val p = ((t - i * .06f) / .6f).coerceIn(0f, 1f)
+    alpha = p
+    translationY = (1f - p) * 16.dp.toPx()
+}
+
+/* ----- step 1: the question ----- */
+
 @Composable
-private fun Readings(shot: ShotEntity, r: Reading) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        val arrow = { l: Level? -> when (l) { Level.LOW -> " ↓"; Level.HIGH -> " ↑"; else -> "" } }
-        r.mainS?.let { m ->
-            Chip(stringResource(if (r.timeEstimated) R.string.coach_chip_main_est else R.string.coach_chip_main, s1(m)) + arrow(r.time), off = r.time != Level.OK)
-        } ?: Chip(s1(shot.seconds) + " s")
-        r.yieldMl?.let { y ->
-            val pct = r.yieldPct?.let { p -> " · " + (if (p > 0) "+" else "−") + kotlin.math.abs(p * 100).roundToInt() + "%" } ?: ""
-            Chip(num(y) + " ml" + pct, off = r.yield != null && r.yield != Level.OK)
+private fun Ask(label: String, r: Reading, pick: String?, armed: String?, onPick: (String) -> Unit) {
+    val c = LocalLuxe.current
+    // One slow breath drives the glow and the cards; read only while drawing, so it never recomposes.
+    val phase = rememberInfiniteTransition(label = "breath").animateFloat(0f, 1f, infiniteRepeatable(tween(4200, easing = LinearEasing)), label = "phase")
+    val stats = listOfNotNull(
+        label,
+        r.mainS?.let { (if (r.timeEstimated) "~" else "") + s1(it) + " s" },
+        r.yieldG?.let { num(it) + " g" },
+    ).joinToString(" · ")
+    val chosen = armed ?: pick
+    Column(
+        Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            // The amber glow behind the question.
+            Box(
+                // Sized to the question; the glow spills past it.
+                Modifier.matchParentSize().drawBehind {
+                    val b = .5f + .5f * sin(2f * PI.toFloat() * phase.value)
+                    val rad = size.height * (1.5f + .7f * b)
+                    drawCircle(
+                        Brush.radialGradient(listOf(c.fillSh.copy(alpha = c.fillSh.alpha * (.5f + .5f * b)), Color.Transparent), center, rad),
+                        rad, center,
+                    )
+                },
+            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Lab(stats)
+                H(stringResource(R.string.coach_ask_short), 46.sp)
+            }
         }
-        Chip(stringResource(R.string.coach_chip_grind_only, shot.grindUsed))
-        Chip(Strength.ofDots(shot.strengthDots)?.glyph ?: "")
-        shot.brewTemp?.let { Chip(BrewTemp.of(it).label) }
+        Row(horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
+            Taste.entries.forEachIndexed { i, tt ->
+                TasteCard(tt, phase, i, on = chosen == tt.key, dim = armed != null && armed != tt.key) { onPick(tt.key) }
+            }
+        }
+        Spectrum(Taste.entries.indexOfFirst { it.key == chosen })
+    }
+}
+
+private val CARD_W = 200.dp
+private val CARD_GAP = 14.dp
+
+/** One taste: its own wave in a steel knob, the word, what it feels like. Breathes until one is chosen. */
+@Composable
+private fun TasteCard(t: Taste, phase: State<Float>, i: Int, on: Boolean, dim: Boolean, onClick: () -> Unit) {
+    val c = LocalLuxe.current
+    val lift by animateDpAsState(if (on) (-8).dp else 0.dp, spring(dampingRatio = .55f, stiffness = Spring.StiffnessMediumLow), label = "lift")
+    val fade by animateFloatAsState(if (dim) .28f else 1f, tween(450), label = "fade")
+    val shrink by animateFloatAsState(if (dim) .95f else 1f, spring(dampingRatio = .7f, stiffness = Spring.StiffnessMediumLow), label = "shrink")
+    val turn by animateFloatAsState(if (on) -20f else 0f, spring(dampingRatio = .5f, stiffness = Spring.StiffnessMediumLow), label = "turn")
+    val shape = RoundedCornerShape(26.dp)
+    Column(
+        Modifier
+            .size(CARD_W, 190.dp)
+            .offset(y = lift)
+            .graphicsLayer { alpha = fade; scaleX = shrink; scaleY = shrink }
+            .drawBehind {
+                // A soft amber ring that swells and fades, each card a little after the one before.
+                if (!on && !dim) {
+                    val b = .5f + .5f * sin(2f * PI.toFloat() * (phase.value - i * .14f))
+                    val sw = 6.dp.toPx() * b
+                    drawRoundRect(
+                        c.fillSh.copy(alpha = c.fillSh.alpha * b),
+                        topLeft = Offset(-sw / 2, -sw / 2), size = Size(size.width + sw, size.height + sw),
+                        cornerRadius = CornerRadius(26.dp.toPx() + sw / 2), style = Stroke(sw),
+                    )
+                }
+            }
+            .press(onClick = onClick)
+            .glass(shape)
+            .then(if (on) Modifier.border(2.dp, c.fill, shape) else Modifier)
+            .padding(horizontal = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+    ) {
+        Box(Modifier.padding(bottom = 6.dp).size(72.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.matchParentSize().graphicsLayer { rotationZ = turn }.steel())
+            Box(
+                Modifier.size(54.dp).then(
+                    if (on) Modifier.drawBehind {
+                        drawCircle(Brush.radialGradient(listOf(Color(0xFFF3C88D), Color(0xFFC98F45)), Offset(size.width * .35f, size.height * .3f), size.minDimension * .75f))
+                    } else Modifier.core(),
+                ),
+                contentAlignment = Alignment.Center,
+            ) { TasteWave(t, if (on) Color(0xFF1A1408) else c.acc) }
+        }
+        H(tasteLabel(t), 21.sp, maxLines = 1)
+        Txt(stringResource(tasteFeel(t)), size = 12.sp, color = c.mute, maxLines = 1)
+    }
+}
+
+/** Sour is jagged, balanced a round wave, bitter a heavy dip that lingers. */
+@Composable
+private fun TasteWave(t: Taste, color: Color) {
+    Canvas(Modifier.size(34.dp, 21.dp)) {
+        val k = size.width / 40f
+        fun x(v: Float) = v * k
+        val path = Path().apply {
+            when (t) {
+                Taste.SOUR -> {
+                    moveTo(x(2f), x(17f))
+                    listOf(8f to 6f, 14f to 17f, 20f to 6f, 26f to 17f, 32f to 6f, 38f to 17f).forEach { (a, b) -> lineTo(x(a), x(b)) }
+                }
+                Taste.BALANCED -> {
+                    moveTo(x(2f), x(12f)); cubicTo(x(8f), x(2f), x(14f), x(2f), x(20f), x(12f)); cubicTo(x(26f), x(22f), x(32f), x(22f), x(38f), x(12f))
+                }
+                Taste.BITTER -> {
+                    moveTo(x(3f), x(6f)); cubicTo(x(13f), x(6f), x(14f), x(19f), x(20f), x(19f)); cubicTo(x(26f), x(19f), x(28f), x(14f), x(37f), x(14f))
+                }
+            }
+        }
+        val width = when (t) { Taste.SOUR -> 2.6f; Taste.BALANCED -> 2.8f; Taste.BITTER -> 4.2f }
+        drawPath(path, color, style = Stroke(x(width), cap = StrokeCap.Round, join = if (t == Taste.SOUR) StrokeJoin.Miter else StrokeJoin.Round))
+    }
+}
+
+private fun tasteFeel(t: Taste) = when (t) {
+    Taste.SOUR -> R.string.coach_feel_sour
+    Taste.BALANCED -> R.string.coach_feel_balanced
+    Taste.BITTER -> R.string.coach_feel_bitter
+}
+
+/** The three as one scale, citrus to roast, a dot under each card; the chosen one swells. */
+@Composable
+private fun Spectrum(chosen: Int) {
+    val c = LocalLuxe.current
+    val grow = Taste.entries.indices.map { i ->
+        animateFloatAsState(if (i == chosen) 1.6f else 1f, spring(dampingRatio = .5f, stiffness = Spring.StiffnessMediumLow), label = "dot$i")
+    }
+    Canvas(Modifier.size(CARD_W * 3 + CARD_GAP * 2, 14.dp)) {
+        val y = size.height / 2
+        val h = 6.dp.toPx()
+        drawRoundRect(
+            Brush.horizontalGradient(listOf(Color(0xFFCBBD5C), Color(0xFFE8B26A), Color(0xFF5C3A22))),
+            topLeft = Offset(0f, y - h / 2), size = Size(size.width, h), cornerRadius = CornerRadius(h / 2),
+        )
+        val step = (CARD_W + CARD_GAP).toPx()
+        grow.forEachIndexed { i, g ->
+            val cx = CARD_W.toPx() / 2 + i * step
+            val r = 6.dp.toPx() * g.value
+            drawCircle(Color.Black.copy(alpha = .4f), r + 3.dp.toPx(), Offset(cx, y))
+            drawCircle(if (i == chosen) c.fill else c.ink, r, Offset(cx, y))
+        }
+    }
+}
+
+/* ----- step 2: the shot in brief ----- */
+
+@Composable
+private fun TasteChip(t: Taste) {
+    val c = LocalLuxe.current
+    Row(
+        Modifier.height(30.dp).border(1.dp, c.fill, RoundedCornerShape(15.dp)).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(Modifier.size(9.dp).clip(CircleShape).background(c.fill))
+        Txt(tasteLabel(t), size = 12.sp, weight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+/** Time on the 25–30 s window, yield, grind, intensity and temperature: four tiles. */
+@Composable
+private fun Summary(shot: ShotEntity, r: Reading, t: Float) {
+    val strength = Strength.ofDots(shot.strengthDots)
+    val temp = shot.brewTemp?.let { BrewTemp.of(it) }
+    Row(Modifier.rise(t, 2), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        val m = r.mainS
+        Tile(
+            stringResource(if (m != null) R.string.coach_tile_time else R.string.coach_tile_total),
+            (if (m != null && r.timeEstimated) "~" else "") + s1(m ?: shot.seconds) + " s",
+            Modifier.weight(1f), off = r.time != null && r.time != Level.OK,
+        ) { if (m != null) WindowBar(m, r.time != Level.OK) }
+        val yOff = r.yield != null && r.yield != Level.OK
+        val pct = r.yieldPct?.takeIf { yOff }?.let { p -> " · " + (if (p > 0) "+" else "−") + kotlin.math.abs(p * 100).roundToInt() + " %" } ?: ""
+        Tile(
+            stringResource(R.string.coach_tile_yield), r.yieldG?.let { stringResource(R.string.value_g, num(it)) } ?: "—",
+            Modifier.weight(1f), off = yOff,
+        ) {
+            Sub(
+                when {
+                    r.yieldG == null -> stringResource(R.string.coach_tile_not_weighed)
+                    r.usualG != null -> stringResource(R.string.coach_tile_usual, num(r.usualG)) + pct
+                    r.targetMl != null -> stringResource(R.string.coach_tile_preset, num(r.targetMl)) + pct
+                    else -> ""
+                },
+            )
+        }
+    }
+    Row(Modifier.rise(t, 3), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        Tile(stringResource(R.string.coach_tile_grind), shot.grindUsed.toString(), Modifier.weight(1f)) {
+            Sub(shot.grindRec?.let { stringResource(R.string.coach_tile_rec, it) } ?: "")
+        }
+        Tile(
+            stringResource(R.string.coach_tile_strength),
+            listOfNotNull(strength?.glyph, temp?.label).joinToString(" · ").ifEmpty { "—" },
+            Modifier.weight(1f),
+        ) { Sub(strength?.let { stringResource(strengthRatio(it)) } ?: "") }
     }
 }
 
 @Composable
-private fun Chip(text: String, off: Boolean = false) {
+private fun Tile(label: String, value: String, modifier: Modifier, off: Boolean = false, below: @Composable () -> Unit) {
     val c = LocalLuxe.current
-    Box(
-        Modifier.height(30.dp).border(1.dp, if (off) c.acc else c.edge, RoundedCornerShape(15.dp)).padding(horizontal = 12.dp),
-        contentAlignment = Alignment.Center,
-    ) { Txt(text, size = 12.sp, weight = FontWeight.Bold, color = if (off) c.acc else c.ink, maxLines = 1) }
+    Column(modifier.glass(18.dp).padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Lab(label)
+        H(value, 22.sp, color = if (off) c.acc else c.ink, tabular = true, maxLines = 1)
+        Box(Modifier.height(16.dp), contentAlignment = Alignment.CenterStart) { below() }
+    }
+}
+
+@Composable
+private fun Sub(text: String) = Txt(text, size = 12.sp, color = LocalLuxe.current.mute, maxLines = 1)
+
+/** 15–40 s, the community 25–30 s window as a band, this shot's main run as a mark. */
+@Composable
+private fun WindowBar(s: Double, off: Boolean) {
+    val c = LocalLuxe.current
+    Canvas(Modifier.fillMaxWidth().height(14.dp)) {
+        val lo = 15f
+        val span = 25f
+        fun x(v: Float) = ((v - lo) / span).coerceIn(0f, 1f) * size.width
+        val y = size.height / 2
+        val h = 4.dp.toPx()
+        drawRoundRect(c.track, Offset(0f, y - h / 2), Size(size.width, h), CornerRadius(h / 2))
+        val a = x(CommunityAdvice.SHOT_MIN_S.toFloat())
+        drawRoundRect(c.band, Offset(a, y - h / 2), Size(x(CommunityAdvice.SHOT_MAX_S.toFloat()) - a, h), CornerRadius(h / 2))
+        val mw = 3.dp.toPx()
+        drawRoundRect(if (off) c.acc else c.ink, Offset(x(s.toFloat()) - mw / 2, 0f), Size(mw, size.height), CornerRadius(mw / 2))
+    }
+}
+
+/**
+ * The after-brew puck: photo, Gemini's class, its first warning (e.g. "troppo fine"), and "Rianalizza"
+ * when the photo has no class yet (an older photo, or a Gemini call that failed).
+ */
+@Composable
+private fun PuckTile(p: PuckEntity?, analysing: Boolean, modifier: Modifier, reanalyse: (PuckEntity) -> Unit) {
+    val c = LocalLuxe.current
+    val issue = PuckIssue.of(p?.issue)
+    val off = issue?.badPrep == true || issue == PuckIssue.WET
+    val filesDir = androidx.compose.ui.platform.LocalContext.current.filesDir
+    val bmp by produceState<ImageBitmap?>(null, p?.path) {
+        value = p?.let {
+            withContext(Dispatchers.IO) {
+                BitmapFactory.decodeFile(it.file(filesDir).path, BitmapFactory.Options().apply { inSampleSize = 8 })?.asImageBitmap()
+            }
+        }
+    }
+    val title = when {
+        p == null -> stringResource(R.string.coach_chip_no_puck)
+        analysing || p.verdict == null -> stringResource(R.string.coach_chip_puck_busy)
+        issue != null -> stringResource(R.string.coach_chip_puck, stringResource(puckWord(issue)))
+        else -> stringResource(R.string.coach_chip_puck, p.verdict)
+    }
+    val warning = if (analysing) null else p?.checks?.lineSequence()?.firstOrNull { it.startsWith("!") }?.removePrefix("!")?.trim()
+    val canRetry = !analysing && p != null && p.issue == null && p.verdict != null && remember(p.path) { p.file(filesDir).exists() }
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        modifier.fillMaxWidth().glass(shape).then(if (off) Modifier.border(1.dp, c.fill, shape) else Modifier).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(46.dp).steel(), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(40.dp).clip(CircleShape).background(c.track)) {
+                bmp?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+            }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            H(title, 15.sp, color = if (off) c.acc else if (p == null) c.mute else c.ink, maxLines = 1)
+            warning?.let { Txt(it, size = 12.sp, color = c.soft, lineHeight = 16.sp, maxLines = 2) }
+        }
+        if (canRetry) {
+            Txt(
+                stringResource(R.string.coach_puck_retry), Modifier.press { reanalyse(p!!) }.padding(vertical = 6.dp),
+                size = 12.sp, weight = FontWeight.Bold, color = c.acc, maxLines = 1,
+            )
+        }
+    }
+}
+
+private fun puckWord(p: PuckIssue) = when (p) {
+    PuckIssue.OK -> R.string.coach_puck_ok
+    PuckIssue.CHANNELING -> R.string.coach_puck_channeling
+    PuckIssue.UNEVEN -> R.string.coach_puck_uneven
+    PuckIssue.WET -> R.string.coach_puck_wet
+    PuckIssue.UNCLEAR -> R.string.coach_puck_unclear
 }
 
 @Composable
@@ -231,9 +539,9 @@ private fun DeleteLink(onDelete: () -> Unit) {
     )
 }
 
-/** "Acido: 23,5 s di estrazione, sotto i 25–30 s, e 35 ml invece di 22,5." */
+/** "Acido: 23,5 s di estrazione, sotto i 25–30 s, 31 g invece dei soliti 27." */
 @Composable
-private fun readingSentence(taste: Taste, r: Reading): String {
+private fun readingSentence(taste: Taste, r: Reading, puck: PuckIssue?): String {
     val parts = mutableListOf<String>()
     r.mainS?.let { m ->
         val where = stringResource(
@@ -245,10 +553,21 @@ private fun readingSentence(taste: Taste, r: Reading): String {
         )
         parts += stringResource(if (r.timeEstimated) R.string.coach_time_est else R.string.coach_time, s1(m), where)
     }
-    if (r.yieldMl != null && r.targetMl != null) {
-        parts += if (r.yield == Level.OK) stringResource(R.string.coach_yield_ok, num(r.yieldMl))
-        else stringResource(R.string.coach_yield_vs, num(r.yieldMl), num(r.targetMl))
+    r.yieldG?.let { y ->
+        parts += when {
+            r.usualG != null && r.yield == Level.OK -> stringResource(R.string.coach_yield_usual_ok, num(y))
+            r.usualG != null -> stringResource(R.string.coach_yield_vs_usual, num(y), num(r.usualG))
+            r.targetMl != null && r.yield == Level.LOW -> stringResource(R.string.coach_yield_vs, num(y), num(r.targetMl))
+            else -> stringResource(R.string.coach_yield_plain, num(y))
+        }
     }
+    when (puck) {
+        PuckIssue.OK -> R.string.coach_sentence_puck_ok
+        PuckIssue.CHANNELING -> R.string.coach_sentence_puck_channeling
+        PuckIssue.UNEVEN -> R.string.coach_sentence_puck_uneven
+        PuckIssue.WET -> R.string.coach_sentence_puck_wet
+        PuckIssue.UNCLEAR, null -> null
+    }?.let { parts += stringResource(it) }
     val head = tasteLabel(taste)
     return if (parts.isEmpty()) "$head." else head + ": " + parts.joinToString(", ") + "."
 }
@@ -264,6 +583,7 @@ private fun Advice(shot: ShotEntity, taste: Taste, a: CoachAdvice, bean: BeanEnt
     val way = { to: Int -> if (to > shot.grindUsed) coarser else finer }
 
     val head = when (a.step) {
+        CoachStep.PUCK_PREP -> stringResource(R.string.coach_prep_head)
         CoachStep.MATCH_GRIND, CoachStep.GRIND_NUDGE -> stringResource(R.string.coach_head_grind, a.grindTo ?: 0, way(a.grindTo ?: 0))
         CoachStep.CONFLICT -> stringResource(R.string.coach_conflict_head)
         CoachStep.STRENGTH -> stringResource(R.string.coach_head_strength, a.strengthTo?.glyph ?: "")
@@ -276,9 +596,12 @@ private fun Advice(shot: ShotEntity, taste: Taste, a: CoachAdvice, bean: BeanEnt
             else stringResource(R.string.coach_keep_body_nobean, shotDrinkName(shot), shot.grindUsed, strength?.glyph ?: "—", temp?.label ?: "—")
         CoachStep.CONFLICT -> stringResource(R.string.coach_conflict_body, a.grindTo ?: 0, way(a.grindTo ?: 0), tasteWord)
         CoachStep.DONE_ALL -> stringResource(R.string.coach_done_body)
-        else -> readingSentence(taste, a.reading) + " " + when (a.reason) {
+        CoachStep.PUCK_PREP -> readingSentence(taste, a.reading, a.puck) + " " +
+            stringResource(if (a.puck == PuckIssue.UNEVEN) R.string.coach_prep_why_uneven else R.string.coach_prep_why_channeling)
+        else -> readingSentence(taste, a.reading, a.puck) + " " + when (a.reason) {
             Reason.MACHINE_AGREES -> stringResource(R.string.coach_why_machine, a.grindTo ?: 0)
             Reason.TIME_AND_TASTE -> stringResource(R.string.coach_why_time_taste)
+            Reason.PUCK_AND_TASTE -> stringResource(R.string.coach_why_puck_taste)
             Reason.BITTER_SHORTER -> stringResource(R.string.coach_why_bitter_shorter)
             Reason.SOUR_LONGER -> stringResource(R.string.coach_why_sour_longer)
             Reason.SOUR_TOO_MUCH -> stringResource(R.string.coach_why_sour_too_much)
@@ -291,6 +614,7 @@ private fun Advice(shot: ShotEntity, taste: Taste, a: CoachAdvice, bean: BeanEnt
         }
     }
     val next = when (a.step) {
+        CoachStep.PUCK_PREP -> stringResource(R.string.coach_prep_next, tasteWord)
         CoachStep.MATCH_GRIND, CoachStep.GRIND_NUDGE -> stringResource(R.string.coach_next_strength, tasteWord)
         CoachStep.CONFLICT -> stringResource(R.string.coach_conflict_next, tasteWord)
         CoachStep.STRENGTH -> stringResource(R.string.coach_next_temp, tasteWord)
@@ -300,10 +624,15 @@ private fun Advice(shot: ShotEntity, taste: Taste, a: CoachAdvice, bean: BeanEnt
     }
     val notes = a.notes.take(2).map { n ->
         when (n) {
+            CoachNote.PUCK_CHANNELING -> stringResource(R.string.coach_note_puck_channeling)
+            CoachNote.PUCK_UNEVEN -> stringResource(R.string.coach_note_puck_uneven)
+            CoachNote.PUCK_WET -> stringResource(R.string.coach_note_puck_wet)
+            CoachNote.PUCK_WET_SOUR -> stringResource(R.string.coach_note_puck_wet_sour)
             CoachNote.MIXED -> stringResource(if (taste == Taste.SOUR) R.string.coach_note_mixed_sour else R.string.coach_note_mixed_bitter)
-            CoachNote.OVER_YIELD -> stringResource(R.string.coach_note_over)
-            CoachNote.UNDER_YIELD -> stringResource(R.string.coach_note_under)
-            CoachNote.STALE -> stringResource(R.string.coach_note_stale, bean?.let { beanDay(it) } ?: 0)
+            CoachNote.OVER_YIELD -> stringResource(R.string.coach_note_over, num(a.reading.usualG ?: 0.0))
+            CoachNote.UNDER_YIELD -> a.reading.usualG?.let { stringResource(R.string.coach_note_under_usual, num(it)) }
+                ?: stringResource(R.string.coach_note_under)
+            CoachNote.STALE -> stringResource(R.string.coach_note_stale, bean?.let { beanDay(it) } ?: 0, BrewPrefs.BEAN_OK_DAYS, MachineFacts.BEAN_FRESH_DAYS)
             CoachNote.SETTLING -> stringResource(R.string.coach_settling, (a.settlingDone ?: 0), BrewPrefs.SETTLING_SHOTS)
             CoachNote.TIME_ESTIMATED -> stringResource(R.string.coach_note_estimated)
         }
@@ -314,6 +643,15 @@ private fun Advice(shot: ShotEntity, taste: Taste, a: CoachAdvice, bean: BeanEnt
         // The lever, drawn: what to set on the machine.
         Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) {
             when (a.step) {
+                // Leave the settings as they are: three things to do with the puck, in order.
+                CoachStep.PUCK_PREP -> Options(
+                    listOf(
+                        "1" to stringResource(R.string.coach_prep_1),
+                        "2" to stringResource(R.string.coach_prep_2),
+                        "3" to stringResource(R.string.coach_prep_3),
+                    ),
+                    current = -1, target = -1, all = true,
+                )
                 CoachStep.MATCH_GRIND, CoachStep.GRIND_NUDGE, CoachStep.CONFLICT -> a.grindTo?.let { GrindMove(shot.grindUsed, it, compact = true) }
                 CoachStep.STRENGTH -> Options(
                     Strength.entries.map { it.glyph to stringResource(strengthRatio(it)) },

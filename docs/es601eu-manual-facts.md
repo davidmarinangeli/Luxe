@@ -124,6 +124,8 @@ whisk installed. Froth can be queued during a brew; cold foam can run during a b
 Manual frothing: steamed-milk setting, hold START FROTH 3 s. Wand auto-purges when
 pushed down. Tips: whole milk or barista plant milk, cold milk, room-temperature dry jug;
 UHT milk varies; coconut milk will not hold froth.
+Jug lines (not in the manual; read off the owner's ES601EU jug, 2026-11-19): **MIN 65 ml,
+MAX 235 ml**.
 
 ## Additional settings (hold SIZE 3 s, dial to choose, START BREW to select)
 

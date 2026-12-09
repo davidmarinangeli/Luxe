@@ -1,5 +1,8 @@
 package com.luxe.companion.ui.components
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.rememberCoroutineScope
 import android.os.SystemClock
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -344,10 +347,29 @@ fun InvButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit)
 
 /** Round glass stepper button (.rb.glass). */
 @Composable
-fun RoundButton(symbol: String, description: String, onClick: () -> Unit) {
+fun RoundButton(symbol: String, description: String, repeat: Boolean = false, onClick: () -> Unit) {
+    val latest by rememberUpdatedState(onClick)
+    val scope = rememberCoroutineScope()
+    // With [repeat], holding the button keeps stepping, faster and faster (long date ranges).
+    val touch = if (!repeat) Modifier.press(onClick = onClick) else Modifier.pointerInput(Unit) {
+        detectTapGestures(onPress = {
+            latest()
+            val job = scope.launch {
+                delay(400)
+                var gap = 140L
+                while (true) {
+                    latest()
+                    delay(gap)
+                    gap = (gap * 85 / 100).coerceAtLeast(35L)
+                }
+            }
+            tryAwaitRelease()
+            job.cancel()
+        })
+    }
     Box(
         Modifier
-            .press(onClick = onClick)
+            .then(touch)
             .size(44.dp)
             .glass(CircleShape)
             .semantics { contentDescription = description },
@@ -476,5 +498,28 @@ private fun RailButton(icon: IconSpec, label: String, on: Boolean, onClick: () -
         contentAlignment = Alignment.Center,
     ) {
         LuxeIcon(icon, 22.dp, if (on) c.ink else c.mute)
+    }
+}
+
+/* ---------- QR code ---------- */
+
+/** QR on a light tile (dark modules), readable by a phone camera in both themes. */
+@Composable
+fun QrCode(url: String, size: Dp) {
+    val matrix = remember(url) {
+        com.google.zxing.qrcode.QRCodeWriter().encode(
+            url, com.google.zxing.BarcodeFormat.QR_CODE, 0, 0,
+            mapOf(
+                com.google.zxing.EncodeHintType.ERROR_CORRECTION to com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.L,
+                com.google.zxing.EncodeHintType.MARGIN to 0,
+            ),
+        )
+    }
+    Canvas(Modifier.size(size).clip(RoundedCornerShape(size / 12)).background(Color(0xFFF2EFEA)).padding(size / 16)) {
+        val n = matrix.width
+        val cell = this.size.width / n
+        for (y in 0 until n) for (x in 0 until n) {
+            if (matrix[x, y]) drawRect(Color(0xFF15181B), Offset(x * cell, y * cell), Size(cell + .5f, cell + .5f))
+        }
     }
 }

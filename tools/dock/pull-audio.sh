@@ -1,6 +1,6 @@
 #!/bin/sh
-# Copy the pump recordings (WAV + tap marks JSON) from the dock phone to tools/dock/audio/.
-# Each file covers one visit to the timer screen that had a Start tap.
+# Copy the pump and grinder recordings (WAV + marks JSON) from the dock phone to tools/dock/audio/.
+# shot_*: a timer visit with a Start tap. grind_*: a grind step where the grinder was heard or Next tapped.
 set -e
 OUT="$(dirname "$0")/audio"
 mkdir -p "$OUT"
@@ -11,7 +11,7 @@ for f in $(adb shell su -c "'ls /data/data/com.luxe.companion/files/audio/'" | t
   n=$((n + 1))
 done
 if [ "$n" -eq 0 ]; then
-  echo "No recordings on the phone yet. One is saved each time a shot is timed (Avvia tapped on the timer screen)."
+  echo "No recordings on the phone yet. One is saved each time a shot is timed (shot_*) and each time the grind step hears the grinder or is tapped on (grind_*)."
 else
   echo "$n files copied to $OUT"
 fi

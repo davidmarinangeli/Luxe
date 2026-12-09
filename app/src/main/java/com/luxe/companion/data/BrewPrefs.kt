@@ -25,6 +25,13 @@ object BrewPrefs {
     /** When the current bag went into the hopper (epoch millis): settling shots count from here. */
     fun bagKey(scope: String) = "bag.$scope"
 
+    /**
+     * How long after roasting the owner still counts a bag as good (owner, 2026-12-09: three months).
+     * The manual says "use within 20 days of roast date" ([com.luxe.companion.data.machine.MachineFacts.BEAN_FRESH_DAYS]):
+     * the screens show this window and quote the manual's figure beside it.
+     */
+    const val BEAN_OK_DAYS = 90
+
     /** The manual: a new bean or a refill can take 2–3 brews before the recommendation settles. */
     const val SETTLING_SHOTS = 3
 

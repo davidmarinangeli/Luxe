@@ -96,6 +96,8 @@
     <string name="value_unknown">non indicata</string>
     <string name="value_na">non regolabile</string>
     <string name="step_grind_detail_own">Gira la ghiera laterale fino a %1$d, poi premi START GRIND. Il display dice %2$d: tieni il tuo valore.</string>
+    <string name="grind_ear_listening">In ascolto della macina</string>
+    <string name="grind_ear_on">Macino… %1$s s</string>
     <string name="step_next">Tocca per il passo successivo →</string>
     <string name="dial_mine">la tua</string>
     <string name="seg_mine">La tua</string>
@@ -120,9 +122,10 @@
     <string name="phase_pre">Pre-infusione</string>
     <string name="phase_main">Estrazione</string>
     <string name="phase_total">Totale</string>
-    <string name="yield_explain">La macchina eroga da sola %1$s ml. Misurare serve solo a controllarlo.</string>
-    <string name="yield_how">Pesa la tazzina vuota e poi piena: 1 g è circa 1 ml.</string>
-    <string name="yield_measured">L\'ho misurata</string>
+    <string name="yield_explain">La macchina eroga da sola %1$s ml. Pesare serve solo a controllarlo.</string>
+    <string name="yield_explain_usual">La macchina eroga da sola %1$s ml; di solito qui pesi %2$s g.</string>
+    <string name="yield_how">Tara la bilancia con la tazzina vuota e pesa il caffè in grammi.</string>
+    <string name="yield_measured">L\'ho pesata</string>
     <string name="start_timer">Sono pronto</string>
 
     <!-- Timer -->
@@ -160,8 +163,11 @@
     <string name="yield_less">Meno resa</string>
     <string name="yield_more">Più resa</string>
     <string name="ml">ml</string>
-    <string name="yield_on_target">In linea con l\'obiettivo, %1$s ml.</string>
-    <string name="yield_diff">%1$s ml rispetto all\'obiettivo di %2$s ml</string>
+    <string name="g">g</string>
+    <string name="yield_on_target">Come il preset, %1$s ml.</string>
+    <string name="yield_diff">%1$s g rispetto al preset di %2$s ml</string>
+    <string name="yield_on_usual">Come al solito, %1$s g.</string>
+    <string name="yield_diff_usual">%1$s g rispetto ai soliti %2$s g</string>
     <string name="yield_no_target">Il manuale non indica la resa a questa intensità.</string>
     <string name="check_puck">Controlla il puck</string>
     <string name="rate_taste">Valuta il gusto</string>
@@ -178,8 +184,8 @@
     <string name="roast_unknown_body">Data di tostatura non indicata sul sacchetto.</string>
     <string name="beans_current">Caffè in uso</string>
     <string name="beans_ring_of">di %1$d giorni</string>
-    <string name="beans_fresh">Tostato il %1$s. Il manuale consiglia di usarlo entro %2$d giorni dalla tostatura.</string>
-    <string name="beans_stale">Tostato il %1$s: oltre i %2$d giorni del manuale. Meno crema, valuta un sacchetto nuovo.</string>
+    <string name="beans_fresh">Tostato il %1$s. Lo tieni buono fino a %2$d giorni dalla tostatura (il manuale consiglia entro %3$d).</string>
+    <string name="beans_stale">Tostato il %1$s: oltre i tuoi %2$d giorni (il manuale ne indica %3$d). Meno crema, valuta un sacchetto nuovo.</string>
     <string name="beans_temp">Temperatura · _h06</string>
     <string name="beans_temp_hint">Dal manuale: tostatura scura LO o M, chiara M o HI.</string>
     <string name="beans_new_bag">Nuovo sacchetto</string>
@@ -272,6 +278,21 @@
     <!-- Coach -->
     <string name="coach_when">%1$s · %2$s</string>
     <string name="coach_just_now">adesso</string>
+    <string name="coach_ask_short">Com\'era?</string>
+    <string name="coach_feel_sour">aspro, pizzica la lingua</string>
+    <string name="coach_feel_balanced">dolce, rotondo</string>
+    <string name="coach_feel_bitter">secco, resta in bocca</string>
+    <string name="coach_change">Cambia</string>
+    <string name="coach_summary">Lo shot in breve</string>
+    <string name="coach_tile_time">Estrazione</string>
+    <string name="coach_tile_total">Totale</string>
+    <string name="coach_tile_yield">In tazza</string>
+    <string name="coach_tile_not_weighed">non pesata</string>
+    <string name="coach_tile_usual">il solito %1$s g</string>
+    <string name="coach_tile_preset">preset %1$s ml</string>
+    <string name="coach_tile_grind">Macinatura</string>
+    <string name="coach_tile_rec">consigliata %1$d</string>
+    <string name="coach_tile_strength">Intensità · temp.</string>
     <string name="coach_ask">Com\'era il gusto?</string>
     <string name="coach_pick">Scegli il gusto: ti propongo un solo passo, uno alla volta, nell\'ordine del manuale.</string>
     <string name="coach_chip_grind">Macinatura %1$d, cons. %2$d</string>
@@ -289,9 +310,12 @@
     <string name="coach_time_low">sotto i 25–30 s</string>
     <string name="coach_time_ok">dentro i 25–30 s</string>
     <string name="coach_time_high">sopra i 25–30 s</string>
-    <string name="coach_yield_ok">%1$s ml in tazza, giusti</string>
-    <string name="coach_yield_vs">%1$s ml invece di %2$s</string>
+    <string name="coach_yield_usual_ok">%1$s g in tazza, come al solito</string>
+    <string name="coach_yield_vs_usual">%1$s g invece dei soliti %2$s</string>
+    <string name="coach_yield_vs">%1$s g invece dei %2$s del preset</string>
+    <string name="coach_yield_plain">%1$s g in tazza</string>
     <string name="coach_why_machine">La macchina ora consiglia %1$d ed è la direzione giusta.</string>
+    <string name="coach_why_puck_taste">Gusto e puck dicono la stessa cosa, troppo fine: uno scatto più grosso, anche con il tempo giusto.</string>
     <string name="coach_why_time_taste">Gusto e tempo dicono la stessa cosa: basta uno scatto.</string>
     <string name="coach_why_bitter_shorter">Un rapporto più corto lascia fuori la parte amara finale.</string>
     <string name="coach_why_sour_longer">Un po\' più d\'acqua estrae di più e toglie l\'acido.</string>
@@ -305,9 +329,10 @@
     <string name="coach_next_grind">Ancora %1$s dopo? Poi uno scatto di macinatura.</string>
     <string name="coach_note_mixed_sour">Acido ma lento: spesso è channeling. Distribuisci bene il caffè e pressa in piano.</string>
     <string name="coach_note_mixed_bitter">Amaro ma veloce: spesso è channeling. Distribuisci bene il caffè e pressa in piano.</string>
-    <string name="coach_note_over">Più liquido del previsto. Nel bicchiere la crema gonfia il volume: pesare in grammi è più preciso.</string>
-    <string name="coach_note_under">Meno liquido del previsto: macinatura troppo fine o filtro intasato.</string>
-    <string name="coach_note_stale">Grani a %1$d giorni dalla tostatura (il manuale dice entro 20): scorrono più veloci e fanno poca crema.</string>
+    <string name="coach_note_over">Più del solito (%1$s g): il puck ha trattenuto meno acqua, spesso macinatura più grossa o channeling.</string>
+    <string name="coach_note_under">Molto meno del preset della macchina: macinatura troppo fine o filtro intasato.</string>
+    <string name="coach_note_under_usual">Meno del solito (%1$s g): macinatura troppo fine o filtro intasato.</string>
+    <string name="coach_note_stale">Grani a %1$d giorni dalla tostatura, oltre i tuoi %2$d (il manuale dice entro %3$d): scorrono più veloci e fanno poca crema.</string>
     <string name="coach_note_estimated">Tempo stimato togliendo 10 s di pre-infusione. Con il timer automatico è misurato.</string>
     <string name="coach_way_coarser">più grosso</string>
     <string name="coach_way_finer">più fine</string>
@@ -334,6 +359,30 @@
     <string name="coach_now">adesso</string>
     <string name="coach_save">Salva nel registro</string>
     <string name="coach_delete">Elimina shot</string>
+    <string name="coach_chip_puck">Puck: %1$s</string>
+    <string name="coach_chip_puck_busy">Puck: in analisi…</string>
+    <string name="coach_puck_retry">Rianalizza</string>
+    <string name="coach_chip_no_puck">Puck non fotografato</string>
+    <string name="coach_puck_ok">regolare</string>
+    <string name="coach_puck_channeling">channeling</string>
+    <string name="coach_puck_uneven">pressato storto</string>
+    <string name="coach_puck_wet">bagnato</string>
+    <string name="coach_puck_unclear">foto poco chiara</string>
+    <string name="coach_sentence_puck_ok">puck regolare</string>
+    <string name="coach_sentence_puck_channeling">puck con channeling</string>
+    <string name="coach_sentence_puck_uneven">puck pressato storto</string>
+    <string name="coach_sentence_puck_wet">puck bagnato</string>
+    <string name="coach_prep_head">Prima sistema il puck</string>
+    <string name="coach_prep_why_channeling">Buchi o crepe: l\'acqua è passata da lì, così tempo e gusto non dicono nulla sulla macinatura. Lascia le impostazioni e rifai lo shot curando il puck.</string>
+    <string name="coach_prep_why_uneven">Pressato storto o con caffè sul bordo: l\'acqua scorre dal lato più basso, così tempo e gusto non dicono nulla sulla macinatura. Lascia le impostazioni e rifai lo shot curando il puck.</string>
+    <string name="coach_prep_1">livella il caffè</string>
+    <string name="coach_prep_2">pressa a fondo</string>
+    <string name="coach_prep_3">bordo pulito</string>
+    <string name="coach_prep_next">Pressa finché il pressino tocca il funnel e pulisci il bordo del filtro (manuale). Puck uniforme ma ancora %1$s? Allora si passa alle leve del manuale.</string>
+    <string name="coach_note_puck_channeling">Buono, ma il puck mostra channeling: la prossima volta livella il caffè e pressa fino al funnel, o il gusto potrebbe cambiare da uno shot all\'altro.</string>
+    <string name="coach_note_puck_uneven">Buono, ma il puck è pressato storto: livella il caffè e pressa fino al funnel, con il bordo del filtro pulito.</string>
+    <string name="coach_note_puck_wet_sour">Il puck dice troppo fine, il gusto il contrario: niente macinatura più fine. Più spesso è il filtro poco pieno o la pressatura non fino al funnel (community).</string>
+    <string name="coach_note_puck_wet">Puck molle o con acqua sopra: spesso macinatura troppo fine o filtro poco pieno (giudizio della community, il manuale non dà criteri).</string>
     <string name="coach_delete_confirm">Tocca di nuovo per eliminare</string>
 
     <!-- Care -->
@@ -350,7 +399,7 @@
     <string name="care_descale_how">Quando si accende DESCALE · circa 90 min · tazza da 550 ml o più, poi risciacquo M+ Classic e PURGE</string>
     <string name="care_last">Ultima volta il %1$s</string>
     <string name="care_never">Non ancora registrata</string>
-    <string name="care_hd">durezza dell\'acqua hd %1$d</string>
+    <string name="care_hd">acqua hd %1$d</string>
     <string name="care_log_clean">Fatto</string>
     <string name="care_log_descale">Fatto</string>
     <string name="care_undo">Annulla</string>
@@ -403,8 +452,7 @@
     <string name="rc_chip_in">%1$s g dentro</string>
     <string name="rc_chip_out">%1$s ml fuori</string>
     <string name="rc_chip_milk">%1$s ml latte</string>
-    <string name="rc_jug_min">MIN lattiera %1$s</string>
-    <string name="rc_jug_min_unknown">MIN lattiera ? · tocca</string>
+    <string name="rc_jug_lines">Lattiera %1$d–%2$d ml</string>
     <string name="rc_layer_espresso">%1$s</string>
     <string name="rc_layer_milk">%1$d ml di latte</string>
 
@@ -416,8 +464,9 @@
     <string name="rs_jug">Versa %1$d ml di latte freddo nella lattiera</string>
     <string name="rs_jug_detail">Frusta montata, resta sotto la linea MAX.</string>
     <string name="rs_jug_min">Versa latte fino alla linea MIN della lattiera</string>
-    <string name="rs_jug_min_detail">La ricetta singola ne vuole %1$d ml, meno del minimo della lattiera (%2$d ml): monta il minimo e versane solo %1$d ml.</string>
-    <string name="rs_jug_unknown_detail">Frusta montata. Se %1$d ml restano sotto la linea MIN, versa fino alla MIN e alla fine usane solo %1$d ml (volume della MIN da verificare).</string>
+    <string name="rs_jug_min_detail">La ricetta ne vuole %1$d ml, meno della linea MIN (%2$d ml): monta il minimo e alla fine versane solo %1$d ml.</string>
+    <string name="rs_jug_max">Versa latte fino alla linea MAX della lattiera</string>
+    <string name="rs_jug_max_detail">La ricetta ne vuole %1$d ml, oltre la linea MAX (%2$d ml): fermati alla MAX, frusta montata.</string>
     <string name="rs_froth">Monta: %1$s</string>
     <string name="rs_froth_detail">Imposta MILK TYPE (vaccino o vegetale), abbassa la lancia nella lattiera, START FROTH.</string>
     <string name="rs_pour">Versa</string>
@@ -530,4 +579,99 @@
     <string name="gs_hw_temp_detail">Premi HOT WATER e scegli con la ghiera centrale: • bassa, •• media (predefinita), ••• alta.</string>
     <string name="gs_hw_go">START BREW per iniziare e fermare</string>
     <string name="gs_hw_go_detail">Premi di nuovo START BREW quando hai l\'acqua che ti serve.</string>
+
+    <!-- First-time setup guide (manual pages 68–75) -->
+    <string name="ob_lab">Prima configurazione</string>
+    <string name="ob_step_of">Passo %1$d di %2$d</string>
+    <string name="ob_exit">Esci</string>
+    <string name="ob_back">Indietro</string>
+    <string name="ob_next">Avanti</string>
+    <string name="ob_finish">Fine</string>
+    <string name="ob_add_bean">Aggiungi il tuo caffè</string>
+    <string name="ob_home_first">Prima configurazione</string>
+    <string name="ob_home_help">Guida alla prima configurazione</string>
+
+    <string name="ob_intro_t">Configuriamo la tua Luxe</string>
+    <string name="ob_intro_b">Si fa una volta sola, prima del primo caffè: una quindicina di minuti, passo per passo come nel manuale. Tieni a portata la striscia per la durezza, il filtro dell\'acqua e una tazza da almeno 415 ml.</string>
+    <string name="ob_video_t">Video ufficiale Ninja</string>
+    <string name="ob_video_b">Inquadra il codice con il Pixel: la guida completa di Ninja (5 min) si apre su YouTube.</string>
+
+    <string name="ob_place_t">Un piano pulito, asciutto e in bolla</string>
+    <string name="ob_place_1">Lontano da fornelli e forno, mai all\'aperto.</string>
+    <string name="ob_place_2">Usa il cavo corto in dotazione, senza prolunghe.</string>
+    <string name="ob_place_3">Non sollevare la macchina prendendola dal supporto di macinatura.</string>
+
+    <string name="ob_unbox_t">Togli accessori e nastro</string>
+    <string name="ob_unbox_b">Il nastro è su tutti i lati della macchina. Prima di buttare l\'imballo controlla che non sia rimasto niente.</string>
+    <string name="ob_unbox_count">Tocca quello che trovi · %1$d di %2$d</string>
+    <string name="ob_acc_single">Filtro singolo</string>
+    <string name="ob_acc_double">Filtro doppio</string>
+    <string name="ob_acc_luxe">Filtro Luxe</string>
+    <string name="ob_acc_portafilter">Portafiltro</string>
+    <string name="ob_acc_disc">Disco di pulizia</string>
+    <string name="ob_acc_brush">Spazzolino</string>
+    <string name="ob_acc_funnel">Imbuto</string>
+    <string name="ob_acc_tamper">Pressino assistito</string>
+    <string name="ob_acc_tablets">Pastiglie di pulizia</string>
+    <string name="ob_acc_descale">Polvere decalcificante</string>
+    <string name="ob_acc_strip">Striscia durezza</string>
+    <string name="ob_acc_filter">Filtro dell\'acqua</string>
+    <string name="ob_acc_housing">Alloggiamento filtro</string>
+
+    <string name="ob_wash_t">Lava tutto a mano e asciuga</string>
+    <string name="ob_wash_b">Accessori e parti che si staccano: lavali a mano e asciugali bene prima di montarli.</string>
+    <string name="ob_wash_warn">Mai acqua nel macinino.</string>
+
+    <string name="ob_strip_t">Misura la durezza dell\'acqua</string>
+    <string name="ob_strip_1">Immergi del tutto la striscia per 5–10 s nell\'acqua che userai.</string>
+    <string name="ob_strip_2">Tirala fuori, scuotila leggermente e appoggiala su una superficie piana e asciutta.</string>
+    <string name="ob_strip_3">Aspetta 1 minuto.</string>
+    <string name="ob_strip_4">Quadratini viola · 0 molto dolce, 5 molto dura</string>
+    <string name="ob_timer_dip">Immersione</string>
+    <string name="ob_timer_wait">Attesa</string>
+
+    <string name="ob_hd_t">Imposta la durezza sulla macchina</string>
+    <string name="ob_hd_1">Collega la macchina alla presa.</string>
+    <string name="ob_hd_2">A sinistra del pannello compare hd 5.</string>
+    <string name="ob_hd_3">Gira la manopola centrale fino a hd %1$d.</string>
+    <string name="ob_hd_3_unknown">Gira la manopola centrale fino al numero dei quadratini viola.</string>
+    <string name="ob_hd_4">Premi la manopola per confermare.</string>
+
+    <string name="ob_filter_t">Prepara il filtro dell\'acqua</string>
+    <string name="ob_filter_1">Lascia il filtro in ammollo per 5 minuti, in acqua fredda.</string>
+    <string name="ob_filter_2">Sciacqua filtro e retina per 60 secondi.</string>
+    <string name="ob_filter_3">Togli il tappo dall\'alloggiamento, inserisci il filtro e richiudi il tappo con un clic.</string>
+    <string name="ob_timer_soak">Ammollo</string>
+    <string name="ob_timer_rinse">Risciacquo</string>
+
+    <string name="ob_date_t">Data a 2 mesi, poi nel serbatoio</string>
+    <string name="ob_date_1">Imposta la data sul filtro a 2 mesi da oggi: %1$s.</string>
+    <string name="ob_date_2">Inserisci l\'alloggiamento del filtro nel serbatoio.</string>
+    <string name="ob_date_note">Lo segno anche in Cura, così ti ricordo quando cambiarlo.</string>
+
+    <string name="ob_tank_t">Riempi il serbatoio</string>
+    <string name="ob_tank_1">Acqua fredda o a temperatura ambiente, mai calda: con acqua calda la macchina può segnalare ADD WATER.</string>
+    <string name="ob_tank_2">Fino alla linea MAX, non oltre.</string>
+
+    <string name="ob_beans_t">Riempi la tramoggia</string>
+    <string name="ob_beans_1">Togli il coperchio e versa solo chicchi interi, mai caffè macinato.</string>
+    <string name="ob_beans_2">La leva dentro la tramoggia deve essere in posizione bloccata.</string>
+    <string name="ob_beans_3">Rimetti il coperchio ben chiuso: va tenuto durante la macinatura.</string>
+
+    <string name="ob_lock_t">Aggancia il portafiltro</string>
+    <string name="ob_lock_1">Monta il filtro doppio nel portafiltro.</string>
+    <string name="ob_lock_2">Allinea il punto arancione del portafiltro con quello sul gruppo.</string>
+    <string name="ob_lock_3">Ruota finché il punto arancione arriva alla freccia del lucchetto.</string>
+
+    <string name="ob_flush_t">Risciacquo prima del primo caffè</string>
+    <string name="ob_flush_1">Gira la manopola centrale su CLASSIC e premi SIZE fino a M+.</string>
+    <string name="ob_flush_2">Almeno 415 ml d\'acqua nel serbatoio e una tazza da 415 ml o più sotto il portafiltro.</string>
+    <string name="ob_flush_3">Premi START BREW: un bip all\'inizio, uno alla fine.</string>
+    <string name="ob_flush_4">Butta l\'acqua e lava la tazza.</string>
+
+    <string name="ob_ready_t">La Luxe è pronta</string>
+    <string name="ob_ready_b">Con chicchi nuovi la macchina impiega 2–3 caffè a trovare la macinatura giusta: è normale. Aggiungi il tuo caffè e scegli la prima bevanda.</string>
+
+    <string name="ob_timer_start">%1$s · %2$s</string>
+    <string name="ob_timer_done">%1$s · fatto</string>
 </resources>

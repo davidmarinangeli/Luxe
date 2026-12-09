@@ -66,7 +66,7 @@ everything is still open.
   Test: `am start … --ei shelf_s 15 --ei sleep_s 60` (until restart), `--ez shelf true`.
   Double-tap-to-wake: `/proc/tp_wakeup_gesture` exists (0 by default);
   `tools/dock/dt2w.sh` sets it to 1 at boot (installed 2026-11-12 as `/data/adb/service.d/luxe-dt2w.sh`; physical double tap not tested remotely).
-- Room is at v4 (migrations: v2 `shot.recipeId`, v3 `puck` table, v4 `shot.mainStartS`). Keep adding migrations, never
+- Room is at v5 (migrations: v2 `shot.recipeId`, v3 `puck` table, v4 `shot.mainStartS`, v5 `puck.issue`). Keep adding migrations, never
   destructive fallback: the owner's log lives there.
 - Log + coach (`LogScreen.kt`, `CoachScreen.kt`, rules in `data/Coach.kt`): timer → "Valuta il
   gusto" → coach for that shot; any log row reopens it. Coach order from the manual: match
@@ -76,8 +76,10 @@ everything is still open.
   bitter coarser): agreeing → "Vai a N, più grosso/fine", conflicting → "Il gusto dice l'opposto". Balanced saves
   `good.<scope>.<drink>` and makes that grind "my grind". Notes: settling, beans > 20 days,
   yield > 20 % off preset, swinging yields.
-- Recipes (`RecipeScreen.kt`): official card (double default, "Singolo" scales milk ×0.5 and
-  handles the jug MIN line: `jug.min` setting, tap the chip; unknown = VERIFY wording);
+- Recipes (`RecipeScreen.kt`): official card (double default, "Singolo" scales milk ×0.5); the jug
+  lines are fixed at MIN 65 / MAX 235 ml (`MachineFacts.JUG_*`, owner-measured 2026-11-19): below
+  MIN froth the minimum and pour only what the recipe needs, above MAX (double latte 240) stop at MAX.
+  The old `jug.min` setting is ignored (a stale `200` may still sit in the DB);
   community recipes in `CommunityAdvice.RECIPES` (pill "Community"). The same screen runs the
   filter / froth / hot-water guides (manual steps; filter has a "Dose misurata" stepper,
   `filter.dose.<drink>`). "Guida e timer" sets `vm.recipeFor` so the shot logs `recipeId`.
@@ -102,11 +104,46 @@ everything is still open.
   `shot.mainStartS` (Room v4) stores when the main run began; the coach and the 25–30 s window use the
   main run (hand-timed shots: total − 10 s, marked estimated). "Avvia a mano"/Stop remain. Not yet tried
   live on the machine.
-- Coach v2 (`data/Coach.kt`): reads main-run time (vs 25–30 s), yield (vs preset, ±15 %; other strengths =
-  dose × ratio) and taste, then one step: match RECOMMENDED → (time agrees with taste: one grind click,
+- Grinder ear (2026-12-09, untuned, backlog item "auto-advance Macina → Pressa"): `audio/GrindDetector.kt`.
+  The grinder is loud steady broadband noise, unlike the 50 Hz pump and unlike speech. Every 100 ms: level of the
+  sample-to-sample difference (treble; cuts 50 Hz ~34 dB) vs the room's floor (quieter fifth of the last 10 s).
+  On: +15 dB with the last 6 frames within 6 dB (steady); off: under floor +7 dB for 5 frames; a run ≥ 2 s counts.
+  Thresholds are guesses (synthetic tests only, `GrindDetectorTest`). Brew guide step 2 (Macina) opens the mic via
+  `PumpProbe(prefix = "grind")` (now generic over a `MicDetector`): a row on the open card shows "In ascolto della
+  macina" / "Macino… N s" and a level meter; a full grind heard ending moves to step 3 with a haptic. Tapping on
+  still works and marks "next". Recordings `grind_<ms>.wav` + `.json` (grind_on/off + next) kept when the grinder
+  was heard or Next tapped; `tools/dock/pull-audio.sh` pulls them. Tune against them next.
+- Coach v2 (`data/Coach.kt`): reads main-run time (vs 25–30 s), yield and taste. Yield is weighed in
+  grams (stored in `shot.yieldMl`, 1 g ≈ 1 ml) and judged ±15 % against "the usual": median of the last
+  8 weighed shots of the same drink + strength, any coffee, once there are 3 (`Coach.usualYield`). Before
+  that only a yield > 15 % under the preset is flagged (the owner's singles pour 27 g+ for 22.5 ml, so
+  over the preset means nothing). The timer's yield card starts at the usual and "L'ho pesata" counts as
+  weighed. Then then one step: match RECOMMENDED → (time agrees with taste: one grind click,
   community, unless that grind was already tried with the opposite taste) → strength toward the taste
   (skipped for sour + over-yield) → temperature → grind click. Notes (max 2): channeling when taste and
   time disagree, over/under-yield, stale beans, settling. Right panel scrolls.
+  Puck in the evaluation (owner, 2026-12-09: "important"): Gemini also classes each puck photo in `puck.issue`
+  (ok / channeling / uneven / wet / unclear; older rows have none). The coach reads the shot's after-brew puck:
+  shown as a chip with the photo in the summary ("Puck: channeling", amber when off; "Puck non fotografato"
+  otherwise) and in the reading sentence; channeling or uneven + a non-balanced taste → step PUCK_PREP first
+  ("Prima sistema il puck": level, tamp until the tamper meets the funnel, clean rim; settings unchanged),
+  since time and taste then say nothing about the grind; balanced + channeling/uneven → note; wet → note except
+  the luxe basket (manual: water on a quad puck is normal); a good puck silences the "spesso è channeling" note.
+  Wet puck = "too fine" evidence (2026-12-09, owner: Gemini said "too wet, too fine"): bitter + wet → one click
+  coarser even with the time in the window (`Reason.PUCK_AND_TASTE`); sour + wet → never a finer click, note
+  `PUCK_WET_SOUR` (underfilled basket / tamp); not on the luxe basket. Gemini's first "!" line shows under the
+  chips; a photo with no `issue` gets "Rianalizza" (`vm.reanalyse`, context rebuilt from the saved shot).
+  `PuckEntity.file(filesDir)` falls back to the file name under this app's `pucks/` (copied databases).
+  Puck rules are community, labelled so. The advice updates live when the verdict arrives (`CoachPuckTest`,
+  `CoachScreenShots` → `app/build/shots/coach_puck_*.png`).
+- Coach is two steps (2026-12-09, owner chose proposal A "Tre manopole" from
+  https://claude.ai/artifact/QzmsTbrJcd6LARQTXDk23p, with better taste choices): step 1 "Com'era?" alone, breathing
+  amber glow, three glass cards (steel knob with a taste wave: sour jagged, balanced round, bitter a heavy dip; word;
+  how it feels) over a citrus→roast strip. Tap → the card lifts, the others dim, 0.8 s later the evaluation slides in:
+  left "Lo shot in breve" (tiles: main run on the 25–30 s bar, yield vs usual/preset, grind vs recommended,
+  intensity · temp) + puck tile (photo, class, Gemini's first warning, Rianalizza) + delete; right the one next
+  step and "Salva nel registro". "Cambia" goes back. A shot already rated opens on step 2.
+  Screenshots `docs/screenshots/coach_ask_dark.png`, `coach_result_dark.png`.
 - Brew guide: step 3 (tamp) has "Foto del puck · facoltativa" (before photo); step 5 (Eroga) holds the only
   forward action, "Sono pronto" → timer (no CTA in the right column). Timer while waiting: the ring face says
   "Premi sulla macchina / START / BREW" (second labels hidden), "In ascolto" below, "Avvia a mano" as
@@ -131,6 +168,36 @@ everything is still open.
   installs with PackageInstaller (silent as device owner) only while the shelf shows and no shot runs, or on
   "Installa ora". Keys `update.checked|pending|done|failed|tokenExp`. A failed version is not auto-retried.
   Not yet tried on the phone: needs the secrets and one last install by cable.
+- First-time setup guide (`SetupScreen.kt`, route `setup`, 2026-12-07): 13 steps in the manual's
+  "Getting started" order (printed pp. 68–75: place, unbox + accessory checklist, hand-wash, hardness
+  strip, hd on the machine, water filter soak/rinse, date +2 months, reservoir, hopper, lock the
+  portafilter, CLASSIC M+ flush, ready). Each step plays a short looping clip of real footage cut from
+  Ninja's official "Getting started" video (YouTube DIwZvdYx9jo, owner downloaded it 2026-12-09; sources on
+  branch `video-source`, `media/source/`). History of the art: flat line art → on-device Canvas "3D" ("PS2
+  graphics") → three.js studio renders (direction A, 2026-12-08: "still looks like a 2008 videogame", removed,
+  `tools/setup-art` is in git history) → real footage (direction C, 2026-12-09). Clips: `res/raw/setup_NN.mp4`
+  (660×792 H.264, no audio, 1.4–10 s, ~2.7 MB in all) + `drawable-nodpi/setup_poster_NN.jpg`, made by
+  `tools/setup-video/clips.py` (README there: time ranges and crops per step, 0.5 s dissolve loop). Played
+  by `ClipView` (MediaPlayer on a TextureView, muted, looping, fades in on the first frame; poster beneath;
+  under Robolectric only the poster). Ninja's video has no shot for placing the machine (step 2 shows a
+  front close-up) nor for the water filter soak/date (steps 7–8 reuse the reservoir shot): own clips could
+  replace them. The hd step shows the machine's own hd 05→03 (no overlay). The hardness picker writes `care.hd`; leaving the date step forward writes
+  `care.filter` = today; finishing writes `setup.done`. Countdown timers (strip 10 s / 1 min,
+  filter 5 min / 60 s) sit under the clip (the clip is lifted). Entry: "?" on Home next to the bean chip, or an amber
+  "Prima configurazione" pill while there are no shots and no `setup.done`. The intro step's QR (`QrCode` in
+  Components, shared with the puck screen) opens the full Ninja video on YouTube (DIwZvdYx9jo; it was the owner's
+  Vimeo link https://vimeo.com/1090531954 until 2026-12-09, a 37 s Spanish promo, not a tutorial): the dock has no browser in kiosk mode, so the Pixel opens it.
+  Owner chose setup over a daily-use tour (2026-12-07). Clips not yet seen on the Mi A2 Lite.
+- Cloud builds: `./gradlew assembleRelease -Ptwin` makes "Luxe test" (`com.luxe.companion.test`), which installs
+  next to the dock's app: a cloud build is signed with another debug key, so it cannot update the real app (the
+  Mac's `~/.android/debug.keystore` signs that one). No Gemini key built in (type it on the dock), not device owner
+  (no kiosk), RECORD_AUDIO needs `pm grant`.
+- Screenshot tests on the JVM (Robolectric, native graphics): `./gradlew testDebugUnitTest -Pshots`
+  writes `app/build/shots/*.png` (`SetupScreenShots`, both themes); skipped without `-Pshots`. Overview
+  sheets in `docs/screenshots/setup_guide_{dark,light}.png` (posters on the stage), animated preview
+  `setup_guide_motion.gif` (from the clips). Cloud sessions can build:
+  JDK 17 + Android SDK (platform 36, build-tools 36) install from dl.google.com, `sdk.dir` in
+  `local.properties`.
 - `ui/theme/LuxeTheme.kt`: tokens from `design/luxe.css`. `ui/components/Components.kt`:
   shared pieces. `ui/screens/`: Main, Brew, Timer, Beans, Soon (placeholder).
 - No Material dependency and no real-time blur: glass is a translucent gradient.
@@ -178,6 +245,10 @@ everything is still open.
   grams ground per filter size/strength, so this is unknown, not confirmed. Keep filter
   drinks in the app but low priority; a useful feature is logging the real dose (weigh
   the portafilter before and after grinding) so the owner can see what each size uses.
+- Bean freshness window: the owner accepts beans up to **90 days** from roast (2026-12-09,
+  `BrewPrefs.BEAN_OK_DAYS`): rings, "giorno N di 90", the stale warning and the coach's stale note use it;
+  the texts still quote the manual's "use within 20 days" (`MachineFacts.BEAN_FRESH_DAYS`). Roast-date
+  −/+ buttons repeat while held.
 - Owner's unit (confirmed by owner 2026-11-10): has single, double and luxe baskets and
   mostly uses the single; froth styles are steamed, thin, thick and cold foam (no
   Extra-Thick); all filter styles use the luxe basket.

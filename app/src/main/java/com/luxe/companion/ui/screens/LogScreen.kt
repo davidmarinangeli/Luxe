@@ -191,7 +191,7 @@ private fun ShotRow(s: ShotEntity, onClick: () -> Unit) {
             )
         }
         Cell(3) { Txt(String.format(Locale.ITALY, "%.1f s", s.seconds), size = 13.sp, color = c.soft, maxLines = 1) }
-        Cell(4) { Txt(s.yieldMl?.let { num(it) + " ml" } ?: "—", size = 13.sp, color = c.soft, maxLines = 1) }
+        Cell(4) { Txt(s.yieldMl?.let { num(it) + " g" } ?: "—", size = 13.sp, color = c.soft, maxLines = 1) }
         Cell(5) {
             val t = Taste.of(s.taste)
             when (t) {

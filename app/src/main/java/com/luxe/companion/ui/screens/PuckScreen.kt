@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,16 +56,13 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.EncodeHintType
-import com.google.zxing.qrcode.QRCodeWriter
-import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.luxe.companion.BuildConfig
 import com.luxe.companion.GEMINI_KEY
 import com.luxe.companion.geminiKey
 import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
 import com.luxe.companion.data.db.PuckEntity
+import com.luxe.companion.data.db.file
 import com.luxe.companion.ui.components.Cta
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Lab
@@ -200,18 +196,7 @@ private fun Fab(label: String, add: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Qr(url: String) {
-    val matrix = remember(url) {
-        QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 0, 0, mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.L, EncodeHintType.MARGIN to 0))
-    }
-    Canvas(Modifier.size(196.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFFF2EFEA)).padding(12.dp)) {
-        val n = matrix.width
-        val cell = size.width / n
-        for (y in 0 until n) for (x in 0 until n) {
-            if (matrix[x, y]) drawRect(Color(0xFF15181B), Offset(x * cell, y * cell), Size(cell + .5f, cell + .5f))
-        }
-    }
-}
+private fun Qr(url: String) = com.luxe.companion.ui.components.QrCode(url, 196.dp)
 
 @Composable
 private fun Dots() {
@@ -246,10 +231,11 @@ private fun PhotoCard(title: String, p: PuckEntity?, hint: String) {
         }
         return
     }
+    val filesDir = androidx.compose.ui.platform.LocalContext.current.filesDir
     val bmp by produceState<ImageBitmap?>(null, p.path) {
         value = withContext(Dispatchers.IO) {
             val o = BitmapFactory.Options().apply { inSampleSize = 2 }
-            BitmapFactory.decodeFile(p.path, o)?.asImageBitmap()
+            BitmapFactory.decodeFile(p.file(filesDir).path, o)?.asImageBitmap()
         }
     }
     Column(

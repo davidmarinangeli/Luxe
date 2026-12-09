@@ -52,6 +52,7 @@ import com.luxe.companion.ui.components.luxeBackground
 import com.luxe.companion.ui.screens.BeansScreen
 import com.luxe.companion.ui.screens.BrewScreen
 import com.luxe.companion.ui.screens.CareScreen
+import com.luxe.companion.ui.screens.SetupScreen
 import com.luxe.companion.ui.screens.CoachScreen
 import com.luxe.companion.ui.screens.RecipeScreen
 import com.luxe.companion.ui.screens.PuckScreen
@@ -182,6 +183,7 @@ class MainActivity : ComponentActivity() {
                                 vm,
                                 onDrink = ::openDrink,
                                 onBeans = ::beans,
+                                onSetup = { nav.navigate("setup") },
                             )
                         }
                         composable("brew/{drinkId}") { e ->
@@ -206,6 +208,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         composable("care") { CareScreen(vm) }
+                        composable("setup") { SetupScreen(vm, onExit = { home() }, onAddBean = { home(); beans() }) }
                         composable("puck/{after}") { e ->
                             PuckScreen(vm, afterShot = e.arguments?.getString("after") == "true", onContinue = { nav.popBackStack() })
                         }

@@ -1,16 +1,28 @@
 package com.luxe.companion.ui.screens
 
+import android.os.SystemClock
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import kotlinx.coroutines.delay
+import java.util.Locale
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -25,21 +37,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -88,6 +95,7 @@ import kotlin.math.atan2
 import kotlin.math.roundToInt
 
 /** Step 3 is tamping: the before-brew puck photo is offered there. */
+private const val GRIND_STEP = 2
 private const val TAMP_STEP = 3
 private const val DEFAULT_GRIND = 13 // middle of the 1..25 dial, only until the owner sets a value
 private const val STEP_DEG = 270f / 24f // one click of the side dial on our 270 degree sweep
@@ -105,6 +113,25 @@ fun BrewScreen(vm: LuxeViewModel, drink: Drink, onStartTimer: () -> Unit, onPuck
     val temp = BrewPrefs.temp(settings, scope)
     var step by rememberSaveable { mutableIntStateOf(2) }
     var editingRec by rememberSaveable { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+
+    // The grind step listens for the grinder; a full grind heard ending moves on to tamping.
+    val onGrindStep = step == GRIND_STEP
+    DisposableEffect(onGrindStep) {
+        if (onGrindStep) vm.startGrindEar()
+        onDispose { if (onGrindStep) vm.stopGrindEar() }
+    }
+    val heard = vm.grindsHeard
+    var seen by remember { mutableIntStateOf(heard) }
+    LaunchedEffect(heard) {
+        if (heard > seen) {
+            seen = heard
+            if (step == GRIND_STEP) {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                step = TAMP_STEP
+            }
+        }
+    }
 
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         /* ----- steps: the open one gets the room, the others shrink to one line ----- */
@@ -135,7 +162,11 @@ fun BrewScreen(vm: LuxeViewModel, drink: Drink, onStartTimer: () -> Unit, onPuck
                     val extra = if (n == TAMP_STEP) stringResource(R.string.step_puck_photo) to { vm.startTimerFor(setup); onPuck() } else null
                     // The last step is where brewing happens: its card holds the only way forward.
                     val go = if (n == steps.size) stringResource(R.string.start_timer) to { vm.startTimerFor(setup); onStartTimer() } else null
-                    OpenStep(n, title, detail, last = n == steps.size, modifier = Modifier.weight(1f), extra = extra, go = go) {
+                    OpenStep(
+                        n, title, detail, last = n == steps.size, modifier = Modifier.weight(1f), extra = extra, go = go,
+                        ear = if (n == GRIND_STEP) { { GrindEar(vm) } } else null,
+                    ) {
+                        if (n == GRIND_STEP) vm.markGrindNext()
                         if (n < steps.size) step = n + 1
                     }
                 } else {
@@ -239,11 +270,44 @@ private fun brewSteps(drink: Drink, strength: Strength, mine: Int, rec: Int?): L
     )
 }
 
+/**
+ * The grind step's ear: listening, or grinding with the seconds counting, and a level meter of how
+ * loud the treble is over the room. Shown only when the microphone is open.
+ */
+@Composable
+private fun GrindEar(vm: LuxeViewModel) {
+    if (!vm.grindListening) return
+    val c = LocalLuxe.current
+    var level by remember { mutableFloatStateOf(0f) }
+    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            level = vm.grindLevel()
+            now = SystemClock.elapsedRealtime()
+            delay(100)
+        }
+    }
+    val shown by animateFloatAsState(level, tween(100), label = "level")
+    val on = vm.grinding
+    Row(Modifier.fillMaxWidth().height(26.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(if (on) c.fill else c.mute))
+        Txt(
+            if (on) stringResource(R.string.grind_ear_on, String.format(Locale.ITALY, "%.1f", (now - vm.grindStartedAt) / 1000.0))
+            else stringResource(R.string.grind_ear_listening),
+            size = 12.sp, weight = FontWeight.SemiBold, color = if (on) c.acc else c.soft, maxLines = 1,
+        )
+        Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(c.track)) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(shown).background(if (on) c.fill else c.soft))
+        }
+    }
+}
+
 /** The step being done right now: big, takes all the spare height. Tap to move on. */
 @Composable
 private fun OpenStep(
     n: Int, title: String, detail: String, last: Boolean, modifier: Modifier,
-    extra: Pair<String, () -> Unit>? = null, go: Pair<String, () -> Unit>? = null, onNext: () -> Unit,
+    extra: Pair<String, () -> Unit>? = null, go: Pair<String, () -> Unit>? = null,
+    ear: (@Composable () -> Unit)? = null, onNext: () -> Unit,
 ) {
     val c = LocalLuxe.current
     Column(
@@ -268,6 +332,7 @@ private fun OpenStep(
         ) { d ->
             Txt(d, Modifier.fillMaxWidth(), size = 15.sp, lineHeight = 21.sp, color = c.ink)
         }
+        ear?.invoke()
         extra?.let { (label, act) -> Ghost(label, Modifier.fillMaxWidth(), height = 40.dp, onClick = act) }
         go?.let { (label, act) -> Cta(label, Modifier.fillMaxWidth(), height = 52.dp, fontSize = 15.sp, trailing = Icons.Arrow, onClick = act) }
         if (!last && extra == null) {

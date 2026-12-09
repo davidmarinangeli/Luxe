@@ -74,7 +74,8 @@ object Updater {
     private var nextCheckAt = -1L
     private var failedCode = -1
 
-    val configured: Boolean get() = BuildConfig.UPDATE_TOKEN.isNotBlank()
+    /** Off without a token, and in the "Luxe test" twin (-Ptwin): releases are the dock's app. */
+    val configured: Boolean get() = BuildConfig.UPDATE_TOKEN.isNotBlank() && !BuildConfig.APPLICATION_ID.endsWith(".test")
 
     /**
      * Called every few seconds while the app is on screen. Checks when due; installs a ready

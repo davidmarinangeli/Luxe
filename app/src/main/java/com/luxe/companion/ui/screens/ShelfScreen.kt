@@ -112,7 +112,7 @@ fun ShelfScreen(vm: LuxeViewModel) {
                             val day = beanDay(b)
                             add(
                                 if (day == null) stringResource(R.string.roast_unknown_short)
-                                else stringResource(R.string.shelf_day, day, MachineFacts.BEAN_FRESH_DAYS),
+                                else stringResource(R.string.shelf_day, day, BrewPrefs.BEAN_OK_DAYS),
                             )
                         }
                         shots.firstOrNull()?.let { add(lastShot(it.atMillis, at.toLocalDate())) }

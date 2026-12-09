@@ -85,7 +85,7 @@ Files: `app/src/main/java/com/luxe/companion/ui/screens/LogScreen.kt`, `CoachScr
 
 Files: `app/src/main/java/com/luxe/companion/data/Coach.kt`, `ui/screens/CoachScreen.kt`, `ui/screens/TimerScreen.kt`, `docs/espresso-americano-community-analytics-spec.md`
 
-- [ ] **Fix the misleading yield/crema warning and support grams (`g`) natively:**
+- [x] **Fix the misleading yield/crema warning and support grams (`g`) natively:** *(done 2026-12-07: yield in grams everywhere; judged against the median of the last weighed shots of the same drink + strength once there are 3; before that only a yield well under the preset is flagged)*
   - *Current:* `Coach.kt` flags `OVER_YIELD` whenever `yieldMl > target * 1.15` (`> 25.9 ml` for a `22.5 ml` Single) and prints `coach_note_over` (*"Nel bicchiere la crema gonfia il volume: pesare in grammi e piu preciso"*). Because the owner already weighs in grams (scale `ml = g`) and single extractions on this unit consistently yield `>= 27 g`, this warning fires falsely on every shot.
   - *TODO:*
     - Support weighing in grams (`g`) directly on `YieldCard` (`TimerScreen.kt`) and drop the crema-in-glass nag when weighing by mass.
@@ -127,7 +127,7 @@ Files: `app/src/main/java/com/luxe/companion/ui/screens/CareScreen.kt`, `docs/es
 
 Files: `app/src/main/java/com/luxe/companion/ui/screens/RecipeScreen.kt`, `data/machine/MachineFacts.kt`, `data/machine/CommunityAdvice.kt`, `MainActivity.kt`, `res/values/strings.xml`
 
-- [ ] **BUG FIX — Correct Milk Jug MIN/MAX values & audit all ES601EU specs:**
+- [x] **BUG FIX — Correct Milk Jug MIN/MAX values & audit all ES601EU specs:** *(jug part done 2026-12-07: fixed 65/235 ml in `MachineFacts`, tap-to-cycle chip removed, MAX handled for the 240 ml latte; VERIFY audit still open)*
   - *Root cause of `MIN lattiera 200 ml` on Cappuccino (`150 ml`):* `JUG_MIN_OPTIONS` in `RecipeScreen.kt` cycled up to `200` and persisted `jug.min=200` in Room.
   - *Owner-verified hardware fact on ES601EU:* Frother jug markings are **MIN 65 ml / MAX 235 ml**.
   - *TODO:* Update default/built-in jug limits to **65 ml MIN / 235 ml MAX** (check EU vs US regional differences, clear/migrate stale `200` setting), verify single-variant milk math (e.g. Cappuccino single = 75 ml >= 65 ml MIN), and audit all other `VERIFY` items in `MachineFacts.kt` and `docs/es601eu-manual-facts.md` so no wrong machine facts remain.

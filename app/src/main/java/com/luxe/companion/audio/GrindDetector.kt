@@ -1,0 +1,81 @@
+package com.luxe.companion.audio
+
+import kotlin.math.log10
+
+/**
+ * Hears the built-in grinder. Untuned first version (2026-12-09): no grinder recordings yet, so the
+ * thresholds are guesses; each grind step saves `grind_<millis>.wav` + `.json` for tuning.
+ *
+ * The grinder's motor and burrs make a loud, steady, broadband noise, unlike the pump (a 50 Hz hum)
+ * and unlike voices (they rise and fall several times a second). So every 100 ms it measures the
+ * treble: the level of the sample-to-sample difference, which cuts 50 Hz by ~34 dB and lifts the
+ * hiss of the burrs. On: [RISE_DB] over the room's own floor for [ON_FRAMES] frames in a row, with
+ * the last [ON_FRAMES] frames within [STEADY_DB] of each other (a motor, not speech). Off: back under
+ * floor + [FALL_DB] for [OFF_FRAMES] frames. Events carry the sample where the change began.
+ */
+class GrindDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) : MicDetector {
+    private var prev = 0
+    private var acc = 0.0
+    private var count = 0
+    private var total = 0L
+    private val recent = ArrayDeque<Double>()
+    private val history = ArrayDeque<Double>()
+    private var floor = Double.NaN
+    var on = false
+        private set
+    private var streak = 0
+
+    /** dB over the room's floor in the last frame, for a live meter (read from any thread). */
+    @Volatile var overFloor = 0.0
+        private set
+
+    override fun feed(buf: ShortArray, n: Int) {
+        for (i in 0 until n) {
+            val x = buf[i].toInt()
+            val d = (x - prev).toDouble()
+            prev = x
+            acc += d * d
+            total++
+            if (++count == HOP) {
+                frame(10 * log10(acc / HOP + 1))
+                acc = 0.0
+                count = 0
+            }
+        }
+    }
+
+    private fun frame(level: Double) {
+        recent.addLast(level)
+        if (recent.size > ON_FRAMES) recent.removeFirst()
+        if (!on) {
+            history.addLast(level)
+            if (history.size > FLOOR_FRAMES) history.removeFirst()
+            floor = history.sorted()[history.size / 5]
+        }
+        overFloor = level - floor
+        // Wait for a second of room before judging anything.
+        if (history.size < 10) return
+        val steady = recent.size == ON_FRAMES && recent.max() - recent.min() < STEADY_DB
+        val want = if (on) overFloor > FALL_DB else overFloor > RISE_DB && steady
+        streak = if (want != on) streak + 1 else 0
+        if (streak >= (if (on) OFF_FRAMES else 1) && (on || steady)) {
+            on = want
+            streak = 0
+            val back = if (on) ON_FRAMES else OFF_FRAMES
+            onChange(on, (total - back * HOP).coerceAtLeast(0))
+        }
+    }
+
+    companion object {
+        private const val HOP = PumpProbe.RATE / 10
+        /** The room's floor: the quieter fifth of the last 10 s heard while not grinding. */
+        private const val FLOOR_FRAMES = 100
+        const val RISE_DB = 15.0
+        const val FALL_DB = 7.0
+        const val STEADY_DB = 6.0
+        const val ON_FRAMES = 6
+        const val OFF_FRAMES = 5
+        /** Shorter runs are not a dose being ground (a bump, a cup on the tray). */
+        const val MIN_GRIND_S = 2.0
+    }
+}
