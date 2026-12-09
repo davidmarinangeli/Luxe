@@ -104,6 +104,15 @@ everything is still open.
   `shot.mainStartS` (Room v4) stores when the main run began; the coach and the 25–30 s window use the
   main run (hand-timed shots: total − 10 s, marked estimated). "Avvia a mano"/Stop remain. Not yet tried
   live on the machine.
+- Grinder ear (2026-12-09, untuned, backlog item "auto-advance Macina → Pressa"): `audio/GrindDetector.kt`.
+  The grinder is loud steady broadband noise, unlike the 50 Hz pump and unlike speech. Every 100 ms: level of the
+  sample-to-sample difference (treble; cuts 50 Hz ~34 dB) vs the room's floor (quieter fifth of the last 10 s).
+  On: +15 dB with the last 6 frames within 6 dB (steady); off: under floor +7 dB for 5 frames; a run ≥ 2 s counts.
+  Thresholds are guesses (synthetic tests only, `GrindDetectorTest`). Brew guide step 2 (Macina) opens the mic via
+  `PumpProbe(prefix = "grind")` (now generic over a `MicDetector`): a row on the open card shows "In ascolto della
+  macina" / "Macino… N s" and a level meter; a full grind heard ending moves to step 3 with a haptic. Tapping on
+  still works and marks "next". Recordings `grind_<ms>.wav` + `.json` (grind_on/off + next) kept when the grinder
+  was heard or Next tapped; `tools/dock/pull-audio.sh` pulls them. Tune against them next.
 - Coach v2 (`data/Coach.kt`): reads main-run time (vs 25–30 s), yield and taste. Yield is weighed in
   grams (stored in `shot.yieldMl`, 1 g ≈ 1 ml) and judged ±15 % against "the usual": median of the last
   8 weighed shots of the same drink + strength, any coffee, once there are 3 (`Coach.usualYield`). Before

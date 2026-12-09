@@ -13,7 +13,7 @@ import kotlin.math.log10
  * so broadband noise does not count) and against the room's own 50 Hz floor. Three frames in a row
  * switch it on or off. Events are reported with the sample where the change began.
  */
-class PumpDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) {
+class PumpDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) : MicDetector {
     /** Ring buffer of the last WIN samples; [head] is the oldest. */
     private val window = ShortArray(WIN)
     private var head = 0
@@ -28,7 +28,7 @@ class PumpDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) {
     private var streak = 0
 
     /** Feed raw samples as they arrive from the microphone. */
-    fun feed(buf: ShortArray, n: Int) {
+    override fun feed(buf: ShortArray, n: Int) {
         for (i in 0 until n) {
             window[head] = buf[i]
             head = (head + 1) % WIN

@@ -21,7 +21,18 @@ import kotlin.concurrent.thread
  * the pump detector will be tuned against. A recording with no Start tap is thrown away, so only
  * real shots are kept. Files: `filesDir/audio/shot_<millis>.wav` + `.json`; pull them with adb.
  */
-class PumpProbe(private val dir: File, private val listener: (on: Boolean, atElapsed: Long) -> Unit) {
+class PumpProbe(
+    private val dir: File,
+    /** File name prefix: `shot` on the timer, `grind` on the brew guide's grind step. */
+    private val prefix: String = "shot",
+    /** A recording is kept only if this mark was made (the owner's Start tap, or the grind step's Next). */
+    private val keepMark: String = "start",
+    /** Name of what the detector hears, for the marks: `pump_on` / `pump_off`, `grind_on` / ... */
+    private val event: String = "pump",
+    /** What listens to the audio; it reports on/off with the sample where the change began. */
+    private val detector: ((on: Boolean, sample: Long) -> Unit) -> MicDetector = { PumpDetector(it) },
+    private val listener: (on: Boolean, atElapsed: Long) -> Unit,
+) {
     private var rec: AudioRecord? = null
     private var worker: Thread? = null
     @Volatile private var running = false
@@ -45,7 +56,7 @@ class PumpProbe(private val dir: File, private val listener: (on: Boolean, atEla
                 ?: AudioRecord(MediaRecorder.AudioSource.MIC, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, min * 4)
         }.getOrNull()?.takeIf { it.state == AudioRecord.STATE_INITIALIZED } ?: return
         dir.mkdirs()
-        val f = File(dir, "shot_${System.currentTimeMillis()}.wav")
+        val f = File(dir, "${prefix}_${System.currentTimeMillis()}.wav")
         file = f
         synchronized(marks) { marks.clear() }
         samples = 0
@@ -54,11 +65,11 @@ class PumpProbe(private val dir: File, private val listener: (on: Boolean, atEla
         running = true
         r.startRecording()
         val t0 = startedAt
-        val detector = PumpDetector { on, sample ->
-            synchronized(marks) { marks += (if (on) "pump_on" else "pump_off") to sample }
+        val detector = detector { on, sample ->
+            synchronized(marks) { marks += (if (on) "${event}_on" else "${event}_off") to sample }
             listener(on, t0 + sample * 1000 / RATE)
         }
-        worker = thread(name = "pump-probe", isDaemon = true) {
+        worker = thread(name = "$prefix-probe", isDaemon = true) {
             val out = if (keep) RandomAccessFile(f, "rw").apply { setLength(0); write(ByteArray(44)) } else null // header on stop
             val buf = ShortArray(RATE / 10)
             val bytes = ByteArray(buf.size * 2)
@@ -80,7 +91,7 @@ class PumpProbe(private val dir: File, private val listener: (on: Boolean, atEla
         }
     }
 
-    /** A tap on the timer: "start", "drip" or "stop". */
+    /** A tap: "start", "drip" or "stop" on the timer, "next" on the grind step. */
     fun mark(what: String) {
         if (!running) return
         synchronized(marks) { marks += what to samples }
@@ -96,7 +107,8 @@ class PumpProbe(private val dir: File, private val listener: (on: Boolean, atEla
         val f = file ?: return
         val m = synchronized(marks) { marks.toList() }
         if (!keep) return
-        if (m.none { it.first == "start" }) { f.delete(); return }
+        // The grind step also keeps a recording where the grinder was heard, even with no tap.
+        if (m.none { it.first == keepMark || (event != "pump" && it.first == "${event}_on") }) { f.delete(); return }
         val json = JSONObject()
             .put("rate", RATE)
             .put("samples", samples)

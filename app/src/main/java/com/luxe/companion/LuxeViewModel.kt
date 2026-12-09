@@ -19,6 +19,7 @@ import com.luxe.companion.data.machine.Drink
 import com.luxe.companion.data.machine.Strength
 import com.luxe.companion.data.db.PuckEntity
 import com.luxe.companion.data.db.file
+import com.luxe.companion.audio.GrindDetector
 import com.luxe.companion.audio.PumpProbe
 import com.luxe.companion.puck.PuckCheck
 import com.luxe.companion.puck.PuckResult
@@ -253,6 +254,65 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     override fun onCleared() {
         server.stop()
         probe.stop()
+        grindProbe.stop()
+    }
+
+    /* ----- the grinder's ear (brew guide, grind step) ----- */
+
+    private var grindDetector: GrindDetector? = null
+    private val grindProbe = PumpProbe(
+        File(app.filesDir, "audio"), prefix = "grind", keepMark = "next", event = "grind",
+        detector = { cb -> GrindDetector(cb).also { grindDetector = it } },
+    ) { on, at -> viewModelScope.launch { onGrind(on, at) } }
+
+    /** Listening on the grind step (false: no microphone, or the step is not open). */
+    var grindListening by mutableStateOf(false)
+        private set
+    /** The grinder is running right now, as heard; when it started (elapsedRealtime). */
+    var grinding by mutableStateOf(false)
+        private set
+    var grindStartedAt by mutableStateOf(0L)
+        private set
+    /** Counts up each time a full grind (≥ [GrindDetector.MIN_GRIND_S]) is heard ending: the step moves on. */
+    var grindsHeard by mutableStateOf(0)
+        private set
+    /** Seconds of the last grind heard. */
+    var lastGrindS by mutableStateOf<Double?>(null)
+        private set
+
+    /** Grind step open: listen for the grinder (audio saved for tuning unless the setting says "off"). */
+    fun startGrindEar() {
+        grinding = false
+        grindProbe.start(keep = settings.value[PumpProbe.SETTING] != "off")
+        grindListening = grindDetector != null
+    }
+
+    fun stopGrindEar() {
+        grindProbe.stop()
+        grindDetector = null
+        grindListening = false
+        grinding = false
+    }
+
+    /** The owner tapped on to the next step: ground truth for tuning. */
+    fun markGrindNext() = grindProbe.mark("next")
+
+    /** How loud the treble is over the room, 0..1, for the step's meter. */
+    fun grindLevel(): Float = ((grindDetector?.overFloor ?: 0.0) / 30.0).coerceIn(0.0, 1.0).toFloat()
+
+    private fun onGrind(on: Boolean, at: Long) {
+        if (on) {
+            grinding = true
+            grindStartedAt = at
+            return
+        }
+        if (!grinding) return
+        grinding = false
+        val s = (at - grindStartedAt) / 1000.0
+        if (s >= GrindDetector.MIN_GRIND_S) {
+            lastGrindS = s
+            grindsHeard++
+        }
     }
 
     /* ----- the microphone timer ----- */

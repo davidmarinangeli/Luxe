@@ -96,6 +96,8 @@
     <string name="value_unknown">non indicata</string>
     <string name="value_na">non regolabile</string>
     <string name="step_grind_detail_own">Gira la ghiera laterale fino a %1$d, poi premi START GRIND. Il display dice %2$d: tieni il tuo valore.</string>
+    <string name="grind_ear_listening">In ascolto della macina</string>
+    <string name="grind_ear_on">Macino… %1$s s</string>
     <string name="step_next">Tocca per il passo successivo →</string>
     <string name="dial_mine">la tua</string>
     <string name="seg_mine">La tua</string>
