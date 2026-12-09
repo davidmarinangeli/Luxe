@@ -44,7 +44,24 @@ class CoachScreenShots {
 
     private val out = System.getProperty("luxe.shots")?.let { File(it) }
 
-    @Test fun puckInTheSummary() {
+    @Test fun puckInTheSummary() = render(
+        "coach_puck", taste = "sour", seconds = 31.0,
+        verdict = "Channeling evidente", checks = "!Crepa da ore 11 a ore 5\n+Puck compatto", issue = "channeling",
+    )
+
+    /** Bitter, time in the window, wet puck: one click coarser, Gemini's warning under the chips. */
+    @Test fun wetPuck() = render(
+        "coach_puck_wet", taste = "bitter", seconds = 38.0,
+        verdict = "Puck bagnato", checks = "!Troppo fine: acqua sopra il puck, superficie molle\n+Bordo pulito", issue = "wet",
+    )
+
+    /** A photo Gemini did not class (call failed): "Rianalizza". */
+    @Test fun unclassedPuck() = render(
+        "coach_puck_retry", taste = "sour", seconds = 31.0,
+        verdict = "Foto nitida", checks = "+Esposizione corretta\n!Verdetto Gemini non disponibile: timeout", issue = null,
+    )
+
+    private fun render(name: String, taste: String, seconds: Double, verdict: String, checks: String, issue: String?) {
         assumeTrue(out != null)
         out!!.mkdirs()
         val app = ApplicationProvider.getApplicationContext<Application>()
@@ -62,13 +79,13 @@ class CoachScreenShots {
             val shotId = dao.insertShot(
                 ShotEntity(
                     atMillis = System.currentTimeMillis(), drinkId = "espresso_single", beanId = null, grindUsed = 12, grindRec = 12,
-                    strengthDots = 2, brewTemp = "M", seconds = 31.0, firstDripSeconds = 14.0, yieldMl = 27.5, taste = "sour", mainStartS = 10.4,
+                    strengthDots = 2, brewTemp = "M", seconds = seconds, firstDripSeconds = 14.0, yieldMl = 27.5, taste = taste, mainStartS = 10.4,
                 ),
             )
             dao.insertPuck(
                 PuckEntity(
                     atMillis = System.currentTimeMillis(), shotId = shotId, stage = "after", path = photo.path,
-                    verdict = "Channeling evidente", checks = "!Crepa da ore 11 a ore 5\n+Puck compatto", source = "gemini", issue = "channeling",
+                    verdict = verdict, checks = checks, source = "gemini", issue = issue,
                 ),
             )
             shotId
@@ -92,7 +109,7 @@ class CoachScreenShots {
             val view = rule.activity.window.decorView
             val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
             rule.runOnUiThread { view.draw(Canvas(bmp)) }
-            File(out, "coach_puck_${if (l) "light" else "dark"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            File(out, "${name}_${if (l) "light" else "dark"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
     }
 }

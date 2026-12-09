@@ -18,6 +18,7 @@ import com.luxe.companion.data.machine.BrewTemp
 import com.luxe.companion.data.machine.Drink
 import com.luxe.companion.data.machine.Strength
 import com.luxe.companion.data.db.PuckEntity
+import com.luxe.companion.data.db.file
 import com.luxe.companion.audio.PumpProbe
 import com.luxe.companion.puck.PuckCheck
 import com.luxe.companion.puck.PuckResult
@@ -175,45 +176,78 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         // An after-brew photo belongs to the shot just timed; a before-brew one is attached when the shot is saved.
         val linkTo = if (stage == "after") shotId else null
         viewModelScope.launch {
-            val id = dao.insertPuck(PuckEntity(atMillis = System.currentTimeMillis(), shotId = linkTo, stage = stage, path = file.path))
-            analysing = analysing + id
-            val context = puckContext(stage, linkTo)
+            val p = PuckEntity(atMillis = System.currentTimeMillis(), shotId = linkTo, stage = stage, path = file.path)
+            analyse(p.copy(id = dao.insertPuck(p)))
+        }
+    }
+
+    /**
+     * Classify a photo that has no verdict class yet (an older row, or a Gemini call that failed):
+     * the coach's "Rianalizza" link.
+     */
+    fun reanalyse(p: PuckEntity) {
+        if (p.id in analysing) return
+        viewModelScope.launch { analyse(p) }
+    }
+
+    private suspend fun analyse(p: PuckEntity) {
+        analysing = analysing + p.id
+        try {
+            val file = p.file(getApplication<Application>().filesDir)
+            val shot = p.shotId?.let { id -> shots.value.firstOrNull { it.id == id } }
+            val context = if (shot != null) shotContext(p.stage, shot) else puckContext()
             val key = geminiKey(settings.value)
             val result = withContext(Dispatchers.IO) {
                 val basic = PuckCheck.basic(file)
                 val usable = basic.checks.all { it.startsWith("+") }
-                if (key != null && usable) PuckCheck.gemini(file, stage, context, key)
+                if (key != null && usable) PuckCheck.gemini(file, p.stage, context, key)
                     ?: PuckResult(basic.verdict, basic.checks + "!Verdetto Gemini non disponibile: ${PuckCheck.lastError ?: "errore"}", basic.source)
                 else basic
             }
             dao.updatePuck(
-                PuckEntity(
-                    id = id, atMillis = System.currentTimeMillis(), shotId = linkTo, stage = stage, path = file.path,
-                    verdict = result.verdict, checks = result.checks.joinToString("\n"), source = result.source,
-                    issue = result.issue,
+                p.copy(
+                    path = file.path, verdict = result.verdict, checks = result.checks.joinToString("\n"),
+                    source = result.source, issue = result.issue,
                 ),
             )
-            analysing = analysing - id
+        } finally {
+            analysing = analysing - p.id
         }
     }
 
-    /** What Gemini is told besides the photo: basket, dose, grind, and for an after photo how the shot went. */
-    private fun puckContext(stage: String, shotId: Long?): String {
+    /** What Gemini is told for a photo not yet tied to a shot: the brew being set up. */
+    private fun puckContext(): String {
         val s = setup ?: return "non indicato"
-        val shot = shotId?.let { id -> shots.value.firstOrNull { it.id == id } }
-        val target = s.targetMl
         return listOfNotNull(
             s.drink.basket?.name?.lowercase()?.let { "filtro $it" },
             s.drink.doseG?.let { "dose $it g" },
             "macinatura ${s.grindUsed}" + (s.grindRec?.let { " (consigliata dalla macchina $it, scala 1 fine – 25 grossa)" } ?: ""),
             "intensità ${s.strength.dots} puntini",
             s.brewTemp?.let { "temperatura ${it.name}" },
-            activeBean.value?.let { b -> "caffè ${b.name}" + (if (b.roastEpochDay >= 0) ", ${java.time.LocalDate.now().toEpochDay() - b.roastEpochDay} giorni dalla tostatura" else "") },
-            if (stage == "after" && shot != null) "erogazione: ${"%.1f".format(shot.seconds)} s da START (la macchina fa circa 10 s di pre-infusione con pausa)" +
+            beanAge(activeBean.value),
+        ).joinToString(", ")
+    }
+
+    /** What Gemini is told for a photo of a saved shot: its settings, and for an after photo how it went. */
+    private fun shotContext(stage: String, shot: ShotEntity): String {
+        val drink = MachineFacts.drink(shot.drinkId)
+        val target = drink?.outputMl?.entries?.firstOrNull { it.key.dots == shot.strengthDots }?.value
+        return listOfNotNull(
+            drink?.basket?.name?.lowercase()?.let { "filtro $it" },
+            drink?.doseG?.let { "dose $it g" },
+            "macinatura ${shot.grindUsed}" + (shot.grindRec?.let { " (consigliata dalla macchina $it, scala 1 fine – 25 grossa)" } ?: ""),
+            "intensità ${shot.strengthDots} puntini",
+            shot.brewTemp?.let { "temperatura $it" },
+            beanAge(beans.value.firstOrNull { it.id == shot.beanId }),
+            if (stage == "after") "erogazione: ${"%.1f".format(shot.seconds)} s da START (la macchina fa circa 10 s di pre-infusione con pausa)" +
                 (shot.firstDripSeconds?.let { ", prima goccia a ${"%.1f".format(it)} s" } ?: "") +
                 (shot.yieldMl?.let { y -> ", resa pesata $y g" + (target?.let { t -> " (la macchina eroga da sola $t ml)" } ?: "") } ?: "") +
                 (shot.taste?.let { ", gusto $it" } ?: "") else null,
         ).joinToString(", ")
+    }
+
+    private fun beanAge(b: BeanEntity?): String? = b?.let {
+        "caffè ${it.name}" + (if (it.roastEpochDay >= 0) ", ${java.time.LocalDate.now().toEpochDay() - it.roastEpochDay} giorni dalla tostatura" else "")
     }
 
     override fun onCleared() {

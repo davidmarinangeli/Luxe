@@ -52,7 +52,34 @@ class CoachPuckTest {
     @Test fun wetQuadPuckIsNormal() {
         // Manual: a quad may leave water on the puck.
         assertFalse(advise(Taste.BITTER, PuckIssue.WET, shot("espresso_quad")).notes.contains(CoachNote.PUCK_WET))
-        assertTrue(advise(Taste.BITTER, PuckIssue.WET).notes.contains(CoachNote.PUCK_WET))
+        assertFalse(advise(Taste.BITTER, PuckIssue.WET, shot("espresso_quad")).reason == Reason.PUCK_AND_TASTE)
+        assertTrue(advise(Taste.BALANCED, PuckIssue.WET).notes.contains(CoachNote.PUCK_WET))
+    }
+
+    @Test fun bitterAndWetMeansCoarserEvenInTheWindow() {
+        // Main run 28 s: in the 25–30 s window, so time alone would not move the grind.
+        val inWindow = shot(seconds = 38.0)
+        assertEquals(CoachStep.STRENGTH, advise(Taste.BITTER, null, inWindow).step)
+        val a = advise(Taste.BITTER, PuckIssue.WET, inWindow)
+        assertEquals(CoachStep.GRIND_NUDGE, a.step)
+        assertEquals(Reason.PUCK_AND_TASTE, a.reason)
+        assertEquals(13, a.grindTo)
+        assertFalse(a.notes.contains(CoachNote.PUCK_WET))
+    }
+
+    @Test fun sourAndWetNeverGoesFiner() {
+        // Fast and sour would be one click finer; the wet puck says the grind is already too fine.
+        val a = advise(Taste.SOUR, PuckIssue.WET)
+        assertTrue(a.step != CoachStep.GRIND_NUDGE)
+        assertTrue(a.notes.contains(CoachNote.PUCK_WET_SOUR))
+        // Strength and temperature already tried for this sour shot: still no finer click.
+        val s = shot()
+        val earlier = listOf(
+            s.copy(id = 2, strengthDots = 3, taste = Taste.SOUR.key),
+            s.copy(id = 3, brewTemp = "LO", taste = Taste.SOUR.key),
+        )
+        val b = Coach.advise(s, Taste.SOUR, earlier, null, null, null, puck = PuckIssue.WET)
+        assertEquals(CoachStep.DONE_ALL, b.step)
     }
 
     @Test fun beansAreStaleOnlyAfterTheOwnersThreeMonths() {

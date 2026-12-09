@@ -42,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,6 +66,7 @@ import com.luxe.companion.data.CoachStep
 import com.luxe.companion.data.Level
 import com.luxe.companion.data.PuckIssue
 import com.luxe.companion.data.db.PuckEntity
+import com.luxe.companion.data.db.file
 import com.luxe.companion.data.Reading
 import com.luxe.companion.data.Reason
 import com.luxe.companion.data.Source
@@ -136,7 +138,7 @@ fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: ()
             Row(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Taste.entries.forEach { t -> TasteButton(t, pick == t.key, Modifier.weight(1f).fillMaxHeight()) { pick = t.key } }
             }
-            Readings(shot, Coach.read(shot, shots), after, after != null && after.id in vm.analysing)
+            Readings(shot, Coach.read(shot, shots), after, after != null && after.id in vm.analysing) { vm.reanalyse(it) }
             DeleteLink(onDelete = { vm.deleteShot(shot); onGone() })
         }
 
@@ -212,7 +214,8 @@ private fun s1(v: Double) = String.format(Locale.ITALY, "%.1f", v)
 /** What the shot measured, each with its verdict: amber when off target. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Readings(shot: ShotEntity, r: Reading, after: PuckEntity?, analysing: Boolean) {
+private fun Readings(shot: ShotEntity, r: Reading, after: PuckEntity?, analysing: Boolean, reanalyse: (PuckEntity) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val arrow = { l: Level? -> when (l) { Level.LOW -> " ↓"; Level.HIGH -> " ↑"; else -> "" } }
         r.mainS?.let { m ->
@@ -230,6 +233,32 @@ private fun Readings(shot: ShotEntity, r: Reading, after: PuckEntity?, analysing
         if (after != null) PuckChip(after, analysing)
         else Chip(stringResource(R.string.coach_chip_no_puck), muted = true)
     }
+    if (after != null && !analysing) PuckDetail(after, reanalyse)
+    }
+}
+
+/**
+ * Under the chips: Gemini's first warning on the after photo (what it saw, e.g. "troppo fine"), and
+ * "Rianalizza" when the photo has no class yet (an older photo, or a Gemini call that failed).
+ */
+@Composable
+private fun PuckDetail(p: PuckEntity, reanalyse: (PuckEntity) -> Unit) {
+    val c = LocalLuxe.current
+    val warning = p.checks?.lineSequence()?.firstOrNull { it.startsWith("!") }?.removePrefix("!")?.trim()
+    val filesDir = androidx.compose.ui.platform.LocalContext.current.filesDir
+    val canRetry = p.issue == null && p.verdict != null && remember(p.path) { p.file(filesDir).exists() }
+    if (warning == null && !canRetry) return
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (warning != null) {
+            Txt(warning, Modifier.weight(1f, fill = false), size = 12.sp, color = c.soft, lineHeight = 16.sp, maxLines = 2)
+        }
+        if (canRetry) {
+            Txt(
+                stringResource(R.string.coach_puck_retry), Modifier.press { reanalyse(p) }.padding(vertical = 4.dp),
+                size = 12.sp, weight = FontWeight.Bold, color = c.acc, maxLines = 1,
+            )
+        }
+    }
 }
 
 /** The after-brew puck as part of the shot's summary: photo and verdict, amber when it shows a problem. */
@@ -238,9 +267,10 @@ private fun PuckChip(p: PuckEntity, analysing: Boolean) {
     val c = LocalLuxe.current
     val issue = PuckIssue.of(p.issue)
     val off = issue?.badPrep == true || issue == PuckIssue.WET
+    val filesDir = androidx.compose.ui.platform.LocalContext.current.filesDir
     val bmp by produceState<ImageBitmap?>(null, p.path) {
         value = withContext(Dispatchers.IO) {
-            BitmapFactory.decodeFile(p.path, BitmapFactory.Options().apply { inSampleSize = 8 })?.asImageBitmap()
+            BitmapFactory.decodeFile(p.file(filesDir).path, BitmapFactory.Options().apply { inSampleSize = 8 })?.asImageBitmap()
         }
     }
     val label = when {
@@ -354,6 +384,7 @@ private fun Advice(shot: ShotEntity, taste: Taste, a: CoachAdvice, bean: BeanEnt
         else -> readingSentence(taste, a.reading, a.puck) + " " + when (a.reason) {
             Reason.MACHINE_AGREES -> stringResource(R.string.coach_why_machine, a.grindTo ?: 0)
             Reason.TIME_AND_TASTE -> stringResource(R.string.coach_why_time_taste)
+            Reason.PUCK_AND_TASTE -> stringResource(R.string.coach_why_puck_taste)
             Reason.BITTER_SHORTER -> stringResource(R.string.coach_why_bitter_shorter)
             Reason.SOUR_LONGER -> stringResource(R.string.coach_why_sour_longer)
             Reason.SOUR_TOO_MUCH -> stringResource(R.string.coach_why_sour_too_much)
@@ -379,6 +410,7 @@ private fun Advice(shot: ShotEntity, taste: Taste, a: CoachAdvice, bean: BeanEnt
             CoachNote.PUCK_CHANNELING -> stringResource(R.string.coach_note_puck_channeling)
             CoachNote.PUCK_UNEVEN -> stringResource(R.string.coach_note_puck_uneven)
             CoachNote.PUCK_WET -> stringResource(R.string.coach_note_puck_wet)
+            CoachNote.PUCK_WET_SOUR -> stringResource(R.string.coach_note_puck_wet_sour)
             CoachNote.MIXED -> stringResource(if (taste == Taste.SOUR) R.string.coach_note_mixed_sour else R.string.coach_note_mixed_bitter)
             CoachNote.OVER_YIELD -> stringResource(R.string.coach_note_over, num(a.reading.usualG ?: 0.0))
             CoachNote.UNDER_YIELD -> a.reading.usualG?.let { stringResource(R.string.coach_note_under_usual, num(it)) }

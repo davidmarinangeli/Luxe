@@ -298,6 +298,7 @@
     <string name="coach_yield_vs">%1$s g invece dei %2$s del preset</string>
     <string name="coach_yield_plain">%1$s g in tazza</string>
     <string name="coach_why_machine">La macchina ora consiglia %1$d ed è la direzione giusta.</string>
+    <string name="coach_why_puck_taste">Gusto e puck dicono la stessa cosa, troppo fine: uno scatto più grosso, anche con il tempo giusto.</string>
     <string name="coach_why_time_taste">Gusto e tempo dicono la stessa cosa: basta uno scatto.</string>
     <string name="coach_why_bitter_shorter">Un rapporto più corto lascia fuori la parte amara finale.</string>
     <string name="coach_why_sour_longer">Un po\' più d\'acqua estrae di più e toglie l\'acido.</string>
@@ -343,6 +344,7 @@
     <string name="coach_delete">Elimina shot</string>
     <string name="coach_chip_puck">Puck: %1$s</string>
     <string name="coach_chip_puck_busy">Puck: in analisi…</string>
+    <string name="coach_puck_retry">Rianalizza</string>
     <string name="coach_chip_no_puck">Puck non fotografato</string>
     <string name="coach_puck_ok">regolare</string>
     <string name="coach_puck_channeling">channeling</string>
@@ -362,6 +364,7 @@
     <string name="coach_prep_next">Pressa finché il pressino tocca il funnel e pulisci il bordo del filtro (manuale). Puck uniforme ma ancora %1$s? Allora si passa alle leve del manuale.</string>
     <string name="coach_note_puck_channeling">Buono, ma il puck mostra channeling: la prossima volta livella il caffè e pressa fino al funnel, o il gusto potrebbe cambiare da uno shot all\'altro.</string>
     <string name="coach_note_puck_uneven">Buono, ma il puck è pressato storto: livella il caffè e pressa fino al funnel, con il bordo del filtro pulito.</string>
+    <string name="coach_note_puck_wet_sour">Il puck dice troppo fine, il gusto il contrario: niente macinatura più fine. Più spesso è il filtro poco pieno o la pressatura non fino al funnel (community).</string>
     <string name="coach_note_puck_wet">Puck molle o con acqua sopra: spesso macinatura troppo fine o filtro poco pieno (giudizio della community, il manuale non dà criteri).</string>
     <string name="coach_delete_confirm">Tocca di nuovo per eliminare</string>
 

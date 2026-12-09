@@ -23,6 +23,14 @@ android {
             rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
         }
         buildConfigField("String", "GEMINI_KEY", "\"${local.getProperty("gemini.key", "").trim()}\"")
+        // -Ptwin: a separate "Luxe test" app (com.luxe.companion.test) for a build signed with another
+        // debug key (a cloud build): it installs next to the dock's app and leaves it and its data alone.
+        if (project.hasProperty("twin")) {
+            applicationIdSuffix = ".test"
+            manifestPlaceholders["appLabel"] = "Luxe test"
+        } else {
+            manifestPlaceholders["appLabel"] = "@string/app_name"
+        }
     }
 
     buildTypes {

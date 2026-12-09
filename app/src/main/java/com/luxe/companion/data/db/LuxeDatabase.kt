@@ -78,6 +78,13 @@ data class PuckEntity(
     val issue: String? = null,
 )
 
+/**
+ * The photo on disk. A database copied from another install keeps that install's paths, so
+ * fall back to the same file name in this app's pucks folder.
+ */
+fun PuckEntity.file(filesDir: java.io.File): java.io.File =
+    java.io.File(path).takeIf { it.exists() } ?: java.io.File(java.io.File(filesDir, "pucks"), java.io.File(path).name)
+
 /** Small key/value store: theme, _h06 mirror, last grind and strength per drink. */
 @Entity(tableName = "setting")
 data class SettingEntity(@PrimaryKey val name: String, val value: String)

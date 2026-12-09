@@ -72,6 +72,8 @@ enum class Reason {
     MACHINE_AGREES,
     /** Time out of window, same way as the taste: grind is the strongest lever (community). */
     TIME_AND_TASTE,
+    /** Bitter and a wet puck (too fine, community): one click coarser even with the time in the window. */
+    PUCK_AND_TASTE,
     /** Bitter: shorter ratio cuts the late bitter part (community direction). */
     BITTER_SHORTER,
     /** Sour, yield fine: a longer ratio extracts more (community direction). */
@@ -86,7 +88,7 @@ enum class Reason {
 }
 
 /** Extra lines under the step, at most two shown, most useful first. */
-enum class CoachNote { PUCK_CHANNELING, PUCK_UNEVEN, PUCK_WET, MIXED, OVER_YIELD, UNDER_YIELD, STALE, SETTLING, TIME_ESTIMATED }
+enum class CoachNote { PUCK_CHANNELING, PUCK_UNEVEN, PUCK_WET, PUCK_WET_SOUR, MIXED, OVER_YIELD, UNDER_YIELD, STALE, SETTLING, TIME_ESTIMATED }
 
 class CoachAdvice(
     val step: CoachStep,
@@ -185,12 +187,24 @@ object Coach {
         val sour = taste == Taste.SOUR
         // A channeled or unevenly tamped puck: fix the prep before reading time and taste as a grind problem.
         val prepFirst = taste != Taste.BALANCED && puck?.badPrep == true
+        // 1 = finest, 25 = coarsest. Sour wants finer (lower), bitter coarser (higher).
+        val finer = sour
+        val nudge = (shot.grindUsed + if (finer) -1 else 1).coerceIn(MachineFacts.GRIND_FINEST, MachineFacts.GRIND_COARSEST)
+        val opposite = if (sour) Taste.BITTER else Taste.SOUR
+        val nudgeTried = earlier.any { it.grindUsed == nudge && Taste.of(it.taste) == opposite }
+        // A wet, soft puck reads as "ground too fine" (community), like a slow shot. Manual: water on a
+        // quad (luxe basket) puck is normal, so it says nothing there.
+        val wetFine = puck == PuckIssue.WET && MachineFacts.drink(shot.drinkId)?.basket != Basket.LUXE
+        // Bitter + wet: the puck agrees with the taste, one click coarser even with the time in the window.
+        val wetNudge = wetFine && taste == Taste.BITTER && !nudgeTried && nudge != shot.grindUsed
         val notes = buildList {
             // The puck first: it is the photo's verdict on this very shot.
             if (!prepFirst && puck == PuckIssue.CHANNELING) add(CoachNote.PUCK_CHANNELING)
             if (!prepFirst && puck == PuckIssue.UNEVEN) add(CoachNote.PUCK_UNEVEN)
             // Manual: a quad (luxe basket) may leave water on the puck, "this is normal".
-            if (puck == PuckIssue.WET && MachineFacts.drink(shot.drinkId)?.basket != Basket.LUXE) add(CoachNote.PUCK_WET)
+            // Sour + wet: the puck says too fine, the taste the opposite; no finer click (see below).
+            if (wetFine && sour) add(CoachNote.PUCK_WET_SOUR)
+            else if (wetFine && !wetNudge) add(CoachNote.PUCK_WET)
             // Taste and time disagreeing usually means channeling: said only when the puck photo has not settled it.
             val mixed = taste != Taste.BALANCED && ((sour && r.time == Level.HIGH) || (!sour && r.time == Level.LOW))
             if (mixed && puck != PuckIssue.OK && puck?.badPrep != true) add(CoachNote.MIXED)
@@ -207,8 +221,6 @@ object Coach {
         // The puck rules are ours (community); the fixes it points to (tamp to the funnel, clean rim) are the manual's.
         if (prepFirst) return advice(CoachStep.PUCK_PREP, Source.COMMUNITY, Reason.NONE)
 
-        // 1 = finest, 25 = coarsest. Sour wants finer (lower), bitter coarser (higher).
-        val finer = sour
         fun wantedWay(to: Int) = if (finer) to < shot.grindUsed else to > shot.grindUsed
 
         // Manual step 1: match RECOMMENDED.
@@ -221,10 +233,10 @@ object Coach {
         // Grind matches. If the time agrees with the taste, one click is the strongest lever,
         // unless that grind was already tried and tasted the other way.
         val timeAgrees = (finer && r.time == Level.LOW) || (!finer && r.time == Level.HIGH)
-        val nudge = (shot.grindUsed + if (finer) -1 else 1).coerceIn(MachineFacts.GRIND_FINEST, MachineFacts.GRIND_COARSEST)
-        val opposite = if (sour) Taste.BITTER else Taste.SOUR
-        val nudgeTried = earlier.any { it.grindUsed == nudge && Taste.of(it.taste) == opposite }
-        if (timeAgrees && !nudgeTried && nudge != shot.grindUsed) {
+        // A wet puck says the grind is already too fine: never a finer click against it.
+        val noFiner = wetFine && finer
+        if (wetNudge) return advice(CoachStep.GRIND_NUDGE, Source.COMMUNITY, Reason.PUCK_AND_TASTE, grind = nudge)
+        if (timeAgrees && !noFiner && !nudgeTried && nudge != shot.grindUsed) {
             return advice(CoachStep.GRIND_NUDGE, Source.COMMUNITY, Reason.TIME_AND_TASTE, grind = nudge)
         }
         val triedNote = if (nudgeTried) nudge else null
@@ -261,7 +273,7 @@ object Coach {
         }
 
         // Manual levers used up: one click the taste's way (community), if not tried the other side.
-        if (!nudgeTried && nudge != shot.grindUsed) return advice(CoachStep.GRIND_NUDGE, Source.COMMUNITY, Reason.NONE, grind = nudge)
+        if (!noFiner && !nudgeTried && nudge != shot.grindUsed) return advice(CoachStep.GRIND_NUDGE, Source.COMMUNITY, Reason.NONE, grind = nudge)
         return advice(CoachStep.DONE_ALL, Source.MANUAL, Reason.NONE)
     }
 

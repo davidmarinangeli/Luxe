@@ -120,6 +120,11 @@ everything is still open.
   ("Prima sistema il puck": level, tamp until the tamper meets the funnel, clean rim; settings unchanged),
   since time and taste then say nothing about the grind; balanced + channeling/uneven → note; wet → note except
   the luxe basket (manual: water on a quad puck is normal); a good puck silences the "spesso è channeling" note.
+  Wet puck = "too fine" evidence (2026-12-09, owner: Gemini said "too wet, too fine"): bitter + wet → one click
+  coarser even with the time in the window (`Reason.PUCK_AND_TASTE`); sour + wet → never a finer click, note
+  `PUCK_WET_SOUR` (underfilled basket / tamp); not on the luxe basket. Gemini's first "!" line shows under the
+  chips; a photo with no `issue` gets "Rianalizza" (`vm.reanalyse`, context rebuilt from the saved shot).
+  `PuckEntity.file(filesDir)` falls back to the file name under this app's `pucks/` (copied databases).
   Puck rules are community, labelled so. The advice updates live when the verdict arrives (`CoachPuckTest`,
   `CoachScreenShots` → `app/build/shots/coach_puck_*.png`).
 - Brew guide: step 3 (tamp) has "Foto del puck · facoltativa" (before photo); step 5 (Eroga) holds the only
@@ -157,6 +162,10 @@ everything is still open.
   Components, shared with the puck screen) opens the full Ninja video on YouTube (DIwZvdYx9jo; it was the owner's
   Vimeo link https://vimeo.com/1090531954 until 2026-12-09, a 37 s Spanish promo, not a tutorial): the dock has no browser in kiosk mode, so the Pixel opens it.
   Owner chose setup over a daily-use tour (2026-12-07). Clips not yet seen on the Mi A2 Lite.
+- Cloud builds: `./gradlew assembleRelease -Ptwin` makes "Luxe test" (`com.luxe.companion.test`), which installs
+  next to the dock's app: a cloud build is signed with another debug key, so it cannot update the real app (the
+  Mac's `~/.android/debug.keystore` signs that one). No Gemini key built in (type it on the dock), not device owner
+  (no kiosk), RECORD_AUDIO needs `pm grant`.
 - Screenshot tests on the JVM (Robolectric, native graphics): `./gradlew testDebugUnitTest -Pshots`
   writes `app/build/shots/*.png` (`SetupScreenShots`, both themes); skipped without `-Pshots`. Overview
   sheets in `docs/screenshots/setup_guide_{dark,light}.png` (posters on the stage), animated preview

@@ -62,6 +62,7 @@ import com.luxe.companion.geminiKey
 import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
 import com.luxe.companion.data.db.PuckEntity
+import com.luxe.companion.data.db.file
 import com.luxe.companion.ui.components.Cta
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Lab
@@ -230,10 +231,11 @@ private fun PhotoCard(title: String, p: PuckEntity?, hint: String) {
         }
         return
     }
+    val filesDir = androidx.compose.ui.platform.LocalContext.current.filesDir
     val bmp by produceState<ImageBitmap?>(null, p.path) {
         value = withContext(Dispatchers.IO) {
             val o = BitmapFactory.Options().apply { inSampleSize = 2 }
-            BitmapFactory.decodeFile(p.path, o)?.asImageBitmap()
+            BitmapFactory.decodeFile(p.file(filesDir).path, o)?.asImageBitmap()
         }
     }
     Column(
