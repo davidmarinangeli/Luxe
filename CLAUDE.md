@@ -146,11 +146,19 @@ everything is still open.
   Screenshots `docs/screenshots/coach_ask_dark.png`, `coach_result_dark.png`.
 - Brew guide steps (2026-12-10): 1 basket, 2 grind, 3 tamp, 4 lock, 5 "Display su espresso|americano|cold-pressed"
   (centre dial on the ESPRESSO menu; the machine keeps the last drink, owner brewed with a leftover americano), 6 brew.
-  Opens on step 1 (it opened on 2 since the first slice). Video help for the steps is being designed: two proposals on
-  https://claude.ai/artifact/YGE94sWDx3t3PpithDFuGz (A: the step card turns into the clip after 5 s idle or "?";
-  B: the round window in the middle shows the clip, the grind dial only on step 2). Clips from Ninja's video
-  DIwZvdYx9jo: basket 143–151 s, grind 153.5–160.5, tamp 180–188, lock 199–204, display/centre dial 212–217, pour 218–222.
-- Brew guide: step 3 (tamp) has "Foto del puck · facoltativa" (before photo); step 5 (Eroga) holds the only
+  Opens on step 1 (it opened on 2 since the first slice). Video help (owner chose proposal C on
+  https://claude.ai/artifact/YGE94sWDx3t3PpithDFuGz, 2026-12-10): the grind dial shows only on step 2; on every other step
+  it slides away and the step card widens (text keeps the 290 dp column, the step's clip fills the rest of the card and
+  fades in under the text, `CompositingStrategy.Offscreen` + DstIn gradient). The clip waits as a dim still with an
+  amber ring that fills in 5 s without a touch (any touch on the screen restarts it), then plays; "?"/the ring plays it
+  at once; a tap on the clip stops it and it stays stopped on that step. On step 2 the ring sits in the card's corner
+  and the whole card turns into the clip (title + grinder ear over it). Clips `res/raw/brew_01..06.mp4` (600×480,
+  ~830 KB) + `drawable-nodpi/brew_poster_0N.jpg` from `tools/setup-video/brew_clips.py` (DIwZvdYx9jo: basket 143–151 s,
+  grind 153.5–160.5, tamp 180–188, lock 199–204, display/centre dial 212–217, pour 218–222). `ui/components/Clip.kt`:
+  `ClipView` (shared with the setup guide) and `Clip` (centre-crop, poster beneath, dim still). Renders:
+  `-Pscreens=brew,brew_grind,brew_grind_video,brew_tamp_video,brew_select`. Not yet seen on the phone (the fade mask
+  over a TextureView in particular).
+- Brew guide: step 3 (tamp) has "Foto del puck · facoltativa" (before photo); step 6 (Eroga) holds the only
   forward action, "Sono pronto" → timer (no CTA in the right column). Timer while waiting: the ring face says
   "Premi sulla macchina / START / BREW" (second labels hidden), "In ascolto" below, "Avvia a mano" as
   fallback. Puck and taste buttons stay dim until the shot ends, then light up in turn (taste becomes the

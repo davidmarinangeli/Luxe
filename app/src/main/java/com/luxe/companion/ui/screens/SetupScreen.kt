@@ -1,10 +1,5 @@
 package com.luxe.companion.ui.screens
 
-import android.content.Context
-import android.graphics.SurfaceTexture
-import android.media.MediaPlayer
-import android.view.Surface
-import android.view.TextureView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
@@ -12,6 +7,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.viewinterop.AndroidView
+import com.luxe.companion.ui.components.ClipView
 import androidx.annotation.StringRes
 import androidx.compose.ui.unit.Dp
 import kotlin.math.max
@@ -457,8 +453,6 @@ private val POSTERS = intArrayOf(
 )
 private const val CLIP_W = 660f
 private const val CLIP_H = 792f
-/** Robolectric (screenshot tests) cannot draw a TextureView: there the poster stands in. */
-private val ON_JVM = android.os.Build.FINGERPRINT == "robolectric"
 
 /**
  * The step's clip, covering the card (lifted by [lift] when countdowns sit under it). Played by the
@@ -480,7 +474,7 @@ private fun Stage(s: SetupStep, lift: Dp) {
         val k = max(maxWidth.value / CLIP_W, (maxHeight.value + lift.value) / CLIP_H)
         Box(Modifier.offset(y = -lift / 2).requiredSize((CLIP_W * k).dp, (CLIP_H * k).dp)) {
             Image(painterResource(POSTERS[i]), null, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
-            if (!ON_JVM) AndroidView(
+            if (!ClipView.ON_JVM) AndroidView(
                 factory = { ClipView(it) },
                 modifier = Modifier.matchParentSize(),
                 update = { it.play(CLIPS[i]) },
@@ -490,52 +484,3 @@ private fun Stage(s: SetupStep, lift: Dp) {
     }
 }
 
-/** A muted, looping raw-resource video; fades in on its first rendered frame. */
-private class ClipView(ctx: Context) : TextureView(ctx), TextureView.SurfaceTextureListener {
-    private var player: MediaPlayer? = null
-    private var surface: Surface? = null
-    private var res = 0
-
-    init {
-        surfaceTextureListener = this
-        isOpaque = false
-        alpha = 0f
-    }
-
-    fun play(id: Int) {
-        if (id == res) return
-        res = id
-        alpha = 0f
-        start()
-    }
-
-    private fun start() {
-        val sf = surface ?: return
-        if (res == 0) return
-        player?.release()
-        player = runCatching {
-            MediaPlayer().apply {
-                resources.openRawResourceFd(res).use { setDataSource(it) }
-                setSurface(sf)
-                isLooping = true
-                setVolume(0f, 0f)
-                setOnInfoListener { _, what, _ ->
-                    if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) animate().alpha(1f).setDuration(250).start()
-                    false
-                }
-                setOnPreparedListener { it.start() }
-                prepareAsync()
-            }
-        }.getOrNull()
-    }
-
-    fun release() {
-        player?.release(); player = null
-        surface?.release(); surface = null
-    }
-
-    override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) { surface = Surface(st); start() }
-    override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {}
-    override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean { release(); alpha = 0f; return true }
-    override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
-}

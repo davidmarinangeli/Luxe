@@ -1,6 +1,19 @@
 package com.luxe.companion.ui.screens
 
 import android.os.SystemClock
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.luxe.companion.ui.components.Clip
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -107,9 +120,32 @@ private const val GRIND_STEP = 2
 private const val TAMP_STEP = 3
 private const val DEFAULT_GRIND = 13 // middle of the 1..25 dial, only until the owner sets a value
 private const val STEP_DEG = 270f / 24f // one click of the side dial on our 270 degree sweep
+/** The open step's width when the grind dial sits beside it (the grind step); wider on every other step. */
+private val OPEN_W = 290.dp
+/** The text column of the wide card keeps the narrow card's width, so nothing reflows when it widens. */
+private val TEXT_W = OPEN_W
+private const val VIDEO_IDLE_MS = 5000
+/** One clip per brew step, cut from Ninja's "Getting started" video by tools/setup-video/brew_clips.py. */
+private val BREW_CLIPS = listOf(R.raw.brew_01, R.raw.brew_02, R.raw.brew_03, R.raw.brew_04, R.raw.brew_05, R.raw.brew_06)
+private val BREW_POSTERS = listOf(
+    R.drawable.brew_poster_01, R.drawable.brew_poster_02, R.drawable.brew_poster_03,
+    R.drawable.brew_poster_04, R.drawable.brew_poster_05, R.drawable.brew_poster_06,
+)
+private const val CLIP_W = 600f
+private const val CLIP_H = 480f
+
+/** The open step's clip: what it plays, whether it plays, the idle ring's progress (read when drawn). */
+private class StepVideo(
+    val clip: Int, val poster: Int, val playing: Boolean,
+    val progress: () -> Float, val show: () -> Unit, val stop: () -> Unit,
+)
 
 @Composable
-fun BrewScreen(vm: LuxeViewModel, drink: Drink, onStartTimer: () -> Unit, onPuck: () -> Unit) {
+fun BrewScreen(
+    vm: LuxeViewModel, drink: Drink, onStartTimer: () -> Unit, onPuck: () -> Unit,
+    /** Screenshot tests: open on this step, with its clip already playing. */
+    startStep: Int = 1, startPlaying: Boolean = false,
+) {
     val c = LocalLuxe.current
     val settings by vm.settings.collectAsState()
     val bean by vm.activeBean.collectAsState()
@@ -119,7 +155,7 @@ fun BrewScreen(vm: LuxeViewModel, drink: Drink, onStartTimer: () -> Unit, onPuck
     val mine = BrewPrefs.mine(settings, scope, drink.id) ?: rec ?: DEFAULT_GRIND
     val strength = Strength.ofDots(settings["strength.${drink.id}"]?.toIntOrNull()) ?: drink.defaultStrength
     val temp = BrewPrefs.temp(settings, scope)
-    var step by rememberSaveable { mutableIntStateOf(1) }
+    var step by rememberSaveable { mutableIntStateOf(startStep) }
     var editingRec by rememberSaveable { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
 
@@ -149,11 +185,39 @@ fun BrewScreen(vm: LuxeViewModel, drink: Drink, onStartTimer: () -> Unit, onPuck
         if (step < last) step++ else { vm.startTimerFor(setup); onStartTimer() }
     }
 
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    // Video help (owner, 2026-12-10): after 5 s without a touch the step's clip plays, or at once on "?".
+    // A tap on the clip stops it, and it stays stopped on that step.
+    var touchedAt by remember { mutableLongStateOf(0L) }
+    var playing by remember(step) { mutableStateOf(startPlaying && step == startStep) }
+    var stopped by remember(step) { mutableStateOf(false) }
+    val ring = remember(step) { Animatable(0f) }
+    LaunchedEffect(step, touchedAt, playing, stopped) {
+        ring.snapTo(0f)
+        if (playing || stopped) return@LaunchedEffect
+        ring.animateTo(1f, tween(VIDEO_IDLE_MS, easing = LinearEasing))
+        playing = true
+    }
+    val video = StepVideo(
+        clip = BREW_CLIPS[step - 1], poster = BREW_POSTERS[step - 1], playing = playing,
+        progress = { ring.value }, show = { playing = true }, stop = { playing = false; stopped = true },
+    )
+
+    BoxWithConstraints(
+        Modifier.fillMaxSize().pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    awaitPointerEvent(PointerEventPass.Initial)
+                    touchedAt = SystemClock.uptimeMillis()
+                }
+            }
+        },
+    ) {
+    val dialW = (maxWidth - OPEN_W - 212.dp - 32.dp).coerceAtLeast(0.dp)
+    Row(Modifier.fillMaxSize()) {
         /* ----- cook mode: the open step big, the next one dimmed, dots for the rest ----- */
         Column(
             Modifier
-                .width(290.dp)
+                .weight(1f)
                 .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -165,7 +229,7 @@ fun BrewScreen(vm: LuxeViewModel, drink: Drink, onStartTimer: () -> Unit, onPuck
             // After tamping is when the before-brew puck photo makes sense.
             val extra = if (step == TAMP_STEP) stringResource(R.string.step_puck_photo) to { vm.startTimerFor(setup); onPuck() } else null
             OpenStep(
-                step, title, detail, Modifier.weight(1f), extra = extra,
+                step, title, detail, Modifier.weight(1f), wide = !onGrindStep, video = video, extra = extra,
                 ear = if (step == GRIND_STEP) { { GrindEar(vm) } } else null,
                 onNext = ::advance,
             )
@@ -190,10 +254,17 @@ fun BrewScreen(vm: LuxeViewModel, drink: Drink, onStartTimer: () -> Unit, onPuck
             }
         }
 
-        /* ----- grind crown ----- */
+        /* ----- grind crown: only on the grind step; after it the step card takes its room ----- */
+        AnimatedVisibility(
+            onGrindStep,
+            enter = expandHorizontally(tween(420)) + fadeIn(tween(300, 120)),
+            exit = shrinkHorizontally(tween(420)) + fadeOut(tween(160)),
+        ) {
+        Row(Modifier.fillMaxHeight()) {
+        Spacer(Modifier.width(16.dp))
         Column(
             Modifier
-                .weight(1f)
+                .width(dialW)
                 .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -225,6 +296,9 @@ fun BrewScreen(vm: LuxeViewModel, drink: Drink, onStartTimer: () -> Unit, onPuck
             }
             Txt(hint, Modifier.fillMaxWidth().height(57.dp), size = 14.sp, color = c.soft, lineHeight = 19.sp, align = TextAlign.Center)
         }
+        }
+        }
+        Spacer(Modifier.width(16.dp))
 
         /* ----- settings for this drink and this coffee, then the one amber action ----- */
         Column(
@@ -266,6 +340,7 @@ fun BrewScreen(vm: LuxeViewModel, drink: Drink, onStartTimer: () -> Unit, onPuck
             // Bottom right, always: "Avanti", and on the last step the way to the timer.
             Cta(stringResource(if (step == last) R.string.start_timer else R.string.brew_next), Modifier.fillMaxWidth(), onClick = ::advance)
         }
+    }
     }
 }
 
@@ -344,26 +419,91 @@ private fun GrindEar(vm: LuxeViewModel) {
     }
 }
 
-/** The step being done right now: number disc, title, the full instruction at 18 sp. Tap to move on. */
+/**
+ * The step being done right now: number disc, title, the full instruction at 18 sp. Tap to move on.
+ *
+ * Wide (every step but grinding, where the dial needs the room): the text keeps the narrow card's width
+ * on the left and the step's clip fills the rest of the card, fading in under the text; still and dim,
+ * with the idle ring, until it plays. Narrow (grinding): a "?" ring in the corner, and when the clip
+ * plays the whole card turns into it, title and grinder ear over its bottom.
+ */
 @Composable
 private fun OpenStep(
     n: Int, title: String, detail: String, modifier: Modifier,
+    wide: Boolean, video: StepVideo,
     extra: Pair<String, () -> Unit>? = null,
     ear: (@Composable () -> Unit)? = null, onNext: () -> Unit,
 ) {
+    val shape = RoundedCornerShape(22.dp)
+    BoxWithConstraints(modifier.fillMaxWidth().glass(shape).clip(shape)) {
+        when {
+            wide -> {
+                val clipW = maxWidth - TEXT_W + 20.dp
+                Box(
+                    Modifier
+                        .align(Alignment.CenterEnd)
+                        .width(clipW)
+                        .fillMaxHeight()
+                        .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(Brush.horizontalGradient(0f to Color.Transparent, .42f to Color.Black), blendMode = BlendMode.DstIn)
+                        }
+                        .press { if (video.playing) video.stop() else video.show() },
+                ) {
+                    Clip(video.clip, video.poster, CLIP_W, CLIP_H, video.playing, Modifier.fillMaxSize(), dim = if (video.playing) 0f else 1f)
+                }
+                // Over the clip's opaque part: the idle ring while it waits, a "Come si fa" tag while it plays.
+                Box(Modifier.align(Alignment.CenterEnd).width(clipW * .58f).fillMaxHeight()) {
+                    if (video.playing) VideoTag(Modifier.align(Alignment.TopEnd).padding(12.dp))
+                    else IdleRing(video, 56.dp, Modifier.align(Alignment.Center), label = true)
+                }
+                StepText(n, title, detail, Modifier.width(TEXT_W).fillMaxHeight().press(onClick = onNext), extra, ear, endPad = 0.dp)
+            }
+            video.playing -> Box(Modifier.fillMaxSize().press(onClick = video.stop)) {
+                Clip(video.clip, video.poster, CLIP_W, CLIP_H, true, Modifier.fillMaxSize())
+                Box(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(.75f)
+                        .background(Brush.verticalGradient(0f to Color.Transparent, .45f to Color(0x990D0F11), 1f to Color(0xF20D0F11))),
+                )
+                VideoTag(Modifier.align(Alignment.TopStart).padding(12.dp))
+                Column(
+                    Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        NumberDisc(n.toString(), 34.dp)
+                        H(title, 21.sp, color = Color(0xFFF2EFEA), maxLines = 1, minSize = 16.sp)
+                    }
+                    ear?.invoke()
+                    Txt(stringResource(R.string.brew_video_back), size = 14.sp, color = Color(0xFFC9CDD2), maxLines = 1)
+                }
+            }
+            else -> {
+                StepText(n, title, detail, Modifier.fillMaxSize().press(onClick = onNext), extra, ear, endPad = 48.dp)
+                IdleRing(video, 44.dp, Modifier.align(Alignment.TopEnd).padding(10.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepText(
+    n: Int, title: String, detail: String, modifier: Modifier,
+    extra: Pair<String, () -> Unit>?, ear: (@Composable () -> Unit)?, endPad: Dp,
+) {
     val c = LocalLuxe.current
     Column(
-        modifier
-            .fillMaxWidth()
-            .press(onClick = onNext)
-            .glass(22.dp)
-            .padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 14.dp),
+        modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.padding(end = endPad),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
             NumberDisc(n.toString(), 38.dp)
             AnimatedContent(title, transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(90)) }, label = "title") { t ->
-                H(t, 22.sp, maxLines = 2)
+                H(t, 22.sp, maxLines = 2, minSize = 17.sp)
             }
         }
         AnimatedContent(
@@ -378,6 +518,52 @@ private fun OpenStep(
         Spacer(Modifier.weight(.001f))
         ear?.invoke()
         extra?.let { (label, act) -> Ghost(label, Modifier.fillMaxWidth(), height = 48.dp, icon = Icons.Camera, onClick = act) }
+    }
+}
+
+/** The idle ring: fills in [VIDEO_IDLE_MS], then the clip plays; tap to play it now. */
+@Composable
+private fun IdleRing(video: StepVideo, size: Dp, modifier: Modifier, label: Boolean = false) {
+    val c = LocalLuxe.current
+    val desc = stringResource(R.string.brew_video_show)
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(
+            Modifier
+                .size(size)
+                .semantics { contentDescription = desc }
+                .press(onClick = video.show)
+                .drawBehind {
+                    val w = 3.dp.toPx()
+                    val inset = w / 2
+                    val arc = androidx.compose.ui.geometry.Size(this.size.width - w, this.size.height - w)
+                    val tl = androidx.compose.ui.geometry.Offset(inset, inset)
+                    drawArc(c.track, 0f, 360f, false, tl, arc, style = Stroke(w))
+                    drawArc(c.fill, -90f, 360f * video.progress(), false, tl, arc, style = Stroke(w, cap = StrokeCap.Round))
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                Modifier.size(size - 10.dp).clip(CircleShape)
+                    .background(Brush.radialGradient(listOf(Color(0xFF34393E), Color(0xFF121416)))),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (label) LuxeIcon(Icons.Play, 18.dp, Color(0xFFE8B26A))
+                else Txt("?", size = 18.sp, weight = FontWeight.ExtraBold, color = Color(0xFFE8B26A), maxLines = 1)
+            }
+        }
+        if (label) Txt(stringResource(R.string.brew_video_label), size = 14.sp, weight = FontWeight.SemiBold, color = Color(0xFFF2EFEA), maxLines = 1)
+    }
+}
+
+/** "Come si fa" over a playing clip. */
+@Composable
+private fun VideoTag(modifier: Modifier) {
+    Row(
+        modifier.height(28.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xB80D0F11)).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFFE8B26A)))
+        Txt(stringResource(R.string.brew_video_label).uppercase(), size = 12.sp, weight = FontWeight.Bold, color = Color(0xFFF2EFEA), maxLines = 1)
     }
 }
 

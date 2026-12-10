@@ -136,6 +136,10 @@ class AllScreensShots {
                                 when (screen) {
                                     "main" -> MainScreen(vm, {}, {}, {})
                                     "brew" -> BrewScreen(vm, single, {}, {})
+                                    "brew_grind" -> BrewScreen(vm, single, {}, {}, startStep = 2)
+                                    "brew_grind_video" -> BrewScreen(vm, single, {}, {}, startStep = 2, startPlaying = true)
+                                    "brew_tamp_video" -> BrewScreen(vm, single, {}, {}, startStep = 3, startPlaying = true)
+                                    "brew_select" -> BrewScreen(vm, single, {}, {}, startStep = 5)
                                     "timer", "timer_done" -> vm.setup?.let { TimerScreen(vm, it, {}, {}) }
                                     "beans" -> BeansScreen(vm) {}
                                     "beans_bag" -> BeansScreen(vm, startIn = "bag") {}
@@ -168,7 +172,7 @@ class AllScreensShots {
             rule.runOnUiThread { view.draw(Canvas(bmp)) }
             File(out, "all_${name}_${if (light) "light" else "dark"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        val screens = listOf("main", "brew", "timer", "timer_done", "beans", "beans_bag", "beans_new", "log", "coach_ask", "coach", "care", "recipe", "community", "froth", "puck", "setup", "shelf")
+        val screens = listOf("main", "brew", "brew_grind", "brew_grind_video", "brew_tamp_video", "brew_select", "timer", "timer_done", "beans", "beans_bag", "beans_new", "log", "coach_ask", "coach", "care", "recipe", "community", "froth", "puck", "setup", "shelf")
         val only = System.getProperty("luxe.screens")?.split(",")?.map { it.trim() }
         for (l in listOf(false, true)) {
             light = l

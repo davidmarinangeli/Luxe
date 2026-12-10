@@ -87,6 +87,9 @@
     <string name="menu_espresso">espresso</string>
     <string name="menu_americano">americano</string>
     <string name="menu_cold_pressed">cold-pressed</string>
+    <string name="brew_video_label">Come si fa</string>
+    <string name="brew_video_show">Mostra il video del passo</string>
+    <string name="brew_video_back">Tocca per tornare al testo</string>
     <string name="step_brew_title">Eroga</string>
     <string name="step_brew_detail">Tazzina sotto il beccuccio e STRENGTH su %1$s. Poi tocca qui sotto: il dock ascolta la pompa.</string>
     <string name="step_puck_photo">Foto del puck · facoltativa</string>
