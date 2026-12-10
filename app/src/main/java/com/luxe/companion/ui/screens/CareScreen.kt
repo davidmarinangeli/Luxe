@@ -39,6 +39,16 @@ import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.glass
 import com.luxe.companion.ui.theme.LocalLuxe
 import java.time.LocalDate
+import androidx.compose.ui.unit.em
+import java.time.format.DateTimeFormatter
+import java.time.ZoneId
+import java.time.Instant
+import androidx.compose.ui.platform.LocalContext
+import com.luxe.companion.update.Updater
+import com.luxe.companion.update.UpdateState
+import com.luxe.companion.update.UpdateKeys
+import com.luxe.companion.ui.components.Cta
+import com.luxe.companion.BuildConfig
 
 /** Setting keys for care (values: epoch day, or the hidden-menu value as set on the machine). */
 object CareKeys {
@@ -66,7 +76,7 @@ fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}) {
     val hd = s[CareKeys.HD]?.toIntOrNull()
 
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 Modifier.fillMaxWidth().height(44.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -101,14 +111,15 @@ fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}) {
                     Tag(
                         roastLabel(due.toEpochDay()),
                         stringResource(if (late) R.string.care_st_expired else R.string.care_st_change),
-                        valueColor = if (late) c.acc else c.ink,
+                        valueColor = if (late) c.acc else c.ink, height = 28.dp,
                     )
                 } else {
-                    Tag("—", stringResource(R.string.care_st_fitted), valueColor = c.mute)
+                    Tag("—", stringResource(R.string.care_st_fitted), valueColor = c.mute, height = 28.dp)
                 }
             }
             LoggedCard(vm, s, CareKeys.CLEAN, R.string.care_clean, R.string.care_clean_how)
             LoggedCard(vm, s, CareKeys.DESCALE, R.string.care_descale, R.string.care_descale_how)
+            UpdateRow(s)
         }
 
         /* ----- hidden menu ----- */
@@ -149,18 +160,19 @@ private fun ColumnScope.CareCard(
 ) {
     val c = LocalLuxe.current
     Row(
-        Modifier.weight(1f).fillMaxWidth().glass(22.dp).padding(start = 18.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
+        Modifier.weight(1f).fillMaxWidth().glass(22.dp).padding(start = 18.dp, end = 14.dp, top = 7.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 H(title, 18.sp, Modifier.weight(1f, fill = false), maxLines = 1, minSize = 15.sp)
                 status()
             }
-            Txt(how, size = 14.sp, color = c.soft, lineHeight = 18.sp, maxLines = 2, minSize = 12.sp)
+            // Shrinks a little rather than lose the second line when the card is short.
+            Txt(how, Modifier.weight(1f, fill = false), size = 14.sp, color = c.soft, lineHeight = 1.25.em, maxLines = 2, minSize = 12.sp)
         }
-        Ghost(action, Modifier.width(140.dp), height = 48.dp, icon = actionIcon, onClick = onAction)
+        Ghost(action, Modifier.width(140.dp), height = 46.dp, icon = actionIcon, onClick = onAction)
     }
 }
 
@@ -185,11 +197,11 @@ private fun ColumnScope.LoggedCard(vm: LuxeViewModel, s: Map<String, String>, ke
         },
     ) {
         when {
-            last == null -> Tag(stringResource(R.string.care_st_never), stringResource(R.string.care_st_last), valueColor = c.mute)
-            doneToday -> Tag(stringResource(R.string.ed_today), stringResource(R.string.care_st_done), valueColor = c.acc)
+            last == null -> Tag(stringResource(R.string.care_st_never), stringResource(R.string.care_st_last), valueColor = c.mute, height = 28.dp)
+            doneToday -> Tag(stringResource(R.string.ed_today), stringResource(R.string.care_st_done), valueColor = c.acc, height = 28.dp)
             else -> {
                 val ago = (today - last).toInt()
-                Tag(pluralStringResource(R.plurals.ed_days_ago, ago, ago), stringResource(R.string.care_st_done))
+                Tag(pluralStringResource(R.plurals.ed_days_ago, ago, ago), stringResource(R.string.care_st_done), height = 28.dp)
             }
         }
     }
@@ -212,5 +224,59 @@ private fun ColumnScope.MenuRow(n: Int, label: Int, value: String, last: Boolean
         Txt("_h0$n", size = 14.sp, weight = FontWeight.SemiBold, color = c.mute, maxLines = 1)
         Txt(stringResource(label), Modifier.weight(1f), size = 14.sp, color = c.ink, maxLines = 1, minSize = 12.sp)
         H(value, 16.sp, color = if (onClick != null) c.ink else c.mute, maxLines = 1)
+    }
+}
+
+/** "0.1.57" for a release's version code, in the same form as this build's versionName. */
+private fun versionLabel(code: Int) = BuildConfig.VERSION_NAME.substringBeforeLast('.') + ".$code"
+
+private fun clock(ms: Long): String =
+    Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm"))
+
+/** App version and updates: "Cerca aggiornamenti", plus what the 4-hour check found. */
+@Composable
+private fun UpdateRow(s: Map<String, String>) {
+    val c = LocalLuxe.current
+    val ctx = LocalContext.current
+    val state by Updater.state.collectAsState()
+    val done = s[UpdateKeys.DONE]?.split(':')?.takeIf { it.size == 2 && it[0] == BuildConfig.VERSION_CODE.toString() }
+        ?.get(1)?.toLongOrNull()
+    val tokenExp = s[UpdateKeys.TOKEN_EXP]?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        ?.takeIf { it.isBefore(LocalDate.now().plusDays(30)) }
+
+    var line: String = when (val u = state) {
+        UpdateState.NotConfigured -> stringResource(R.string.upd_not_configured)
+        UpdateState.Idle -> done?.let { stringResource(R.string.upd_done, roastLabel(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()), clock(it)) }
+            ?: stringResource(R.string.upd_idle)
+        UpdateState.Checking -> stringResource(R.string.upd_checking)
+        is UpdateState.UpToDate -> stringResource(R.string.upd_up_to_date, clock(u.atMs))
+        is UpdateState.Downloading -> stringResource(R.string.upd_downloading, versionLabel(u.release.code), (u.progress * 100).toInt())
+        is UpdateState.Ready -> stringResource(R.string.upd_ready, versionLabel(u.release.code))
+        is UpdateState.Installing -> stringResource(R.string.upd_installing, versionLabel(u.release.code))
+        is UpdateState.Failed -> stringResource(R.string.upd_failed, u.reason)
+    }
+    // First, so the row never cuts it off.
+    if (tokenExp != null) line = stringResource(R.string.upd_token_exp, roastLabel(tokenExp.toEpochDay())) + " · " + line
+    val warn = state is UpdateState.Failed || state is UpdateState.Ready || tokenExp != null
+
+    Row(
+        Modifier.fillMaxWidth().height(52.dp).glass(22.dp).padding(start = 18.dp, end = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Txt(stringResource(R.string.upd_title, BuildConfig.VERSION_NAME), size = 14.sp, weight = FontWeight.Bold, maxLines = 1)
+            Txt(line, size = 14.sp, color = if (warn) c.acc else c.mute, maxLines = 1, minSize = 11.sp)
+        }
+        val ready = (state as? UpdateState.Ready) ?: (state as? UpdateState.Failed)?.ready
+        if (ready != null) {
+            Cta(stringResource(R.string.upd_install), Modifier.width(196.dp), height = 40.dp, fontSize = 15.sp) { Updater.install(ctx, ready) }
+        } else {
+            val busy = state is UpdateState.Checking || state is UpdateState.Downloading || state is UpdateState.Installing
+            Ghost(
+                stringResource(R.string.upd_check), Modifier.width(196.dp), height = 40.dp, icon = Icons.Refresh,
+                enabled = Updater.configured && !busy,
+            ) { Updater.check(ctx) }
+        }
     }
 }

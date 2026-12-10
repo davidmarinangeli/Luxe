@@ -63,6 +63,7 @@ import com.luxe.companion.ui.screens.SoonScreen
 import com.luxe.companion.ui.screens.TimerScreen
 import com.luxe.companion.ui.theme.LocalLuxe
 import com.luxe.companion.ui.theme.LuxeTheme
+import com.luxe.companion.update.Updater
 
 private const val DESIGN_WIDTH_DP = 829f
 
@@ -95,6 +96,9 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 while (true) {
                     checkIdle()
+                    // Update check every 4 h; a downloaded update installs only on the shelf,
+                    // never during a shot (the app restarts while installing).
+                    Updater.tick(this@MainActivity, quiet = shelf && vm.phase != TimerPhase.RUNNING)
                     delay(if (shelfAfter < 60_000) 1_000 else 5_000)
                 }
             }

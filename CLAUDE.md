@@ -159,6 +159,15 @@ everything is still open.
   granted with `adb shell pm grant` (2026-11-12). Pull with `tools/dock/pull-audio.sh`
   (→ `tools/dock/audio/`, git-ignored). Off with setting `probe.audio=off`. Purpose: tune a
   pump detector against real shots, quiet and noisy kitchen.
+- Self-update (2026-12-09, `update/Updater.kt`, `UpdateReceiver.kt`, `.github/workflows/release.yml`,
+  setup in `docs/updates.md`): "Run workflow" builds the release APK in GitHub Actions (signed with the Mac's
+  debug keystore from secret `DEBUG_KEYSTORE`) and publishes release `build-<N>` with `luxe-<N>.apk`; versionCode
+  = commit count (`git rev-list --count HEAD`, versionName `0.1.<N>`). The phone reads `releases/latest` with a
+  fine-grained read token (`github.token` in `local.properties` → `BuildConfig.UPDATE_TOKEN`, secret `UPDATE_TOKEN`
+  in CI) every 4 h from the idle loop and on Cura → "Cerca aggiornamenti", downloads to `cacheDir/update`,
+  installs with PackageInstaller (silent as device owner) only while the shelf shows and no shot runs, or on
+  "Installa ora". Keys `update.checked|pending|done|failed|tokenExp`. A failed version is not auto-retried.
+  Not yet tried on the phone: needs the secrets and one last install by cable.
 - First-time setup guide (`SetupScreen.kt`, route `setup`, 2026-12-07): 13 steps in the manual's
   "Getting started" order (printed pp. 68–75: place, unbox + accessory checklist, hand-wash, hardness
   strip, hd on the machine, water filter soak/rinse, date +2 months, reservoir, hopper, lock the

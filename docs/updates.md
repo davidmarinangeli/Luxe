@@ -1,0 +1,63 @@
+# App updates over Wi-Fi
+
+The dock phone updates itself from this repository's GitHub Releases, so it never has to come off
+the machine for a new build.
+
+- **GitHub** (`.github/workflows/release.yml`): "Run workflow" in the Actions tab (or pushing a `v…`
+  tag) builds the release APK, signed with the same debug key as the Mac, and publishes it as
+  release `build-<N>` with the asset `luxe-<N>.apk`. N is the version code: the number of commits.
+- **Phone** (`update/Updater.kt`): checks every 4 hours while the app is on screen, and on
+  **Cura → Cerca aggiornamenti**. A newer build is downloaded straight away and installed silently
+  (the app is device owner) the next time the shelf clock is showing and no shot is running; or
+  tap **Installa ora**. The app restarts on the new version with all data kept.
+- Cost: nothing. A private repo gets 2,000 free Actions minutes a month; a build takes about 5–8.
+
+## One-time setup
+
+1. **Signing key.** On the Mac, copy the debug keystore that signed the app on the phone:
+
+   ```bash
+   base64 -i ~/.android/debug.keystore | pbcopy
+   ```
+
+   Add it as repository secret `DEBUG_KEYSTORE` (GitHub → repo → Settings → Secrets and
+   variables → Actions → New repository secret). A different key cannot update the installed app,
+   and the only way around that is uninstalling, which deletes the shot log.
+
+2. **Read token for the phone.** GitHub → Settings → Developer settings → Personal access
+   tokens → Fine-grained tokens → Generate new token:
+   - Repository access: *Only select repositories* → `luxe`
+   - Permissions: *Contents: Read-only* (Metadata read-only is added by itself)
+   - Expiration: the longest offered
+
+   Add it as secret `UPDATE_TOKEN`, and to the Mac's `local.properties` as
+   `github.token=github_pat_…` so builds from the Mac have it too.
+
+3. **Gemini key** (optional): secret `GEMINI_KEY` with the value of `gemini.key` from
+   `local.properties`, or CI builds will have no built-in key (a key typed on the dock still works).
+
+4. **Last install by cable.** The build on the phone has no updater yet. Merge this branch into
+   `main`, then on the Mac (with `github.token` in `local.properties`):
+
+   ```bash
+   ./gradlew installRelease
+   ```
+
+   From then on, releases arrive over Wi-Fi.
+
+## Publishing an update
+
+Merge into `main`, then Actions → **Release** → **Run workflow**. Within 4 hours the dock has it;
+for it to be immediate, tap **Cerca aggiornamenti** in Cura.
+
+## Things to know
+
+- **Token expiry.** Each release builds in the token that is in the `UPDATE_TOKEN` secret then. Before
+  the token expires, make a new one, put it in the secret and publish a release; the phone picks up
+  the new token with that update. Cura shows the expiry date in amber from 30 days before.
+  If it lapses anyway, the phone needs one more install by cable.
+- **No downgrades.** The phone only installs a higher version code. A build from an older commit
+  (or the same commit twice) is ignored; the workflow refuses to release a commit count twice.
+- **A failed install is not retried by itself** (for example a wrong signing key): Cura shows the
+  reason in amber and **Installa ora** tries again.
+- Downloads go to the app's cache and are deleted once the phone is up to date.

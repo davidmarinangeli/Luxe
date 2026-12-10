@@ -359,11 +359,11 @@ private fun DrawScope.steamWisps(w: Float, s: Float, t: Float, wisp: Color) {
 
 /** Fact tag (.a-tag): 32 dp, a muted label and an ink value, e.g. "Macina 13". */
 @Composable
-fun Tag(value: String, label: String? = null, modifier: Modifier = Modifier, valueColor: Color = LocalLuxe.current.ink) {
+fun Tag(value: String, label: String? = null, modifier: Modifier = Modifier, valueColor: Color = LocalLuxe.current.ink, height: Dp = 32.dp) {
     val c = LocalLuxe.current
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(height / 2)
     Row(
-        modifier.height(32.dp).clip(shape).background(c.chip).border(1.dp, c.line, shape).padding(horizontal = 12.dp),
+        modifier.height(height).clip(shape).background(c.chip).border(1.dp, c.line, shape).padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
