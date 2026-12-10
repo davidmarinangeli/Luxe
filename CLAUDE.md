@@ -144,6 +144,12 @@ everything is still open.
   intensity · temp) + puck tile (photo, class, Gemini's first warning, Rianalizza) + delete; right the one next
   step and "Salva nel registro". "Cambia" goes back. A shot already rated opens on step 2.
   Screenshots `docs/screenshots/coach_ask_dark.png`, `coach_result_dark.png`.
+- Brew guide steps (2026-12-10): 1 basket, 2 grind, 3 tamp, 4 lock, 5 "Display su espresso|americano|cold-pressed"
+  (centre dial on the ESPRESSO menu; the machine keeps the last drink, owner brewed with a leftover americano), 6 brew.
+  Opens on step 1 (it opened on 2 since the first slice). Video help for the steps is being designed: two proposals on
+  https://claude.ai/artifact/YGE94sWDx3t3PpithDFuGz (A: the step card turns into the clip after 5 s idle or "?";
+  B: the round window in the middle shows the clip, the grind dial only on step 2). Clips from Ninja's video
+  DIwZvdYx9jo: basket 143–151 s, grind 153.5–160.5, tamp 180–188, lock 199–204, display/centre dial 212–217, pour 218–222.
 - Brew guide: step 3 (tamp) has "Foto del puck · facoltativa" (before photo); step 5 (Eroga) holds the only
   forward action, "Sono pronto" → timer (no CTA in the right column). Timer while waiting: the ring face says
   "Premi sulla macchina / START / BREW" (second labels hidden), "In ascolto" below, "Avvia a mano" as
