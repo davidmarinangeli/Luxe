@@ -152,7 +152,8 @@ everything is still open.
   fades in under the text, `CompositingStrategy.Offscreen` + DstIn gradient). The clip waits as a dim still with an
   amber ring that fills in 5 s without a touch (any touch on the screen restarts it), then plays; "?"/the ring plays it
   at once; a tap on the clip stops it and it stays stopped on that step. On step 2 the ring sits in the card's corner
-  and the whole card turns into the clip (title + grinder ear over it). Clips `res/raw/brew_01..06.mp4` (600×480,
+  and the whole card turns into the clip (title + grinder ear over it, dark palette and a text shadow; after 1.8 s the
+  words shrink 21→16 sp and the scrim lowers so the clip shows, owner 2026-12-10). Clips `res/raw/brew_01..06.mp4` (600×480,
   ~830 KB) + `drawable-nodpi/brew_poster_0N.jpg` from `tools/setup-video/brew_clips.py` (DIwZvdYx9jo: basket 143–151 s,
   grind 153.5–160.5, tamp 180–188, lock 199–204, display/centre dial 212–217, pour 218–222). `ui/components/Clip.kt`:
   `ClipView` (shared with the setup guide) and `Clip` (centre-crop, poster beneath, dim still). Renders:

@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -85,7 +86,8 @@ fun Txt(
     align: TextAlign = TextAlign.Start,
     maxLines: Int = Int.MAX_VALUE,
     minSize: TextUnit = TextUnit.Unspecified,
-) = Txt(AnnotatedString(text), modifier, size, color, weight, lineHeight, align, maxLines, minSize)
+    shadow: Shadow? = null,
+) = Txt(AnnotatedString(text), modifier, size, color, weight, lineHeight, align, maxLines, minSize, shadow)
 
 @Composable
 fun Txt(
@@ -98,6 +100,8 @@ fun Txt(
     align: TextAlign = TextAlign.Start,
     maxLines: Int = Int.MAX_VALUE,
     minSize: TextUnit = TextUnit.Unspecified,
+    /** Text laid over a photo or a clip. */
+    shadow: Shadow? = null,
 ) {
     BasicText(
         text = text,
@@ -109,6 +113,7 @@ fun Txt(
             fontWeight = weight,
             lineHeight = lineHeight,
             textAlign = align,
+            shadow = shadow,
         ),
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
@@ -135,11 +140,13 @@ fun H(
     letterSpacing: TextUnit = (-0.025).em,
     maxLines: Int = 2,
     minSize: TextUnit = TextUnit.Unspecified,
+    shadow: Shadow? = null,
 ) {
     BasicText(
         text = text,
         modifier = modifier,
         style = TextStyle(
+            shadow = shadow,
             color = color,
             fontSize = size,
             fontFamily = Jakarta,

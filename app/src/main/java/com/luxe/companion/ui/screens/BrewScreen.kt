@@ -1,6 +1,9 @@
 package com.luxe.companion.ui.screens
 
 import android.os.SystemClock
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.animation.core.FastOutSlowInEasing
+import com.luxe.companion.ui.theme.LuxeTheme
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.shrinkHorizontally
@@ -131,6 +134,7 @@ private val BREW_POSTERS = listOf(
     R.drawable.brew_poster_01, R.drawable.brew_poster_02, R.drawable.brew_poster_03,
     R.drawable.brew_poster_04, R.drawable.brew_poster_05, R.drawable.brew_poster_06,
 )
+private val OVER_CLIP = Shadow(Color.Black.copy(alpha = .85f), blurRadius = 10f)
 private const val CLIP_W = 600f
 private const val CLIP_H = 480f
 
@@ -461,22 +465,32 @@ private fun OpenStep(
                 StepText(n, title, detail, Modifier.width(TEXT_W).fillMaxHeight().press(onClick = onNext), extra, ear, endPad = 0.dp)
             }
             video.playing -> Box(Modifier.fillMaxSize().press(onClick = video.stop)) {
+                // The words over the clip start full size, then settle smaller so the clip shows (owner, 2026-12-10).
+                var compact by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) { delay(1800); compact = true }
+                val k by animateFloatAsState(if (compact) 1f else 0f, tween(600, easing = FastOutSlowInEasing), label = "compact")
                 Clip(video.clip, video.poster, CLIP_W, CLIP_H, true, Modifier.fillMaxSize())
                 Box(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(.75f)
-                        .background(Brush.verticalGradient(0f to Color.Transparent, .45f to Color(0x990D0F11), 1f to Color(0xF20D0F11))),
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(.78f - .28f * k)
+                        .background(Brush.verticalGradient(0f to Color.Transparent, .4f to Color(0xA60D0F11), 1f to Color(0xF50D0F11))),
                 )
                 VideoTag(Modifier.align(Alignment.TopStart).padding(12.dp))
-                Column(
-                    Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        NumberDisc(n.toString(), 34.dp)
-                        H(title, 21.sp, color = Color(0xFFF2EFEA), maxLines = 1, minSize = 16.sp)
+                // Always the dark palette over the clip: on the light theme ink would be dark on dark.
+                LuxeTheme(light = false) {
+                    Column(
+                        Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp - 2.dp * k),
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            NumberDisc(n.toString(), 34.dp - 8.dp * k)
+                            H(title, (21f - 5f * k).sp, color = Color(0xFFF2EFEA), maxLines = 1, shadow = OVER_CLIP)
+                        }
+                        ear?.invoke()
+                        if (k < 1f) Txt(
+                            stringResource(R.string.brew_video_back), Modifier.graphicsLayer { alpha = 1f - k }.height(18.dp * (1f - k)),
+                            size = 14.sp, color = Color(0xFFE3E5E8), maxLines = 1, shadow = OVER_CLIP,
+                        )
                     }
-                    ear?.invoke()
-                    Txt(stringResource(R.string.brew_video_back), size = 14.sp, color = Color(0xFFC9CDD2), maxLines = 1)
                 }
             }
             else -> {
