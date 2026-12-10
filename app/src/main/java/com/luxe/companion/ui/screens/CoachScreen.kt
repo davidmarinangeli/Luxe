@@ -75,6 +75,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
@@ -465,6 +466,8 @@ private fun PuckTile(p: PuckEntity?, analysing: Boolean, modifier: Modifier, rea
         p == null -> stringResource(R.string.coach_chip_no_puck)
         analysing || p.verdict == null -> stringResource(R.string.coach_chip_puck_busy)
         issue != null -> stringResource(R.string.coach_chip_puck, stringResource(puckWord(issue)))
+        // Gemini's own title often starts with "Puck" already ("Puck troppo umido"): don't say it twice.
+        p.verdict.trim().startsWith("puck", ignoreCase = true) -> p.verdict.trim()
         else -> stringResource(R.string.coach_chip_puck, p.verdict)
     }
     val warning = if (analysing) null else p?.checks?.lineSequence()?.firstOrNull { it.startsWith("!") }?.removePrefix("!")?.trim()
@@ -480,8 +483,9 @@ private fun PuckTile(p: PuckEntity?, analysing: Boolean, modifier: Modifier, rea
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            H(title, 16.sp, color = if (off) c.acc else if (p == null) c.mute else c.ink, maxLines = 1)
-            warning?.let { Txt(it, size = 14.sp, color = c.soft, lineHeight = 18.sp, maxLines = 3) }
+            // Never cut: a long verdict takes a second line, then shrinks (owner, 2026-12-10: "Puck troppo umi…").
+            H(title, 16.sp, color = if (off) c.acc else if (p == null) c.mute else c.ink, maxLines = 2, minSize = 13.sp)
+            warning?.let { Txt(it, size = 14.sp, color = c.soft, lineHeight = 1.2.em, maxLines = 2, minSize = 11.sp) }
         }
         if (canRetry) {
             Txt(

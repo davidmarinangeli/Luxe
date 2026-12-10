@@ -119,7 +119,7 @@ fun BrewScreen(vm: LuxeViewModel, drink: Drink, onStartTimer: () -> Unit, onPuck
     val mine = BrewPrefs.mine(settings, scope, drink.id) ?: rec ?: DEFAULT_GRIND
     val strength = Strength.ofDots(settings["strength.${drink.id}"]?.toIntOrNull()) ?: drink.defaultStrength
     val temp = BrewPrefs.temp(settings, scope)
-    var step by rememberSaveable { mutableIntStateOf(2) }
+    var step by rememberSaveable { mutableIntStateOf(1) }
     var editingRec by rememberSaveable { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
 
@@ -269,6 +269,13 @@ fun BrewScreen(vm: LuxeViewModel, drink: Drink, onStartTimer: () -> Unit, onPuck
     }
 }
 
+/** The drink's name as the machine's ESPRESSO menu shows it on the display. */
+private fun menuWord(kind: DrinkKind) = when (kind) {
+    DrinkKind.AMERICANO -> R.string.menu_americano
+    DrinkKind.COLD_PRESSED -> R.string.menu_cold_pressed
+    else -> R.string.menu_espresso
+}
+
 @Composable
 private fun brewSteps(drink: Drink, strength: Strength, mine: Int, rec: Int?): List<Pair<String, String>> {
     val basket = drink.basket ?: Basket.DOUBLE
@@ -283,6 +290,9 @@ private fun brewSteps(drink: Drink, strength: Strength, mine: Int, rec: Int?): L
         stringResource(R.string.step_tamp_title) to
             stringResource(if (basket == Basket.LUXE) R.string.step_tamp_detail_quad else R.string.step_tamp_detail),
         stringResource(R.string.step_lock_title) to stringResource(R.string.step_lock_detail),
+        // The machine keeps the last drink chosen: a leftover americano would pour 122 ml of water.
+        stringResource(R.string.step_select_title, stringResource(menuWord(drink.kind))) to
+            stringResource(R.string.step_select_detail, stringResource(menuWord(drink.kind))),
         stringResource(R.string.step_brew_title) to stringResource(R.string.step_brew_detail, strength.glyph),
     )
 }

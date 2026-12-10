@@ -82,6 +82,11 @@
     <string name="step_tamp_detail_quad">Pressa con l\'imbuto montato, toglilo e pressa ancora una volta.</string>
     <string name="step_lock_title">Aggancia</string>
     <string name="step_lock_detail">Punto arancione su punto arancione, poi ruota fino alla freccia del lucchetto.</string>
+    <string name="step_select_title">Display su %1$s</string>
+    <string name="step_select_detail">Ruota la ghiera centrale finché il display segna **%1$s**. La macchina ricorda l\'ultima bevanda: se è rimasto americano o un caffè filtro, cambialo qui.</string>
+    <string name="menu_espresso">espresso</string>
+    <string name="menu_americano">americano</string>
+    <string name="menu_cold_pressed">cold-pressed</string>
     <string name="step_brew_title">Eroga</string>
     <string name="step_brew_detail">Tazzina sotto il beccuccio e STRENGTH su %1$s. Poi tocca qui sotto: il dock ascolta la pompa.</string>
     <string name="step_puck_photo">Foto del puck · facoltativa</string>

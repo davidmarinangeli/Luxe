@@ -67,6 +67,12 @@ class CoachScreenShots {
         verdict = "Foto nitida", checks = "+Esposizione corretta\n!Verdetto Gemini non disponibile: timeout", issue = null,
     )
 
+    /** A long Gemini title with no class (owner, 2026-12-10: "Puck troppo umi…" was cut): two lines, no "Puck: Puck". */
+    @Test fun longVerdict() = render(
+        "coach_puck_long", taste = "bitter", seconds = 29.0,
+        verdict = "Puck troppo umido e fangoso", checks = "!Superficie molle con acqua in superficie, probabilmente troppo fine\n+Bordo pulito", issue = null,
+    )
+
     private fun render(name: String, taste: String?, seconds: Double, verdict: String, checks: String, issue: String?) {
         assumeTrue(out != null)
         out!!.mkdirs()
