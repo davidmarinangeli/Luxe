@@ -91,7 +91,8 @@
     <string name="brew_video_show">Mostra il video del passo</string>
     <string name="brew_video_back">Tocca per tornare al testo</string>
     <string name="step_brew_title">Eroga</string>
-    <string name="step_brew_detail">Tazzina sotto il beccuccio e STRENGTH su %1$s. Poi tocca qui sotto: il dock ascolta la pompa.</string>
+    <string name="step_brew_detail">Tazzina sotto il beccuccio e STRENGTH su %1$s, poi premi START BREW sulla macchina: il timer parte da solo.</string>
+    <string name="step_brew_listening">In ascolto della pompa</string>
     <string name="step_puck_photo">Foto del puck · facoltativa</string>
     <string name="dial_label">Ruota la ghiera</string>
     <string name="dial_rec">consigliata</string>

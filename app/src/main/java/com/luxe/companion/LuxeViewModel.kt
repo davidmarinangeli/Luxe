@@ -319,9 +319,25 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
 
     private val probe = PumpProbe(File(app.filesDir, "audio")) { on, at -> viewModelScope.launch { onPump(on, at) } }
 
-    /** Timer screen open: listen for the pump (audio is also saved unless the setting says "off"). */
-    fun startProbe() { probe.start(keep = settings.value[PumpProbe.SETTING] != "off") }
-    fun stopProbe() { probe.stop(); pumpOn = false }
+    /**
+     * Who holds the microphone: the brew guide's last step ("brew") and the timer screen ("timer").
+     * The guide hands it to the timer when the pump starts, so it stays open across the switch.
+     */
+    private val probeHolders = mutableSetOf<String>()
+
+    /** Listen for the pump (audio is also saved unless the setting says "off"). */
+    fun startProbe(holder: String = "timer") {
+        probeHolders += holder
+        probe.start(keep = settings.value[PumpProbe.SETTING] != "off")
+        pumpListening = probe.listening
+    }
+    fun stopProbe(holder: String = "timer") {
+        probeHolders -= holder
+        if (probeHolders.isEmpty()) { probe.stop(); pumpOn = false; pumpListening = false }
+    }
+    /** The microphone is open for the pump (false: no permission or no recorder). */
+    var pumpListening by mutableStateOf(false)
+        private set
 
     /** The pump is running right now (as heard). */
     var pumpOn by mutableStateOf(false)

@@ -160,7 +160,9 @@ everything is still open.
   `-Pscreens=brew,brew_grind,brew_grind_video,brew_tamp_video,brew_select`. Not yet seen on the phone (the fade mask
   over a TextureView in particular).
 - Brew guide: step 3 (tamp) has "Foto del puck · facoltativa" (before photo); step 6 (Eroga) holds the only
-  forward action, "Sono pronto" → timer (no CTA in the right column). Timer while waiting: the ring face says
+  forward action, "Sono pronto" → timer (no CTA in the right column). Step 6 listens for the pump (2026-12-11, owner): entering it arms the timer
+  (`startTimerFor`) and opens the mic (`vm.startProbe("brew")`, holders counted so the timer route takes it over without a
+  gap); the first pulse starts the shot and the guide jumps to the running timer. "In ascolto della pompa" row on the card. Timer while waiting: the ring face says
   "Premi sulla macchina / START / BREW" (second labels hidden), "In ascolto" below, "Avvia a mano" as
   fallback. Puck and taste buttons stay dim until the shot ends, then light up in turn (taste becomes the
   amber CTA with a breathing halo).

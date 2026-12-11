@@ -44,6 +44,9 @@ class PumpProbe(
     @SuppressLint("MissingPermission") // granted with adb / device owner; failure just means no recording
     private var keep = true
 
+    /** Recording and listening right now. */
+    val listening: Boolean get() = running
+
     fun start(keep: Boolean) {
         if (running) return
         this.keep = keep

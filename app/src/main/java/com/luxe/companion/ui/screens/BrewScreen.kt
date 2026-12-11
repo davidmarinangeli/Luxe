@@ -89,6 +89,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.luxe.companion.BrewSetup
 import com.luxe.companion.LuxeViewModel
+import com.luxe.companion.TimerPhase
 import com.luxe.companion.R
 import com.luxe.companion.data.BrewPrefs
 import com.luxe.companion.data.machine.Basket
@@ -184,9 +185,35 @@ fun BrewScreen(
     val steps = brewSteps(drink, strength, mine, rec)
     val setup = BrewSetup(drink, mine, rec, strength, temp.takeIf { drink.tempControl })
     val last = steps.size
+    fun toTimer() {
+        // The timer takes the microphone over before this screen lets it go: no gap in the recording.
+        vm.startProbe("timer")
+        onStartTimer()
+    }
     fun advance() {
         if (step == GRIND_STEP) vm.markGrindNext()
-        if (step < last) step++ else { vm.startTimerFor(setup); onStartTimer() }
+        when {
+            step < last -> step++
+            vm.phase == TimerPhase.RUNNING -> toTimer()
+            else -> { vm.startTimerFor(setup); toTimer() }
+        }
+    }
+
+    // The brew step listens for the pump (owner, 2026-12-11): pressing START BREW without tapping
+    // "Sono pronto" still times the shot. The pump's first pulse starts it, and the timer opens running.
+    val onBrewStep = step == last
+    DisposableEffect(onBrewStep) {
+        if (onBrewStep) {
+            vm.startTimerFor(setup)
+            vm.startProbe("brew")
+        }
+        onDispose { if (onBrewStep) vm.stopProbe("brew") }
+    }
+    LaunchedEffect(onBrewStep, vm.phase) {
+        if (onBrewStep && vm.phase == TimerPhase.RUNNING && vm.heard) {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            toTimer()
+        }
     }
 
     // Video help (owner, 2026-12-10): after 5 s without a touch the step's clip plays, or at once on "?".
@@ -234,7 +261,11 @@ fun BrewScreen(
             val extra = if (step == TAMP_STEP) stringResource(R.string.step_puck_photo) to { vm.startTimerFor(setup); onPuck() } else null
             OpenStep(
                 step, title, detail, Modifier.weight(1f), wide = !onGrindStep, video = video, extra = extra,
-                ear = if (step == GRIND_STEP) { { GrindEar(vm) } } else null,
+                ear = when (step) {
+                    GRIND_STEP -> { { GrindEar(vm) } }
+                    last -> { { PumpEar(vm) } }
+                    else -> null
+                },
                 onNext = ::advance,
             )
             if (step < last) {
@@ -420,6 +451,31 @@ private fun GrindEar(vm: LuxeViewModel) {
         Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(c.track)) {
             Box(Modifier.fillMaxHeight().fillMaxWidth(shown).background(c.fill))
         }
+    }
+}
+
+/** The brew step's microphone: an amber pulse while the dock waits for the pump. Shown only when the mic is open. */
+@Composable
+private fun PumpEar(vm: LuxeViewModel) {
+    if (!vm.pumpListening) return
+    val c = LocalLuxe.current
+    val pulse = rememberInfiniteTransition(label = "pump").animateFloat(
+        0f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Restart), label = "p",
+    )
+    Row(
+        Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(14.dp)).background(c.fill.copy(alpha = if (c.isLight) .16f else .10f))
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            Modifier.size(18.dp).drawBehind {
+                val r = size.minDimension / 2f
+                drawCircle(c.fill.copy(alpha = .5f * (1f - pulse.value)), radius = r * (.45f + .55f * pulse.value))
+                drawCircle(c.fill, radius = r * .42f)
+            },
+        )
+        Txt(stringResource(R.string.step_brew_listening), size = 14.sp, weight = FontWeight.SemiBold, color = c.ink, maxLines = 1)
     }
 }
 
