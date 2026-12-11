@@ -76,6 +76,14 @@ everything is still open.
   bitter coarser): agreeing → "Vai a N, più grosso/fine", conflicting → "Il gusto dice l'opposto". Balanced saves
   `good.<scope>.<drink>` and makes that grind "my grind". Notes: settling, beans > 20 days,
   yield > 20 % off preset, swinging yields.
+- Recipe screen "Si riempie" (2026-12-11, owner chose R3/R4 on https://claude.ai/artifact/4MxyAcZqQECTydGU9PdhFR): left a
+  372 dp panel with the glass big (`StagedGlass` in Vetrina: per-layer fill, dashed outlines for layers still to pour,
+  amber glow on the layer the open step pours, a pour stream while it fills). It opens full ("Ecco il risultato · tra N s
+  si svuota", 5 s ring) until 5 s pass, the panel is tapped or a step is done; then it empties and each step pours its
+  layers (`pourSteps` in RecipeScreen maps layer → step per recipe; unknown recipes pour at the last step). Tags above the
+  glass: the steps still to pour ("2 · caffè, ora", "5 · latte"). Right: the steps as a list (done ticked, open card with
+  Indietro + amber action inside, upcoming numbered), scrolls with a bottom fade when it runs over; no dots. Froth guides
+  keep the jug. `RecipeScreen(startStep)` for screenshots (`aulait_fill`, `brownsugar_fill`).
 - Recipes (`RecipeScreen.kt`): official card (double default, "Singolo" scales milk ×0.5); the jug
   lines are fixed at MIN 65 / MAX 235 ml (`MachineFacts.JUG_*`, owner-measured 2026-11-19): below
   MIN froth the minimum and pour only what the recipe needs, above MAX (double latte 240) stop at MAX.

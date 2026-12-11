@@ -39,6 +39,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -216,6 +218,42 @@ fun DrinkGlass(
     }
 }
 
+/**
+ * The recipe glass that fills with the steps: layer i is poured to [fills] (animated), the layer at [glowAt]
+ * glows, and while it pours a stream falls into the glass from above (leave ~48 dp of room on top).
+ */
+@Composable
+fun StagedGlass(spec: GlassSpec, scale: Float, fills: List<Float>, glowAt: Int, modifier: Modifier = Modifier) {
+    val c = LocalLuxe.current
+    val anim = fills.mapIndexed { i, f -> animateFloatAsState(f, tween(if (f > 0f) 1300 else 650, easing = Pour), label = "layer$i") }
+    val any = fills.any { it > 0f }
+    val rise = if (spec.hot && any) {
+        rememberInfiniteTransition(label = "steam").animateFloat(
+            0f, 1f, infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Restart), label = "rise",
+        )
+    } else null
+    Canvas(modifier.size((spec.outerW * scale).dp, (spec.h * scale).dp)) {
+        val s = scale * density
+        val w = spec.w * s
+        val h = spec.h * s
+        val now = FloatArray(anim.size) { anim[it].value }
+        floorGlow(w, h, s)
+        // Stream: the layer still on its way up gets a pour from above, in its colour.
+        val pouring = now.indices.firstOrNull { fills[it] > 0f && now[it] < fills[it] - .02f }
+        if (pouring != null) {
+            var top = h
+            spec.layers.forEachIndexed { i, l -> top -= h * l.f * now[i] }
+            val sw = 9f * s
+            drawRoundRect(
+                Brush.verticalGradient(listOf(spec.layers[pouring].color.copy(alpha = .75f), spec.layers[pouring].color), startY = -48f * s, endY = top),
+                Offset(w / 2f - sw / 2f, -48f * s), Size(sw, top + 48f * s), CornerRadius(sw / 2f),
+            )
+        }
+        glassBody(spec, w, h, s, 1f, c.edge, c.isLight, now, glowAt, c.fill.copy(alpha = .55f))
+        rise?.let { steamWisps(w, s, it.value, c.wisp) }
+    }
+}
+
 private fun DrawScope.floorGlow(w: Float, h: Float, s: Float) {
     val gw = w * 1.9f
     val gh = 18f * s
@@ -245,7 +283,10 @@ private fun glassPath(w: Float, h: Float, r: Float, taper: Float): Path {
     }
 }
 
-private fun DrawScope.glassBody(spec: GlassSpec, w: Float, h: Float, s: Float, level: Float, edge: Color, light: Boolean) {
+private fun DrawScope.glassBody(
+    spec: GlassSpec, w: Float, h: Float, s: Float, level: Float, edge: Color, light: Boolean,
+    fills: FloatArray? = null, glowAt: Int = -1, glowColor: Color = Color.Transparent,
+) {
     val r = spec.radius * s
     val body = glassPath(w, h, r, spec.taper)
     clipPath(body) {
@@ -256,18 +297,45 @@ private fun DrawScope.glassBody(spec: GlassSpec, w: Float, h: Float, s: Float, l
                 startX = 0f, endX = w,
             ),
         )
-        // Liquid, poured bottom-up: each layer starts when the one below is full.
+        // Liquid, bottom-up. Poured whole: each layer starts when the one below is full. Staged ([fills]): each
+        // layer holds its own share, stacked; what is still to come is a dashed outline above.
         val total = spec.layers.sumOf { it.f.toDouble() }.toFloat()
         var poured = level * total
         var y = h
-        spec.layers.forEach { l ->
-            val part = poured.coerceIn(0f, l.f)
+        var glowY = -1f
+        spec.layers.forEachIndexed { i, l ->
+            val part = if (fills != null) l.f * fills[i].coerceIn(0f, 1f) else poured.coerceIn(0f, l.f)
             poured -= part
-            if (part <= 0f) return@forEach
+            if (part <= 0f) return@forEachIndexed
             val lh = h * part
             drawRect(l.color, Offset(0f, y - lh), Size(w, lh))
             if (l.ice) iceCubes(w, y - lh, lh, s)
             y -= lh
+            if (i == glowAt) glowY = y
+        }
+        if (fills != null) {
+            var dy = y
+            val dash = PathEffect.dashPathEffect(floatArrayOf(6f * s, 5f * s))
+            spec.layers.forEachIndexed { i, l ->
+                val left = l.f * (1f - fills[i].coerceIn(0f, 1f))
+                if (left * h < 3f * s) return@forEachIndexed
+                val lh = h * left
+                val box = Path().apply {
+                    moveTo(6f * s, dy)
+                    lineTo(6f * s, dy - lh + 4f * s)
+                    quadraticTo(6f * s, dy - lh, 10f * s, dy - lh)
+                    lineTo(w - 10f * s, dy - lh)
+                    quadraticTo(w - 6f * s, dy - lh, w - 6f * s, dy - lh + 4f * s)
+                    lineTo(w - 6f * s, dy)
+                }
+                drawPath(box, edge.copy(alpha = .6f), style = Stroke(1.6f * s, pathEffect = dash))
+                dy -= lh
+            }
+        }
+        if (glowY >= 0f) {
+            // The layer being poured now glows at its surface.
+            val gh = 16f * s
+            drawRect(Brush.verticalGradient(listOf(Color.Transparent, glowColor), startY = glowY - gh, endY = glowY + 2f * s), Offset(0f, glowY - gh), Size(w, gh + 2f * s))
         }
         if (y < h) {
             // Surface line of the top layer.

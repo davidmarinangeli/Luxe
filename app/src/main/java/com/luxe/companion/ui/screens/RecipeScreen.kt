@@ -1,5 +1,19 @@
 package com.luxe.companion.ui.screens
 
+import androidx.compose.animation.core.LinearEasing
+import kotlinx.coroutines.delay
+import com.luxe.companion.ui.components.StagedGlass
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onSizeChanged
+import com.luxe.companion.ui.components.fadeBottom
+import com.luxe.companion.ui.components.GlassSpec
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.layout.heightIn
+import kotlin.math.ceil
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import com.luxe.companion.ui.components.LuxeIcon
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -98,7 +112,7 @@ private fun espressoBase(d: Drink): Drink? = when {
 private fun baseMilk(d: Drink): Int? = d.recipe?.milkMl ?: if (d.id == "cr_brown_sugar") 165 else null
 
 @Composable
-fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onDone: () -> Unit) {
+fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onDone: () -> Unit, startStep: Int = 0) {
     val c = LocalLuxe.current
     val settings by vm.settings.collectAsState()
     val bean by vm.activeBean.collectAsState()
@@ -117,68 +131,174 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
     val temp = BrewPrefs.temp(settings, BrewPrefs.scope(bean)).label
     val steps = recipeSteps(recipe, base, milk, grind, temp)
     val guide = recipe.kind != DrinkKind.RECIPE
-    var step by rememberSaveable(recipe.id, single) { mutableIntStateOf(0) }
+    var step by rememberSaveable(recipe.id, single) { mutableIntStateOf(startStep) }
     val cur = step.coerceIn(0, steps.lastIndex)
 
     val usuallySingle = doubleBase != null && !single && usualId == MachineFacts.SINGLE_ESPRESSO.id
-    fun forward() { if (cur == steps.lastIndex) onDone() else step = cur + 1 }
+
+    // "Si riempie" (owner, 2026-12-11): the glass opens full, the finished drink, for 5 s or until the first
+    // step is done; then it empties and fills layer by layer as the steps pour them.
+    val hasGlass = recipe.kind != DrinkKind.FROTH
+    val spec = remember(recipe.id) { glassOf(recipe) }
+    val pours = remember(recipe.id, steps.size) { pourSteps(recipe, spec, steps.size) }
+    var showcase by rememberSaveable(recipe.id) { mutableStateOf(hasGlass && startStep == 0) }
+    var draining by remember { mutableStateOf(false) }
+    val ring = remember(recipe.id) { Animatable(0f) }
+    LaunchedEffect(showcase) {
+        if (showcase) {
+            ring.animateTo(1f, tween(SHOWCASE_MS, easing = LinearEasing))
+            showcase = false
+        }
+    }
+    var wasShowing by remember { mutableStateOf(showcase) }
+    LaunchedEffect(showcase) {
+        if (!showcase && wasShowing) { draining = true; delay(700); draining = false }
+        wasShowing = showcase
+    }
+    fun forward() {
+        if (showcase) showcase = false
+        if (cur == steps.lastIndex) onDone() else step = cur + 1
+    }
+    val fills = spec.layers.indices.map { i -> if (showcase) 1f else if (draining) 0f else if (pours[i] <= cur) 1f else 0f }
+    val glowAt = if (showcase || draining) -1 else pours.indices.lastOrNull { pours[it] == cur } ?: -1
 
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        /* ----- the glass (or the jug) and what goes in ----- */
+        /* ----- the glass, big, filling with the steps (the jug for the froth guides) ----- */
         Column(
-            Modifier.width(240.dp).fillMaxHeight().glass(24.dp).padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.width(372.dp).fillMaxHeight().glass(26.dp)
+                .then(if (showcase) Modifier.press { showcase = false } else Modifier)
+                .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Lab(
                 stringResource(if (guide) R.string.rc_source_manual else if (community) R.string.rc_source_community else R.string.rc_source_card),
                 color = if (community && !guide) c.acc else c.mute,
-                maxLines = 2,
+                maxLines = 1,
             )
-            H(stringResource(recipe.nameRes), 26.sp, maxLines = 3)
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
-                key(recipe.id, single) {
-                    if (recipe.kind == DrinkKind.FROTH) Jug(Modifier.fillMaxSize())
-                    else LabelledGlass(recipe, base, milk)
+            H(stringResource(recipe.nameRes), 26.sp, maxLines = 2, minSize = 20.sp)
+            if (hasGlass) {
+                Box(Modifier.fillMaxWidth().height(34.dp), contentAlignment = Alignment.CenterStart) {
+                    if (showcase) ShowcaseNote(ring.value)
+                    else ComingTags(spec, pours, cur, base, milk)
+                }
+            }
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+                if (!hasGlass) {
+                    Jug(Modifier.fillMaxSize())
+                } else key(recipe.id, single) {
+                    // Room above for the pour stream and steam, below for the amber floor glow.
+                    val k = minOf((maxHeight.value - 50f) / spec.h, 250f / spec.outerW).coerceAtLeast(.5f)
+                    val handleShift = if (spec.handle) (spec.outerW - spec.w) * k / 2f else 0f
+                    StagedGlass(spec, k, fills, glowAt, Modifier.padding(bottom = 14.dp, end = (handleShift * 2).dp))
                 }
             }
             if (recipe.kind == DrinkKind.FILTER) DoseStepper(settings["filter.dose.${recipe.id}"]?.toDoubleOrNull()) { vm.put("filter.dose.${recipe.id}", it) }
-            else Facts(recipe, base, milk)
         }
 
-        /* ----- cook mode: done steps fold into the dots, the open one is big, the next ones dimmed ----- */
-        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth().height(44.dp).padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Lab(stringResource(R.string.rc_step_of, cur + 1, steps.size), Modifier.weight(1f))
-                if (doubleBase != null) {
+        /* ----- the steps as a numbered list: done ones small and ticked, the open one a card, the rest dimmed ----- */
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (doubleBase != null) {
+                Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.weight(1f))
                     Segmented(
                         listOf(stringResource(R.string.rc_double), stringResource(R.string.rc_single)),
                         if (single) 1 else 0,
                     ) { single = it == 1 }
                 }
             }
-            Column(Modifier.weight(1f).fillMaxWidth().clipToBounds(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                val s = steps[cur]
-                // The open step takes the height its text needs (scrolling past the column); the steps
-                // still to come share what is left and are cut off at the bottom when there is no room.
-                OpenRecipeStep(
-                    cur + 1, s,
-                    note = if (cur == 0 && usuallySingle) stringResource(R.string.rc_usually_single) else null,
-                    modifier = Modifier,
-                    onGuide = { base?.let { vm.recipeFor = recipe; onGuide(it) } },
-                    onClick = ::forward,
-                )
-                Column(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
-                    for (i in cur + 1..steps.lastIndex) {
-                        UpcomingStep(i + 1, steps[i].title) { step = i }
+            val scroll = rememberScrollState()
+            // When the list runs past the bottom, it fades there: there is more below.
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().then(if (scroll.canScrollForward) Modifier.fadeBottom(.88f) else Modifier)) {
+                val open = remember { BringIntoViewRequester() }
+                var cardH by remember { mutableIntStateOf(0) }
+                val fadePx = with(LocalDensity.current) { 40.dp.toPx() }
+                // The open card comes fully into view, clear of the fade at the bottom.
+                LaunchedEffect(cur, cardH) { delay(60); open.bringIntoView(Rect(0f, 0f, 1f, cardH + fadePx)) }
+                Column(
+                    Modifier.fillMaxWidth().verticalScroll(scroll).heightIn(min = maxHeight),
+                    verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                ) {
+                    steps.forEachIndexed { i, s ->
+                        when {
+                            i < cur -> DoneStep(s.title) { step = i }
+                            i == cur -> OpenRecipeStep(
+                                i + 1, s,
+                                note = if (i == 0 && usuallySingle) stringResource(R.string.rc_usually_single) else null,
+                                modifier = Modifier.bringIntoViewRequester(open).onSizeChanged { cardH = it.height },
+                                next = stringResource(if (cur == steps.lastIndex) R.string.rc_done else R.string.rc_next),
+                                onBack = if (cur > 0) { { step = cur - 1 } } else null,
+                                onGuide = { base?.let { vm.recipeFor = recipe; onGuide(it) } },
+                                onNext = ::forward,
+                            )
+                            else -> UpcomingStep(i + 1, s.title) { if (showcase) showcase = false; step = i }
+                        }
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                StepDotsRow(steps.size, cur) { step = it }
-                Spacer(Modifier.weight(1f))
-                // No way back from the first step: there is nothing behind it.
-                if (cur > 0) LinkAction(stringResource(R.string.rc_back), arrow = false, modifier = Modifier.padding(end = 8.dp)) { step = cur - 1 }
-                Cta(stringResource(if (cur == steps.lastIndex) R.string.rc_done else R.string.rc_next), Modifier.width(250.dp), onClick = ::forward)
+        }
+    }
+}
+
+private const val SHOWCASE_MS = 5000
+
+/**
+ * Which step pours each layer of the recipe's glass (bottom-up, as in [recipeGlass]). A layer is poured at the
+ * step that puts it in the glass; unknown recipes pour everything at the last step.
+ */
+private fun pourSteps(d: Drink, spec: GlassSpec, n: Int): List<Int> {
+    val last = n - 1
+    val map: List<Int>? = when (d.id) {
+        "recipe_flat_white", "recipe_cappuccino", "recipe_latte" -> listOf(1, 4, 4)
+        "recipe_cafe_au_lait" -> listOf(1, 4)
+        "recipe_cold_brew_foam" -> listOf(1, 4)
+        "recipe_hot_cocoa" -> listOf(3, 3)
+        "cr_matcha_cloud" -> listOf(2, 3)
+        "cr_matcha_hot" -> listOf(2, 2)
+        "cr_matcha_iced" -> listOf(0, 1, 2)
+        "cr_brown_sugar" -> listOf(0, 3, 2)
+        "cr_sweet_cream" -> listOf(0, 2)
+        "cr_ice_cubes" -> listOf(1)
+        else -> null
+    }
+    return spec.layers.indices.map { i -> (map?.getOrNull(i) ?: last).coerceIn(0, last) }
+}
+
+/** While the glass shows the finished drink: a ring that empties it in 5 s, and what it means. */
+@Composable
+private fun ShowcaseNote(p: Float) {
+    val c = LocalLuxe.current
+    val left = ceil(SHOWCASE_MS / 1000f * (1f - p)).toInt().coerceAtLeast(1)
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Canvas(Modifier.size(28.dp)) {
+            val w = 3.dp.toPx()
+            drawArc(c.track, 0f, 360f, false, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), style = Stroke(w))
+            drawArc(c.fill, -90f, 360f * (1f - p), false, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), style = Stroke(w, cap = StrokeCap.Round))
+        }
+        Txt(stringResource(R.string.rc_showcase, left), size = 14.sp, color = c.soft, maxLines = 1)
+    }
+}
+
+/** The layers still to pour, by step: "2 · 45 ml singolo, ora", "5 · latte". */
+@Composable
+private fun ComingTags(spec: GlassSpec, pours: List<Int>, cur: Int, base: Drink?, milk: Int?) {
+    val c = LocalLuxe.current
+    val labels = spec.layers.map { layerLabel(it, base, milk)?.text }
+    val byStep = pours.indices.filter { pours[it] >= cur && labels[it] != null }.groupBy { pours[it] }.toSortedMap()
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        byStep.entries.take(2).forEach { (stepIdx, layers) ->
+            val text = layers.reversed().joinToString(" + ") { labels[it]!!.trim() }
+            val now = stepIdx == cur
+            Box(
+                Modifier.height(32.dp).clip(RoundedCornerShape(16.dp))
+                    .background(if (now) c.fillSh else c.chip)
+                    .border(1.dp, if (now) Color.Transparent else c.line, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Txt(
+                    stringResource(if (now) R.string.rc_tag_now else R.string.rc_tag_step, stepIdx + 1, text),
+                    size = 14.sp, weight = FontWeight.SemiBold, color = c.ink, maxLines = 1, minSize = 12.sp,
+                )
             }
         }
     }
@@ -316,51 +436,62 @@ private fun DoseStepper(dose: Double?, onChange: (String) -> Unit) {
     }
 }
 
-/** The open step: amber number, title, the instruction at 18 sp with amounts in bold, notes inside. */
+/** The open step: amber number, title, the instruction with amounts in bold, notes, and the step's actions inside. */
 @Composable
-private fun OpenRecipeStep(n: Int, s: RStep, note: String?, modifier: Modifier, onGuide: () -> Unit, onClick: () -> Unit) {
+private fun OpenRecipeStep(
+    n: Int, s: RStep, note: String?, modifier: Modifier, next: String,
+    onBack: (() -> Unit)?, onGuide: () -> Unit, onNext: () -> Unit,
+) {
     val c = LocalLuxe.current
-    Row(
-        modifier.fillMaxWidth().press(onClick = onClick).glass(22.dp).padding(start = 16.dp, end = 18.dp, top = 16.dp, bottom = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    Column(
+        modifier.fillMaxWidth().glass(22.dp).press(onClick = onNext).padding(start = 16.dp, end = 14.dp, top = 14.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        NumberDisc(n.toString(), 38.dp)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            H(s.title, 23.sp, maxLines = 3, modifier = Modifier.padding(top = 5.dp))
-            Txt(markAmounts(s.detail), size = 18.sp, color = c.soft, lineHeight = 25.sp)
-            if (note != null) NoteCard(note, inline = true)
-            if (s.guide) Ghost(stringResource(R.string.rc_guide), Modifier.width(200.dp), height = 48.dp, icon = Icons.Play, onClick = onGuide)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            NumberDisc(n.toString(), 34.dp)
+            H(s.title, 21.sp, maxLines = 2, minSize = 17.sp)
+        }
+        Txt(markAmounts(s.detail), Modifier.padding(start = 46.dp), size = 17.sp, color = c.soft, lineHeight = 24.sp)
+        if (note != null) NoteCard(note, Modifier.padding(start = 46.dp), inline = true)
+        if (s.guide) Ghost(stringResource(R.string.rc_guide), Modifier.padding(start = 46.dp), height = 48.dp, icon = Icons.Play, onClick = onGuide)
+        Row(Modifier.fillMaxWidth().padding(start = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) LinkAction(stringResource(R.string.rc_back), arrow = false, onClick = onBack)
+            Spacer(Modifier.weight(1f))
+            Cta(next, Modifier.width(206.dp), height = 48.dp, onClick = onNext)
         }
     }
 }
 
-/** A step still to come, dimmed: tap to jump to it. */
+/** A step already done: ticked, small, tap to go back to it. */
+@Composable
+private fun DoneStep(title: String, onClick: () -> Unit) {
+    val c = LocalLuxe.current
+    Row(
+        Modifier.fillMaxWidth().press(onClick = onClick).heightIn(min = 34.dp).padding(horizontal = 12.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(26.dp).clip(CircleShape).background(c.fillSh), contentAlignment = Alignment.Center) {
+            LuxeIcon(Icons.Check, 14.dp, c.acc)
+        }
+        // Never cut: a long title takes a second line.
+        Txt(title, size = 15.sp, weight = FontWeight.Medium, color = c.mute, maxLines = 2, lineHeight = 19.sp)
+    }
+}
+
+/** A step still to come: its number in a ring and its title, dimmed. Tap to jump to it. */
 @Composable
 private fun UpcomingStep(n: Int, title: String, onClick: () -> Unit) {
     val c = LocalLuxe.current
     Row(
-        Modifier.fillMaxWidth().press(onClick = onClick).height(34.dp).padding(horizontal = 16.dp).graphicsLayer { alpha = .5f },
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        Modifier.fillMaxWidth().press(onClick = onClick).height(34.dp).padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.width(38.dp), contentAlignment = Alignment.Center) { H(n.toString(), 20.sp, color = c.ink, maxLines = 1) }
-        Txt(title, size = 20.sp, weight = FontWeight.SemiBold, color = c.ink, maxLines = 1)
-    }
-}
-
-/** Progress dots, each a touch target that jumps to its step. */
-@Composable
-private fun StepDotsRow(count: Int, current: Int, onPick: (Int) -> Unit) {
-    val c = LocalLuxe.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        for (i in 0 until count) {
-            Box(Modifier.press { onPick(i) }.height(32.dp).width(if (i == current) 30.dp else 16.dp), contentAlignment = Alignment.Center) {
-                Box(
-                    Modifier.size(if (i == current) 22.dp else 6.dp, 6.dp).clip(RoundedCornerShape(3.dp))
-                        .background(if (i == current) c.fill else if (i < current) c.acc.copy(alpha = .5f) else c.track),
-                )
-            }
+        Box(Modifier.size(26.dp).border(1.5.dp, c.edge, CircleShape), contentAlignment = Alignment.Center) {
+            H(n.toString(), 13.sp, color = c.mute, maxLines = 1)
         }
+        H(title, 17.sp, color = c.mute, maxLines = 1, minSize = 14.sp)
     }
 }
 

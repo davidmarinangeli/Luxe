@@ -152,6 +152,8 @@ class AllScreensShots {
                                     "recipe" -> RecipeScreen(vm, MachineFacts.drink("recipe_flat_white")!!, {}, {})
                                     "community" -> RecipeScreen(vm, MachineFacts.drink("cr_matcha_cloud")!!, {}, {})
                                     "aulait" -> RecipeScreen(vm, MachineFacts.drink("recipe_cafe_au_lait")!!, {}, {})
+                                    "aulait_fill" -> RecipeScreen(vm, MachineFacts.drink("recipe_cafe_au_lait")!!, {}, {}, startStep = 1)
+                                    "brownsugar_fill" -> RecipeScreen(vm, MachineFacts.drink("cr_brown_sugar")!!, {}, {}, startStep = 2)
                                     "filter" -> RecipeScreen(vm, MachineFacts.drink("filter_classic")!!, {}, {})
                                     "froth" -> RecipeScreen(vm, MachineFacts.drink("froth_thin")!!, {}, {})
                                     "puck" -> PuckScreen(vm, afterShot = false) {}
@@ -175,7 +177,7 @@ class AllScreensShots {
             rule.runOnUiThread { view.draw(Canvas(bmp)) }
             File(out, "all_${name}_${if (light) "light" else "dark"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        val screens = listOf("main", "brew", "brew_grind", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "log", "coach_ask", "coach", "care", "recipe", "community", "aulait", "filter", "froth", "puck", "setup", "shelf")
+        val screens = listOf("main", "brew", "brew_grind", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "log", "coach_ask", "coach", "care", "recipe", "community", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "puck", "setup", "shelf")
         val only = System.getProperty("luxe.screens")?.split(",")?.map { it.trim() }
         for (l in listOf(false, true)) {
             light = l
