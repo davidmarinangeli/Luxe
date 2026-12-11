@@ -5,7 +5,10 @@
 #
 # Repository secrets (Settings → Secrets and variables → Actions):
 #   DEBUG_KEYSTORE  base64 of the Mac's ~/.android/debug.keystore. The app on the phone is signed
-#                   with it; an APK signed with any other key cannot update it.
+#                   with it; an APK signed with any other key cannot update it. Passed to Gradle as
+#                   -Pluxe.keystore (not left in ~/.android, where AGP may not look). If the repo has
+#                   signing-sha256.txt (the phone app's certificate SHA-256), a key that differs fails
+#                   the run before building; the APK must carry the keystore's certificate to publish.
 #   UPDATE_TOKEN    fine-grained GitHub token, this repository only, Contents: read-only.
 #                   Built into the APK so the phone can read these releases.
 #   GEMINI_KEY      optional, the Gemini key for the puck verdict (local.properties gemini.key).
@@ -50,6 +53,7 @@ jobs:
           fi
 
       - name: Signing key and built-in keys
+        id: keys
         env:
           DEBUG_KEYSTORE: ${{ secrets.DEBUG_KEYSTORE }}
           UPDATE_TOKEN: ${{ secrets.UPDATE_TOKEN }}
@@ -63,18 +67,40 @@ jobs:
             echo "::error::Secret UPDATE_TOKEN is missing: without it the new build could not update itself again."
             exit 1
           fi
-          mkdir -p ~/.android
-          echo "$DEBUG_KEYSTORE" | base64 -d > ~/.android/debug.keystore
+          KS="$RUNNER_TEMP/dock.keystore"
+          echo "$DEBUG_KEYSTORE" | base64 -d > "$KS"
+          # The key's certificate fingerprint, as apksigner prints it (lowercase hex, no colons).
+          KEY_SHA=$(keytool -exportcert -keystore "$KS" -storepass android -alias androiddebugkey \
+            | sha256sum | cut -d' ' -f1)
+          if [ -z "$KEY_SHA" ] || [ "$KEY_SHA" = "$(printf '' | sha256sum | cut -d' ' -f1)" ]; then
+            echo "::error::DEBUG_KEYSTORE is not a readable debug keystore (password android, alias androiddebugkey)."
+            exit 1
+          fi
+          echo "Keystore certificate SHA-256: $KEY_SHA"
+          EXPECTED=$(tr -d ' :\n' < signing-sha256.txt 2>/dev/null | tr 'A-F' 'a-f' || true)
+          if [ -n "$EXPECTED" ] && [ "$KEY_SHA" != "$EXPECTED" ]; then
+            echo "::error::DEBUG_KEYSTORE holds key $KEY_SHA, but the app on the phone is signed with $EXPECTED (signing-sha256.txt). Put the Mac's ~/.android/debug.keystore in the secret."
+            exit 1
+          fi
+          echo "keystore=$KS" >> "$GITHUB_OUTPUT"
+          echo "key_sha=$KEY_SHA" >> "$GITHUB_OUTPUT"
           printf 'github.token=%s\ngemini.key=%s\n' "$UPDATE_TOKEN" "$GEMINI_KEY" > local.properties
 
       - name: Build
-        run: ./gradlew --no-daemon assembleRelease
+        run: ./gradlew --no-daemon assembleRelease -Pluxe.keystore="${{ steps.keys.outputs.keystore }}"
 
       - name: Check signature
+        env:
+          KEY_SHA: ${{ steps.keys.outputs.key_sha }}
         run: |
           APK=app/build/outputs/apk/release/app-release.apk
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          "$APKSIGNER" verify --print-certs "$APK" | grep -i "SHA-256 digest" | head -1
+          APK_SHA=$("$APKSIGNER" verify --print-certs "$APK" | grep -i "certificate SHA-256 digest" | head -1 | awk '{print $NF}')
+          echo "APK certificate SHA-256: $APK_SHA"
+          if [ "$APK_SHA" != "$KEY_SHA" ]; then
+            echo "::error::The APK is signed with $APK_SHA, not with DEBUG_KEYSTORE ($KEY_SHA). Not publishing."
+            exit 1
+          fi
 
       - name: Publish
         env:
@@ -94,4 +120,4 @@ jobs:
 
       - name: Clean up keys
         if: always()
-        run: rm -f ~/.android/debug.keystore local.properties
+        run: rm -f "$RUNNER_TEMP/dock.keystore" local.properties

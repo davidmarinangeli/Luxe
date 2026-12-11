@@ -46,6 +46,20 @@ android {
         }
     }
 
+    // -Pluxe.keystore=/path/to/debug.keystore signs with that file (CI: the Mac's debug keystore from the
+    // DEBUG_KEYSTORE secret). Named explicitly because AGP's default debug keystore location depends on
+    // the environment: a CI build that silently got a fresh key could not update the dock's app.
+    val dockKeystore = (project.findProperty("luxe.keystore") as String?)?.let { file(it) }
+    if (dockKeystore != null) {
+        check(dockKeystore.isFile) { "luxe.keystore: $dockKeystore does not exist" }
+        signingConfigs.create("dock") {
+            storeFile = dockKeystore
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             // Sideloaded personal app: sign with the debug key so the release build installs
@@ -53,7 +67,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("dock") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {

@@ -212,7 +212,11 @@ everything is still open.
   "Installa ora". Keys `update.checked|pending|done|failed|tokenExp`. A failed version is not auto-retried.
   First release build-25 (2026-12-11, workflow green): on 0.1.21 and 0.1.25, Care crashed as soon as the download was
   ready (the 40 dp "Installa ora" Cta got a negative end padding); fixed in the next build (`UpdateRowTest`). An auto check
-  that lands while Care is closed still installs on the shelf, so 25 can reach 26 by itself.
+  that lands while Care is closed still installs on the shelf, so 25 can reach 26 by itself. Build-31 was refused as
+  "firma diversa": CI builds 25 and 31 had different certificates (2ef20567… vs c79f4990…). The workflow now
+  signs with `-Pluxe.keystore=<decoded secret>` (`signingConfigs.dock` in app/build.gradle.kts), checks the
+  keystore against `signing-sha256.txt` (the phone app's cert, to be added by the owner) and the APK against the
+  keystore before publishing.
 - First-time setup guide (`SetupScreen.kt`, route `setup`, 2026-12-07): 13 steps in the manual's
   "Getting started" order (printed pp. 68–75: place, unbox + accessory checklist, hand-wash, hardness
   strip, hd on the machine, water filter soak/rinse, date +2 months, reservoir, hopper, lock the
