@@ -378,7 +378,9 @@ fun Cta(
             .clip(shape)
             .background(if (enabled) c.fill else c.hover)
             .then(if (enabled) Modifier else Modifier.border(1.dp, c.line, shape))
-            .padding(start = 22.dp, end = if (trailing != null) (height - 44.dp) / 2 else 22.dp),
+            // The knob is at most height - 8 dp, so short buttons (the 40 dp update button) keep a 4 dp end gap
+            // instead of a negative padding, which Compose rejects with a crash.
+            .padding(start = 22.dp, end = if (trailing != null) ((height - minOf(44.dp, height - 8.dp)) / 2) else 22.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

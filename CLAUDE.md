@@ -182,7 +182,9 @@ everything is still open.
   in CI) every 4 h from the idle loop and on Cura → "Cerca aggiornamenti", downloads to `cacheDir/update`,
   installs with PackageInstaller (silent as device owner) only while the shelf shows and no shot runs, or on
   "Installa ora". Keys `update.checked|pending|done|failed|tokenExp`. A failed version is not auto-retried.
-  Not yet tried on the phone: needs the secrets and one last install by cable.
+  First release build-25 (2026-12-11, workflow green): on 0.1.21 and 0.1.25, Care crashed as soon as the download was
+  ready (the 40 dp "Installa ora" Cta got a negative end padding); fixed in the next build (`UpdateRowTest`). An auto check
+  that lands while Care is closed still installs on the shelf, so 25 can reach 26 by itself.
 - First-time setup guide (`SetupScreen.kt`, route `setup`, 2026-12-07): 13 steps in the manual's
   "Getting started" order (printed pp. 68–75: place, unbox + accessory checklist, hand-wash, hardness
   strip, hd on the machine, water filter soak/rinse, date +2 months, reservoir, hopper, lock the
