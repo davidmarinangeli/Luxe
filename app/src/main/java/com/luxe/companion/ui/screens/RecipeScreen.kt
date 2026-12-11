@@ -101,15 +101,14 @@ import kotlin.math.roundToInt
 
 private class RStep(val title: String, val detail: String, val guide: Boolean = false)
 
-/** Espresso base of a recipe, when it has one (the single variant is built from it). */
-private fun espressoBase(d: Drink): Drink? = when {
-    d.recipe?.base?.startsWith("espresso") == true -> MachineFacts.drink(d.recipe.base)
-    d.id == "cr_brown_sugar" -> MachineFacts.drink("espresso_double")
-    else -> null
+/** The machine drink a recipe brews, when it brews one (the single variant is built from an espresso double). */
+private fun espressoBase(d: Drink): Drink? {
+    val id = d.recipe?.base?.takeIf { it.startsWith("espresso") } ?: d.community?.base
+    return id?.let { MachineFacts.drink(it) }
 }
 
 /** Milk of the double version, used for the coffee-to-milk ratio of the single version. */
-private fun baseMilk(d: Drink): Int? = d.recipe?.milkMl ?: if (d.id == "cr_brown_sugar") 165 else null
+private fun baseMilk(d: Drink): Int? = d.recipe?.milkMl ?: d.community?.milkMl
 
 @Composable
 fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onDone: () -> Unit, startStep: Int = 0) {
@@ -120,7 +119,9 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
     val community = recipe.recipe == null && recipe.kind == DrinkKind.RECIPE
     val doubleBase = espressoBase(recipe)
     var single by rememberSaveable(recipe.id) { mutableStateOf(false) }
-    val base = if (single && doubleBase != null) MachineFacts.SINGLE_ESPRESSO else doubleBase
+    // A single only where the manual has one: the espresso (no single cold-pressed in its table).
+    val hasSingle = doubleBase?.id == "espresso_double"
+    val base = if (single && hasSingle) MachineFacts.SINGLE_ESPRESSO else doubleBase
     val scale = if (single) .5 else 1.0
     val milk = baseMilk(recipe)?.let { (it * scale).roundToInt() }
     val grind = base?.let { b ->
@@ -134,7 +135,7 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
     var step by rememberSaveable(recipe.id, single) { mutableIntStateOf(startStep) }
     val cur = step.coerceIn(0, steps.lastIndex)
 
-    val usuallySingle = doubleBase != null && !single && usualId == MachineFacts.SINGLE_ESPRESSO.id
+    val usuallySingle = hasSingle && !single && usualId == MachineFacts.SINGLE_ESPRESSO.id
 
     // "Si riempie" (owner, 2026-12-11): the glass opens full, the finished drink, for 5 s or until the first
     // step is done; then it empties and fills layer by layer as the steps pour them.
@@ -171,7 +172,14 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Lab(
-                stringResource(if (guide) R.string.rc_source_manual else if (community) R.string.rc_source_community else R.string.rc_source_card),
+                stringResource(
+                    when {
+                        guide -> R.string.rc_source_manual
+                        recipe.community?.sourceRes != null -> recipe.community.sourceRes
+                        community -> R.string.rc_source_community
+                        else -> R.string.rc_source_card
+                    },
+                ),
                 color = if (community && !guide) c.acc else c.mute,
                 maxLines = 1,
             )
@@ -197,7 +205,7 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
 
         /* ----- the steps as a numbered list: done ones small and ticked, the open one a card, the rest dimmed ----- */
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (doubleBase != null) {
+            if (hasSingle) {
                 Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
                     Spacer(Modifier.weight(1f))
                     Segmented(
@@ -258,6 +266,19 @@ private fun pourSteps(d: Drink, spec: GlassSpec, n: Int): List<Int> {
         "cr_brown_sugar" -> listOf(0, 3, 2)
         "cr_sweet_cream" -> listOf(0, 2)
         "cr_ice_cubes" -> listOf(1)
+        "cr_cortado" -> listOf(1, 4, 4)
+        "cr_marocchino" -> listOf(0, 2, 5, 5)
+        "cr_mocha" -> listOf(0, 2, 5, 5)
+        "cr_honey_cinnamon" -> listOf(0, 2, 5, 5)
+        "cr_caramel_macchiato" -> listOf(0, 5, 6, 5)
+        "cr_affogato" -> listOf(0, 3)
+        "cr_shakerato" -> listOf(4, 4)
+        "cr_freddo_cappuccino" -> listOf(4, 4)
+        "cr_spanish_latte" -> listOf(0, 2, 3)
+        "cr_oatmeal_cookie" -> listOf(0, 2, 3)
+        "cr_espresso_tonic" -> listOf(0, 3)
+        "cr_dirty_chai" -> listOf(0, 0, 3)
+        "cr_london_fog" -> listOf(0, 4, 4)
         else -> null
     }
     return spec.layers.indices.map { i -> (map?.getOrNull(i) ?: last).coerceIn(0, last) }
@@ -286,7 +307,9 @@ private fun ComingTags(spec: GlassSpec, pours: List<Int>, cur: Int, base: Drink?
     val byStep = pours.indices.filter { pours[it] >= cur && labels[it] != null }.groupBy { pours[it] }.toSortedMap()
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         byStep.entries.take(2).forEach { (stepIdx, layers) ->
-            val text = layers.reversed().joinToString(" + ") { labels[it]!!.trim() }
+            // Bottom-up, as they go in; foam poured with its milk is implied ("50 ml latte", not "schiuma + 50 ml latte").
+            val shown = if (layers.any { spec.layers[it].color == Liquid.Milk }) layers.filter { spec.layers[it].color != Liquid.Foam } else layers
+            val text = shown.joinToString(" + ") { labels[it]!!.trim() }
             val now = stepIdx == cur
             Box(
                 Modifier.height(32.dp).clip(RoundedCornerShape(16.dp))
@@ -329,6 +352,12 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
 
     @Composable fun frothStep(f: Froth) = RStep(stringResource(R.string.rs_froth, stringResource(f.nameRes)), stringResource(R.string.rs_froth_detail))
 
+    /** Pour the frothed milk; below the MIN line only part of the jug goes in. */
+    @Composable fun pourStep(m: Int) = RStep(
+        stringResource(R.string.rs_pour),
+        if (m < MachineFacts.JUG_MIN_ML) stringResource(R.string.rs_pour_part, m) else stringResource(R.string.rs_pour_detail),
+    )
+
     return when (d.id) {
         "recipe_flat_white", "recipe_cappuccino", "recipe_latte" -> buildList {
             add(basketStep()); add(brewStep()); add(jugStep(milk!!)); add(frothStep(d.froth!!))
@@ -354,6 +383,89 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
             RStep(stringResource(R.string.rs_jug, 150), stringResource(R.string.rs_jug_detail)),
             frothStep(Froth.THICK),
             RStep(stringResource(R.string.rs_pour), stringResource(R.string.rs_cocoa_pour)),
+        )
+        // ----- first batch from the owner's catalogue (2026-12-11): flavourings in the cup, only milk in the jug -----
+        "cr_cortado" -> listOf(
+            basketStep(), brewStep(), jugStep(milk!!), frothStep(Froth.THIN),
+            RStep(stringResource(R.string.rs_pour), stringResource(R.string.cs_cortado_pour, milk)),
+        )
+        "cr_marocchino" -> listOf(
+            s(R.string.cs_maro_glass, R.string.cs_maro_glass_detail),
+            basketStep(),
+            RStep(stringResource(R.string.cs_brew_into, baseName), stringResource(R.string.cs_maro_brew_detail), guide = true),
+            jugStep(milk!!), frothStep(Froth.THIN),
+            RStep(stringResource(R.string.cs_maro_pour), stringResource(R.string.cs_maro_pour_detail, milk)),
+        )
+        "cr_mocha" -> listOf(
+            s(R.string.cs_mocha_cup, R.string.cs_mocha_cup_detail),
+            basketStep(),
+            RStep(stringResource(R.string.cs_brew_on_chocolate, baseName), stringResource(R.string.cs_stir_smooth), guide = true),
+            jugStep(milk!!), frothStep(Froth.THIN), pourStep(milk),
+        )
+        "cr_honey_cinnamon" -> listOf(
+            s(R.string.cs_honey_cup, R.string.cs_honey_cup_detail),
+            basketStep(),
+            RStep(stringResource(R.string.cs_brew_on_honey, baseName), stringResource(R.string.cs_honey_brew_detail), guide = true),
+            jugStep(milk!!), frothStep(Froth.THIN),
+            RStep(stringResource(R.string.cs_honey_pour), stringResource(R.string.cs_honey_pour_detail)),
+        )
+        "cr_caramel_macchiato" -> listOf(
+            s(R.string.cs_cm_glass, R.string.cs_cm_glass_detail),
+            basketStep(),
+            jugStep(milk!!),
+            RStep(stringResource(R.string.cs_brew_aside, baseName), stringResource(R.string.cs_cm_brew_detail), guide = true),
+            frothStep(Froth.THIN),
+            RStep(stringResource(R.string.cs_cm_milk), stringResource(R.string.cs_cm_milk_detail)),
+            RStep(stringResource(R.string.cs_cm_top), stringResource(R.string.cs_cm_top_detail)),
+        )
+        "cr_affogato" -> listOf(
+            s(R.string.cs_aff_cup, R.string.cs_aff_cup_detail),
+            basketStep(),
+            RStep(stringResource(R.string.cs_brew_aside, baseName), stringResource(R.string.cs_aff_brew_detail), guide = true),
+            s(R.string.cs_aff_pour, R.string.cs_aff_pour_detail),
+        )
+        "cr_shakerato" -> listOf(
+            s(R.string.cs_shk_sugar, R.string.cs_shk_sugar_detail),
+            basketStep(),
+            RStep(stringResource(R.string.cs_brew_on_sugar, baseName), stringResource(R.string.cs_strong_stir), guide = true),
+            s(R.string.cs_shk_shake, R.string.cs_shk_shake_detail),
+            s(R.string.cs_shk_pour, R.string.cs_shk_pour_detail),
+        )
+        "cr_freddo_cappuccino" -> listOf(
+            basketStep(),
+            RStep(stringResource(R.string.cs_brew_on_sugar, baseName), stringResource(R.string.cs_freddo_brew_detail), guide = true),
+            jugStep(milk!!), frothStep(Froth.COLD_FOAM),
+            s(R.string.cs_freddo_glass, R.string.cs_freddo_glass_detail),
+        )
+        "cr_spanish_latte" -> listOf(
+            s(R.string.cs_sp_glass, R.string.cs_sp_glass_detail),
+            basketStep(),
+            RStep(stringResource(R.string.cs_brew_on_condensed, baseName), stringResource(R.string.cs_strong_stir), guide = true),
+            RStep(stringResource(R.string.cs_ice_milk, milk ?: 170), stringResource(R.string.cs_sp_milk_detail)),
+        )
+        "cr_oatmeal_cookie" -> listOf(
+            s(R.string.cs_oat_glass, R.string.cs_oat_glass_detail),
+            basketStep(),
+            RStep(stringResource(R.string.cs_oat_brew), stringResource(R.string.cs_oat_brew_detail), guide = true),
+            RStep(stringResource(R.string.cs_oat_milk, milk ?: 240), stringResource(R.string.cs_oat_milk_detail)),
+        )
+        "cr_espresso_tonic" -> listOf(
+            s(R.string.cs_tonic_glass, R.string.cs_tonic_glass_detail),
+            basketStep(),
+            RStep(stringResource(R.string.cs_brew_aside, baseName), stringResource(R.string.cs_tonic_brew_detail), guide = true),
+            s(R.string.cs_tonic_pour, R.string.cs_tonic_pour_detail),
+        )
+        "cr_dirty_chai" -> listOf(
+            RStep(stringResource(R.string.cs_chai_glass), stringResource(R.string.cs_chai_glass_detail, milk ?: 150)),
+            basketStep(),
+            RStep(stringResource(R.string.cs_brew_aside, baseName), stringResource(R.string.cs_chai_brew_detail), guide = true),
+            s(R.string.cs_chai_pour, R.string.cs_chai_pour_detail),
+        )
+        "cr_london_fog" -> listOf(
+            s(R.string.cs_fog_tea, R.string.cs_fog_tea_detail),
+            s(R.string.cs_fog_vanilla, R.string.cs_fog_vanilla_detail),
+            jugStep(milk ?: 120), frothStep(Froth.THIN),
+            RStep(stringResource(R.string.rs_pour), stringResource(R.string.cs_fog_pour)),
         )
         "cr_matcha_cloud" -> listOf(
             s(R.string.cs_cloud_jug, R.string.cs_cloud_jug_detail),
@@ -572,6 +684,10 @@ private fun layerLabel(l: Layer, base: Drink?, milk: Int?): AnnotatedString? {
     fun bold(amount: String, rest: String) = buildAnnotatedString {
         withStyle(SpanStyle(color = ink, fontWeight = FontWeight.Bold)) { append(amount) }
         append(rest)
+    }
+    l.label?.let { res ->
+        // Milk-like layers named on purpose still get their amount.
+        return if (l.color == Liquid.Milk && milk != null) bold(stringResource(R.string.rc_l_milk_ml, milk), stringResource(res)) else AnnotatedString(stringResource(res))
     }
     return when (l.color) {
         Liquid.Foam -> AnnotatedString(stringResource(R.string.rc_l_foam))

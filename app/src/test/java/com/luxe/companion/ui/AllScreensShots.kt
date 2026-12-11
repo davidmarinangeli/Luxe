@@ -57,6 +57,12 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.LocalDate
 
+/** The community recipes added on 2026-12-11, rendered at their third step (the glass part filled). */
+private val NEW_RECIPES = listOf(
+    "cr_cortado", "cr_marocchino", "cr_mocha", "cr_honey_cinnamon", "cr_caramel_macchiato", "cr_affogato", "cr_shakerato",
+    "cr_freddo_cappuccino", "cr_spanish_latte", "cr_oatmeal_cookie", "cr_espresso_tonic", "cr_dirty_chai", "cr_london_fog",
+).map { "rc_$it" }
+
 /**
  * Every screen inside the app's chrome (rail + paddings) with a lived-in database: two beans, a week of
  * shots, a puck. For design reviews. Only with -Pshots → app/build/shots/all_<screen>_<theme>.png.
@@ -150,6 +156,8 @@ class AllScreensShots {
                                     "coach" -> CoachScreen(vm, shotId - 1, {}, {})
                                     "care" -> CareScreen(vm)
                                     "recipe" -> RecipeScreen(vm, MachineFacts.drink("recipe_flat_white")!!, {}, {})
+                                    "home_community" -> MainScreen(vm, {}, {}, {}, startCategory = com.luxe.companion.data.machine.Category.COMMUNITY)
+                                    in NEW_RECIPES -> RecipeScreen(vm, MachineFacts.drink(screen.removePrefix("rc_"))!!, {}, {}, startStep = 2)
                                     "community" -> RecipeScreen(vm, MachineFacts.drink("cr_matcha_cloud")!!, {}, {})
                                     "aulait" -> RecipeScreen(vm, MachineFacts.drink("recipe_cafe_au_lait")!!, {}, {})
                                     "aulait_fill" -> RecipeScreen(vm, MachineFacts.drink("recipe_cafe_au_lait")!!, {}, {}, startStep = 1)
@@ -177,7 +185,7 @@ class AllScreensShots {
             rule.runOnUiThread { view.draw(Canvas(bmp)) }
             File(out, "all_${name}_${if (light) "light" else "dark"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        val screens = listOf("main", "brew", "brew_grind", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "log", "coach_ask", "coach", "care", "recipe", "community", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "puck", "setup", "shelf")
+        val screens = listOf("main", "brew", "brew_grind", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "log", "coach_ask", "coach", "care", "recipe", "community", "home_community", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "puck") + NEW_RECIPES + listOf("setup", "shelf")
         val only = System.getProperty("luxe.screens")?.split(",")?.map { it.trim() }
         for (l in listOf(false, true)) {
             light = l

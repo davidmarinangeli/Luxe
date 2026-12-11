@@ -74,11 +74,25 @@ class Drink(
     val tempControl: Boolean = true,
     val froth: Froth? = null,
     val recipe: OfficialRecipe? = null,
+    val community: CommunityRecipe? = null,
 ) {
     /** True when the step-by-step brew guide with the grind dial applies. */
     val hasBrewGuide: Boolean
         get() = kind == DrinkKind.ESPRESSO || kind == DrinkKind.AMERICANO || kind == DrinkKind.COLD_PRESSED
 }
+
+/**
+ * A community recipe's metadata. [base] is the machine drink it brews (null: no coffee from the machine),
+ * [milkMl] the milk for the double version (halved for the single, MIN/MAX lines respected), [tagRes] the
+ * tile's short word when there is no milk amount to show, [sourceRes] overrides the "Community" label.
+ */
+class CommunityRecipe(
+    val base: String? = null,
+    val milkMl: Int? = null,
+    @StringRes val tagRes: Int? = null,
+    @StringRes val sourceRes: Int? = null,
+    val url: String? = null,
+)
 
 /** Recipe sticker shipped on the machine. Milk in ml; null where the sticker gives a proportion instead. */
 class OfficialRecipe(val base: String, val milkMl: Int?, val froth: Froth, val creamMl: Int? = null)

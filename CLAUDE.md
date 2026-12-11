@@ -88,7 +88,20 @@ everything is still open.
   lines are fixed at MIN 65 / MAX 235 ml (`MachineFacts.JUG_*`, owner-measured 2026-11-19): below
   MIN froth the minimum and pour only what the recipe needs, above MAX (double latte 240) stop at MAX.
   The old `jug.min` setting is ignored (a stale `200` may still sit in the DB);
-  community recipes in `CommunityAdvice.RECIPES` (pill "Community"). The same screen runs the
+  community recipes in `CommunityAdvice.RECIPES` (pill "Community"). Each carries a `CommunityRecipe` (base drink, milk
+  for the double, tile tag, source label, URL); `espressoBase`/`baseMilk` read it, the "Singolo" toggle shows only for
+  an espresso-double base (the manual has no single cold-pressed). 19 recipes since 2026-12-11: the owner's first batch
+  of 13 from the Antigravity catalogue (`community-recipes-catalog.md`, Reddit, unverified): cortado, marocchino, mocha,
+  latte miele e cannella, caramel macchiato, affogato, caffè shakerato, freddo cappuccino, spanish latte, espresso tonic,
+  dirty chai (cold), London fog (HOT WATER tea, no coffee), plus Ninja's own "Silk iced oatmeal cookie latte" (sharkninja.com
+  REC16130, cold-pressed double; labelled "Sito Ninja · non dal manuale"). Rule kept for them: flavourings go in the cup,
+  only milk/cream in the jug. Deferred (second batch): cookie butter (spread in the cup), white mocha, pistachio, dirty
+  matcha, proffee, espresso martini, maple latte/cappuccino, cheesecake foam, and the three Luxe-filter drinks (Vietnamese,
+  salted caramel over ice, pumpkin cream: filter sizes per style still VERIFY). Glasses in `recipeGlass` (`Layer.label`
+  names a layer its colour does not: miele, tonica, chai…), layer → step in `pourSteps`. Home shows Community as a
+  sideways row over the whole width (`CommunityRow`, owner chose C1 on the 4MxyAc… canvas): columns of two tiles,
+  3.4 columns in view, both edges fade while there is more, a steel knob pages on, progress bar + "N ricette · scorri".
+  Renders: `-Pscreens=home_community,rc_cr_cortado,…` (every new recipe at its third step). The same screen runs the
   filter / froth / hot-water guides (manual steps; filter has a "Dose misurata" stepper,
   `filter.dose.<drink>`). "Guida e timer" sets `vm.recipeFor` so the shot logs `recipeId`.
 - Care (`CareScreen.kt`): keys `care.filter|clean|descale` (epoch day), `care.hd`, `care.h0N`;

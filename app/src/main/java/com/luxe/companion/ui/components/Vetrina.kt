@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.luxe.companion.R
 import com.luxe.companion.data.Taste
 import com.luxe.companion.data.machine.Basket
 import com.luxe.companion.data.machine.Drink
@@ -100,12 +101,16 @@ object Liquid {
     val Water = Color(0xFFB9D3E0)
     val Cocoa = Color(0xFF5A3424)
     val Syrup = Color(0xFF9A6638)
+    val Tea = Color(0xFF8A4E24)
+    val Chai = Color(0xFFB07A4C)
+    val Condensed = Color(0xFFEBDDBF)
+    val Gelato = Color(0xFFF3E9D2)
 }
 
 enum class Vessel { CUP, MUG, TALL, TUMBLER }
 
-/** One band of liquid, bottom-up. [ice] draws cubes in it. */
-class Layer(val f: Float, val color: Color, val ice: Boolean = false)
+/** One band of liquid, bottom-up. [ice] draws cubes in it; [label] names it on the recipe screen when its colour does not. */
+class Layer(val f: Float, val color: Color, val ice: Boolean = false, val label: Int? = null)
 
 /** A glass in dp at scale 1: body width and height, bottom radius, layers bottom-up. */
 class GlassSpec(
@@ -174,6 +179,19 @@ fun recipeGlass(id: String): GlassSpec = when (id) {
     "cr_matcha_iced" -> GlassSpec(Vessel.TUMBLER, 48f, 70f, listOf(Layer(.16f, Liquid.Matcha), Layer(.48f, Liquid.Milk, ice = true), Layer(.16f, Liquid.Foam)), hot = false)
     "cr_brown_sugar" -> GlassSpec(Vessel.TUMBLER, 48f, 70f, listOf(Layer(.10f, Liquid.Syrup), Layer(.46f, Liquid.Milk, ice = true), Layer(.24f, Liquid.Coffee)), hot = false)
     "cr_sweet_cream" -> GlassSpec(Vessel.TUMBLER, 48f, 70f, listOf(Layer(.56f, Liquid.ColdBrew, ice = true), Layer(.26f, Liquid.Foam)), hot = false)
+    "cr_cortado" -> GlassSpec(Vessel.TUMBLER, 46f, 46f, listOf(Layer(.40f, Liquid.Coffee), Layer(.30f, Liquid.Milk), Layer(.10f, Liquid.Foam)))
+    "cr_marocchino" -> GlassSpec(Vessel.TUMBLER, 44f, 48f, listOf(Layer(.08f, Liquid.Cocoa), Layer(.34f, Liquid.Coffee), Layer(.20f, Liquid.Milk), Layer(.18f, Liquid.Foam)))
+    "cr_mocha" -> GlassSpec(Vessel.MUG, 52f, 60f, listOf(Layer(.16f, Liquid.Cocoa, label = R.string.rc_l_chocolate), Layer(.20f, Liquid.Coffee), Layer(.36f, Liquid.Milk), Layer(.10f, Liquid.Foam)))
+    "cr_honey_cinnamon" -> GlassSpec(Vessel.TALL, 46f, 72f, listOf(Layer(.08f, Liquid.Syrup, label = R.string.rc_l_honey), Layer(.18f, Liquid.Coffee), Layer(.50f, Liquid.Milk), Layer(.10f, Liquid.Foam)))
+    "cr_caramel_macchiato" -> GlassSpec(Vessel.TALL, 46f, 74f, listOf(Layer(.08f, Liquid.Syrup, label = R.string.rc_l_vanilla), Layer(.46f, Liquid.Milk), Layer(.14f, Liquid.Coffee), Layer(.12f, Liquid.Foam)))
+    "cr_affogato" -> GlassSpec(Vessel.CUP, 62f, 46f, listOf(Layer(.42f, Liquid.Gelato, label = R.string.rc_l_gelato), Layer(.28f, Liquid.Coffee)))
+    "cr_shakerato" -> GlassSpec(Vessel.TUMBLER, 46f, 58f, listOf(Layer(.50f, Liquid.Coffee), Layer(.20f, Liquid.Crema, label = R.string.rc_l_foam)), hot = false)
+    "cr_freddo_cappuccino" -> GlassSpec(Vessel.TUMBLER, 48f, 70f, listOf(Layer(.42f, Liquid.Coffee, ice = true), Layer(.34f, Liquid.Foam)), hot = false)
+    "cr_spanish_latte" -> GlassSpec(Vessel.TUMBLER, 48f, 70f, listOf(Layer(.10f, Liquid.Condensed, label = R.string.rc_l_condensed), Layer(.22f, Liquid.Coffee), Layer(.46f, Liquid.Milk, ice = true)), hot = false)
+    "cr_oatmeal_cookie" -> GlassSpec(Vessel.TUMBLER, 48f, 70f, listOf(Layer(.08f, Liquid.Syrup, label = R.string.rc_l_vanilla), Layer(.22f, Liquid.Coffee, ice = true), Layer(.50f, Liquid.Milk, label = R.string.rc_l_oat)), hot = false)
+    "cr_espresso_tonic" -> GlassSpec(Vessel.TUMBLER, 48f, 70f, listOf(Layer(.54f, Liquid.Water, ice = true, label = R.string.rc_l_tonic), Layer(.24f, Liquid.Coffee)), hot = false)
+    "cr_dirty_chai" -> GlassSpec(Vessel.TUMBLER, 48f, 70f, listOf(Layer(.22f, Liquid.Chai, label = R.string.rc_l_chai), Layer(.38f, Liquid.Milk, ice = true), Layer(.18f, Liquid.Coffee)), hot = false)
+    "cr_london_fog" -> GlassSpec(Vessel.MUG, 52f, 60f, listOf(Layer(.40f, Liquid.Tea, label = R.string.rc_l_tea), Layer(.28f, Liquid.Milk), Layer(.12f, Liquid.Foam)))
     "cr_ice_cubes" -> GlassSpec(Vessel.TUMBLER, 48f, 62f, listOf(Layer(.66f, Liquid.Coffee.copy(alpha = .85f), ice = true)), hot = false)
     else -> GlassSpec(Vessel.TALL, 46f, 70f, listOf(Layer(.28f, Liquid.Coffee), Layer(.48f, Liquid.Milk), Layer(.10f, Liquid.Foam))) // flat white
 }

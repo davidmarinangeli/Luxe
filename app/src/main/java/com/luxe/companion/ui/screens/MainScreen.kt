@@ -1,5 +1,23 @@
 package com.luxe.companion.ui.screens
 
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.luxe.companion.ui.components.CtaKnob
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -84,13 +102,13 @@ private val CategoryIcons = mapOf(
 fun categoryIcon(c: Category): IconSpec = CategoryIcons.getValue(c)
 
 @Composable
-fun MainScreen(vm: LuxeViewModel, onDrink: (Drink) -> Unit, onBeans: () -> Unit, onSetup: () -> Unit) {
+fun MainScreen(vm: LuxeViewModel, onDrink: (Drink) -> Unit, onBeans: () -> Unit, onSetup: () -> Unit, startCategory: Category = Category.ESPRESSO) {
     val settings by vm.settings.collectAsState()
     val shots by vm.shots.collectAsState()
     val bean by vm.activeBean.collectAsState()
     val usualId by vm.usualDrinkId.collectAsState()
     val usual = MachineFacts.drink(usualId)?.takeIf { it.hasBrewGuide } ?: MachineFacts.SINGLE_ESPRESSO
-    var category by rememberSaveable { mutableStateOf(Category.ESPRESSO) }
+    var category by rememberSaveable { mutableStateOf(startCategory) }
     // Until the first shot (and while the guide was never finished) the hero card offers the setup guide.
     val firstTime = shots.isEmpty() && settings[SETUP_DONE_KEY] == null
 
@@ -107,7 +125,10 @@ fun MainScreen(vm: LuxeViewModel, onDrink: (Drink) -> Unit, onBeans: () -> Unit,
                 Pill(stringResource(cat.nameRes), on = cat == category, icon = categoryIcon(cat)) { category = cat }
             }
         }
-        Row(
+        // Community (19 recipes and growing): the whole width, a row that swipes sideways (owner chose C1, 2026-12-11).
+        if (category == Category.COMMUNITY) {
+            CommunityRow(MachineFacts.drinksIn(category), Modifier.fillMaxWidth().weight(1f), onDrink)
+        } else Row(
             Modifier
                 .fillMaxWidth()
                 .weight(1f),
@@ -286,6 +307,100 @@ private fun DrinkGrid(drinks: List<Drink>, category: Category, modifier: Modifie
     }
 }
 
+/**
+ * The community recipes as a sideways row: columns of two tiles, the next column peeking at the right edge,
+ * both edges fading while there is more that way, a steel knob that pages on, and a progress bar with a count.
+ */
+@Composable
+private fun CommunityRow(drinks: List<Drink>, modifier: Modifier, onDrink: (Drink) -> Unit) {
+    val c = LocalLuxe.current
+    val gap = 12.dp
+    val pad = 14.dp
+    val state = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val columns = drinks.chunked(2)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            val density = LocalDensity.current
+            // 3.4 columns in view: the fourth one, cut, shows it goes on.
+            val tileW = (maxWidth - gap * 3) / 3.4f
+            val textW = with(density) { (tileW - pad * 2).roundToPx() }
+            val names = drinks.map { stringResource(it.nameRes) }
+            val specs = drinks.map { tileSpec(it).text }
+            val nameOne = fitOneLine(names, textW, 17.sp, 15.sp)
+            val nameSize = nameOne ?: 16.sp
+            val nameLines = if (nameOne != null) 1 else 2
+            val specOne = fitOneLine(specs, textW, 14.sp, 13.sp, heading = false)
+            val specSize = specOne ?: 14.sp
+            val specLines = if (specOne != null) 1 else 2
+            val tileH = (maxHeight - gap) / 2
+            val textH = (nameSize.value * 1.15f * nameLines).dp + 3.dp + (specSize.value * 1.25f * specLines).dp
+            val stage = tileH - 12.dp - 14.dp - textH - 6.dp
+            val tallest = drinks.maxOfOrNull { glassOf(it).h } ?: 1f
+            val scale = ((stage.value - 14f) / tallest).coerceIn(.4f, 1.25f)
+            val back = state.canScrollBackward
+            val more = state.canScrollForward
+            LazyRow(
+                Modifier.fillMaxSize()
+                    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        val edge = 64.dp.toPx() / size.width
+                        drawRect(
+                            Brush.horizontalGradient(
+                                0f to (if (back) Color.Transparent else Color.Black), edge to Color.Black,
+                                1f - edge * 1.6f to Color.Black, 1f to (if (more) Color.Transparent else Color.Black),
+                            ),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    },
+                state = state,
+                horizontalArrangement = Arrangement.spacedBy(gap),
+            ) {
+                itemsIndexed(columns, key = { _, col -> col.first().id }) { ci, col ->
+                    Column(Modifier.width(tileW).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
+                        col.forEachIndexed { k, d ->
+                            DrinkTile(
+                                d, (ci * 2 + k) % 8, scale, nameSize, nameLines, specSize, specLines,
+                                Modifier.fillMaxWidth().weight(1f),
+                            ) { onDrink(d) }
+                        }
+                        if (col.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+            if (more) {
+                val desc = stringResource(R.string.community_more)
+                Box(
+                    Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).size(52.dp)
+                        .semantics { contentDescription = desc }
+                        .press { scope.launch { state.animateScrollBy(with(density) { (tileW + gap).toPx() } * 3f) } },
+                    contentAlignment = Alignment.Center,
+                ) { CtaKnob(52.dp) }
+            }
+        }
+        // How far along, and how many: the bar fills as the row scrolls.
+        val progress by remember {
+            derivedStateOf {
+                val info = state.layoutInfo
+                val total = info.totalItemsCount.coerceAtLeast(1)
+                val seen = info.visibleItemsInfo.lastOrNull()?.let { last ->
+                    val cut = (last.offset + last.size - info.viewportEndOffset).coerceAtLeast(0)
+                    last.index + 1 - cut.toFloat() / last.size.coerceAtLeast(1)
+                } ?: 0f
+                (seen / total).coerceIn(0f, 1f)
+            }
+        }
+        Row(Modifier.fillMaxWidth().height(22.dp).padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(c.track)) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth(progress).clip(RoundedCornerShape(2.dp)).background(c.fill))
+            }
+            Spacer(Modifier.width(14.dp))
+            Txt(stringResource(R.string.community_count, drinks.size), size = 14.sp, color = c.soft, maxLines = 1)
+        }
+    }
+}
+
 @Composable
 private fun DrinkTile(
     drink: Drink,
@@ -352,7 +467,23 @@ fun tileSpec(d: Drink): AnnotatedString {
         DrinkKind.FROTH -> AnnotatedString(stringResource(R.string.spec_froth))
         DrinkKind.RECIPE -> {
             val r = d.recipe
-            if (r == null) {
+            val m = d.community
+            if (r == null && m != null) buildAnnotatedString {
+                // "doppio · 50 ml latte", "doppio · tonica", "tè · 120 ml latte", "schiuma fredda".
+                val parts = listOfNotNull(
+                    when {
+                        m.base == "espresso_double" -> stringResource(R.string.spec_base_double)
+                        m.base?.startsWith("cold_pressed") == true -> stringResource(R.string.spec_base_cold_pressed)
+                        else -> null
+                    },
+                    m.tagRes?.let { stringResource(it) },
+                )
+                append(parts.joinToString(" · "))
+                if (m.milkMl != null) {
+                    if (parts.isNotEmpty()) append(" · ")
+                    withStyle(amber) { append(stringResource(R.string.spec_milk, m.milkMl.toString())) }
+                }
+            } else if (r == null) {
                 AnnotatedString(stringResource(R.string.spec_community))
             } else buildAnnotatedString {
                 val base = when (r.base) {
