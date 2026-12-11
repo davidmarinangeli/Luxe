@@ -169,7 +169,12 @@ everything is still open.
   indicator glowing and sizes of B"): header = drink name + tags (basket, dose → output, intensity and temp tags that
   cycle on a tap); left a vertical step column (`StepColumn`, 6 dp bars, done half amber, open one amber with a breathing
   glow, short names, no numbers, tap to jump); the open card holds "← Indietro" and the amber Avanti / "Sono pronto"
-  (`StepActions`) inside, bottom right. The settings column and the horizontal dots are gone. The step text takes the card's free height, so ear/extra/actions sit at the bottom on every step (owner 2026-12-11: they moved with the text). Next: steel CTA (A Lingotto / B Anello liquido / C Acciaio tornito) and the grind step without the full-card clip (G1–G3), proposals on https://claude.ai/artifact/7xB5BBAqsMS6kUMbn3GNvP. Dial 176 dp on step 2.
+  (`StepActions`) inside, bottom right. The settings column and the horizontal dots are gone. The step text takes the card's free height, so ear/extra/actions sit at the bottom on every step (owner 2026-12-11: they moved with the text). Owner chose on https://claude.ai/artifact/7xB5BBAqsMS6kUMbn3GNvP (2026-12-11): grind step G3 (no clip in the card,
+  no auto-play: `MachineDisplay` shows "current · la tua" lit and "recommended" dimmed like the machine's display; "?" opens
+  the clip over the whole screen at its own ratio, a tap closes it) and main action B "Anello liquido" (`Cta`: dark core,
+  2 dp liquid-metal rim, sweep gradient turning every 5 s with a warm flash, drawn silver halo; no amber fill, no knob,
+  label centred; `trailing` is ignored). C "Acciaio tornito" is kept aside as `CtaStyle.Turned` (owner likes it):
+  `LocalCtaStyle` switches every Cta. Dial 176 dp on step 2.
 - Brew guide steps (2026-12-10): 1 basket, 2 grind, 3 tamp, 4 lock, 5 "Display su espresso|americano|cold-pressed"
   (centre dial on the ESPRESSO menu; the machine keeps the last drink, owner brewed with a leftover americano), 6 brew.
   Opens on step 1 (it opened on 2 since the first slice). Video help (owner chose proposal C on
@@ -249,7 +254,7 @@ everything is still open.
   seems cramped" (rows ≥ 74 dp, 16 dp gaps); tiles must not differ by their text ("adapted to the worst case":
   `fitOneLine` picks one size for every name/spec of a grid, `TileName` keeps glass and spec at the same place).
   Rules of A: type scale display 40 / title 26 / head 20 / step 18 / body 16 / caption 14 (no sentence under 14 sp) /
-  eyebrow 12; one amber `Cta` per screen, bottom right (label + steel knob), `Ghost` 52 dp for the rest, `LinkAction`
+  eyebrow 12; one `Cta` per screen, bottom right (steel "Anello liquido" since 2026-12-11), `Ghost` 52 dp for the rest, `LinkAction`
   for quiet ones; never truncate: action labels and long names shrink (`Txt`/`H` `minSize`, Compose auto-size) instead;
   a dimmed action says why (`DimReason`). Pieces in `ui/components/Vetrina.kt`: `DrinkGlass` (real layered glass per
   drink, pour + steam + amber floor glow, `glassOf(drink)`), `Tag`, `TasteChip` (sour/balanced/bitter colours in the

@@ -43,6 +43,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -234,7 +235,9 @@ fun BrewScreen(
     val ring = remember(step) { Animatable(0f) }
     LaunchedEffect(step, touchedAt, playing, stopped) {
         ring.snapTo(0f)
-        if (playing || stopped) return@LaunchedEffect
+        // Not on the grind step (owner chose G3, 2026-12-11): there the hands are on the dial, and the clip
+        // would cover it; "?" opens it over the whole screen.
+        if (playing || stopped || step == GRIND_STEP) return@LaunchedEffect
         ring.animateTo(1f, tween(VIDEO_IDLE_MS, easing = LinearEasing))
         playing = true
     }
@@ -286,6 +289,7 @@ fun BrewScreen(
             val extra = if (step == TAMP_STEP) stringResource(R.string.step_puck_photo) to { vm.startTimerFor(setup); onPuck() } else null
             OpenStep(
                 step, title, detail, Modifier.weight(1f).fillMaxHeight(), wide = !onGrindStep, video = video, extra = extra,
+                display = if (onGrindStep) { { MachineDisplay(mine, rec) } } else null,
                 ear = when (step) {
                     GRIND_STEP -> { { GrindEar(vm) } }
                     last -> { { PumpEar(vm) } }
@@ -347,6 +351,47 @@ fun BrewScreen(
         }
         }
     }
+    // The grind step's clip, over everything at its own shape; a tap anywhere closes it.
+    if (onGrindStep && playing) {
+        Box(
+            Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).background(Color(0xFF0D0F11)).press(onClick = video.stop),
+            contentAlignment = Alignment.Center,
+        ) {
+            Clip(video.clip, video.poster, CLIP_W, CLIP_H, true, Modifier.fillMaxHeight().aspectRatio(CLIP_W / CLIP_H).clip(RoundedCornerShape(16.dp)))
+            VideoTag(Modifier.align(Alignment.TopStart).padding(12.dp))
+            Txt(
+                stringResource(R.string.brew_video_close), Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                size = 15.sp, weight = FontWeight.SemiBold, color = Color(0xFFF2EFEA), maxLines = 1, shadow = OVER_CLIP,
+            )
+        }
+    }
+    }
+}
+
+/**
+ * The grind step's two numbers the way the machine's display shows them (owner chose G3, 2026-12-11):
+ * "current" lit (the value to turn the dial to), "recommended" dimmed. Always dark, like the display.
+ */
+@Composable
+private fun MachineDisplay(mine: Int, rec: Int?) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF0A0C0D))
+            .border(1.dp, Color.White.copy(alpha = .1f), RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(28.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        for ((value, lit) in listOf(mine.toString() to true, (rec?.toString() ?: "--") to false)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                H(
+                    value, 34.sp, color = if (lit) Color(0xFFDFE8F0) else Color(0xFF6F7880), tabular = true, maxLines = 1,
+                    shadow = if (lit) Shadow(Color(0xAABED7F0), blurRadius = 14f) else null,
+                )
+                Txt(
+                    stringResource(if (lit) R.string.brew_lcd_current else R.string.brew_lcd_rec),
+                    size = 12.sp, weight = FontWeight.Medium, color = Color(0xFFA9AEB4), maxLines = 1,
+                )
+            }
+        }
     }
 }
 
@@ -455,8 +500,8 @@ private fun PumpEar(vm: LuxeViewModel) {
  *
  * Wide (every step but grinding, where the dial needs the room): the text keeps the narrow card's width
  * on the left and the step's clip fills the rest of the card, fading in under the text; still and dim,
- * with the idle ring, until it plays. Narrow (grinding): a "?" ring in the corner, and when the clip
- * plays the whole card turns into it, title and grinder ear over its bottom.
+ * with the idle ring, until it plays. Narrow (grinding): a "?" ring in the corner and the machine display;
+ * the clip opens over the whole screen (BrewScreen), never over the card.
  */
 @Composable
 private fun OpenStep(
@@ -464,6 +509,7 @@ private fun OpenStep(
     wide: Boolean, video: StepVideo,
     extra: Pair<String, () -> Unit>? = null,
     ear: (@Composable () -> Unit)? = null,
+    display: (@Composable () -> Unit)? = null,
     actions: @Composable () -> Unit, onNext: () -> Unit,
 ) {
     val shape = RoundedCornerShape(22.dp)
@@ -490,40 +536,10 @@ private fun OpenStep(
                     if (video.playing) VideoTag(Modifier.align(Alignment.TopEnd).padding(12.dp))
                     else IdleRing(video, 56.dp, Modifier.align(Alignment.Center), label = true)
                 }
-                StepText(n, title, detail, Modifier.width(TEXT_W).fillMaxHeight().press(onClick = onNext), extra, ear, actions, endPad = 0.dp)
-            }
-            video.playing -> Box(Modifier.fillMaxSize().press(onClick = video.stop)) {
-                // The words over the clip start full size, then settle smaller so the clip shows (owner, 2026-12-10).
-                var compact by remember { mutableStateOf(false) }
-                LaunchedEffect(Unit) { delay(1800); compact = true }
-                val k by animateFloatAsState(if (compact) 1f else 0f, tween(600, easing = FastOutSlowInEasing), label = "compact")
-                Clip(video.clip, video.poster, CLIP_W, CLIP_H, true, Modifier.fillMaxSize())
-                Box(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(.78f - .28f * k)
-                        .background(Brush.verticalGradient(0f to Color.Transparent, .4f to Color(0xA60D0F11), 1f to Color(0xF50D0F11))),
-                )
-                VideoTag(Modifier.align(Alignment.TopStart).padding(12.dp))
-                // Always the dark palette over the clip: on the light theme ink would be dark on dark.
-                LuxeTheme(light = false) {
-                    Column(
-                        Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp - 2.dp * k),
-                    ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            NumberDisc(n.toString(), 34.dp - 8.dp * k)
-                            H(title, (21f - 5f * k).sp, color = Color(0xFFF2EFEA), maxLines = 1, shadow = OVER_CLIP)
-                        }
-                        ear?.invoke()
-                        actions()
-                        if (k < 1f) Txt(
-                            stringResource(R.string.brew_video_back), Modifier.graphicsLayer { alpha = 1f - k }.height(18.dp * (1f - k)),
-                            size = 14.sp, color = Color(0xFFE3E5E8), maxLines = 1, shadow = OVER_CLIP,
-                        )
-                    }
-                }
+                StepText(n, title, detail, Modifier.width(TEXT_W).fillMaxHeight().press(onClick = onNext), extra, ear, null, actions, endPad = 0.dp)
             }
             else -> {
-                StepText(n, title, detail, Modifier.fillMaxSize().press(onClick = onNext), extra, ear, actions, endPad = 48.dp)
+                StepText(n, title, detail, Modifier.fillMaxSize().press(onClick = onNext), extra, ear, display, actions, endPad = 48.dp)
                 IdleRing(video, 44.dp, Modifier.align(Alignment.TopEnd).padding(10.dp))
             }
         }
@@ -533,7 +549,8 @@ private fun OpenStep(
 @Composable
 private fun StepText(
     n: Int, title: String, detail: String, modifier: Modifier,
-    extra: Pair<String, () -> Unit>?, ear: (@Composable () -> Unit)?, actions: @Composable () -> Unit, endPad: Dp,
+    extra: Pair<String, () -> Unit>?, ear: (@Composable () -> Unit)?, display: (@Composable () -> Unit)?,
+    actions: @Composable () -> Unit, endPad: Dp,
 ) {
     val c = LocalLuxe.current
     Column(
@@ -561,6 +578,7 @@ private fun StepText(
             // Shrinks (to 14 sp at most) rather than cut a long instruction.
             Txt(markBold(d), Modifier.fillMaxWidth(), size = 18.sp, lineHeight = 1.38.em, color = c.soft, minSize = 14.sp)
         }
+        display?.invoke()
         ear?.invoke()
         extra?.let { (label, act) -> Ghost(label, Modifier.fillMaxWidth(), height = 48.dp, icon = Icons.Camera, onClick = act) }
         actions()

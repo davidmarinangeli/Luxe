@@ -1,6 +1,8 @@
 package com.luxe.companion.ui.components
 
 import kotlinx.coroutines.launch
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.graphics.drawscope.clipPath
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.rememberCoroutineScope
 import android.os.SystemClock
@@ -355,8 +357,29 @@ fun CtaKnob(size: Dp = 44.dp, icon: IconSpec = Icons.Arrow) {
 }
 
 /**
- * Primary amber action (.a-cta): one per screen, bottom right. Label on the left, the steel knob
- * on the right. [enabled] = false greys it out (say why next to it with [DimReason]).
+ * The two steel looks of the primary action (owner, 2026-12-11, canvas 7xB5BBAqsMS6kUMbn3GNvP): one material
+ * only, no amber fill, no knob, no arrow. [Ring] "Anello liquido" is in use: a dark core with a liquid-metal
+ * rim whose reflection circles it every 5 s, with a warm flash. [Turned] "Acciaio tornito" is kept aside
+ * (the owner likes it): the face of the machine's turned knobs, reflections turning every 14 s.
+ */
+enum class CtaStyle { Ring, Turned }
+
+val LocalCtaStyle = androidx.compose.runtime.staticCompositionLocalOf { CtaStyle.Ring }
+
+private val RING_STOPS = arrayOf(
+    0f to Color(0xFF7D858C), .07f to Color.White, .18f to Color(0xFF30353A), .32f to Color(0xFFD4D8DC),
+    .42f to Color(0xFFF3CF98), .56f to Color(0xFF555C63), .70f to Color.White, .84f to Color(0xFF8B9299),
+    1f to Color(0xFF7D858C),
+)
+private val TURNED_STOPS = arrayOf(
+    0f to Color(0xFFE9ECEF), .11f to Color(0xFF99A1A8), .24f to Color(0xFFF8F9FA), .37f to Color(0xFFA9B0B7),
+    .50f to Color(0xFFE2E5E8), .62f to Color(0xFF8D959C), .75f to Color(0xFFF4F5F6), .88f to Color(0xFFA4ABB2),
+    1f to Color(0xFFE9ECEF),
+)
+
+/**
+ * Primary action: one per screen, bottom right, the label centred. [enabled] = false greys it out
+ * (say why next to it with [DimReason]). [trailing] is accepted for old call sites and not drawn.
  */
 @Composable
 fun Cta(
@@ -364,36 +387,90 @@ fun Cta(
     modifier: Modifier = Modifier,
     height: Dp = 56.dp,
     fontSize: TextUnit = 16.sp,
-    trailing: IconSpec? = Icons.Arrow,
+    @Suppress("UNUSED_PARAMETER") trailing: IconSpec? = Icons.Arrow,
     enabled: Boolean = true,
+    style: CtaStyle = LocalCtaStyle.current,
     onClick: () -> Unit,
 ) {
     val c = LocalLuxe.current
     val shape = RoundedCornerShape(height / 2)
-    Row(
+    val turn = androidx.compose.animation.core.rememberInfiniteTransition(label = "cta")
+    val angle by turn.animateFloat(
+        0f, 360f,
+        androidx.compose.animation.core.infiniteRepeatable(
+            tween(if (style == CtaStyle.Ring) 5000 else 14000, easing = androidx.compose.animation.core.LinearEasing),
+        ),
+        label = "angle",
+    )
+    val turned = enabled && style == CtaStyle.Turned
+    Box(
         modifier
             .press(enabled, onClick)
             .height(height)
-            .then(if (enabled) Modifier.shadow(10.dp, shape, ambientColor = c.fill, spotColor = c.fill) else Modifier)
-            .clip(shape)
-            .background(if (enabled) c.fill else c.hover)
-            .then(if (enabled) Modifier else Modifier.border(1.dp, c.line, shape))
-            // The knob is at most height - 8 dp, so short buttons (the 40 dp update button) keep a 4 dp end gap
-            // instead of a negative padding, which Compose rejects with a crash.
-            .padding(start = 22.dp, end = if (trailing != null) ((height - minOf(44.dp, height - 8.dp)) / 2) else 22.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .then(
+                if (!enabled) Modifier.clip(shape).background(c.hover).border(1.dp, c.line, shape)
+                else Modifier.drawBehind {
+                    val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
+                    val pill = androidx.compose.ui.graphics.Path().apply {
+                        addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, size.width, size.height, r))
+                    }
+                    if (style == CtaStyle.Ring) {
+                        // A soft silver halo instead of a real-time blur (too costly on the Snapdragon 625).
+                        for (k in 3 downTo 1) {
+                            val g = k * 3.dp.toPx()
+                            drawRoundRect(
+                                (if (c.isLight) Color(0xFF283440) else Color(0xFFDCE1E6)).copy(alpha = if (c.isLight) .05f else .045f),
+                                Offset(-g, -g), Size(size.width + 2 * g, size.height + 2 * g),
+                                androidx.compose.ui.geometry.CornerRadius(r.x + g),
+                            )
+                        }
+                    } else {
+                        drawRoundRect(Color.Black.copy(alpha = .28f), Offset(0f, 4.dp.toPx()), size, r)
+                    }
+                    // The metal: a sweep gradient turning inside the pill.
+                    clipPath(pill) {
+                        rotate(angle) {
+                            val d = maxOf(size.width, size.height) * 1.2f
+                            drawRect(
+                                Brush.sweepGradient(*(if (style == CtaStyle.Ring) RING_STOPS else TURNED_STOPS), center = center),
+                                Offset(center.x - d / 2, center.y - d / 2), Size(d, d),
+                            )
+                        }
+                        if (style == CtaStyle.Turned) {
+                            drawRect(Brush.radialGradient(
+                                listOf(Color.White.copy(alpha = .5f), Color.Transparent),
+                                center = Offset(center.x, 0f), radius = size.width * .55f,
+                            ))
+                            drawRect(Brush.verticalGradient(.6f to Color.Transparent, 1f to Color.Black.copy(alpha = .14f)))
+                            drawRoundRect(Color.White.copy(alpha = .45f), cornerRadius = r, style = Stroke(1.dp.toPx()))
+                        }
+                    }
+                    if (style == CtaStyle.Ring) {
+                        // The dark (or pale) core, leaving a 2 dp rim of metal.
+                        val w = 2.dp.toPx()
+                        drawRoundRect(
+                            Brush.verticalGradient(
+                                if (c.isLight) listOf(Color(0xFFFBFBFC), Color(0xFFECEEF0)) else listOf(Color(0xFF1C2024), Color(0xFF121417)),
+                            ),
+                            Offset(w, w), Size(size.width - 2 * w, size.height - 2 * w),
+                            androidx.compose.ui.geometry.CornerRadius(r.x - w),
+                        )
+                    }
+                },
+            )
+            .padding(horizontal = 18.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Txt(
-            label, Modifier.weight(1f), size = fontSize, weight = FontWeight.Bold,
-            color = if (enabled) c.onFill else c.mute, maxLines = 1,
-            align = if (trailing == null) TextAlign.Center else TextAlign.Start,
-            minSize = 13.sp,
+            label, Modifier.fillMaxWidth(), size = fontSize, weight = FontWeight.ExtraBold,
+            color = when {
+                !enabled -> c.mute
+                turned -> Color(0xFF202428)
+                else -> c.ink
+            },
+            maxLines = 1, align = TextAlign.Center, minSize = 13.sp,
+            shadow = if (turned) Shadow(Color.White.copy(alpha = .75f), Offset(0f, 1.5f), 0f) else null,
         )
-        if (trailing != null) {
-            if (enabled) CtaKnob(minOf(44.dp, height - 8.dp), trailing)
-            else LuxeIcon(trailing, 18.dp, c.mute)
-        }
     }
 }
 

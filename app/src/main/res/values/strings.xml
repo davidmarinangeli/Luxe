@@ -104,7 +104,7 @@
     <string name="value_ml">%1$s ml</string>
     <string name="value_unknown">non indicata</string>
     <string name="value_na">non regolabile</string>
-    <string name="step_grind_detail_own">Gira la ghiera laterale fino a %1$d, poi premi START GRIND. Il display dice %2$d: tieni il tuo valore.</string>
+    <string name="step_grind_detail_own">Gira la ghiera fino al tuo %1$d, non al %2$d del display, poi premi START GRIND.</string>
     <string name="grind_ear_listening">In ascolto della macina</string>
     <string name="grind_ear_on">Macino… %1$s s</string>
     <string name="step_next">Tocca per il passo successivo →</string>
@@ -877,4 +877,7 @@
     <string name="rc_l_water">acqua</string>
     <string name="rc_jug_max">MAX %1$d ml</string>
     <string name="rc_jug_min">MIN %1$d ml</string>
+    <string name="brew_lcd_current">current · la tua</string>
+    <string name="brew_lcd_rec">recommended</string>
+    <string name="brew_video_close">Tocca per tornare</string>
 </resources>
