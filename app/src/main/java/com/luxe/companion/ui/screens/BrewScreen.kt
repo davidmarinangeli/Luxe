@@ -549,16 +549,18 @@ private fun StepText(
                 H(t, 22.sp, maxLines = 2, minSize = 17.sp)
             }
         }
+        // The text takes all the free height, so the ear, the extra and the actions below sit at the card's
+        // bottom on every step instead of following the length of the text (owner, 2026-12-11).
         AnimatedContent(
             detail,
-            Modifier.weight(1f, fill = false),
+            Modifier.weight(1f).fillMaxWidth(),
             transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(90)) },
+            contentAlignment = Alignment.TopStart,
             label = "detail",
         ) { d ->
             // Shrinks (to 14 sp at most) rather than cut a long instruction.
             Txt(markBold(d), Modifier.fillMaxWidth(), size = 18.sp, lineHeight = 1.38.em, color = c.soft, minSize = 14.sp)
         }
-        Spacer(Modifier.weight(.001f))
         ear?.invoke()
         extra?.let { (label, act) -> Ghost(label, Modifier.fillMaxWidth(), height = 48.dp, icon = Icons.Camera, onClick = act) }
         actions()

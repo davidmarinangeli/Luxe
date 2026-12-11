@@ -169,7 +169,7 @@ everything is still open.
   indicator glowing and sizes of B"): header = drink name + tags (basket, dose → output, intensity and temp tags that
   cycle on a tap); left a vertical step column (`StepColumn`, 6 dp bars, done half amber, open one amber with a breathing
   glow, short names, no numbers, tap to jump); the open card holds "← Indietro" and the amber Avanti / "Sono pronto"
-  (`StepActions`) inside, bottom right. The settings column and the horizontal dots are gone. Dial 176 dp on step 2.
+  (`StepActions`) inside, bottom right. The settings column and the horizontal dots are gone. The step text takes the card's free height, so ear/extra/actions sit at the bottom on every step (owner 2026-12-11: they moved with the text). Next: steel CTA (A Lingotto / B Anello liquido / C Acciaio tornito) and the grind step without the full-card clip (G1–G3), proposals on https://claude.ai/artifact/7xB5BBAqsMS6kUMbn3GNvP. Dial 176 dp on step 2.
 - Brew guide steps (2026-12-10): 1 basket, 2 grind, 3 tamp, 4 lock, 5 "Display su espresso|americano|cold-pressed"
   (centre dial on the ESPRESSO menu; the machine keeps the last drink, owner brewed with a leftover americano), 6 brew.
   Opens on step 1 (it opened on 2 since the first slice). Video help (owner chose proposal C on
