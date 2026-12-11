@@ -140,6 +140,7 @@ class AllScreensShots {
                                     "brew_grind_video" -> BrewScreen(vm, single, {}, {}, startStep = 2, startPlaying = true)
                                     "brew_tamp_video" -> BrewScreen(vm, single, {}, {}, startStep = 3, startPlaying = true)
                                     "brew_select" -> BrewScreen(vm, single, {}, {}, startStep = 5)
+                                    "brew_pour" -> BrewScreen(vm, single, {}, {}, startStep = 6)
                                     "timer", "timer_done" -> vm.setup?.let { TimerScreen(vm, it, {}, {}) }
                                     "beans" -> BeansScreen(vm) {}
                                     "beans_bag" -> BeansScreen(vm, startIn = "bag") {}
@@ -150,6 +151,8 @@ class AllScreensShots {
                                     "care" -> CareScreen(vm)
                                     "recipe" -> RecipeScreen(vm, MachineFacts.drink("recipe_flat_white")!!, {}, {})
                                     "community" -> RecipeScreen(vm, MachineFacts.drink("cr_matcha_cloud")!!, {}, {})
+                                    "aulait" -> RecipeScreen(vm, MachineFacts.drink("recipe_cafe_au_lait")!!, {}, {})
+                                    "filter" -> RecipeScreen(vm, MachineFacts.drink("filter_classic")!!, {}, {})
                                     "froth" -> RecipeScreen(vm, MachineFacts.drink("froth_thin")!!, {}, {})
                                     "puck" -> PuckScreen(vm, afterShot = false) {}
                                     "setup" -> SetupScreen(emptyMap(), { _, _ -> }, {}, {}, startAt = 3)
@@ -172,7 +175,7 @@ class AllScreensShots {
             rule.runOnUiThread { view.draw(Canvas(bmp)) }
             File(out, "all_${name}_${if (light) "light" else "dark"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        val screens = listOf("main", "brew", "brew_grind", "brew_grind_video", "brew_tamp_video", "brew_select", "timer", "timer_done", "beans", "beans_bag", "beans_new", "log", "coach_ask", "coach", "care", "recipe", "community", "froth", "puck", "setup", "shelf")
+        val screens = listOf("main", "brew", "brew_grind", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "log", "coach_ask", "coach", "care", "recipe", "community", "aulait", "filter", "froth", "puck", "setup", "shelf")
         val only = System.getProperty("luxe.screens")?.split(",")?.map { it.trim() }
         for (l in listOf(false, true)) {
             light = l
