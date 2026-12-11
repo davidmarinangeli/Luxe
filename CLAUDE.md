@@ -144,6 +144,11 @@ everything is still open.
   intensity · temp) + puck tile (photo, class, Gemini's first warning, Rianalizza) + delete; right the one next
   step and "Salva nel registro". "Cambia" goes back. A shot already rated opens on step 2.
   Screenshots `docs/screenshots/coach_ask_dark.png`, `coach_result_dark.png`.
+- Brew guide layout F (2026-12-11, owner chose it on https://claude.ai/artifact/4MxyAcZqQECTydGU9PdhFR: "A, with the
+  indicator glowing and sizes of B"): header = drink name + tags (basket, dose → output, intensity and temp tags that
+  cycle on a tap); left a vertical step column (`StepColumn`, 6 dp bars, done half amber, open one amber with a breathing
+  glow, short names, no numbers, tap to jump); the open card holds "← Indietro" and the amber Avanti / "Sono pronto"
+  (`StepActions`) inside, bottom right. The settings column and the horizontal dots are gone. Dial 176 dp on step 2.
 - Brew guide steps (2026-12-10): 1 basket, 2 grind, 3 tamp, 4 lock, 5 "Display su espresso|americano|cold-pressed"
   (centre dial on the ESPRESSO menu; the machine keeps the last drink, owner brewed with a leftover americano), 6 brew.
   Opens on step 1 (it opened on 2 since the first slice). Video help (owner chose proposal C on

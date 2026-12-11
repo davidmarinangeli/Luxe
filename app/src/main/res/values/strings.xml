@@ -735,6 +735,13 @@
     <string name="log_puck">puck %1$s</string>
     <string name="log_to_rate">Da valutare</string>
     <string name="log_total">totale</string>
+    <string name="step_short_basket">Filtro</string>
+    <string name="step_short_grind">Macina %1$d</string>
+    <string name="step_short_tamp">Pressa</string>
+    <string name="step_short_lock">Aggancia</string>
+    <string name="step_short_select">Display</string>
+    <string name="step_short_brew">Eroga</string>
+    <string name="brew_temp_tag">temp</string>
     <string name="brew_step_of">Passo %1$d di %2$d</string>
     <string name="brew_next">Avanti</string>
     <string name="brew_then">Poi</string>

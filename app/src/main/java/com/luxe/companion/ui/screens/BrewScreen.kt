@@ -98,6 +98,9 @@ import com.luxe.companion.data.machine.DrinkKind
 import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.data.machine.Strength
 import com.luxe.companion.ui.components.Cta
+import com.luxe.companion.ui.components.Tag
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.border
 import com.luxe.companion.ui.components.LuxeIcon
 import com.luxe.companion.ui.components.NumberDisc
 import com.luxe.companion.ui.components.markBold
@@ -128,6 +131,8 @@ private const val STEP_DEG = 270f / 24f // one click of the side dial on our 270
 private val OPEN_W = 290.dp
 /** The text column of the wide card keeps the narrow card's width, so nothing reflows when it widens. */
 private val TEXT_W = OPEN_W
+/** The vertical step list on the left. */
+private val STEPS_W = 118.dp
 private const val VIDEO_IDLE_MS = 5000
 /** One clip per brew step, cut from Ninja's "Getting started" video by tools/setup-video/brew_clips.py. */
 private val BREW_CLIPS = listOf(R.raw.brew_01, R.raw.brew_02, R.raw.brew_03, R.raw.brew_04, R.raw.brew_05, R.raw.brew_06)
@@ -183,6 +188,11 @@ fun BrewScreen(
     }
 
     val steps = brewSteps(drink, strength, mine, rec)
+    val shortTitles = listOf(
+        stringResource(R.string.step_short_basket), stringResource(R.string.step_short_grind, mine),
+        stringResource(R.string.step_short_tamp), stringResource(R.string.step_short_lock),
+        stringResource(R.string.step_short_select), stringResource(R.string.step_short_brew),
+    )
     val setup = BrewSetup(drink, mine, rec, strength, temp.takeIf { drink.tempControl })
     val last = steps.size
     fun toTimer() {
@@ -243,65 +253,67 @@ fun BrewScreen(
             }
         },
     ) {
-    val dialW = (maxWidth - OPEN_W - 212.dp - 32.dp).coerceAtLeast(0.dp)
-    Row(Modifier.fillMaxSize()) {
-        /* ----- cook mode: the open step big, the next one dimmed, dots for the rest ----- */
-        Column(
-            Modifier
-                .weight(1f)
-                .fillMaxHeight(),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+    val dialW = (maxWidth - STEPS_W - OPEN_W - 32.dp).coerceAtLeast(0.dp)
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        /* ----- the drink and its settings in one line; intensity and temperature cycle on a tap ----- */
+        Row(
+            Modifier.fillMaxWidth().height(36.dp).padding(start = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.padding(start = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Lab(stringResource(R.string.brew_step_of, step, last))
-                H(stringResource(drink.nameRes), 24.sp, maxLines = 1)
+            H(stringResource(drink.nameRes), 24.sp, Modifier.weight(1f), maxLines = 1, minSize = 18.sp)
+            Tag(drink.basket?.let { stringResource(it.shortRes) } ?: "—")
+            val dose = drink.doseG?.let { stringResource(R.string.value_g, num(it)) }
+            val out = drink.outputMl[strength]?.let { stringResource(R.string.value_ml, num(it)) }
+            if (dose != null || out != null) {
+                Tag(listOfNotNull(dose, out).joinToString(" → "))
             }
+            SettingTag(strength.glyph, null, c.acc, stringResource(R.string.strength)) {
+                vm.put("strength.${drink.id}", strength.next().dots.toString())
+            }
+            if (drink.tempControl) {
+                SettingTag(temp.label, stringResource(R.string.brew_temp_tag), c.ink, stringResource(R.string.row_temp)) {
+                    vm.put(BrewPrefs.tempKey(scope), temp.next().name)
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().weight(1f)) {
+            /* ----- the steps, top to bottom like the guide itself: the open one glows ----- */
+            StepColumn(steps.map { it.first }, shortTitles, step - 1, Modifier.width(STEPS_W).fillMaxHeight()) { step = it + 1 }
+            Spacer(Modifier.width(16.dp))
             val (title, detail) = steps[step - 1]
             // After tamping is when the before-brew puck photo makes sense.
             val extra = if (step == TAMP_STEP) stringResource(R.string.step_puck_photo) to { vm.startTimerFor(setup); onPuck() } else null
             OpenStep(
-                step, title, detail, Modifier.weight(1f), wide = !onGrindStep, video = video, extra = extra,
+                step, title, detail, Modifier.weight(1f).fillMaxHeight(), wide = !onGrindStep, video = video, extra = extra,
                 ear = when (step) {
                     GRIND_STEP -> { { GrindEar(vm) } }
                     last -> { { PumpEar(vm) } }
                     else -> null
                 },
+                actions = {
+                    StepActions(
+                        next = stringResource(if (step == last) R.string.start_timer else R.string.brew_next),
+                        onBack = if (step > 1) { { step-- } } else null,
+                        onNext = ::advance,
+                    )
+                },
                 onNext = ::advance,
             )
-            if (step < last) {
-                NextStep(step + 1, steps[step].first) { step++ }
-            } else {
-                Spacer(Modifier.height(34.dp))
-            }
-            Row(Modifier.fillMaxWidth().height(28.dp).padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                StepDots(last, step - 1) { step = it + 1 }
-                Spacer(Modifier.weight(1f))
-                if (step > 1) {
-                    Row(
-                        Modifier.press { step-- }.height(28.dp).padding(horizontal = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        LuxeIcon(Icons.Back, 16.dp, c.mute)
-                        Txt(stringResource(R.string.brew_back), size = 14.sp, weight = FontWeight.SemiBold, color = c.mute)
-                    }
-                }
-            }
-        }
 
-        /* ----- grind crown: only on the grind step; after it the step card takes its room ----- */
-        AnimatedVisibility(
-            onGrindStep,
-            enter = expandHorizontally(tween(420)) + fadeIn(tween(300, 120)),
-            exit = shrinkHorizontally(tween(420)) + fadeOut(tween(160)),
-        ) {
-        Row(Modifier.fillMaxHeight()) {
-        Spacer(Modifier.width(16.dp))
+            /* ----- grind crown: only on the grind step; after it the step card takes its room ----- */
+            AnimatedVisibility(
+                onGrindStep,
+                enter = expandHorizontally(tween(420)) + fadeIn(tween(300, 120)),
+                exit = shrinkHorizontally(tween(420)) + fadeOut(tween(160)),
+            ) {
+            Row(Modifier.fillMaxHeight()) {
+            Spacer(Modifier.width(16.dp))
         Column(
             Modifier
                 .width(dialW)
                 .fillMaxHeight(),
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Lab(stringResource(R.string.dial_label))
@@ -311,7 +323,7 @@ fun BrewScreen(
                 recommended = rec,
                 caption = stringResource(if (editingRec) R.string.dial_rec else R.string.dial_mine),
                 captionAccent = editingRec,
-                diameter = 200.dp,
+                diameter = 176.dp,
             ) { v ->
                 vm.put(if (editingRec) BrewPrefs.recKey(scope, drink.id) else BrewPrefs.mineKey(scope, drink.id), v.toString())
             }
@@ -333,47 +345,6 @@ fun BrewScreen(
         }
         }
         }
-        Spacer(Modifier.width(16.dp))
-
-        /* ----- settings for this drink and this coffee, then the one amber action ----- */
-        Column(
-            Modifier
-                .width(212.dp)
-                .fillMaxHeight(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .glass(22.dp)
-                    .padding(horizontal = 16.dp, vertical = 2.dp),
-            ) {
-                SetRow(stringResource(R.string.row_basket), drink.basket?.let { stringResource(it.shortRes) } ?: "—")
-                SetRow(stringResource(R.string.row_dose), drink.doseG?.let { stringResource(R.string.value_g, num(it)) })
-                SetRow(stringResource(R.string.row_output), drink.outputMl[strength]?.let { stringResource(R.string.value_ml, num(it)) })
-                SetRow(
-                    stringResource(R.string.strength),
-                    buildAnnotatedString {
-                        withStyle(SpanStyle(color = c.acc, letterSpacing = 0.15.em)) { append(strength.glyph) }
-                    },
-                    sub = if (drink.kind != DrinkKind.AMERICANO) stringResource(R.string.brew_ratio, num(MachineFacts.ESPRESSO_RATIO.getValue(strength))) else null,
-                    cycles = true,
-                ) { vm.put("strength.${drink.id}", strength.next().dots.toString()) }
-                if (drink.tempControl) {
-                    SetRow(
-                        stringResource(R.string.row_temp),
-                        buildAnnotatedString { append(temp.label) },
-                        sub = stringResource(R.string.brew_temp_sub),
-                        last = true,
-                        cycles = true,
-                    ) { vm.put(BrewPrefs.tempKey(scope), temp.next().name) }
-                } else {
-                    SetRow(stringResource(R.string.row_temp), stringResource(R.string.value_na), last = true)
-                }
-            }
-            // Bottom right, always: "Avanti", and on the last step the way to the timer.
-            Cta(stringResource(if (step == last) R.string.start_timer else R.string.brew_next), Modifier.fillMaxWidth(), onClick = ::advance)
         }
     }
     }
@@ -492,7 +463,8 @@ private fun OpenStep(
     n: Int, title: String, detail: String, modifier: Modifier,
     wide: Boolean, video: StepVideo,
     extra: Pair<String, () -> Unit>? = null,
-    ear: (@Composable () -> Unit)? = null, onNext: () -> Unit,
+    ear: (@Composable () -> Unit)? = null,
+    actions: @Composable () -> Unit, onNext: () -> Unit,
 ) {
     val shape = RoundedCornerShape(22.dp)
     BoxWithConstraints(modifier.fillMaxWidth().glass(shape).clip(shape)) {
@@ -518,7 +490,7 @@ private fun OpenStep(
                     if (video.playing) VideoTag(Modifier.align(Alignment.TopEnd).padding(12.dp))
                     else IdleRing(video, 56.dp, Modifier.align(Alignment.Center), label = true)
                 }
-                StepText(n, title, detail, Modifier.width(TEXT_W).fillMaxHeight().press(onClick = onNext), extra, ear, endPad = 0.dp)
+                StepText(n, title, detail, Modifier.width(TEXT_W).fillMaxHeight().press(onClick = onNext), extra, ear, actions, endPad = 0.dp)
             }
             video.playing -> Box(Modifier.fillMaxSize().press(onClick = video.stop)) {
                 // The words over the clip start full size, then settle smaller so the clip shows (owner, 2026-12-10).
@@ -542,6 +514,7 @@ private fun OpenStep(
                             H(title, (21f - 5f * k).sp, color = Color(0xFFF2EFEA), maxLines = 1, shadow = OVER_CLIP)
                         }
                         ear?.invoke()
+                        actions()
                         if (k < 1f) Txt(
                             stringResource(R.string.brew_video_back), Modifier.graphicsLayer { alpha = 1f - k }.height(18.dp * (1f - k)),
                             size = 14.sp, color = Color(0xFFE3E5E8), maxLines = 1, shadow = OVER_CLIP,
@@ -550,7 +523,7 @@ private fun OpenStep(
                 }
             }
             else -> {
-                StepText(n, title, detail, Modifier.fillMaxSize().press(onClick = onNext), extra, ear, endPad = 48.dp)
+                StepText(n, title, detail, Modifier.fillMaxSize().press(onClick = onNext), extra, ear, actions, endPad = 48.dp)
                 IdleRing(video, 44.dp, Modifier.align(Alignment.TopEnd).padding(10.dp))
             }
         }
@@ -560,7 +533,7 @@ private fun OpenStep(
 @Composable
 private fun StepText(
     n: Int, title: String, detail: String, modifier: Modifier,
-    extra: Pair<String, () -> Unit>?, ear: (@Composable () -> Unit)?, endPad: Dp,
+    extra: Pair<String, () -> Unit>?, ear: (@Composable () -> Unit)?, actions: @Composable () -> Unit, endPad: Dp,
 ) {
     val c = LocalLuxe.current
     Column(
@@ -588,6 +561,7 @@ private fun StepText(
         Spacer(Modifier.weight(.001f))
         ear?.invoke()
         extra?.let { (label, act) -> Ghost(label, Modifier.fillMaxWidth(), height = 48.dp, icon = Icons.Camera, onClick = act) }
+        actions()
     }
 }
 
@@ -637,40 +611,92 @@ private fun VideoTag(modifier: Modifier) {
     }
 }
 
-/** The step after this one, dimmed: tap to jump to it. */
+/**
+ * The steps as a column, the way they are done (owner, 2026-12-11: the steps are vertical, the dots were not).
+ * One 6 dp bar per step: done ones half amber, the open one amber with a glow, the rest the track.
+ * No numbers: the open card already carries its number. Tap a step to open it.
+ */
 @Composable
-private fun NextStep(n: Int, title: String, onClick: () -> Unit) {
+private fun StepColumn(titles: List<String>, short: List<String>, current: Int, modifier: Modifier, onPick: (Int) -> Unit) {
     val c = LocalLuxe.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .press(onClick = onClick)
-            .height(34.dp)
-            .padding(horizontal = 16.dp)
-            .graphicsLayer { alpha = .55f },
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.width(38.dp), contentAlignment = Alignment.Center) { H(n.toString(), 20.sp, color = c.ink, maxLines = 1) }
-        H(title, 20.sp, color = c.ink, maxLines = 1)
+    val glow by rememberInfiniteTransition(label = "glow").animateFloat(
+        .55f, 1f, infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "g",
+    )
+    Column(modifier.padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        for (i in titles.indices) {
+            val on = i == current
+            Row(
+                Modifier.fillMaxWidth().weight(1f).heightIn(min = 44.dp).press { onPick(i) }
+                    .semantics { contentDescription = titles[i] },
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.width(6.dp).fillMaxHeight().drawBehind {
+                        val r = CornerRadius(3.dp.toPx())
+                        if (on) {
+                            // A soft halo: wider, fainter bars behind the bar itself.
+                            for (k in 3 downTo 1) {
+                                val g = k * 3.dp.toPx()
+                                drawRoundRect(
+                                    c.fill.copy(alpha = .10f * glow), Offset(-g, -g / 2), Size(size.width + 2 * g, size.height + g),
+                                    CornerRadius(r.x + g),
+                                )
+                            }
+                        }
+                        drawRoundRect(
+                            when {
+                                on -> c.fill
+                                i < current -> c.fill.copy(alpha = .55f)
+                                else -> c.track
+                            },
+                            cornerRadius = r,
+                        )
+                    },
+                )
+                if (on) H(short[i], 16.sp, color = c.ink, maxLines = 1, minSize = 13.sp)
+                else Txt(short[i], size = 15.sp, weight = FontWeight.Medium, color = if (i < current) c.soft else c.mute, maxLines = 1, minSize = 12.sp)
+            }
+        }
     }
 }
 
-/** Progress dots; each one is a 28 dp touch target that jumps to its step. */
+/** Inside the open card, bottom: back as a quiet link, forward as the screen's one amber action. */
 @Composable
-private fun StepDots(count: Int, current: Int, onPick: (Int) -> Unit) {
+private fun StepActions(next: String, onBack: (() -> Unit)?, onNext: () -> Unit) {
     val c = LocalLuxe.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        for (i in 0 until count) {
-            Box(Modifier.press { onPick(i) }.height(28.dp).width(if (i == current) 30.dp else 16.dp), contentAlignment = Alignment.Center) {
-                Box(
-                    Modifier
-                        .size(if (i == current) 22.dp else 6.dp, 6.dp)
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(if (i == current) c.fill else if (i < current) c.acc.copy(alpha = .5f) else c.track),
-                )
+    Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onBack != null) {
+            Row(
+                Modifier.press(onClick = onBack).height(44.dp).padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                LuxeIcon(Icons.Back, 16.dp, c.mute)
+                Txt(stringResource(R.string.brew_back), size = 15.sp, weight = FontWeight.SemiBold, color = c.mute, maxLines = 1)
             }
         }
+        Spacer(Modifier.weight(1f))
+        Cta(next, Modifier.width(164.dp), height = 48.dp, onClick = onNext)
+    }
+}
+
+/** A header tag whose value cycles on a tap, like the machine's button: the swap glyph says so. */
+@Composable
+private fun SettingTag(value: String, label: String?, valueColor: Color, description: String, onClick: () -> Unit) {
+    val c = LocalLuxe.current
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        Modifier.height(36.dp).clip(shape).background(c.chip).border(1.dp, c.line, shape).press(onClick = onClick)
+            .semantics { contentDescription = "$description $value" }.padding(start = 12.dp, end = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (label != null) Txt(label, size = 14.sp, weight = FontWeight.Medium, color = c.mute, maxLines = 1)
+        // Intensity dots get the same spacing as everywhere else.
+        val text = buildAnnotatedString { withStyle(SpanStyle(letterSpacing = if (label == null) .15.em else 0.em)) { append(value) } }
+        Txt(text, size = 15.sp, weight = FontWeight.Bold, color = valueColor, maxLines = 1)
+        LuxeIcon(Icons.Swap, 14.dp, c.mute)
     }
 }
 
