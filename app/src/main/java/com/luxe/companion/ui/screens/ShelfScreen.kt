@@ -43,7 +43,9 @@ import com.luxe.companion.ui.components.core
 import com.luxe.companion.ui.components.luxeBackground
 import com.luxe.companion.ui.components.steel
 import com.luxe.companion.ui.components.CtaKnob
+import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalLuxe
+import com.luxe.companion.ui.theme.LocalMachineProfile
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
@@ -52,18 +54,13 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val TIME = DateTimeFormatter.ofPattern("HH:mm", Locale.ITALY)
-private val DATE = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ITALY)
-
-/**
- * Shelf mode: a quiet clock while the dock sits unused. Mostly dark, no bright blocks, and
- * the whole layout drifts a few dp each minute so nothing stays on the same pixels
- * (the panel is an LCD: no OLED burn-in, but long static images can leave faint retention).
- * Redraws once a minute; the drift animates for 4 s, then nothing runs until the next minute.
- */
 @Composable
 fun ShelfScreen(vm: LuxeViewModel) {
     val c = LocalLuxe.current
+    val locale = LocalAppLocale.current
+    val profile = LocalMachineProfile.current
+    val timeFmt = remember(locale) { DateTimeFormatter.ofPattern("HH:mm", locale) }
+    val dateFmt = remember(locale) { DateTimeFormatter.ofPattern("EEEE d MMMM", locale) }
     val bean by vm.activeBean.collectAsState()
     val settings by vm.settings.collectAsState()
     val usualId by vm.usualDrinkId.collectAsState()
@@ -101,12 +98,12 @@ fun ShelfScreen(vm: LuxeViewModel) {
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Lab(stringResource(R.string.shelf_label))
-                Lab(at.format(DATE))
+                Lab(at.format(dateFmt))
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     H(
-                        at.format(TIME), 128.sp, tabular = true, maxLines = 1,
+                        at.format(timeFmt), 128.sp, tabular = true, maxLines = 1,
                         letterSpacing = (-0.05).em,
                     )
                     val b = bean
@@ -140,7 +137,7 @@ fun ShelfScreen(vm: LuxeViewModel) {
                             )
                         }
                     }
-                    val usual = MachineFacts.drink(usualId) ?: MachineFacts.SINGLE_ESPRESSO
+                    val usual = MachineFacts.drink(usualId)?.takeIf { profile.supports(it) } ?: MachineFacts.defaultDrink(profile)
                     val grind = BrewPrefs.mine(settings, scope, usual.id) ?: BrewPrefs.rec(settings, scope, usual.id)
                     val temp = BrewPrefs.temp(settings, scope).label
                     Txt(
@@ -161,11 +158,12 @@ fun ShelfScreen(vm: LuxeViewModel) {
 
 @Composable
 private fun lastShot(atMillis: Long, today: LocalDate): String {
+    val locale = LocalAppLocale.current
     val t = LocalDateTime.ofInstant(Instant.ofEpochMilli(atMillis), ZoneId.systemDefault())
-    val time = t.format(TIME)
+    val time = t.format(DateTimeFormatter.ofPattern("HH:mm", locale))
     return when (t.toLocalDate()) {
         today -> stringResource(R.string.shelf_last_today, time)
         today.minusDays(1) -> stringResource(R.string.shelf_last_yesterday, time)
-        else -> stringResource(R.string.shelf_last_date, roastLabel(t.toLocalDate().toEpochDay()))
+        else -> stringResource(R.string.shelf_last_date, roastLabel(t.toLocalDate().toEpochDay(), locale))
     }
 }

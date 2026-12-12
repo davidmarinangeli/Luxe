@@ -74,6 +74,7 @@ import com.luxe.companion.ui.components.Pill
 import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.glass
 import com.luxe.companion.ui.components.press
+import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalLuxe
 import java.time.Instant
 import java.time.LocalDate
@@ -85,10 +86,6 @@ import java.util.Locale
 private enum class LogFilter(val label: Int) {
     ALL(R.string.log_all), ESPRESSO(R.string.log_espresso), MILK(R.string.log_milk), BEAN(R.string.log_bean)
 }
-
-private val HM = DateTimeFormatter.ofPattern("HH:mm", Locale.ITALY)
-private val DAY = DateTimeFormatter.ofPattern("EEE d MMM HH:mm", Locale.ITALY)
-private val DAY_HEAD = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ITALY)
 
 @Composable
 fun LogScreen(vm: LuxeViewModel, onShot: (Long) -> Unit) {
@@ -182,22 +179,25 @@ fun LogScreen(vm: LuxeViewModel, onShot: (Long) -> Unit) {
 /** Fades the last rows out, so the list reads as continuing below. */
 @Composable
 private fun dayLabel(d: LocalDate): String {
+    val locale = LocalAppLocale.current
     val today = LocalDate.now()
     return when (d) {
         today -> stringResource(R.string.day_today)
         today.minusDays(1) -> stringResource(R.string.day_yesterday)
-        else -> d.format(DAY_HEAD)
+        else -> d.format(DateTimeFormatter.ofPattern("EEEE d MMMM", locale))
     }
 }
 
 @Composable
 fun whenLabel(atMillis: Long): String {
+    val locale = LocalAppLocale.current
     val t = LocalDateTime.ofInstant(Instant.ofEpochMilli(atMillis), ZoneId.systemDefault())
     val today = LocalDate.now()
+    val hm = DateTimeFormatter.ofPattern("HH:mm", locale)
     return when (t.toLocalDate()) {
-        today -> stringResource(R.string.log_today, t.format(HM))
-        today.minusDays(1) -> stringResource(R.string.log_yesterday, t.format(HM))
-        else -> t.format(DAY).replaceFirstChar { it.uppercase() }
+        today -> stringResource(R.string.log_today, t.format(hm))
+        today.minusDays(1) -> stringResource(R.string.log_yesterday, t.format(hm))
+        else -> t.format(DateTimeFormatter.ofPattern("EEE d MMM HH:mm", locale)).replaceFirstChar { it.uppercase() }
     }
 }
 
@@ -252,19 +252,22 @@ private fun ShotRow(s: ShotEntity, beanName: String?, puck: PuckEntity?, onClick
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             val name = recipe?.let { stringResource(it.nameRes) } ?: drink?.let { stringResource(it.nameRes) } ?: s.drinkId
             H(name, 17.sp, maxLines = 2, letterSpacing = (-0.015).em)
-            val t = LocalDateTime.ofInstant(Instant.ofEpochMilli(s.atMillis), ZoneId.systemDefault()).format(HM)
+            val locale = LocalAppLocale.current
+            val t = LocalDateTime.ofInstant(Instant.ofEpochMilli(s.atMillis), ZoneId.systemDefault())
+                .format(DateTimeFormatter.ofPattern("HH:mm", locale))
             val bean = beanName?.substringBefore(' ')?.takeIf { it.length >= 4 } ?: beanName
             val meta = listOfNotNull(
                 t,
                 bean,
-                recipe?.let { drink?.let { d -> stringResource(d.nameRes).lowercase(Locale.ITALY) } },
+                recipe?.let { drink?.let { d -> stringResource(d.nameRes).lowercase(locale) } },
                 PuckIssue.of(puck?.issue)?.let { stringResource(R.string.log_puck, stringResource(puckWord(it))) },
             ).joinToString(" · ")
             Txt(meta, size = 14.sp, color = c.soft, maxLines = 2, lineHeight = 18.sp)
         }
         val main = reading.mainS
+        val locale = LocalAppLocale.current
         BigFigure(
-            if (main != null) String.format(Locale.ITALY, "%.1f", main) else String.format(Locale.ITALY, "%.1f", s.seconds),
+            if (main != null) String.format(locale, "%.1f", main) else String.format(locale, "%.1f", s.seconds),
             "s",
             if (main == null) stringResource(R.string.log_total)
             else if (reading.timeEstimated) stringResource(R.string.log_extraction_est)

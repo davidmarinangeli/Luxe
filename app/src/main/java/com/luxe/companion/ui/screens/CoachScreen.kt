@@ -113,6 +113,7 @@ import com.luxe.companion.ui.components.core
 import com.luxe.companion.ui.components.glass
 import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.components.steel
+import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalLuxe
 import com.luxe.companion.ui.components.Gap
 import com.luxe.companion.ui.components.fadeBottom
@@ -249,8 +250,9 @@ fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: ()
                     // log must not overwrite what was set since.
                     val next = if (newest && advice != null) chosen?.let { changeSettings(it, shot) } ?: nextSettings(advice, shot) else emptyList()
                     if (next.isNotEmpty()) {
+                        val locale = LocalAppLocale.current
                         Txt(
-                            stringResource(R.string.coach_applies, shotDrinkName(shot).lowercase(Locale.ITALY), chosen?.let { changeLabel(it) } ?: nextLabel(advice!!)),
+                            stringResource(R.string.coach_applies, shotDrinkName(shot).lowercase(locale), chosen?.let { changeLabel(it) } ?: nextLabel(advice!!)),
                             Modifier.fillMaxWidth().padding(bottom = 8.dp), size = 14.sp, color = c.soft, maxLines = 2,
                         )
                     }
@@ -284,7 +286,8 @@ private fun nextLabel(a: CoachAdvice): String = when (a.step) {
     else -> stringResource(R.string.coach_applies_grind, a.grindTo ?: 0)
 }
 
-private fun s1(v: Double) = String.format(Locale.ITALY, "%.1f", v)
+@Composable
+private fun s1(v: Double) = String.format(LocalAppLocale.current, "%.1f", v)
 
 /** Step 2's pieces rise in one after the other as the evaluation slides in. */
 private fun Modifier.rise(t: Float, i: Int): Modifier = graphicsLayer {
@@ -604,7 +607,8 @@ private fun Advice(
     gem: GemState?, useGemini: Boolean, onUse: (Boolean) -> Unit, beanInfo: BeanInfo?, onRetry: () -> Unit,
 ) {
     val c = LocalLuxe.current
-    val tasteWord = tasteLabel(taste).lowercase(Locale.ITALY)
+    val locale = LocalAppLocale.current
+    val tasteWord = tasteLabel(taste).lowercase(locale)
     val strength = Strength.ofDots(shot.strengthDots)
     val temp = shot.brewTemp?.let { BrewTemp.of(it) }
     val coarser = stringResource(R.string.coach_way_coarser)
@@ -636,7 +640,7 @@ private fun Advice(
             Reason.SOUR_TOO_MUCH -> stringResource(R.string.coach_why_sour_too_much)
             Reason.OTHER_SIDE_TRIED -> stringResource(
                 R.string.coach_why_tried, a.triedGrind ?: 0,
-                tasteLabel(if (taste == Taste.SOUR) Taste.BITTER else Taste.SOUR).lowercase(Locale.ITALY), shot.grindUsed,
+                tasteLabel(if (taste == Taste.SOUR) Taste.BITTER else Taste.SOUR).lowercase(locale), shot.grindUsed,
             )
             Reason.TEMP_FOR_TASTE -> stringResource(if (taste == Taste.SOUR) R.string.coach_why_temp_up else R.string.coach_why_temp_down)
             Reason.NONE -> stringResource(R.string.coach_why_levers_done)

@@ -97,20 +97,45 @@ object ShotReader {
 
     /* ----- the coffee ----- */
 
-    private fun lookupPrompt(name: String) = """
-        Cerca con Google il caffè in grani «$name» (venduto in Italia o in Europa). Rispondi in italiano con
+    private fun lookupPrompt(name: String, lang: String): String = if (lang == "it") """
+        Cerca con Google il caffè in grani «$name». Rispondi in italiano con
         esattamente quattro righe, senza altro testo:
-        specie: <per esempio "100% arabica", "80% arabica, 20% robusta", oppure "sconosciuta">
-        tostatura: <chiara, media, medio-scura, scura, oppure "sconosciuta">
-        origine: <paesi o "miscela", breve, oppure "sconosciuta">
-        note: <aromi dichiarati dal produttore, al massimo sei parole, oppure "sconosciute">
-        Scrivi solo ciò che trovi nelle fonti; se il prodotto non si trova, scrivi "sconosciuta" ovunque.
+        species: <per esempio "100% arabica", "80% arabica, 20% robusta", oppure "unknown">
+        roast: <chiara, media, medio-scura, scura, oppure "unknown">
+        origin: <paesi o "miscela", breve, oppure "unknown">
+        notes: <aromi dichiarati dal produttore, al massimo sei parole, oppure "unknown">
+        Scrivi solo ciò che trovi nelle fonti; se il prodotto non si trova, scrivi "unknown" ovunque.
+    """.trimIndent() else """
+        Search Google for the whole-bean coffee "$name". Reply in English with
+        exactly four lines and no extra text:
+        species: <e.g. "100% arabica", "80% arabica, 20% robusta", or "unknown">
+        roast: <light, medium, medium-dark, dark, or "unknown">
+        origin: <countries or "blend", short, or "unknown">
+        notes: <roaster tasting notes, max 6 words, or "unknown">
+        Only state what appears in sources; if not found, write "unknown" everywhere.
     """.trimIndent()
 
-    /** Species, roast and origin of a coffee from Google Search; null when nothing could be found. */
-    fun lookup(name: String, key: String): BeanInfo? {
+    /** Quick connectivity check for a Gemini API key (for Settings). Returns null on success, or an error string. */
+    fun testKey(key: String, lang: String = "en"): String? {
+        val it = lang == "it"
         val body = JSONObject()
-            .put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", lookupPrompt(name))))))
+            .put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", "Reply OK")))))
+            .put("generationConfig", JSONObject().put("maxOutputTokens", 4))
+            .toString().toByteArray()
+        for ((model, _) in MODELS) {
+            val res = runCatching { post(model, "generateContent", body, key, 15_000) }.getOrNull()
+            if (res is String) return null
+            val code = res as? Int
+            if (code in setOf(400, 401, 403)) return if (it) "Chiave non valida (HTTP $code)" else "Invalid API key (HTTP $code)"
+            if (code == 429) return if (it) "Limite gratuito raggiunto (HTTP 429)" else "Rate limit reached (HTTP 429)"
+        }
+        return if (it) "Gemini non raggiungibile" else "Cannot reach Gemini"
+    }
+
+    /** Species, roast and origin of a coffee from Google Search; null when nothing could be found. */
+    fun lookup(name: String, key: String, lang: String = "en"): BeanInfo? {
+        val body = JSONObject()
+            .put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", lookupPrompt(name, lang))))))
             .put("tools", JSONArray().put(JSONObject().put("google_search", JSONObject())))
             .put("generationConfig", JSONObject().put("temperature", 0.1).put("thinkingConfig", JSONObject().put("thinkingLevel", "low")))
             .toString().toByteArray()
@@ -129,12 +154,19 @@ object ShotReader {
             val i = l.indexOf(':')
             if (i < 0) null else l.substring(0, i).trim().trimStart('*', '-', ' ').lowercase() to l.substring(i + 1).trim().trim('*', ' ')
         }.toMap()
-        fun f(k: String) = fields[k]?.takeUnless { it.isEmpty() || it.lowercase().startsWith("sconosciut") }
+        fun f(vararg keys: String) = keys.firstNotNullOfOrNull { fields[it] }
+            ?.takeUnless { it.isEmpty() || it.lowercase().startsWith("sconosciut") || it.lowercase().startsWith("unknown") }
         val chunks = cand.optJSONObject("groundingMetadata")?.optJSONArray("groundingChunks")
         val sources = (0 until (chunks?.length() ?: 0)).mapNotNull { i ->
             chunks!!.getJSONObject(i).optJSONObject("web")?.let { w -> w.optString("title").ifBlank { w.optString("uri") } }
         }.distinct().take(3)
-        val info = BeanInfo(f("specie"), f("tostatura"), f("origine"), f("note"), sources)
+        val info = BeanInfo(
+            f("species", "specie"),
+            f("roast", "tostatura"),
+            f("origin", "origine"),
+            f("notes", "note"),
+            sources,
+        )
         return info.takeIf { it.species != null || it.roast != null || it.origin != null }
     }
 
@@ -160,7 +192,11 @@ object ShotReader {
      * Reads the shot described in [prompt], calling [onPartial] each time another piece has arrived.
      * Returns the checked reading, or null ([lastError] says why).
      */
-    fun read(prompt: String, current: Current, ruleChange: Change?, key: String, onPartial: (ShotReading) -> Unit): ShotReading? {
+    fun read(
+        prompt: String, current: Current, ruleChange: Change?, key: String, lang: String = "en",
+        onPartial: (ShotReading) -> Unit,
+    ): ShotReading? {
+        val it = lang == "it"
         val body = JSONObject()
             .put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
             .put(
@@ -169,7 +205,7 @@ object ShotReader {
                     .put("thinkingConfig", JSONObject().put("thinkingLevel", "low")),
             )
             .toString().toByteArray()
-        var error = "nessuna risposta"
+        var error = if (it) "nessuna risposta" else "no response"
         for ((model, timeout) in MODELS) {
             var shown = ShotReading()
             val res = runCatching {
@@ -182,16 +218,16 @@ object ShotReader {
             if (out is String) {
                 val r = runCatching { check(pieces(JSONObject(out)), current, ruleChange) }.getOrNull()
                 if (r != null) { lastError = null; return r }
-                error = "risposta non valida"
+                error = if (it) "risposta non valida" else "invalid response"
                 continue
             }
             val code = out as? Int
             error = when (code) {
-                null -> "nessuna risposta in tempo"
-                400, 401, 403 -> "chiave Gemini non valida ($code)"
-                429 -> "limite gratuito raggiunto, riprova più tardi"
-                503 -> "Gemini occupato, riprova tra poco"
-                else -> "errore Gemini $code"
+                null -> if (it) "nessuna risposta in tempo" else "timed out"
+                400, 401, 403 -> if (it) "chiave Gemini non valida ($code)" else "invalid Gemini key ($code)"
+                429 -> if (it) "limite gratuito raggiunto, riprova più tardi" else "rate limit reached, try again later"
+                503 -> if (it) "Gemini occupato, riprova tra poco" else "Gemini busy, try again shortly"
+                else -> if (it) "errore Gemini $code" else "Gemini error $code"
             }
             if (code in setOf(400, 401, 403)) break
         }

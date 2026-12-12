@@ -55,8 +55,8 @@ enum class Froth(@StringRes val nameRes: Int) {
     STEAMED(R.string.froth_steamed),
     THIN(R.string.froth_thin),
     THICK(R.string.froth_thick),
+    EXTRA_THICK(R.string.froth_extra_thick),
     COLD_FOAM(R.string.froth_cold),
-    // Extra-Thick exists on some models, not on the owner's unit.
 }
 
 class Drink(
@@ -117,15 +117,16 @@ object MachineFacts {
     const val HOT_WATER_ML = 200
 
     /**
-     * Milk jug fill lines. Not in the manual: read off the owner's ES601EU jug (2026-11-19).
+     * Milk jug fill lines. Standard ES501/ES601 jug: MIN 65 / MAX 235 ml; Pro ES701 XL jug: MAX ~355 ml.
      * Recipes froth at least MIN and never more than MAX.
      */
     const val JUG_MIN_ML = 65
     const val JUG_MAX_ML = 235
+    const val JUG_XL_MAX_ML = 355
 
-    private fun espresso(id: String, name: Int, basket: Basket, dose: Double, out: Double) = Drink(
+    private fun espresso(id: String, name: Int, basket: Basket, dose: Double, out: Double? = null) = Drink(
         id, name, Category.ESPRESSO, DrinkKind.ESPRESSO, basket, dose,
-        outputMl = mapOf(Strength.TWO to out), defaultStrength = Strength.TWO,
+        outputMl = if (out != null) mapOf(Strength.TWO to out) else emptyMap(), defaultStrength = Strength.TWO,
     )
 
     // The manual gives americano volumes per strength but no dose; default strength is one dot.
@@ -149,11 +150,19 @@ object MachineFacts {
         Drink(id, name, Category.RECIPES, DrinkKind.RECIPE, froth = r.froth, recipe = r)
 
     val SINGLE_ESPRESSO = espresso("espresso_single", R.string.drink_espresso_single, Basket.SINGLE, 9.0, 22.5)
+    val DOUBLE_ESPRESSO = espresso("espresso_double", R.string.drink_espresso_double, Basket.DOUBLE, 18.0, 45.0)
 
     val DRINKS: List<Drink> = listOf(
         SINGLE_ESPRESSO,
-        espresso("espresso_double", R.string.drink_espresso_double, Basket.DOUBLE, 18.0, 45.0),
+        DOUBLE_ESPRESSO,
         espresso("espresso_quad", R.string.drink_espresso_quad, Basket.LUXE, 40.0, 90.0),
+        // Pro (ES701) additional espresso styles; preset volumes depend on strength/style and are not assumed.
+        espresso("ristretto_single", R.string.drink_ristretto_single, Basket.SINGLE, 9.0),
+        espresso("ristretto_double", R.string.drink_ristretto_double, Basket.DOUBLE, 18.0),
+        espresso("ristretto_quad", R.string.drink_ristretto_quad, Basket.LUXE, 40.0),
+        espresso("lungo_single", R.string.drink_lungo_single, Basket.SINGLE, 9.0),
+        espresso("lungo_double", R.string.drink_lungo_double, Basket.DOUBLE, 18.0),
+        espresso("lungo_quad", R.string.drink_lungo_quad, Basket.LUXE, 40.0),
         americano("americano_single", R.string.drink_americano_single, Basket.SINGLE, 122.0, 68.0, 36.0),
         americano("americano_double", R.string.drink_americano_double, Basket.DOUBLE, 216.0, 135.0, 108.0),
         americano("americano_quad", R.string.drink_americano_quad, Basket.LUXE, 414.0, 258.0, 207.0),
@@ -165,6 +174,7 @@ object MachineFacts {
         froth("froth_steamed", R.string.drink_froth_steamed, Froth.STEAMED),
         froth("froth_thin", R.string.drink_froth_thin, Froth.THIN),
         froth("froth_thick", R.string.drink_froth_thick, Froth.THICK),
+        froth("froth_extra_thick", R.string.drink_froth_extra_thick, Froth.EXTRA_THICK),
         froth("froth_cold", R.string.drink_froth_cold, Froth.COLD_FOAM),
 
         coldPressed("cold_pressed_double", R.string.drink_cold_pressed_double, Basket.DOUBLE, 18.0, 45.0),
@@ -182,6 +192,12 @@ object MachineFacts {
 
     /** Lookup also finds community recipes (by id only; their content stays in CommunityAdvice). */
     fun drink(id: String?): Drink? = DRINKS.firstOrNull { it.id == id } ?: CommunityAdvice.RECIPES.firstOrNull { it.id == id }
-    fun drinksIn(category: Category): List<Drink> =
-        if (category == Category.COMMUNITY) CommunityAdvice.RECIPES else DRINKS.filter { it.category == category }
+
+    fun drinksIn(category: Category, profile: MachineProfile = MachineProfile()): List<Drink> {
+        val raw = if (category == Category.COMMUNITY) CommunityAdvice.RECIPES else DRINKS.filter { it.category == category }
+        return raw.filter { profile.supports(it) }
+    }
+
+    fun defaultDrink(profile: MachineProfile): Drink =
+        if (profile.hasSingleBasket) SINGLE_ESPRESSO else DOUBLE_ESPRESSO
 }

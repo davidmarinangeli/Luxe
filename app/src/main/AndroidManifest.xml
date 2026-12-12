@@ -25,13 +25,20 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Dock phone: the app is the home screen, so it is what boots and what Home opens. -->
+        </activity>
+
+        <!-- Opt-in Home launcher for dedicated dock/kiosk phones (enabled in Settings or by Device Owner). -->
+        <activity-alias
+            android:name=".DockHomeActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-        </activity>
+        </activity-alias>
 
         <receiver
             android:name=".kiosk.DockAdminReceiver"

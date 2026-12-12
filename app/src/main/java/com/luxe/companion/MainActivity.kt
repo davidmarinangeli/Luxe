@@ -1,5 +1,6 @@
 package com.luxe.companion
 
+import android.Manifest
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
@@ -7,10 +8,9 @@ import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -22,55 +22,72 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.luxe.companion.data.machine.AppPrefs
 import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.kiosk.DockLight
 import com.luxe.companion.kiosk.Kiosk
+import com.luxe.companion.ui.components.CtaStyle
+import com.luxe.companion.ui.components.LocalCtaStyle
 import com.luxe.companion.ui.components.NavRail
 import com.luxe.companion.ui.components.Section
 import com.luxe.companion.ui.components.luxeBackground
 import com.luxe.companion.ui.screens.BeansScreen
 import com.luxe.companion.ui.screens.BrewScreen
 import com.luxe.companion.ui.screens.CareScreen
-import com.luxe.companion.ui.screens.SetupScreen
 import com.luxe.companion.ui.screens.CoachScreen
-import com.luxe.companion.ui.screens.RecipeScreen
-import com.luxe.companion.ui.screens.PuckScreen
 import com.luxe.companion.ui.screens.LogScreen
 import com.luxe.companion.ui.screens.MainScreen
+import com.luxe.companion.ui.screens.OnboardingScreen
+import com.luxe.companion.ui.screens.PuckScreen
+import com.luxe.companion.ui.screens.RecipeScreen
+import com.luxe.companion.ui.screens.SETUP_DONE_KEY
+import com.luxe.companion.ui.screens.SettingsScreen
+import com.luxe.companion.ui.screens.SetupScreen
 import com.luxe.companion.ui.screens.ShelfScreen
 import com.luxe.companion.ui.screens.SoonScreen
 import com.luxe.companion.ui.screens.TimerScreen
+import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalLuxe
+import com.luxe.companion.ui.theme.LocalMachineProfile
+import com.luxe.companion.ui.theme.LocalMicGranted
+import com.luxe.companion.ui.theme.LocalRequestMic
 import com.luxe.companion.ui.theme.LuxeTheme
+import com.luxe.companion.ui.theme.appLocaleFor
+import com.luxe.companion.ui.theme.hasMicPermission
+import com.luxe.companion.ui.theme.localizedContext
 import com.luxe.companion.update.Updater
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private const val DESIGN_WIDTH_DP = 829f
+private const val DESIGN_HEIGHT_DP = 390f
 
-/** No touch for this long: shelf mode (dim clock). */
+/** Default idle duration before shelf mode (dim clock). */
 private const val SHELF_AFTER_MS = 10 * 60_000L
 
-/** No touch for this long: screen off. */
+/** Default idle duration before screen off. */
 private const val SLEEP_AFTER_MS = 12 * 60 * 60_000L
 
 class MainActivity : ComponentActivity() {
@@ -78,14 +95,21 @@ class MainActivity : ComponentActivity() {
     private lateinit var light: DockLight
 
     private var shelf by mutableStateOf(false)
+    private var micGranted by mutableStateOf(false)
+    private var forceOnboarding by mutableStateOf(false)
     private var lastTouch = SystemClock.elapsedRealtime()
     private var swallowGesture = false
     private var asleep = false
-    private var shelfAfter = SHELF_AFTER_MS
+    private var shelfAfterOverride: Long? = null
     private var sleepAfter = SLEEP_AFTER_MS
+
+    private val micLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        micGranted = granted
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        micGranted = hasMicPermission(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         hideSystemBars()
@@ -96,30 +120,74 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 while (true) {
                     checkIdle()
-                    // Update check every 4 h; a downloaded update installs only on the shelf,
-                    // never during a shot (the app restarts while installing).
+                    // Update check every 4 h; silent auto-install only when Device Owner and on the shelf.
                     Updater.tick(this@MainActivity, quiet = shelf && vm.phase != TimerPhase.RUNNING)
-                    delay(if (shelfAfter < 60_000) 1_000 else 5_000)
+                    val wait = shelfAfterOverride ?: (AppPrefs.shelfMinutes(vm.settings.value) * 60_000L)
+                    delay(if (wait < 60_000) 1_000 else 5_000)
                 }
             }
         }
 
         setContent {
-            // The design canvas is 829 dp wide (2280 px at 440 dpi). The Mi A2 Lite ships at 480 dpi,
-            // which would give only 760 dp, so scale density to keep the designed layout on any panel.
+            // Clamp density by both width and height so 16:9/19:9 phones match the 829×390 dp canvas,
+            // ultra-wide 21:9 phones never clip vertically, and tablets stay proportional.
             val base = LocalDensity.current
             val widthPx = maxOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels)
-            val designDensity = Density(widthPx / DESIGN_WIDTH_DP, base.fontScale)
+            val heightPx = minOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels)
+            val designDensity = Density(minOf(widthPx / DESIGN_WIDTH_DP, heightPx / DESIGN_HEIGHT_DP), base.fontScale)
+
             val settings by vm.settings.collectAsState()
-            CompositionLocalProvider(LocalDensity provides designDensity) {
+            val settingsReady by vm.settingsReady.collectAsState()
+            val beans by vm.beans.collectAsState()
+            val shots by vm.shots.collectAsState()
+
+            val langCode = AppPrefs.effectiveLang(settings)
+            val appLocale = remember(langCode) { appLocaleFor(langCode) }
+            val locCtx = remember(langCode) { localizedContext(this@MainActivity, langCode) }
+            val profile = remember(settings) { AppPrefs.profile(settings) }
+            val ctaStyle = if (settings[AppPrefs.CTA_STYLE] == "turned") CtaStyle.Turned else CtaStyle.Ring
+
+            // Sync keep-screen-on preference live.
+            val keepOn = AppPrefs.keepScreenOn(settings)
+            LaunchedEffect(keepOn) {
+                if (keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+
+            // Show first-launch onboarding only on truly fresh installs (existing dock upgrades skip it).
+            val needsOnboarding = forceOnboarding || (
+                settingsReady &&
+                    settings[AppPrefs.ONBOARDING_DONE] == null &&
+                    settings[SETUP_DONE_KEY] == null &&
+                    beans.isEmpty() &&
+                    shots.isEmpty()
+                )
+
+            CompositionLocalProvider(
+                LocalDensity provides designDensity,
+                LocalContext provides locCtx,
+                LocalConfiguration provides locCtx.resources.configuration,
+                LocalAppLocale provides appLocale,
+                LocalMachineProfile provides profile,
+                LocalMicGranted provides micGranted,
+                LocalRequestMic provides { micLauncher.launch(Manifest.permission.RECORD_AUDIO) },
+                LocalCtaStyle provides ctaStyle,
+            ) {
             LuxeTheme(light = settings["theme"] == "light") {
+                if (needsOnboarding) {
+                    Box(Modifier.fillMaxSize().luxeBackground(LocalLuxe.current)) {
+                        OnboardingScreen(vm) { forceOnboarding = false }
+                    }
+                    return@LuxeTheme
+                }
+
                 val nav = rememberNavController()
                 val entry by nav.currentBackStackEntryAsState()
                 val route = entry?.destination?.route.orEmpty()
                 val section = when {
                     route == "beans" -> Section.BEANS
                     route == "log" || route.startsWith("coach/") -> Section.LOG
-                    route == "care" -> Section.CARE
+                    route == "care" || route == "settings" -> Section.CARE
                     route.startsWith("soon/") -> runCatching {
                         Section.valueOf(entry?.arguments?.getString("section").orEmpty())
                     }.getOrDefault(Section.DRINKS)
@@ -134,23 +202,22 @@ class MainActivity : ComponentActivity() {
                 fun home() {
                     nav.popBackStack("main", inclusive = false)
                 }
-                fun soon(section: Section, title: String) {
-                    nav.navigate("soon/${section.name}/$title") { launchSingleTop = true }
-                }
-                fun beans() {
+                fun beansRoute() {
                     nav.navigate("beans") { launchSingleTop = true }
                 }
-                fun log() {
+                fun logRoute() {
                     nav.navigate("log") { launchSingleTop = true }
+                }
+                fun settingsRoute() {
+                    nav.navigate("settings") { launchSingleTop = true }
                 }
                 fun openDrink(d: com.luxe.companion.data.machine.Drink) {
                     vm.recipeFor = null
                     if (d.hasBrewGuide) nav.navigate("brew/${d.id}")
-                    else nav.navigate("recipe/${d.id}") // recipes, filter, froth and hot-water guides
+                    else nav.navigate("recipe/${d.id}")
                 }
 
-                // No notch spacer: the rail itself sits on the left edge and keeps its icons
-                // above and below the camera notch, so the content gets the width back.
+                // No notch spacer: the rail sits on the left edge with two icons above and two below the notch.
                 Box(Modifier.fillMaxSize()) {
                 Row(
                     Modifier
@@ -161,8 +228,8 @@ class MainActivity : ComponentActivity() {
                         home()
                         when (s) {
                             Section.DRINKS -> Unit
-                            Section.BEANS -> beans()
-                            Section.LOG -> log()
+                            Section.BEANS -> beansRoute()
+                            Section.LOG -> logRoute()
                             Section.CARE -> nav.navigate("care") { launchSingleTop = true }
                         }
                     }
@@ -182,7 +249,7 @@ class MainActivity : ComponentActivity() {
                             MainScreen(
                                 vm,
                                 onDrink = ::openDrink,
-                                onBeans = ::beans,
+                                onBeans = ::beansRoute,
                                 onSetup = { nav.navigate("setup") },
                             )
                         }
@@ -201,21 +268,36 @@ class MainActivity : ComponentActivity() {
                             val setup = vm.setup
                             if (setup == null) LaunchedEffect(Unit) { home() }
                             else {
-                                // Records the pump while the timer is open (data for mic detection).
-                                DisposableEffect(Unit) { vm.startProbe(); onDispose { vm.stopProbe() } }
+                                DisposableEffect(micGranted) {
+                                    if (micGranted) vm.startProbe()
+                                    onDispose { vm.stopProbe() }
+                                }
                                 TimerScreen(
-                                vm, setup,
-                                onPuck = { nav.navigate("puck/${vm.phase == TimerPhase.DONE}") },
-                                onTaste = { vm.shotId?.let { nav.navigate("coach/$it") } },
-                                onRecipe = {
-                                    vm.recipeBack = vm.recipeFor?.id
-                                    if (!nav.popBackStack("recipe/{id}", inclusive = false)) home()
-                                },
-                            )
+                                    vm, setup,
+                                    onPuck = { nav.navigate("puck/${vm.phase == TimerPhase.DONE}") },
+                                    onTaste = { vm.shotId?.let { nav.navigate("coach/$it") } },
+                                    onRecipe = {
+                                        vm.recipeBack = vm.recipeFor?.id
+                                        if (!nav.popBackStack("recipe/{id}", inclusive = false)) home()
+                                    },
+                                )
                             }
                         }
-                        composable("care") { CareScreen(vm, onSetup = { nav.navigate("setup") }) }
-                        composable("setup") { SetupScreen(vm, onExit = { home() }, onAddBean = { home(); beans() }) }
+                        composable("care") {
+                            CareScreen(
+                                vm,
+                                onSetup = { nav.navigate("setup") },
+                                onSettings = ::settingsRoute,
+                            )
+                        }
+                        composable("settings") {
+                            SettingsScreen(
+                                vm,
+                                onBack = { nav.popBackStack() },
+                                onRerunOnboarding = { forceOnboarding = true },
+                            )
+                        }
+                        composable("setup") { SetupScreen(vm, onExit = { home() }, onAddBean = { home(); beansRoute() }) }
                         composable("puck/{after}") { e ->
                             PuckScreen(vm, afterShot = e.arguments?.getString("after") == "true", onContinue = { nav.popBackStack() })
                         }
@@ -231,8 +313,8 @@ class MainActivity : ComponentActivity() {
                             val id = e.arguments?.getString("shotId")?.toLongOrNull() ?: -1L
                             CoachScreen(
                                 vm, id,
-                                onSaved = { home(); log() },
-                                onGone = { home(); log() },
+                                onSaved = { home(); logRoute() },
+                                onGone = { home(); logRoute() },
                             )
                         }
                         composable("soon/{section}/{title}") { e ->
@@ -268,9 +350,15 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun checkIdle() {
+        val s = vm.settings.value
+        if (!AppPrefs.shelfOn(s)) {
+            if (shelf) showShelf(false)
+            return
+        }
         // A running shot timer is use, even with no touches.
         if (vm.phase == TimerPhase.RUNNING) lastTouch = SystemClock.elapsedRealtime()
         val idle = SystemClock.elapsedRealtime() - lastTouch
+        val shelfAfter = shelfAfterOverride ?: (AppPrefs.shelfMinutes(s) * 60_000L)
         when {
             idle >= sleepAfter -> if (!asleep) {
                 asleep = true
@@ -292,16 +380,19 @@ class MainActivity : ComponentActivity() {
 
     /**
      * Development aids (adb shell am start -n com.luxe.companion/.MainActivity …):
-     * `--es theme light|dark`; `--ei shelf_s 20 --ei sleep_s 60` shortens the idle timeouts
-     * until the process restarts; `--ez shelf true` shows the shelf now.
+     * `--es theme light|dark`; `--es lang en|it`; `--es model es501|es601|es701`;
+     * `--ei shelf_s 20 --ei sleep_s 60`; `--ez shelf true`.
      */
     private fun handleExtras(i: Intent) {
         i.getStringExtra("gemini_key")?.let { vm.put(GEMINI_KEY, it.trim()) }
         i.getStringExtra("theme")?.let { if (it == "light" || it == "dark") vm.put("theme", it) }
-        if (i.hasExtra("shelf_s")) shelfAfter = i.getIntExtra("shelf_s", 600) * 1000L
+        i.getStringExtra("lang")?.let { if (it == "en" || it == "it" || it == "system") vm.put(AppPrefs.LANG, it) }
+        i.getStringExtra("model")?.let { vm.put(AppPrefs.MODEL, it) }
+        if (i.hasExtra("shelf_s")) shelfAfterOverride = i.getIntExtra("shelf_s", 600) * 1000L
         if (i.hasExtra("sleep_s")) sleepAfter = i.getIntExtra("sleep_s", 43_200) * 1000L
         if (i.getBooleanExtra("shelf", false)) {
-            lastTouch = SystemClock.elapsedRealtime() - shelfAfter
+            val wait = shelfAfterOverride ?: SHELF_AFTER_MS
+            lastTouch = SystemClock.elapsedRealtime() - wait
             showShelf(true)
         }
     }
@@ -313,16 +404,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Back from the screen being off (power button / double tap): start fresh on the app.
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        micGranted = hasMicPermission(this)
+        if (AppPrefs.keepScreenOn(vm.settings.value)) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
         if (asleep) {
             asleep = false
             lastTouch = SystemClock.elapsedRealtime()
             showShelf(false)
         }
         light.start()
-        // Device owner only (no-op otherwise): re-apply policies and re-enter lock task,
-        // also after the hidden exit once Home brings the app back.
+        // Device owner only (no-op otherwise): re-apply policies and re-enter lock task.
         Kiosk.applyPolicies(this)
         Kiosk.enter(this)
     }

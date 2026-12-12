@@ -7,7 +7,13 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.viewinterop.AndroidView
-import com.luxe.companion.ui.components.ClipView
+import androidx.compose.ui.platform.LocalContext
+import com.luxe.companion.data.machine.MachineModel
+import com.luxe.companion.data.machine.MachineProfile
+import com.luxe.companion.ui.components.Clip
+import com.luxe.companion.ui.components.ClipAssets
+import com.luxe.companion.ui.theme.LocalAppLocale
+import com.luxe.companion.ui.theme.LocalMachineProfile
 import androidx.annotation.StringRes
 import androidx.compose.ui.unit.Dp
 import kotlin.math.max
@@ -89,9 +95,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Ninja's official "Getting started" video for the Luxe Café Premier (5 min); opens on the Pixel via QR. */
-private const val NINJA_SETUP_VIDEO = "https://www.youtube.com/watch?v=DIwZvdYx9jo"
-
 /** Setting key: epoch day the first-time setup guide was finished. */
 const val SETUP_DONE_KEY = "setup.done"
 
@@ -138,11 +141,26 @@ private val STEPS = listOf(
     SetupStep(R.string.ob_ready_t, Art.READY, body = R.string.ob_ready_b),
 )
 
-private val ACCESSORIES = listOf(
-    R.string.ob_acc_single, R.string.ob_acc_double, R.string.ob_acc_luxe, R.string.ob_acc_portafilter,
-    R.string.ob_acc_funnel, R.string.ob_acc_tamper, R.string.ob_acc_disc, R.string.ob_acc_brush,
-    R.string.ob_acc_tablets, R.string.ob_acc_descale, R.string.ob_acc_strip, R.string.ob_acc_filter, R.string.ob_acc_housing,
-)
+private fun accessoriesFor(profile: MachineProfile): List<Int> = buildList {
+    if (profile.hasSingleBasket) add(R.string.ob_acc_single)
+    add(R.string.ob_acc_double)
+    add(R.string.ob_acc_luxe)
+    add(R.string.ob_acc_portafilter)
+    if (profile.hasIntegratedTamper) {
+        add(R.string.ob_acc_tamper_pro)
+        add(R.string.ob_acc_jug_xl)
+    } else {
+        add(R.string.ob_acc_funnel)
+        add(R.string.ob_acc_tamper)
+    }
+    add(R.string.ob_acc_disc)
+    add(R.string.ob_acc_brush)
+    add(R.string.ob_acc_tablets)
+    add(R.string.ob_acc_descale)
+    add(R.string.ob_acc_strip)
+    add(R.string.ob_acc_filter)
+    add(R.string.ob_acc_housing)
+}
 
 /** The water filter's date dial runs two months (manual: "set date 2 months ahead"). */
 private const val FILTER_MONTHS = 2L
@@ -273,7 +291,8 @@ private fun Progress(step: Int, count: Int, onPick: (Int) -> Unit) {
 @Composable
 private fun Words(s: SetupStep, hd: Int?, filterDue: LocalDate, onHardness: (Int) -> Unit) {
     val c = LocalLuxe.current
-    val dateLabel = filterDue.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ITALY))
+    val locale = LocalAppLocale.current
+    val dateLabel = filterDue.format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale))
     val scroll = rememberScrollState()
     Column(
         Modifier.fillMaxSize().then(if (scroll.canScrollForward) Modifier.fadeBottom(.82f) else Modifier).verticalScroll(scroll),
@@ -314,12 +333,13 @@ private fun Words(s: SetupStep, hd: Int?, filterDue: LocalDate, onHardness: (Int
 @Composable
 private fun VideoCard() {
     val c = LocalLuxe.current
+    val profile = LocalMachineProfile.current
     Row(
         Modifier.fillMaxWidth().glass(20.dp).padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        QrCode(NINJA_SETUP_VIDEO, 76.dp)
+        QrCode(profile.model.officialVideoUrl, 76.dp)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(28.dp).clip(CircleShape).background(c.fill), contentAlignment = Alignment.Center) { LuxeIcon(Icons.Play, 13.dp, c.onFill) }
@@ -334,11 +354,14 @@ private fun VideoCard() {
 @Composable
 private fun Accessories() {
     val c = LocalLuxe.current
+    val profile = LocalMachineProfile.current
+    val items = remember(profile) { accessoriesFor(profile) }
     var found by rememberSaveable { mutableStateOf(setOf<Int>()) }
+    val matched = found.count { it in items }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Lab(stringResource(R.string.ob_unbox_count, found.size, ACCESSORIES.size), color = if (found.size == ACCESSORIES.size) c.acc else c.mute)
+        Lab(stringResource(R.string.ob_unbox_count, matched, items.size), color = if (matched == items.size) c.acc else c.mute)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            ACCESSORIES.forEach { res ->
+            items.forEach { res ->
                 val on = res in found
                 val shape = RoundedCornerShape(18.dp)
                 Row(
@@ -439,48 +462,82 @@ private fun StepTimer(t: Timer, modifier: Modifier = Modifier) {
 /** Purple of a test-strip pad at the highest hardness (the picker uses it). */
 private val StripPurple = Color(0xFF9A63D6)
 
-/**
- * One looping clip per step, in [Art] order, cut from Ninja's "Getting started" video
- * (tools/setup-video), with its first frame as a poster shown until the clip plays.
- */
-private val CLIPS = intArrayOf(
-    R.raw.setup_00, R.raw.setup_01, R.raw.setup_02, R.raw.setup_03, R.raw.setup_04, R.raw.setup_05, R.raw.setup_06,
-    R.raw.setup_07, R.raw.setup_08, R.raw.setup_09, R.raw.setup_10, R.raw.setup_11, R.raw.setup_12,
-)
-private val POSTERS = intArrayOf(
-    R.drawable.setup_poster_00, R.drawable.setup_poster_01, R.drawable.setup_poster_02, R.drawable.setup_poster_03,
-    R.drawable.setup_poster_04, R.drawable.setup_poster_05, R.drawable.setup_poster_06, R.drawable.setup_poster_07,
-    R.drawable.setup_poster_08, R.drawable.setup_poster_09, R.drawable.setup_poster_10, R.drawable.setup_poster_11,
-    R.drawable.setup_poster_12,
-)
 private const val CLIP_W = 660f
 private const val CLIP_H = 792f
 
 /**
- * The step's clip, covering the card (lifted by [lift] when countdowns sit under it). Played by the
- * hardware decoder on a TextureView; the poster stays underneath until the first frame is drawn.
+ * The step's optional local clip (generated by `tools/setup-video/build_clips.py`), or a clean Vetrina
+ * visual card with the model badge and step icon when clips aren't bundled in the APK.
  */
 @Composable
 private fun Stage(s: SetupStep, lift: Dp) {
+    val ctx = LocalContext.current
+    val c = LocalLuxe.current
+    val profile = LocalMachineProfile.current
     val i = s.art.ordinal
+    val clipName = "setup_%02d".format(Locale.US, i)
+    val hasClip = remember(profile.model, clipName) { ClipAssets.hasClip(ctx, profile.model, clipName) }
     val enter = remember { Animatable(0f) }
     LaunchedEffect(Unit) { enter.animateTo(1f, tween(700, easing = FastOutSlowInEasing)) }
-    BoxWithConstraints(
-        Modifier.fillMaxSize().graphicsLayer {
-            alpha = enter.value
-            scaleX = 1.04f - .04f * enter.value
-            scaleY = 1.04f - .04f * enter.value
-        },
-        contentAlignment = Alignment.Center,
-    ) {
-        val k = max(maxWidth.value / CLIP_W, (maxHeight.value + lift.value) / CLIP_H)
-        Box(Modifier.offset(y = -lift / 2).requiredSize((CLIP_W * k).dp, (CLIP_H * k).dp)) {
-            Image(painterResource(POSTERS[i]), null, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
-            if (!ClipView.ON_JVM) AndroidView(
-                factory = { ClipView(it) },
-                modifier = Modifier.matchParentSize(),
-                update = { it.play(CLIPS[i]) },
-                onRelease = { it.release() },
+
+    if (hasClip) {
+        BoxWithConstraints(
+            Modifier.fillMaxSize().graphicsLayer {
+                alpha = enter.value
+                scaleX = 1.04f - .04f * enter.value
+                scaleY = 1.04f - .04f * enter.value
+            },
+            contentAlignment = Alignment.Center,
+        ) {
+            val k = max(maxWidth.value / CLIP_W, (maxHeight.value + lift.value) / CLIP_H)
+            Box(Modifier.offset(y = -lift / 2).requiredSize((CLIP_W * k).dp, (CLIP_H * k).dp)) {
+                Clip(clipName, profile.model, CLIP_W, CLIP_H, playing = true, modifier = Modifier.matchParentSize())
+            }
+        }
+    } else {
+        val icon = when (s.art) {
+            Art.MACHINE -> Icons.Espresso
+            Art.LEVEL -> Icons.Clock
+            Art.TAPE -> Icons.Bag
+            Art.WASH -> Icons.Water
+            Art.STRIP -> Icons.Water
+            Art.HD -> Icons.Dial
+            Art.FILTER -> Icons.Filter
+            Art.DATE -> Icons.Clock
+            Art.TANK -> Icons.Water
+            Art.BEANS -> Icons.BeanSmall
+            Art.LOCK -> Icons.Espresso
+            Art.FLUSH -> Icons.Water
+            Art.READY -> Icons.Check
+        }
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp, vertical = 22.dp)
+                .padding(bottom = lift * 1.4f)
+                .graphicsLayer { alpha = enter.value },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        ) {
+            Lab(stringResource(profile.model.shortRes) + " · " + profile.model.code, color = c.acc)
+            Box(
+                Modifier
+                    .size(104.dp)
+                    .clip(CircleShape)
+                    .background(c.chip)
+                    .border(1.5.dp, c.acc.copy(alpha = .45f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                LuxeIcon(icon, 44.dp, c.acc)
+            }
+            H(stringResource(R.string.ob_step_of, i + 1, STEPS.size), 22.sp, color = c.ink, tabular = true)
+            Txt(
+                stringResource(s.title),
+                size = 15.sp,
+                color = c.soft,
+                lineHeight = 20.sp,
+                maxLines = 2,
+                align = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }
     }

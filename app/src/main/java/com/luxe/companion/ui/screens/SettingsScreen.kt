@@ -1,0 +1,382 @@
+package com.luxe.companion.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.luxe.companion.GEMINI_KEY
+import com.luxe.companion.LuxeViewModel
+import com.luxe.companion.R
+import com.luxe.companion.audio.PumpProbe
+import com.luxe.companion.data.machine.AppPrefs
+import com.luxe.companion.data.machine.MachineModel
+import com.luxe.companion.data.machine.MachineRegion
+import com.luxe.companion.gemini.ShotReader
+import com.luxe.companion.geminiKey
+import com.luxe.companion.kiosk.Kiosk
+import com.luxe.companion.ui.components.Ghost
+import com.luxe.companion.ui.components.H
+import com.luxe.companion.ui.components.Icons
+import com.luxe.companion.ui.components.Lab
+import com.luxe.companion.ui.components.LuxeIcon
+import com.luxe.companion.ui.components.Pill
+import com.luxe.companion.ui.components.Segmented
+import com.luxe.companion.ui.components.Txt
+import com.luxe.companion.ui.components.fadeBottom
+import com.luxe.companion.ui.components.glass
+import com.luxe.companion.ui.components.press
+import com.luxe.companion.ui.theme.DmSans
+import com.luxe.companion.ui.theme.LocalLuxe
+import com.luxe.companion.ui.theme.LocalMachineProfile
+import com.luxe.companion.ui.theme.LocalMicGranted
+import com.luxe.companion.ui.theme.LocalRequestMic
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Dedicated Settings screen: Machine & region, App & audio sensing, AI (Gemini) & Dock/Kiosk mode.
+ */
+@Composable
+fun SettingsScreen(vm: LuxeViewModel, onBack: () -> Unit, onRerunOnboarding: () -> Unit) {
+    val c = LocalLuxe.current
+    val settings by vm.settings.collectAsState()
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        /* ----- header with tabs ----- */
+        Row(
+            Modifier.fillMaxWidth().height(44.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                Modifier.press(onClick = onBack).height(40.dp).padding(end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                LuxeIcon(Icons.Back, 18.dp, c.acc)
+                H(stringResource(R.string.set_title), 24.sp, maxLines = 1)
+            }
+            Spacer(Modifier.width(6.dp))
+            Pill(stringResource(R.string.set_tab_machine), on = tab == 0, icon = Icons.Espresso) { tab = 0 }
+            Pill(stringResource(R.string.set_tab_app), on = tab == 1, icon = Icons.Dial) { tab = 1 }
+            Pill(stringResource(R.string.set_tab_ai), on = tab == 2, icon = Icons.Clock) { tab = 2 }
+        }
+
+        /* ----- tab content ----- */
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when (tab) {
+                0 -> MachineTab(vm, settings)
+                1 -> AppAudioTab(vm, settings)
+                else -> AiDockTab(vm, settings, onRerunOnboarding)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
+    val c = LocalLuxe.current
+    val profile = LocalMachineProfile.current
+    Column(
+        Modifier.fillMaxSize().fadeBottom(.92f).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Lab(stringResource(R.string.set_machine_model))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            MachineModel.entries.forEach { m ->
+                val on = m == profile.model
+                val shape = RoundedCornerShape(18.dp)
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .height(114.dp)
+                        .glass(shape)
+                        .then(if (on) Modifier.border(2.dp, c.acc, shape) else Modifier)
+                        .press { vm.put(AppPrefs.MODEL, m.id) }
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Lab(m.code, color = if (on) c.acc else c.mute)
+                        if (on) {
+                            Box(Modifier.size(20.dp).clip(CircleShape).background(c.fill), contentAlignment = Alignment.Center) {
+                                LuxeIcon(Icons.Check, 12.dp, c.onFill)
+                            }
+                        }
+                    }
+                    H(stringResource(m.shortRes), 18.sp, color = if (on) c.acc else c.ink, maxLines = 1)
+                    Txt(stringResource(m.summaryRes), size = 12.sp, color = c.soft, lineHeight = 16.sp, maxLines = 2)
+                }
+            }
+        }
+
+        SettingRow(stringResource(R.string.set_machine_region)) {
+            Segmented(
+                MachineRegion.entries.map { stringResource(it.labelRes) },
+                MachineRegion.entries.indexOf(profile.region),
+                Modifier.width(340.dp),
+                fill = true,
+            ) { vm.put(AppPrefs.REGION, MachineRegion.entries[it].id) }
+        }
+
+        val singleIdx = when (s[AppPrefs.SINGLE_BASKET]) { "on" -> 1; "off" -> 2; else -> 0 }
+        SettingRow(stringResource(R.string.set_single_basket)) {
+            Segmented(
+                listOf(stringResource(R.string.set_single_auto), stringResource(R.string.set_on), stringResource(R.string.set_off)),
+                singleIdx,
+                Modifier.width(280.dp),
+                fill = true,
+            ) { vm.put(AppPrefs.SINGLE_BASKET, listOf("auto", "on", "off")[it]) }
+        }
+
+        val unitIdx = when (s[AppPrefs.UNITS]) { "ml" -> 1; "oz" -> 2; else -> 0 }
+        SettingRow(stringResource(R.string.set_units)) {
+            Segmented(
+                listOf(stringResource(R.string.set_units_auto), "ml", "oz"),
+                unitIdx,
+                Modifier.width(240.dp),
+                fill = true,
+            ) { vm.put(AppPrefs.UNITS, listOf("auto", "ml", "oz")[it]) }
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>) {
+    val c = LocalLuxe.current
+    val micGranted = LocalMicGranted.current
+    val requestMic = LocalRequestMic.current
+    Column(
+        Modifier.fillMaxSize().fadeBottom(.92f).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        val langIdx = when (s[AppPrefs.LANG]) { "en" -> 1; "it" -> 2; else -> 0 }
+        SettingRow(stringResource(R.string.set_lang)) {
+            Segmented(
+                listOf(stringResource(R.string.set_lang_sys), "English", "Italiano"),
+                langIdx,
+                Modifier.width(300.dp),
+                fill = true,
+            ) { vm.put(AppPrefs.LANG, listOf("system", "en", "it")[it]) }
+        }
+
+        val light = s["theme"] == "light"
+        SettingRow(stringResource(R.string.set_theme)) {
+            Segmented(
+                listOf(stringResource(R.string.set_theme_dark), stringResource(R.string.set_theme_light)),
+                if (light) 1 else 0,
+                Modifier.width(220.dp),
+                fill = true,
+            ) { vm.put("theme", if (it == 1) "light" else "dark") }
+        }
+
+        val turned = s[AppPrefs.CTA_STYLE] == "turned"
+        SettingRow(stringResource(R.string.set_cta)) {
+            Segmented(
+                listOf(stringResource(R.string.set_cta_ring), stringResource(R.string.set_cta_turned)),
+                if (turned) 1 else 0,
+                Modifier.width(280.dp),
+                fill = true,
+            ) { vm.put(AppPrefs.CTA_STYLE, if (it == 1) "turned" else "ring") }
+        }
+
+        Lab(stringResource(R.string.set_audio_sec), Modifier.padding(top = 6.dp))
+
+        SettingRow(stringResource(R.string.set_mic_perm)) {
+            if (micGranted) {
+                Txt(stringResource(R.string.set_mic_ok), size = 15.sp, weight = FontWeight.Bold, color = c.acc)
+            } else {
+                Ghost(stringResource(R.string.set_mic_off), height = 38.dp, icon = Icons.Mic, onClick = requestMic)
+            }
+        }
+
+        ToggleRow(stringResource(R.string.set_audio_pump), AppPrefs.audioPumpOn(s)) {
+            vm.put(AppPrefs.AUDIO_PUMP, if (it) "on" else "off")
+        }
+        ToggleRow(stringResource(R.string.set_audio_grind), AppPrefs.audioGrindOn(s)) {
+            vm.put(AppPrefs.AUDIO_GRIND, if (it) "on" else "off")
+        }
+        ToggleRow(stringResource(R.string.set_audio_beep), AppPrefs.audioBeepOn(s)) {
+            vm.put(AppPrefs.AUDIO_BEEP, if (it) "on" else "off")
+        }
+        ToggleRow(stringResource(R.string.set_audio_debug), AppPrefs.audioProbeSaveOn(s)) {
+            vm.put(PumpProbe.SETTING, if (it) "on" else "off")
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun AiDockTab(vm: LuxeViewModel, s: Map<String, String>, onRerunOnboarding: () -> Unit) {
+    val c = LocalLuxe.current
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val savedKey = geminiKey(s)
+    var keyDraft by rememberSaveable(s[GEMINI_KEY]) { mutableStateOf(s[GEMINI_KEY].orEmpty()) }
+    var testStatus by remember { mutableStateOf<String?>(null) }
+    var testing by remember { mutableStateOf(false) }
+    var homeEnabled by remember { mutableStateOf(Kiosk.isHomeEnabled(ctx)) }
+    val okText = stringResource(R.string.set_ai_ok)
+
+    Column(
+        Modifier.fillMaxSize().fadeBottom(.92f).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Lab(stringResource(R.string.set_ai_sec))
+        Column(
+            Modifier.fillMaxWidth().glass(18.dp).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Txt(stringResource(R.string.set_ai_key), size = 16.sp, weight = FontWeight.SemiBold)
+                Txt(
+                    testStatus ?: stringResource(if (savedKey != null) R.string.set_ai_key_set else R.string.set_ai_key_unset),
+                    size = 13.sp,
+                    color = if (testStatus == okText || (testStatus == null && savedKey != null)) c.acc else c.mute,
+                )
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                val fieldShape = RoundedCornerShape(12.dp)
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(42.dp)
+                        .clip(fieldShape)
+                        .background(c.chip)
+                        .border(1.dp, c.edge, fieldShape)
+                        .padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (keyDraft.isEmpty()) Txt(stringResource(R.string.onb_ai_placeholder), size = 14.sp, color = c.mute)
+                    BasicTextField(
+                        value = keyDraft,
+                        onValueChange = { keyDraft = it; testStatus = null },
+                        singleLine = true,
+                        textStyle = TextStyle(color = c.ink, fontSize = 14.sp, fontFamily = DmSans),
+                        cursorBrush = SolidColor(c.acc),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Ghost(stringResource(R.string.ed_save), height = 42.dp) {
+                    vm.put(GEMINI_KEY, keyDraft.trim())
+                    testStatus = null
+                }
+                val activeForTest = keyDraft.trim().ifBlank { savedKey.orEmpty() }
+                Ghost(
+                    stringResource(if (testing) R.string.set_ai_testing else R.string.set_ai_test),
+                    height = 42.dp,
+                    enabled = activeForTest.isNotBlank() && !testing,
+                ) {
+                    testing = true
+                    testStatus = null
+                    scope.launch {
+                        val err = withContext(Dispatchers.IO) { ShotReader.testKey(activeForTest, vm.activeLang()) }
+                        testing = false
+                        testStatus = err ?: okText
+                    }
+                }
+            }
+        }
+
+        ToggleRow(stringResource(R.string.set_ai_shot), AppPrefs.aiShotOn(s)) {
+            vm.put(AppPrefs.AI_SHOT, if (it) "on" else "off")
+        }
+
+        Lab(stringResource(R.string.set_dock_sec), Modifier.padding(top = 6.dp))
+
+        ToggleRow(stringResource(R.string.set_dock_keep_on), AppPrefs.keepScreenOn(s)) {
+            vm.put(AppPrefs.DOCK_KEEP_ON, if (it) "on" else "off")
+        }
+        ToggleRow(stringResource(R.string.set_dock_shelf), AppPrefs.shelfOn(s)) {
+            vm.put(AppPrefs.DOCK_SHELF, if (it) "on" else "off")
+        }
+        val shelfMin = AppPrefs.shelfMinutes(s)
+        val minOptions = listOf(5, 10, 30)
+        SettingRow(stringResource(R.string.set_dock_timeout)) {
+            Segmented(
+                minOptions.map { "$it min" },
+                minOptions.indexOf(shelfMin).coerceAtLeast(0),
+                Modifier.width(240.dp),
+                fill = true,
+            ) { vm.put(AppPrefs.DOCK_SHELF_MIN, minOptions[it].toString()) }
+        }
+        ToggleRow(stringResource(R.string.set_dock_home), homeEnabled) { enabled ->
+            Kiosk.setHomeEnabled(ctx, enabled)
+            homeEnabled = enabled
+        }
+        SettingRow(stringResource(R.string.set_dock_owner)) {
+            val owner = Kiosk.isOwner(ctx)
+            Txt(
+                stringResource(if (owner) R.string.set_dock_owner_yes else R.string.set_dock_owner_no),
+                size = 14.sp,
+                weight = FontWeight.SemiBold,
+                color = if (owner) c.acc else c.mute,
+            )
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
+            Ghost(stringResource(R.string.set_onb_rerun), height = 42.dp, icon = Icons.Refresh, onClick = onRerunOnboarding)
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun SettingRow(label: String, control: @Composable () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().glass(16.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Txt(label, Modifier.weight(1f).padding(end = 12.dp), size = 15.sp, weight = FontWeight.Medium)
+        control()
+    }
+}
+
+@Composable
+private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    SettingRow(label) {
+        Segmented(
+            listOf(stringResource(R.string.set_off), stringResource(R.string.set_on)),
+            if (checked) 1 else 0,
+            Modifier.width(148.dp),
+            fill = true,
+        ) { onChange(it == 1) }
+    }
+}

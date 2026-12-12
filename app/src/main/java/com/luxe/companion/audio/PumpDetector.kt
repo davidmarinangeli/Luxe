@@ -5,15 +5,18 @@ import kotlin.math.cos
 import kotlin.math.log10
 
 /**
- * Hears the machine's pump. The ES601EU pump hums at the mains frequency (50 Hz in the EU), about
- * 40 dB above a quiet kitchen and still clear of a podcast playing next to it (tuned on two recorded
- * shots, 2026-11-12, `tools/dock/audio/`). Voices and phone speakers carry almost nothing at 50 Hz.
+ * Hears the machine's pump. The pump hums at the AC mains frequency (50 Hz in EU/UK, 60 Hz in US/CA),
+ * about 40 dB above a quiet kitchen and still clear of a podcast playing next to it (tuned on recorded
+ * shots, `tools/dock/audio/`). Voices and phone speakers carry almost nothing at 50–60 Hz.
  *
- * Every 100 ms it looks at the last 200 ms: power at 50 Hz against its neighbours (35 and 65 Hz,
- * so broadband noise does not count) and against the room's own 50 Hz floor. Three frames in a row
- * switch it on or off. Events are reported with the sample where the change began.
+ * Every 100 ms it looks at the last 200 ms: power at [mainsHz] against its neighbours
+ * ([mainsHz] ± 15 Hz, so broadband noise does not count) and against the room's own hum floor.
+ * Three frames in a row switch it on or off. Events are reported with the sample where the change began.
  */
-class PumpDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) : MicDetector {
+class PumpDetector(
+    private val mainsHz: Double = DEFAULT_MAINS_HZ,
+    private val onChange: (on: Boolean, sample: Long) -> Unit,
+) : MicDetector {
     /** Ring buffer of the last WIN samples; [head] is the oldest. */
     private val window = ShortArray(WIN)
     private var head = 0
@@ -43,8 +46,8 @@ class PumpDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) : 
     }
 
     private fun frame() {
-        val p = db(goertzel(50.0))
-        val side = db((goertzel(35.0) + goertzel(65.0)) / 2)
+        val p = db(goertzel(mainsHz))
+        val side = db((goertzel(mainsHz - SIDE_OFFSET_HZ) + goertzel(mainsHz + SIDE_OFFSET_HZ)) / 2)
         if (!on) {
             history.addLast(p)
             if (history.size > 100) history.removeFirst()
@@ -76,6 +79,8 @@ class PumpDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) : 
     private fun db(v: Double) = 10 * log10(v + 1)
 
     companion object {
+        const val DEFAULT_MAINS_HZ = 50.0
+        private const val SIDE_OFFSET_HZ = 15.0
         private const val HOP = PumpProbe.RATE / 10
         private const val WIN = HOP * 2
         private const val FRAMES = 3

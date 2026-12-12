@@ -19,7 +19,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.luxe.companion.data.BrewPrefs
 import com.luxe.companion.data.Coach
+import com.luxe.companion.data.machine.AppPrefs
 import com.luxe.companion.data.machine.MachineFacts
+import com.luxe.companion.data.machine.MachineProfile
 import com.luxe.companion.data.db.BeanEntity
 import com.luxe.companion.data.db.LuxeDatabase
 import com.luxe.companion.data.db.SettingEntity
@@ -93,6 +95,11 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     val settings: StateFlow<Map<String, String>> = dao.settings()
         .map { list -> list.associate { it.name to it.value } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    /** True once the Room settings flow has emitted at least once (avoids flashing onboarding on cold start). */
+    val settingsReady: StateFlow<Boolean> = dao.settings()
+        .map { true }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     val activeBean: StateFlow<BeanEntity?> =
         dao.activeBean().stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -196,7 +203,13 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     var analysing by mutableStateOf(emptySet<Long>())
         private set
 
-    private val server = PuckServer(File(app.filesDir, "pucks")) { stage, file -> onPuckPhoto(stage, file) }
+    fun activeLang(): String = AppPrefs.effectiveLang(settings.value)
+    fun currentProfile(): MachineProfile = AppPrefs.profile(settings.value)
+
+    private val server = PuckServer(
+        File(app.filesDir, "pucks"),
+        langProvider = { activeLang() },
+    ) { stage, file -> onPuckPhoto(stage, file) }
 
     fun startPuckServer() = server.start()
     fun stopPuckServer() = server.stop()
@@ -227,11 +240,17 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
             val shot = p.shotId?.let { id -> shots.value.firstOrNull { it.id == id } }
             val context = if (shot != null) shotContext(p.stage, shot) else puckContext()
             val key = geminiKey(settings.value)
+            val lang = activeLang()
             val result = withContext(Dispatchers.IO) {
-                val basic = PuckCheck.basic(file)
+                val basic = PuckCheck.basic(file, lang)
                 val usable = basic.checks.all { it.startsWith("+") }
-                if (key != null && usable) PuckCheck.gemini(file, p.stage, context, key)
-                    ?: PuckResult(basic.verdict, basic.checks + "!Verdetto Gemini non disponibile: ${PuckCheck.lastError ?: "errore"}", basic.source)
+                if (key != null && usable) PuckCheck.gemini(file, p.stage, context, key, lang)
+                    ?: PuckResult(
+                        basic.verdict,
+                        basic.checks + (if (lang == "it") "!Verdetto Gemini non disponibile: ${PuckCheck.lastError ?: "errore"}"
+                        else "!Gemini verdict unavailable: ${PuckCheck.lastError ?: "error"}"),
+                        basic.source,
+                    )
                 else basic
             }
             dao.updatePuck(
@@ -253,9 +272,9 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     /** Screenshots only: shown in place of any reading, and no call is made. */
     var gemPreview by mutableStateOf<GemState?>(null)
 
-    /** What a reading depends on: the shot, the taste and the coach's step (another taste or step asks again). */
+    /** What a reading depends on: the shot, taste, coach step, machine and language. */
     fun gemSig(shot: ShotEntity, taste: Taste, a: CoachAdvice) =
-        "${shot.id}|${taste.key}|${a.step}|${ruleChange(a)?.let { "${it.lever.key}${it.to}" }}|${a.puck?.key}"
+        "${shot.id}|${taste.key}|${a.step}|${ruleChange(a)?.let { "${it.lever.key}${it.to}" }}|${a.puck?.key}|${activeLang()}|${currentProfile().model.id}"
 
     /** The reading for [sig]: this session's, else the one kept for the shot, else null (not asked yet). */
     fun gemFor(shotId: Long, sig: String): GemState? = gemPreview ?: gemReads[sig] ?: settings.value["gem.$shotId"]?.let { kept ->
@@ -268,16 +287,22 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
      * `bean.info.<id>`), then streams the reading. Without a key, or on any failure, the coach stays as it is.
      */
     fun readShot(shot: ShotEntity, taste: Taste, a: CoachAdvice, force: Boolean = false) {
+        if (!AppPrefs.aiShotOn(settings.value)) return
         val sig = gemSig(shot, taste, a)
         if (gemPreview != null || (!force && gemFor(shot.id, sig) != null)) return
+        val lang = activeLang()
         val key = geminiKey(settings.value)
-        if (key == null) { gemReads[sig] = GemState.Failed("nessuna chiave Gemini"); return }
+        if (key == null) {
+            gemReads[sig] = GemState.Failed(if (lang == "it") "nessuna chiave Gemini" else "no Gemini API key")
+            return
+        }
         gemReads[sig] = GemState.Reading(ShotReading())
+        val profile = currentProfile()
         viewModelScope.launch {
             val bean = beans.value.firstOrNull { it.id == shot.beanId }
             var info = bean?.let { BeanInfo.fromJson(settings.value["bean.info.${it.id}"]) }
             if (bean != null && info == null) {
-                info = withContext(Dispatchers.IO) { ShotReader.lookup(bean.name, key) }
+                info = withContext(Dispatchers.IO) { ShotReader.lookup(bean.name, key, lang) }
                 info?.let { dao.put(SettingEntity("bean.info.${bean.id}", it.toJson())) }
             }
             val after = pucks.value.filter { it.shotId == shot.id && it.stage == "after" }.maxByOrNull { it.atMillis }
@@ -287,29 +312,31 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
                 shot, MachineFacts.drink(shot.drinkId), taste, a.reading, a,
                 bean?.name, bean?.let { b -> b.roastEpochDay.takeIf { it >= 0 }?.let { (java.time.LocalDate.now().toEpochDay() - it).toInt() } },
                 info, a.puck, after?.checks?.lines()?.firstOrNull { it.startsWith("!") }?.drop(1), earlier,
+                profile = profile, lang = lang,
             )
             val cur = Current(shot.grindUsed, shot.strengthDots, shot.brewTemp?.let { BrewTemp.of(it) })
             val r = withContext(Dispatchers.IO) {
-                ShotReader.read(prompt, cur, ruleChange(a), key) { p -> viewModelScope.launch { if (gemReads[sig] is GemState.Reading) gemReads[sig] = GemState.Reading(p) } }
+                ShotReader.read(prompt, cur, ruleChange(a), key, lang) { p -> viewModelScope.launch { if (gemReads[sig] is GemState.Reading) gemReads[sig] = GemState.Reading(p) } }
             }
             if (r != null) {
                 gemReads[sig] = GemState.Done(r)
                 dao.put(SettingEntity("gem.${shot.id}", JSONObject().put("sig", sig).put("reading", r.toJson()).toString()))
             } else {
-                gemReads[sig] = GemState.Failed(ShotReader.lastError ?: "errore")
+                gemReads[sig] = GemState.Failed(ShotReader.lastError ?: (if (lang == "it") "errore" else "error"))
             }
         }
     }
 
     /** What Gemini is told for a photo not yet tied to a shot: the brew being set up. */
     private fun puckContext(): String {
-        val s = setup ?: return "non indicato"
+        val s = setup ?: return "not set"
         return listOfNotNull(
-            s.drink.basket?.name?.lowercase()?.let { "filtro $it" },
+            "machine ${currentProfile().promptDescription}",
+            s.drink.basket?.name?.lowercase()?.let { "$it basket" },
             s.drink.doseG?.let { "dose $it g" },
-            "macinatura ${s.grindUsed}" + (s.grindRec?.let { " (consigliata dalla macchina $it, scala 1 fine – 25 grossa)" } ?: ""),
-            "intensità ${s.strength.dots} puntini",
-            s.brewTemp?.let { "temperatura ${it.name}" },
+            "grind ${s.grindUsed}" + (s.grindRec?.let { " (machine RECOMMENDED $it, scale 1 fine – 25 coarse)" } ?: ""),
+            "strength ${s.strength.dots} dots",
+            s.brewTemp?.let { "temp ${it.name}" },
             beanAge(activeBean.value),
         ).joinToString(", ")
     }
@@ -319,21 +346,22 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         val drink = MachineFacts.drink(shot.drinkId)
         val target = drink?.outputMl?.entries?.firstOrNull { it.key.dots == shot.strengthDots }?.value
         return listOfNotNull(
-            drink?.basket?.name?.lowercase()?.let { "filtro $it" },
+            "machine ${currentProfile().promptDescription}",
+            drink?.basket?.name?.lowercase()?.let { "$it basket" },
             drink?.doseG?.let { "dose $it g" },
-            "macinatura ${shot.grindUsed}" + (shot.grindRec?.let { " (consigliata dalla macchina $it, scala 1 fine – 25 grossa)" } ?: ""),
-            "intensità ${shot.strengthDots} puntini",
-            shot.brewTemp?.let { "temperatura $it" },
+            "grind ${shot.grindUsed}" + (shot.grindRec?.let { " (machine RECOMMENDED $it, scale 1 fine – 25 coarse)" } ?: ""),
+            "strength ${shot.strengthDots} dots",
+            shot.brewTemp?.let { "temp $it" },
             beanAge(beans.value.firstOrNull { it.id == shot.beanId }),
-            if (stage == "after") "erogazione: ${"%.1f".format(shot.seconds)} s da START (la macchina fa circa 10 s di pre-infusione con pausa)" +
-                (shot.firstDripSeconds?.let { ", prima goccia a ${"%.1f".format(it)} s" } ?: "") +
-                (shot.yieldMl?.let { y -> ", resa pesata $y g" + (target?.let { t -> " (la macchina eroga da sola $t ml)" } ?: "") } ?: "") +
-                (shot.taste?.let { ", gusto $it" } ?: "") else null,
+            if (stage == "after") "shot: ${"%.1f".format(java.util.Locale.US, shot.seconds)} s from START (machine runs ~10 s pre-infusion with pause)" +
+                (shot.firstDripSeconds?.let { ", first drip at ${"%.1f".format(java.util.Locale.US, it)} s" } ?: "") +
+                (shot.yieldMl?.let { y -> ", weighed yield $y g" + (target?.let { t -> " (machine preset $t ml)" } ?: "") } ?: "") +
+                (shot.taste?.let { ", taste $it" } ?: "") else null,
         ).joinToString(", ")
     }
 
     private fun beanAge(b: BeanEntity?): String? = b?.let {
-        "caffè ${it.name}" + (if (it.roastEpochDay >= 0) ", ${java.time.LocalDate.now().toEpochDay() - it.roastEpochDay} giorni dalla tostatura" else "")
+        "coffee ${it.name}" + (if (it.roastEpochDay >= 0) ", ${java.time.LocalDate.now().toEpochDay() - it.roastEpochDay} days since roast" else "")
     }
 
     override fun onCleared() {
@@ -376,11 +404,13 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     var lastGrindS by mutableStateOf<Double?>(null)
         private set
 
-    /** Grind step open: listen for the grinder (audio saved for tuning unless the setting says "off"). */
+    /** Grind step open: listen for the grinder (opt-in debug WAV saving; respects Settings audio toggles). */
     fun startGrindEar() {
         grinding = false
-        grindProbe.start(keep = settings.value[PumpProbe.SETTING] != "off")
-        grindListening = grindDetector != null
+        val s = settings.value
+        if (!AppPrefs.audioGrindOn(s) && !AppPrefs.audioBeepOn(s)) { grindListening = false; return }
+        grindProbe.start(keep = AppPrefs.audioProbeSaveOn(s))
+        grindListening = grindProbe.listening
     }
 
     fun stopGrindEar() {
@@ -448,8 +478,10 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     fun startFrothEar() {
         frothing = false
         frothBeeps.clear()
-        frothProbe.start(keep = settings.value[PumpProbe.SETTING] != "off")
-        frothListening = frothDetector != null
+        val s = settings.value
+        if (!AppPrefs.audioBeepOn(s)) { frothListening = false; return }
+        frothProbe.start(keep = AppPrefs.audioProbeSaveOn(s))
+        frothListening = frothProbe.listening
     }
 
     fun stopFrothEar() {
@@ -485,10 +517,12 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     private var pumpDetector: PumpDetector? = null
     private val probe = PumpProbe(
         File(app.filesDir, "audio"),
-        detector = { cb -> PumpDetector(cb).also { pumpDetector = it } },
+        detector = { cb ->
+            PumpDetector(mainsHz = currentProfile().mainsHz, onChange = cb).also { pumpDetector = it }
+        },
     ) { on, at -> viewModelScope.launch { onPump(on, at) } }
 
-    /** How loud the pump's 50 Hz hum is over the room, 0..1, for the listening row's meter. */
+    /** How loud the pump's AC mains hum is over the room, 0..1, for the listening row's meter. */
     fun pumpLevel(): Float = ((pumpDetector?.overFloor ?: 0.0) / 40.0).coerceIn(0.0, 1.0).toFloat()
 
     /**
@@ -497,10 +531,12 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
      */
     private val probeHolders = mutableSetOf<String>()
 
-    /** Listen for the pump (audio is also saved unless the setting says "off"). */
+    /** Listen for the pump (debug audio saved only when explicitly opted in). */
     fun startProbe(holder: String = "timer") {
+        val s = settings.value
+        if (!AppPrefs.audioPumpOn(s)) { pumpListening = false; return }
         probeHolders += holder
-        probe.start(keep = settings.value[PumpProbe.SETTING] != "off")
+        probe.start(keep = AppPrefs.audioProbeSaveOn(s))
         pumpListening = probe.listening
     }
     fun stopProbe(holder: String = "timer") {

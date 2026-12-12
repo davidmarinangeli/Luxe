@@ -7,3 +7,5 @@ local.properties
 *.iml
 captures/
 tools/dock/audio/
+media/source/
+app/src/main/assets/clips/

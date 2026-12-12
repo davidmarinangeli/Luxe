@@ -30,7 +30,7 @@ class PumpProbe(
     /** Name of what the detector hears, for the marks: `pump_on` / `pump_off`, `grind_on` / ... */
     private val event: String = "pump",
     /** What listens to the audio; it reports on/off with the sample where the change began. */
-    private val detector: ((on: Boolean, sample: Long) -> Unit) -> MicDetector = { PumpDetector(it) },
+    private val detector: ((on: Boolean, sample: Long) -> Unit) -> MicDetector = { PumpDetector(onChange = it) },
     private val listener: (on: Boolean, atElapsed: Long) -> Unit,
 ) {
     private var rec: AudioRecord? = null

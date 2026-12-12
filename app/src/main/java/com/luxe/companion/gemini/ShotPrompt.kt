@@ -10,6 +10,7 @@ import com.luxe.companion.data.db.ShotEntity
 import com.luxe.companion.data.machine.CommunityAdvice
 import com.luxe.companion.data.machine.Drink
 import com.luxe.companion.data.machine.MachineFacts
+import com.luxe.companion.data.machine.MachineProfile
 import com.luxe.companion.data.machine.Strength
 import java.util.Locale
 
@@ -23,11 +24,13 @@ fun ruleChange(a: CoachAdvice): Change? = when (a.step) {
 
 private fun f1(v: Double) = String.format(Locale.US, "%.1f", v)
 
-private fun stepText(a: CoachAdvice, shot: ShotEntity): String {
+private fun stepText(a: CoachAdvice, shot: ShotEntity, profile: MachineProfile): String {
     val src = if (a.source == Source.COMMUNITY) "community rule of thumb" else "manual's order of levers"
+    val tampHint = if (profile.hasIntegratedTamper) "pull the integrated tamper lever evenly, clean rim"
+    else "level, tamp until the tamper meets the funnel, clean rim"
     return when (a.step) {
         CoachStep.KEEP -> "keep every setting (taste balanced)"
-        CoachStep.PUCK_PREP -> "change no setting; fix the puck prep first (level, tamp until the tamper meets the funnel, clean rim) ($src)"
+        CoachStep.PUCK_PREP -> "change no setting; fix the puck prep first ($tampHint) ($src)"
         CoachStep.DONE_ALL -> "every lever has been tried for this taste; no change"
         CoachStep.MATCH_GRIND -> "grind ${shot.grindUsed} -> ${a.grindTo}, matching the machine's RECOMMENDED value ($src)"
         CoachStep.CONFLICT -> "grind ${shot.grindUsed} -> ${a.grindTo} to match RECOMMENDED, although the taste points the other way ($src)"
@@ -38,17 +41,21 @@ private fun stepText(a: CoachAdvice, shot: ShotEntity): String {
 }
 
 /**
- * Everything Gemini is told about one shot. English for the model, the answer in Italian.
+ * Everything Gemini is told about one shot. Prompt in English, answer in [lang] ("en" or "it").
  * [earlier]: shots of the same coffee and drink before this one, newest first.
  */
 fun shotPrompt(
     shot: ShotEntity, drink: Drink?, taste: Taste, r: Reading, advice: CoachAdvice,
     beanName: String?, beanDays: Int?, beanInfo: BeanInfo?, puck: PuckIssue?, puckLine: String?, earlier: List<ShotEntity>,
+    profile: MachineProfile = MachineProfile(), lang: String = "en",
 ): String {
     val st = Strength.ofDots(shot.strengthDots)
     val ratio = st?.let { MachineFacts.ESPRESSO_RATIO[it] }
+    val outLang = if (lang == "it") "Italian" else "English"
+    val sampleCause = if (lang == "it") "\"33 s · oltre 25–30\", \"100% arabica\", \"puck bagnato\""
+    else "\"33 s · over 25–30\", \"100% arabica\", \"wet puck\""
     val lines = buildList {
-        add("Machine: Ninja Luxe Café Premier ES601EU (EU). Built-in grinder, grind 1 (finest) to 25 (coarsest); the machine shows a RECOMMENDED grind next to the one set. Intensity (STRENGTH) 1-3 dots sets the ratio of espresso to coffee (• 4:1 longer, •• 2.5:1, ••• 2:1 shorter); the machine doses the water itself. Brew temperature is hidden menu _h06: LO, M (default), HI. Each shot starts with ~1.3 s of pump, a ~9 s pause (pre-infusion), then the main run.")
+        add("Machine: ${profile.promptDescription}. Built-in grinder, grind 1 (finest) to 25 (coarsest); the machine shows a RECOMMENDED grind next to the one set. Intensity (STRENGTH) 1-3 dots sets the ratio of espresso to coffee (• 4:1 longer, •• 2.5:1, ••• 2:1 shorter); the machine doses the water itself. Brew temperature is hidden menu _h06: LO, M (default), HI. Each shot starts with ~1.3 s of pump, a ~9 s pause (pre-infusion), then the main run.")
         add("Drink: ${drink?.id ?: shot.drinkId}" + (drink?.basket?.let { ", ${it.name.lowercase()} basket" } ?: "") + (drink?.doseG?.let { ", dose $it g" } ?: "") +
             (r.targetMl?.let { ", machine preset about ${f1(it)} ml" } ?: ""))
         add("Coffee: " + (beanName ?: "not set") + (beanDays?.let { ", $it days since roast" } ?: ", roast date not printed") +
@@ -71,21 +78,21 @@ fun shotPrompt(
                     (e.yieldMl?.let { ", ${f1(it)} g" } ?: "") + ", taste ${e.taste ?: "not rated"}"
             })
         }
-        add("The app's rule coach suggests for the next shot: ${stepText(advice, shot)}.")
+        add("The app's rule coach suggests for the next shot: ${stepText(advice, shot, profile)}.")
     }
     return """
-        You help one person dial in espresso on their home machine. Read the shot below and say, in Italian, why it tasted the way it did.
+        You help one person dial in espresso on their home machine. Read the shot below and say, in $outLang, why it tasted the way it did.
 
         ${lines.joinToString("\n        ")}
 
         Answer with the JSON schema given:
         - agrees: true if the coach's suggestion is a sensible next step; false only if a different single change is clearly better.
-        - reading: one or two short Italian sentences (at most 140 characters) on why it tasted so, plain words, no lists.
-        - causes: 0 to 3 short Italian labels of what drove it (e.g. "33 s · oltre 25–30", "100% arabica", "puck bagnato"); warn true when it is off.
+        - reading: one or two short $outLang sentences (at most 140 characters) on why it tasted so, plain words, no lists.
+        - causes: 0 to 3 short $outLang labels of what drove it (e.g. $sampleCause); warn true when it is off.
         - change: only when agrees is false: ONE setting, lever "grind" (to: 1-25), "strength" (to: 1-3 dots) or "temp" (to: LO, M or HI). Nothing else exists on this machine.
         - compare: optional, the main run against 25-30 s (metric "time") or the yield against the usual (metric "yield"), with value, low and high.
-        - tip: optional, one short Italian tip that is not a setting (prep, cup, milk), with source "Gemini" or "Community".
-        - puck: optional, one short Italian line about the puck when it matters.
-        Never invent measurements. Keep the Italian simple and concrete.
+        - tip: optional, one short $outLang tip that is not a setting (prep, cup, milk), with source "Gemini" or "Community".
+        - puck: optional, one short $outLang line about the puck when it matters.
+        Never invent measurements. Keep the $outLang simple and concrete.
     """.trimIndent()
 }

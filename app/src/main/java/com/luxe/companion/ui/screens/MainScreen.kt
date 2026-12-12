@@ -82,7 +82,9 @@ import com.luxe.companion.ui.components.fitOneLine
 import com.luxe.companion.ui.components.glass
 import com.luxe.companion.ui.components.glassOf
 import com.luxe.companion.ui.components.press
+import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalLuxe
+import com.luxe.companion.ui.theme.LocalMachineProfile
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.LocalTime
@@ -107,8 +109,11 @@ fun MainScreen(vm: LuxeViewModel, onDrink: (Drink) -> Unit, onBeans: () -> Unit,
     val shots by vm.shots.collectAsState()
     val bean by vm.activeBean.collectAsState()
     val usualId by vm.usualDrinkId.collectAsState()
-    val usual = MachineFacts.drink(usualId)?.takeIf { it.hasBrewGuide } ?: MachineFacts.SINGLE_ESPRESSO
+    val profile = LocalMachineProfile.current
+    val usual = MachineFacts.drink(usualId)?.takeIf { it.hasBrewGuide && profile.supports(it) } ?: MachineFacts.defaultDrink(profile)
+    val categories = remember(profile) { Category.entries.filter { MachineFacts.drinksIn(it, profile).isNotEmpty() } }
     var category by rememberSaveable { mutableStateOf(startCategory) }
+    if (category !in categories) category = categories.firstOrNull() ?: Category.ESPRESSO
     // Until the first shot (and while the guide was never finished) the hero card offers the setup guide.
     val firstTime = shots.isEmpty() && settings[SETUP_DONE_KEY] == null
 
@@ -143,8 +148,8 @@ fun MainScreen(vm: LuxeViewModel, onDrink: (Drink) -> Unit, onBeans: () -> Unit,
                 verticalAlignment = Alignment.CenterVertically,
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(end = beanW + 20.dp),
             ) {
-                items(Category.entries.size) { i ->
-                    val cat = Category.entries[i]
+                items(categories.size) { i ->
+                    val cat = categories[i]
                     Pill(stringResource(cat.nameRes), on = cat == category, icon = categoryIcon(cat)) { category = cat }
                 }
             }
@@ -152,11 +157,12 @@ fun MainScreen(vm: LuxeViewModel, onDrink: (Drink) -> Unit, onBeans: () -> Unit,
         }
         if (firstTime) SetupBanner(onSetup)
         // Community (19 recipes and growing): a row that swipes sideways (owner chose C1, 2026-12-11).
+        val drinks = MachineFacts.drinksIn(category, profile)
         if (category == Category.COMMUNITY) {
-            CommunityRow(MachineFacts.drinksIn(category), Modifier.fillMaxWidth().weight(1f), onDrink)
+            CommunityRow(drinks, Modifier.fillMaxWidth().weight(1f), onDrink)
         } else {
             DrinkGrid(
-                MachineFacts.drinksIn(category), category, usual.id.takeIf { !firstTime },
+                drinks, category, usual.id.takeIf { !firstTime },
                 Modifier.fillMaxWidth().weight(1f), onDrink,
             )
         }
@@ -191,8 +197,8 @@ fun beanDay(bean: BeanEntity): Int? =
     if (!bean.roastKnown) null
     else ChronoUnit.DAYS.between(LocalDate.ofEpochDay(bean.roastEpochDay), LocalDate.now()).toInt().coerceAtLeast(0)
 
-fun roastLabel(epochDay: Long): String =
-    LocalDate.ofEpochDay(epochDay).format(DateTimeFormatter.ofPattern("d MMM", Locale.ITALY))
+fun roastLabel(epochDay: Long, locale: Locale = Locale.getDefault()): String =
+    LocalDate.ofEpochDay(epochDay).format(DateTimeFormatter.ofPattern("d MMM", locale))
 
 /** Freshness ring: the share of the accepted window already used, amber on the track. */
 @Composable

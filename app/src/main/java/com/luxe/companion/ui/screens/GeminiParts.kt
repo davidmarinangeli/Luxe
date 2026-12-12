@@ -51,6 +51,7 @@ import com.luxe.companion.ui.components.LinkAction
 import com.luxe.companion.ui.components.NoteCard
 import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.press
+import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalLuxe
 import java.util.Locale
 
@@ -224,11 +225,12 @@ private fun Shimmer(lines: Int) {
 @Composable
 private fun CompareBar(cmp: Compare) {
     val c = LocalLuxe.current
+    val locale = LocalAppLocale.current
     val unit = if (cmp.metric == "yield") " g" else " s"
     val lo = minOf(cmp.low, cmp.value) - (cmp.high - cmp.low) * .6
     val hi = maxOf(cmp.high, cmp.value) + (cmp.high - cmp.low) * .6
     fun x(v: Double) = ((v - lo) / (hi - lo)).toFloat().coerceIn(0f, 1f)
-    fun n(v: Double) = String.format(Locale.ITALY, if (v % 1.0 == 0.0) "%.0f" else "%.1f", v)
+    fun n(v: Double) = String.format(locale, if (v % 1.0 == 0.0) "%.0f" else "%.1f", v)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Canvas(Modifier.fillMaxWidth().height(16.dp)) {
             val y = size.height / 2

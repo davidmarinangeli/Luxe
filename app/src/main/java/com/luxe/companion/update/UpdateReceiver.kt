@@ -34,16 +34,20 @@ class UpdateReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun describe(status: Int, message: String?): String = when (status) {
-        PackageInstaller.STATUS_FAILURE_CONFLICT ->
-            if (message?.contains("UPDATE_INCOMPATIBLE") == true || message?.contains("signatures") == true)
-                "firma diversa: l'APK non è firmato con la chiave di questa installazione"
-            else "conflitto con la versione installata"
-        PackageInstaller.STATUS_FAILURE_STORAGE -> "spazio insufficiente"
-        PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "APK non compatibile con questo telefono"
-        PackageInstaller.STATUS_FAILURE_ABORTED -> "installazione annullata"
-        PackageInstaller.STATUS_FAILURE_BLOCKED -> "installazione bloccata dal sistema"
-        else -> message?.takeIf { it.isNotBlank() } ?: "installazione non riuscita"
+    private fun describe(status: Int, message: String?): String {
+        val it = java.util.Locale.getDefault().language.lowercase() == "it"
+        return when (status) {
+            PackageInstaller.STATUS_FAILURE_CONFLICT ->
+                if (message?.contains("UPDATE_INCOMPATIBLE") == true || message?.contains("signatures") == true)
+                    if (it) "firma diversa: l'APK non è firmato con la chiave di questa installazione"
+                    else "signature mismatch: APK was signed with a different key"
+                else if (it) "conflitto con la versione installata" else "conflict with installed version"
+            PackageInstaller.STATUS_FAILURE_STORAGE -> if (it) "spazio insufficiente" else "not enough storage"
+            PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> if (it) "APK non compatibile con questo telefono" else "APK incompatible with this device"
+            PackageInstaller.STATUS_FAILURE_ABORTED -> if (it) "installazione annullata" else "installation cancelled"
+            PackageInstaller.STATUS_FAILURE_BLOCKED -> if (it) "installazione bloccata dal sistema" else "installation blocked by system"
+            else -> message?.takeIf { it.isNotBlank() } ?: if (it) "installazione non riuscita" else "installation failed"
+        }
     }
 
     companion object {

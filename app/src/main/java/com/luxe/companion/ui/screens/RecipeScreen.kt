@@ -1,11 +1,13 @@
 package com.luxe.companion.ui.screens
 
 import com.luxe.companion.ui.components.EarRow
-import androidx.annotation.DrawableRes
-import androidx.annotation.RawRes
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
 import com.luxe.companion.ui.components.Clip
+import com.luxe.companion.ui.components.ClipAssets
 import com.luxe.companion.ui.theme.DarkSteel
+import com.luxe.companion.ui.theme.LocalMachineProfile
+import com.luxe.companion.ui.theme.LocalMicGranted
 import android.os.SystemClock
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -120,11 +122,11 @@ private class RStep(
     val video: RecipeClip? = if (froth) RecipeClip.FROTH else null,
 )
 
-/** A step's clip: raw video, its first frame, and its size (Clip crops it to the panel). */
-private enum class RecipeClip(@RawRes val clip: Int, @DrawableRes val poster: Int, val w: Float, val h: Float) {
-    MILK_TYPE(R.raw.froth_01, R.drawable.froth_poster_01, 520f, 520f),
-    FROTH(R.raw.froth_02, R.drawable.froth_poster_02, 520f, 520f),
-    POUR(R.raw.brew_06, R.drawable.brew_poster_06, 600f, 480f),
+/** Optional local step clip name and aspect ratio (`assets/clips/<model>/<name>.mp4`). */
+private enum class RecipeClip(val clipName: String, val w: Float, val h: Float) {
+    MILK_TYPE("froth_01", 520f, 520f),
+    FROTH("froth_02", 520f, 520f),
+    POUR("brew_06", 600f, 480f),
 }
 
 /** The machine drink a recipe brews, when it brews one (the single variant is built from an espresso double). */
@@ -139,14 +141,17 @@ private fun baseMilk(d: Drink): Int? = d.recipe?.milkMl ?: d.community?.milkMl
 @Composable
 fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onDone: () -> Unit, startStep: Int = 0) {
     val c = LocalLuxe.current
+    val ctx = LocalContext.current
+    val profile = LocalMachineProfile.current
+    val micGranted = LocalMicGranted.current
     val settings by vm.settings.collectAsState()
     val bean by vm.activeBean.collectAsState()
     val usualId by vm.usualDrinkId.collectAsState()
     val community = recipe.recipe == null && recipe.kind == DrinkKind.RECIPE
     val doubleBase = espressoBase(recipe)
     var single by rememberSaveable(recipe.id) { mutableStateOf(false) }
-    // A single only where the manual has one: the espresso (no single cold-pressed in its table).
-    val hasSingle = doubleBase?.id == "espresso_double"
+    // A single only where both the manual and this machine model support a single basket.
+    val hasSingle = doubleBase?.id == "espresso_double" && profile.hasSingleBasket
     val base = if (single && hasSingle) MachineFacts.SINGLE_ESPRESSO else doubleBase
     val scale = if (single) .5 else 1.0
     val milk = baseMilk(recipe)?.let { (it * scale).roundToInt() }
@@ -197,8 +202,8 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
     }
     // The START FROTH step listens: one beep starts the frother, three end it and the guide moves on.
     val onFroth = steps.getOrNull(cur)?.froth == true
-    DisposableEffect(onFroth) {
-        if (onFroth) vm.startFrothEar()
+    DisposableEffect(onFroth, micGranted) {
+        if (onFroth && micGranted) vm.startFrothEar()
         onDispose { if (onFroth) vm.stopFrothEar() }
     }
     val haptic = LocalHapticFeedback.current
@@ -219,7 +224,8 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         /* ----- the glass, big, filling with the steps (the jug for the froth guides); on a machine step the
            panel plays that step's clip and the glass waits small in the corner ----- */
-        val video = steps.getOrNull(cur)?.video?.takeIf { !showcase && !draining }
+        val rawVideo = steps.getOrNull(cur)?.video?.takeIf { !showcase && !draining }
+        val video = rawVideo?.takeIf { ClipAssets.hasClip(ctx, profile.model, it.clipName) }
         var stopped by remember(cur) { mutableStateOf(false) }
         val panelShape = RoundedCornerShape(26.dp)
         Box(
@@ -228,7 +234,7 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
         ) {
         if (video != null) {
             Clip(
-                video.clip, video.poster, video.w, video.h, playing = !stopped,
+                video.clipName, profile.model, video.w, video.h, playing = !stopped,
                 modifier = Modifier.matchParentSize().press { stopped = !stopped }, dim = if (stopped) .6f else 0f,
             )
             Box(
@@ -453,10 +459,14 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
         guide = true, video = RecipeClip.POUR,
     )
 
-    /** Fill the jug between its MIN and MAX lines (65 / 235 ml on the owner's jug). */
+    val profile = LocalMachineProfile.current
+    val jugMin = profile.jugMinMl
+    val jugMax = profile.jugMaxMl
+
+    /** Fill the jug between its MIN and MAX lines (65–235 ml standard, 65–355 ml Pro XL). */
     @Composable fun jugStep(m: Int): RStep = when {
-        m < MachineFacts.JUG_MIN_ML -> RStep(stringResource(R.string.rs_jug_min), stringResource(R.string.rs_jug_min_detail, m, MachineFacts.JUG_MIN_ML))
-        m > MachineFacts.JUG_MAX_ML -> RStep(stringResource(R.string.rs_jug_max), stringResource(R.string.rs_jug_max_detail, m, MachineFacts.JUG_MAX_ML))
+        m < jugMin -> RStep(stringResource(R.string.rs_jug_min), stringResource(R.string.rs_jug_min_detail, m, jugMin))
+        m > jugMax -> RStep(stringResource(R.string.rs_jug_max), stringResource(R.string.rs_jug_max_detail, m, jugMax))
         else -> RStep(stringResource(R.string.rs_jug, m), stringResource(R.string.rs_jug_detail))
     }
 
@@ -760,7 +770,8 @@ private fun Facts(recipe: Drink, base: Drink?, milk: Int?) {
             )
         }
         if (milk != null || recipe.kind == DrinkKind.FROTH || recipe.froth != null) {
-            Tag(stringResource(R.string.rc_jug_range, MachineFacts.JUG_MIN_ML, MachineFacts.JUG_MAX_ML), stringResource(R.string.rc_tag_jug))
+            val profile = LocalMachineProfile.current
+            Tag(stringResource(R.string.rc_jug_range, profile.jugMinMl, profile.jugMaxMl), stringResource(R.string.rc_tag_jug))
         }
     }
 }
@@ -837,8 +848,12 @@ private fun layerLabel(l: Layer, base: Drink?, milk: Int?): AnnotatedString? {
 @Composable
 private fun Jug(modifier: Modifier) {
     val c = LocalLuxe.current
-    val minLabel = stringResource(R.string.rc_jug_min, MachineFacts.JUG_MIN_ML)
-    val maxLabel = stringResource(R.string.rc_jug_max, MachineFacts.JUG_MAX_ML)
+    val profile = LocalMachineProfile.current
+    val jugMin = profile.jugMinMl
+    val jugMax = profile.jugMaxMl
+    val jugCap = (jugMax * 1.24f)
+    val minLabel = stringResource(R.string.rc_jug_min, jugMin)
+    val maxLabel = stringResource(R.string.rc_jug_max, jugMax)
     val measurer = rememberTextMeasurer()
     val style = TextStyle(fontFamily = DmSans, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = c.ink)
     val level = remember { Animatable(0f) }
@@ -864,7 +879,7 @@ private fun Jug(modifier: Modifier) {
             lineTo(tr, top)
             close()
         }
-        fun yFor(ml: Int) = size.height - h * ml / 290f
+        fun yFor(ml: Int) = size.height - h * ml / jugCap
         // Handle first, behind the body: a thick black bar out from the rim, then down.
         val hTop = top + h * .10f
         val hBot = top + h * .62f
@@ -879,7 +894,7 @@ private fun Jug(modifier: Modifier) {
         clipPath(body) {
             // Inside: dark, then the milk, then the steel over both, thin enough for the milk to show.
             drawRect(Color(0xFF1A1D21))
-            val milkTop = yFor(((MachineFacts.JUG_MIN_ML + MachineFacts.JUG_MAX_ML) / 2f * level.value).toInt())
+            val milkTop = yFor(((jugMin + jugMax) / 2f * level.value).toInt())
             drawRect(Liquid.Milk, Offset(0f, milkTop), Size(size.width, size.height - milkTop))
             drawRect(Liquid.Foam, Offset(0f, milkTop), Size(size.width, 8.dp.toPx()))
             drawRect(
@@ -902,7 +917,7 @@ private fun Jug(modifier: Modifier) {
         }
         drawPath(body, Color(0xFFB9C0C7).copy(alpha = if (c.isLight) .9f else .55f), style = Stroke(1.5f.dp.toPx()))
         // MIN and MAX: a line across and a label to the right.
-        listOf(MachineFacts.JUG_MAX_ML to maxLabel, MachineFacts.JUG_MIN_ML to minLabel).forEach { (ml, label) ->
+        listOf(jugMax to maxLabel, jugMin to minLabel).forEach { (ml, label) ->
             val y = yFor(ml)
             drawLine(c.fill, Offset(x0 + 6.dp.toPx(), y), Offset(x0 + bw + 44.dp.toPx(), y), 2.dp.toPx(), StrokeCap.Round)
             val t = measurer.measure(label, style)

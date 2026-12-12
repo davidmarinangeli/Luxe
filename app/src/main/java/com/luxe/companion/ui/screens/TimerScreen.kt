@@ -93,8 +93,13 @@ import com.luxe.companion.ui.components.glass
 import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.components.steel
 import com.luxe.companion.ui.components.steelDisc
+import androidx.compose.runtime.collectAsState
+import com.luxe.companion.data.machine.AppPrefs
 import com.luxe.companion.ui.theme.DmSans
+import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalLuxe
+import com.luxe.companion.ui.theme.LocalMicGranted
+import com.luxe.companion.ui.theme.LocalRequestMic
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.cos
@@ -103,7 +108,8 @@ import kotlin.math.sin
 /** Full ring = 40 s, so the 25 to 30 s community band sits at 225 to 270 degrees as in the design. */
 private const val RING_SECONDS = 40f
 
-private fun sec(v: Double) = String.format(Locale.ITALY, "%.1f", v)
+@Composable
+private fun sec(v: Double) = String.format(LocalAppLocale.current, "%.1f", v)
 
 /**
  * Seconds the ring and the community window are about: the main extraction once the microphone
@@ -189,8 +195,14 @@ fun TimerScreen(
             ) {
                 ShotRing(vm, timed, ring)
                 Box(Modifier.height(34.dp), contentAlignment = Alignment.Center) {
+                    val micGranted = LocalMicGranted.current
+                    val requestMic = LocalRequestMic.current
+                    val settings by vm.settings.collectAsState()
                     if (phase != TimerPhase.DONE) {
-                        if (vm.pumpListening) EarRow(stringResource(if (vm.pumpOn) R.string.pump_on else R.string.step_brew_listening), heard = vm.pumpOn, level = vm::pumpLevel, modifier = Modifier.width(300.dp))
+                        when {
+                            vm.pumpListening -> EarRow(stringResource(if (vm.pumpOn) R.string.pump_on else R.string.step_brew_listening), heard = vm.pumpOn, level = vm::pumpLevel, modifier = Modifier.width(300.dp))
+                            !micGranted && AppPrefs.audioPumpOn(settings) -> Ghost(stringResource(R.string.mic_enable_short), height = 34.dp, icon = Icons.Mic, onClick = requestMic)
+                        }
                     } else WindowLine(vm, timed)
                 }
             }

@@ -16,7 +16,16 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalContext
+import com.luxe.companion.data.machine.AppPrefs
+import com.luxe.companion.data.machine.MachineModel
+import com.luxe.companion.data.machine.MachineProfile
 import com.luxe.companion.ui.components.Clip
+import com.luxe.companion.ui.components.ClipAssets
+import com.luxe.companion.ui.theme.LocalAppLocale
+import com.luxe.companion.ui.theme.LocalMachineProfile
+import com.luxe.companion.ui.theme.LocalMicGranted
+import com.luxe.companion.ui.theme.LocalRequestMic
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -137,19 +146,15 @@ private val OPEN_W = 290.dp
 private val TEXT_W = OPEN_W
 /** The vertical step list on the left. */
 private val STEPS_W = 118.dp
-/** One clip per brew step, cut from Ninja's "Getting started" video by tools/setup-video/brew_clips.py. */
-private val BREW_CLIPS = listOf(R.raw.brew_01, R.raw.brew_02, R.raw.brew_03, R.raw.brew_04, R.raw.brew_05, R.raw.brew_06)
-private val BREW_POSTERS = listOf(
-    R.drawable.brew_poster_01, R.drawable.brew_poster_02, R.drawable.brew_poster_03,
-    R.drawable.brew_poster_04, R.drawable.brew_poster_05, R.drawable.brew_poster_06,
-)
+/** Optional local clips per brew step (generated into `assets/clips/<model>/` via tools/setup-video). */
+private val BREW_CLIPS = listOf("brew_01", "brew_02", "brew_03", "brew_04", "brew_05", "brew_06")
 private val OVER_CLIP = Shadow(Color.Black.copy(alpha = .85f), blurRadius = 10f)
 private const val CLIP_W = 600f
 private const val CLIP_H = 480f
 
-/** The open step's clip: what it plays, whether it plays, the idle ring's progress (read when drawn). */
+/** The open step's optional clip: asset name, machine model, whether bundled/playing. */
 private class StepVideo(
-    val clip: Int, val poster: Int, val playing: Boolean,
+    val name: String, val model: MachineModel, val available: Boolean, val playing: Boolean,
     val progress: () -> Float, val show: () -> Unit, val stop: () -> Unit,
 )
 
@@ -162,6 +167,9 @@ fun BrewScreen(
     onRecipe: (() -> Unit)? = null,
 ) {
     val c = LocalLuxe.current
+    val ctx = LocalContext.current
+    val profile = LocalMachineProfile.current
+    val micGranted = LocalMicGranted.current
     val settings by vm.settings.collectAsState()
     val bean by vm.activeBean.collectAsState()
     val scope = BrewPrefs.scope(bean)
@@ -180,8 +188,8 @@ fun BrewScreen(
 
     // The grind step listens for the grinder; a full grind heard ending moves on to tamping.
     val onGrindStep = step == GRIND_STEP
-    DisposableEffect(onGrindStep) {
-        if (onGrindStep) vm.startGrindEar()
+    DisposableEffect(onGrindStep, micGranted) {
+        if (onGrindStep && micGranted) vm.startGrindEar()
         onDispose { if (onGrindStep) vm.stopGrindEar() }
     }
     val heard = vm.grindsHeard
@@ -196,7 +204,7 @@ fun BrewScreen(
         }
     }
 
-    val steps = brewSteps(drink, strength, mine, rec)
+    val steps = brewSteps(drink, strength, mine, rec, profile)
     val shortTitles = listOf(
         stringResource(R.string.step_short_basket), stringResource(R.string.step_short_grind, mine),
         stringResource(R.string.step_short_tamp), stringResource(R.string.step_short_lock),
@@ -221,10 +229,10 @@ fun BrewScreen(
     // The brew step listens for the pump (owner, 2026-12-11): pressing START BREW without tapping
     // "Sono pronto" still times the shot. The pump's first pulse starts it, and the timer opens running.
     val onBrewStep = step == last
-    DisposableEffect(onBrewStep) {
+    DisposableEffect(onBrewStep, micGranted) {
         if (onBrewStep) {
             vm.startTimerFor(setup)
-            vm.startProbe("brew")
+            if (micGranted) vm.startProbe("brew")
         }
         onDispose { if (onBrewStep) vm.stopProbe("brew") }
     }
@@ -235,12 +243,14 @@ fun BrewScreen(
         }
     }
 
-    // Video help: the step's clip plays at once (owner, 2026-12-12: no 5 s wait), except on the grind step,
-    // where "?" opens it over the whole screen (G3). A tap on the clip stops it; the ring plays it again.
-    var playing by remember(step) { mutableStateOf(if (step == GRIND_STEP) startPlaying && step == startStep else true) }
+    val clipName = BREW_CLIPS[step - 1]
+    val clipAvailable = remember(profile.model, clipName) { ClipAssets.hasClip(ctx, profile.model, clipName) }
+    var playing by remember(step, clipAvailable) {
+        mutableStateOf(clipAvailable && (if (step == GRIND_STEP) startPlaying && step == startStep else true))
+    }
     val video = StepVideo(
-        clip = BREW_CLIPS[step - 1], poster = BREW_POSTERS[step - 1], playing = playing,
-        progress = { 0f }, show = { playing = true }, stop = { playing = false },
+        name = clipName, model = profile.model, available = clipAvailable, playing = playing && clipAvailable,
+        progress = { 0f }, show = { if (clipAvailable) playing = true }, stop = { playing = false },
     )
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -351,12 +361,12 @@ fun BrewScreen(
             }
             // The grind step's clip opens over the card and the dial (owner, 2026-12-12: not the whole
             // screen), at its own shape; a tap anywhere closes it.
-            if (onGrindStep && playing) {
+            if (onGrindStep && video.playing) {
                 Box(
                     Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).background(Color(0xFF0D0F11)).press(onClick = video.stop),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Clip(video.clip, video.poster, CLIP_W, CLIP_H, true, Modifier.fillMaxHeight().aspectRatio(CLIP_W / CLIP_H))
+                    Clip(video.name, video.model, CLIP_W, CLIP_H, true, Modifier.fillMaxHeight().aspectRatio(CLIP_W / CLIP_H))
                     VideoTag(Modifier.align(Alignment.TopStart).padding(12.dp))
                     Txt(
                         stringResource(R.string.brew_video_close), Modifier.align(Alignment.BottomEnd).padding(16.dp),
@@ -406,37 +416,56 @@ private fun MachineDisplay(mine: Int, rec: Int?, settingRec: Boolean, onPick: (m
 }
 
 /** The drink's name as the machine's ESPRESSO menu shows it on the display. */
-private fun menuWord(kind: DrinkKind) = when (kind) {
-    DrinkKind.AMERICANO -> R.string.menu_americano
-    DrinkKind.COLD_PRESSED -> R.string.menu_cold_pressed
+private fun menuWord(drink: Drink) = when {
+    drink.id.startsWith("ristretto_") -> R.string.menu_ristretto
+    drink.id.startsWith("lungo_") -> R.string.menu_lungo
+    drink.kind == DrinkKind.AMERICANO -> R.string.menu_americano
+    drink.kind == DrinkKind.COLD_PRESSED -> R.string.menu_cold_pressed
     else -> R.string.menu_espresso
 }
 
 @Composable
-private fun brewSteps(drink: Drink, strength: Strength, mine: Int, rec: Int?): List<Pair<String, String>> {
+private fun brewSteps(drink: Drink, strength: Strength, mine: Int, rec: Int?, profile: MachineProfile): List<Pair<String, String>> {
     val basket = drink.basket ?: Basket.DOUBLE
     val grindDetail = if (rec == null || rec == mine) {
         stringResource(R.string.step_grind_detail, mine)
     } else {
         stringResource(R.string.step_grind_detail_own, mine, rec)
     }
+    val tampDetail = when {
+        profile.hasIntegratedTamper -> stringResource(R.string.step_tamp_detail_pro)
+        basket == Basket.LUXE -> stringResource(R.string.step_tamp_detail_quad)
+        else -> stringResource(R.string.step_tamp_detail)
+    }
+    val basketDetail = stringResource(
+        if (profile.hasIntegratedTamper) R.string.step_basket_detail_pro else R.string.step_basket_detail,
+    )
     return listOf(
-        stringResource(R.string.step_basket_title, stringResource(basket.nameRes)) to stringResource(R.string.step_basket_detail),
+        stringResource(R.string.step_basket_title, stringResource(basket.nameRes)) to basketDetail,
         stringResource(R.string.step_grind_title, mine) to grindDetail,
-        stringResource(R.string.step_tamp_title) to
-            stringResource(if (basket == Basket.LUXE) R.string.step_tamp_detail_quad else R.string.step_tamp_detail),
+        stringResource(R.string.step_tamp_title) to tampDetail,
         stringResource(R.string.step_lock_title) to stringResource(R.string.step_lock_detail),
         // The machine keeps the last drink chosen: a leftover americano would pour 122 ml of water.
-        stringResource(R.string.step_select_title, stringResource(menuWord(drink.kind))) to
-            stringResource(R.string.step_select_detail, stringResource(menuWord(drink.kind))),
+        stringResource(R.string.step_select_title, stringResource(menuWord(drink))) to
+            stringResource(R.string.step_select_detail, stringResource(menuWord(drink))),
         stringResource(R.string.step_brew_title) to stringResource(R.string.step_brew_detail, strength.glyph),
     )
 }
 
-/** The grind step's ear: listening, or grinding with the seconds counting. Shown only when the microphone is open. */
+/** The grind step's ear: listening, grinding with seconds, or a quiet mic-permission prompt. */
 @Composable
 private fun GrindEar(vm: LuxeViewModel) {
+    val micGranted = LocalMicGranted.current
+    val requestMic = LocalRequestMic.current
+    val settings by vm.settings.collectAsState()
+    if (!micGranted) {
+        if (AppPrefs.audioGrindOn(settings) || AppPrefs.audioBeepOn(settings)) {
+            Ghost(stringResource(R.string.mic_enable_short), height = 38.dp, icon = Icons.Mic, onClick = requestMic)
+        }
+        return
+    }
     if (!vm.grindListening) return
+    val locale = LocalAppLocale.current
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     LaunchedEffect(vm.grinding) {
         while (vm.grinding) {
@@ -446,15 +475,24 @@ private fun GrindEar(vm: LuxeViewModel) {
     }
     val on = vm.grinding
     EarRow(
-        if (on) stringResource(R.string.grind_ear_on, String.format(Locale.ITALY, "%.1f", (now - vm.grindStartedAt) / 1000.0))
+        if (on) stringResource(R.string.grind_ear_on, String.format(locale, "%.1f", (now - vm.grindStartedAt) / 1000.0))
         else stringResource(R.string.grind_ear_listening),
         heard = on, level = vm::grindLevel,
     )
 }
 
-/** The brew step's microphone, the same row as the grinder's. Shown only when the mic is open. */
+/** The brew step's microphone, the same row as the grinder's. */
 @Composable
 private fun PumpEar(vm: LuxeViewModel) {
+    val micGranted = LocalMicGranted.current
+    val requestMic = LocalRequestMic.current
+    val settings by vm.settings.collectAsState()
+    if (!micGranted) {
+        if (AppPrefs.audioPumpOn(settings)) {
+            Ghost(stringResource(R.string.mic_enable_short), height = 38.dp, icon = Icons.Mic, onClick = requestMic)
+        }
+        return
+    }
     if (!vm.pumpListening) return
     EarRow(stringResource(R.string.step_brew_listening), heard = vm.pumpOn, level = vm::pumpLevel)
 }
@@ -479,7 +517,7 @@ private fun OpenStep(
     val shape = RoundedCornerShape(22.dp)
     BoxWithConstraints(modifier.fillMaxWidth().glass(shape).clip(shape)) {
         when {
-            wide -> {
+            wide && video.available -> {
                 val clipW = maxWidth - TEXT_W + 20.dp
                 Box(
                     Modifier
@@ -493,18 +531,21 @@ private fun OpenStep(
                         }
                         .press { if (video.playing) video.stop() else video.show() },
                 ) {
-                    Clip(video.clip, video.poster, CLIP_W, CLIP_H, video.playing, Modifier.fillMaxSize(), dim = if (video.playing) 0f else 1f)
+                    Clip(video.name, video.model, CLIP_W, CLIP_H, video.playing, Modifier.fillMaxSize(), dim = if (video.playing) 0f else 1f)
                 }
-                // Over the clip's opaque part: the idle ring while it waits, a "Come si fa" tag while it plays.
+                // Over the clip's opaque part: the idle ring while it waits, a "How it's done" tag while it plays.
                 Box(Modifier.align(Alignment.CenterEnd).width(clipW * .58f).fillMaxHeight()) {
                     if (video.playing) VideoTag(Modifier.align(Alignment.TopEnd).padding(12.dp))
                     else IdleRing(video, 56.dp, Modifier.align(Alignment.Center), label = true)
                 }
                 StepText(n, title, detail, Modifier.width(TEXT_W).fillMaxHeight().press(onClick = onNext), extra, ear, null, actions, endPad = 0.dp)
             }
+            wide -> {
+                StepText(n, title, detail, Modifier.fillMaxSize().press(onClick = onNext), extra, ear, null, actions, endPad = 0.dp)
+            }
             else -> {
-                StepText(n, title, detail, Modifier.fillMaxSize().press(onClick = onNext), extra, ear, display, actions, endPad = 48.dp)
-                IdleRing(video, 44.dp, Modifier.align(Alignment.TopEnd).padding(10.dp))
+                StepText(n, title, detail, Modifier.fillMaxSize().press(onClick = onNext), extra, ear, display, actions, endPad = if (video.available) 48.dp else 0.dp)
+                if (video.available) IdleRing(video, 44.dp, Modifier.align(Alignment.TopEnd).padding(10.dp))
             }
         }
     }

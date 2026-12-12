@@ -88,7 +88,9 @@ import com.luxe.companion.ui.components.glass
 import com.luxe.companion.ui.components.fadeBottom
 import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.theme.Jakarta
+import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalLuxe
+import com.luxe.companion.ui.theme.LocalMachineProfile
 import java.time.LocalDate
 
 /** What the right-hand editor is doing; null shows the overview. */
@@ -249,7 +251,7 @@ private fun FreshRow(bean: BeanEntity) {
                 Txt(stringResource(R.string.roast_unknown_short), size = 14.sp, color = c.mute, lineHeight = 18.sp)
             } else {
                 Lab(stringResource(R.string.beans_roasted))
-                H(roastLabel(bean.roastEpochDay), 20.sp, maxLines = 1)
+                H(roastLabel(bean.roastEpochDay, LocalAppLocale.current), 20.sp, maxLines = 1)
                 Txt(
                     if (stale) stringResource(R.string.beans_stale_short, max)
                     else stringResource(R.string.beans_fresh_short, max, MachineFacts.BEAN_FRESH_DAYS),
@@ -277,13 +279,18 @@ private fun TempPills(value: BrewTemp, onPick: (BrewTemp) -> Unit) {
 @Composable
 private fun GrindGrid(active: BeanEntity?, settings: Map<String, String>, settled: Int?, modifier: Modifier, onDrink: (Drink) -> Unit) {
     val c = LocalLuxe.current
+    val profile = LocalMachineProfile.current
     val scope = BrewPrefs.scope(active)
-    val families = listOf(
-        R.string.beans_fam_espresso to DrinkKind.ESPRESSO,
-        R.string.beans_fam_americano to DrinkKind.AMERICANO,
-        R.string.beans_fam_cold to DrinkKind.COLD_PRESSED,
-    )
-    val baskets = listOf(Basket.SINGLE, Basket.DOUBLE, Basket.LUXE)
+    val families = buildList {
+        add(R.string.beans_fam_espresso to DrinkKind.ESPRESSO)
+        add(R.string.beans_fam_americano to DrinkKind.AMERICANO)
+        if (profile.hasColdPressed) add(R.string.beans_fam_cold to DrinkKind.COLD_PRESSED)
+    }
+    val baskets = buildList {
+        if (profile.hasSingleBasket) add(Basket.SINGLE to R.string.beans_col_single)
+        add(Basket.DOUBLE to R.string.beans_col_double)
+        add(Basket.LUXE to R.string.beans_col_quad)
+    }
     Column(
         modifier
             .glass(24.dp)
@@ -304,16 +311,18 @@ private fun GrindGrid(active: BeanEntity?, settings: Map<String, String>, settle
             val gap = 6.dp
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    listOf(R.string.beans_col_single, R.string.beans_col_double, R.string.beans_col_quad).forEach {
-                        Txt(stringResource(it), Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, color = c.mute, align = TextAlign.Center, maxLines = 1)
+                    baskets.forEach { (_, colRes) ->
+                        Txt(stringResource(colRes), Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, color = c.mute, align = TextAlign.Center, maxLines = 1)
                     }
                 }
                 families.forEach { (name, kind) ->
                     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Txt(stringResource(name), Modifier.padding(start = 2.dp), size = 15.sp, weight = FontWeight.Bold, color = c.soft, maxLines = 1)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                            baskets.forEach { b ->
-                                val d = MachineFacts.DRINKS.firstOrNull { it.kind == kind && it.basket == b }
+                            baskets.forEach { (b, _) ->
+                                val d = MachineFacts.DRINKS.firstOrNull {
+                                    it.kind == kind && it.basket == b && !it.id.startsWith("ristretto_") && !it.id.startsWith("lungo_") && profile.supports(it)
+                                }
                                 if (d == null) Spacer(Modifier.weight(1f))
                                 else GrindCell(
                                     mine = BrewPrefs.mine(settings, scope, d.id),
@@ -599,7 +608,7 @@ private fun RoastPicker(roast: Long, known: Boolean, today: Long, onShift: (Long
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         RoundButton("−", stringResource(R.string.ed_day_back), repeat = true) { onShift(-1) }
         Column(Modifier.width(118.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            H(if (known) roastLabel(roast) else "—", 24.sp, maxLines = 1, color = if (known) c.ink else c.mute)
+            H(if (known) roastLabel(roast, LocalAppLocale.current) else "—", 24.sp, maxLines = 1, color = if (known) c.ink else c.mute)
             val ago = (today - roast).toInt()
             Txt(
                 when {

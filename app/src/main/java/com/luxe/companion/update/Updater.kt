@@ -74,8 +74,8 @@ object Updater {
     private var nextCheckAt = -1L
     private var failedCode = -1
 
-    /** Off without a token, and in the "Luxe test" twin (-Ptwin): releases are the dock's app. */
-    val configured: Boolean get() = BuildConfig.UPDATE_TOKEN.isNotBlank() && !BuildConfig.APPLICATION_ID.endsWith(".test")
+    /** Works anonymously on public GitHub repos; optional UPDATE_TOKEN supports private repos. Disabled on twin test builds. */
+    val configured: Boolean get() = BuildConfig.UPDATE_REPO.isNotBlank() && !BuildConfig.APPLICATION_ID.endsWith(".test")
 
     /**
      * Called every few seconds while the app is on screen. Checks when due; installs a ready
@@ -98,7 +98,7 @@ object Updater {
                     }
                 }
             }
-            s is UpdateState.Ready && quiet && s.release.code != failedCode -> install(ctx, s)
+            s is UpdateState.Ready && quiet && com.luxe.companion.kiosk.Kiosk.isOwner(ctx) && s.release.code != failedCode -> install(ctx, s)
             now >= nextCheckAt -> check(ctx)
         }
     }
@@ -283,22 +283,29 @@ object Updater {
         connectTimeout = 15_000
         readTimeout = 30_000
         setRequestProperty("Accept", accept)
-        setRequestProperty("Authorization", "Bearer ${BuildConfig.UPDATE_TOKEN}")
+        if (BuildConfig.UPDATE_TOKEN.isNotBlank()) {
+            setRequestProperty("Authorization", "Bearer ${BuildConfig.UPDATE_TOKEN}")
+        }
         setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
-        setRequestProperty("User-Agent", "luxe-dock")
+        setRequestProperty("User-Agent", "luxe-companion")
     }
 
     private fun cacheDir(ctx: Context) = File(ctx.cacheDir, "update").apply { mkdirs() }
 
     private class HttpError(val code: Int) : IOException("HTTP $code")
 
-    private fun reason(e: Exception): String = when {
-        e is HttpError && e.code == 401 -> "token GitHub non valido o scaduto"
-        e is HttpError && (e.code == 403 || e.code == 404) -> "il token non vede il repository (HTTP ${e.code})"
-        e is HttpError -> "GitHub ha risposto HTTP ${e.code}"
-        e is java.net.UnknownHostException || e is java.net.ConnectException -> "rete non raggiungibile"
-        e is java.net.SocketTimeoutException -> "GitHub non risponde"
-        else -> e.message ?: e.javaClass.simpleName
+    private fun isIt() = java.util.Locale.getDefault().language.lowercase() == "it"
+
+    private fun reason(e: Exception): String {
+        val it = isIt()
+        return when {
+            e is HttpError && e.code == 401 -> if (it) "token GitHub non valido o scaduto" else "invalid or expired GitHub token"
+            e is HttpError && (e.code == 403 || e.code == 404) -> if (it) "repository non raggiungibile (HTTP ${e.code})" else "repository not accessible (HTTP ${e.code})"
+            e is HttpError -> if (it) "GitHub ha risposto HTTP ${e.code}" else "GitHub returned HTTP ${e.code}"
+            e is java.net.UnknownHostException || e is java.net.ConnectException -> if (it) "rete non raggiungibile" else "network unreachable"
+            e is java.net.SocketTimeoutException -> if (it) "GitHub non risponde" else "GitHub timed out"
+            else -> e.message ?: e.javaClass.simpleName
+        }
     }
 
     /* ----- settings ----- */

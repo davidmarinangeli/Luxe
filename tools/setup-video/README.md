@@ -1,22 +1,43 @@
-# Setup guide clips
+# Optional Local Video Clips (`tools/setup-video`)
 
-The first-time setup guide (`SetupScreen.kt`) plays one short looping clip per step, cut from Ninja's
-official "Getting started with your Ninja Luxe Café Premier" video (YouTube `DIwZvdYx9jo`, the edit without
-the on-screen disclaimer and logo). The owner downloaded the sources; they live on the `video-source`
-branch (`media/source/`), not on the app's branches.
+Public builds of **Luxe** ship **without** copyrighted manufacturer videos. Without bundled clips, every screen works cleanly out of the box (showing Vetrina step artwork + a QR code to SharkNinja's official Getting Started video for your selected model).
 
-```sh
-git fetch origin video-source
-git show origin/video-source:media/source/DIwZvdYx9jo.mp4 > /tmp/src.mp4
-python3 tools/setup-video/clips.py /tmp/src.mp4            # all steps
-python3 tools/setup-video/clips.py /tmp/src.mp4 lock flush # only some
+If you are building Luxe for your own personal dock and want muted, looping step clips on the **Setup**, **Brew**, and **Froth** screens, you can generate them locally in one command.
+
+## How It Works
+
+1. `build_clips.py` slices short H.264 looping clips (with a 0.5 s crossfade dissolve) plus first-frame JPEG posters into:
+   ```text
+   app/src/main/assets/clips/<es501|es601|es701>/<name>.mp4
+   app/src/main/assets/clips/<es501|es601|es701>/<name>.jpg
+   ```
+2. `app/src/main/assets/clips/` is **git-ignored**, so you will never accidentally push copyrighted media to GitHub.
+3. At runtime, `ClipAssets` (`ui/components/Clip.kt`) automatically detects clips matching the active machine model (`ES501`, `ES601`, or `ES701`) and plays them in place.
+
+## Generating Clips Locally
+
+Install `ffmpeg` (and `yt-dlp` if using `--download`), then run:
+
+```bash
+# Ninja Luxe Café Premier (ES601 — official YouTube Getting Started video)
+python3 tools/setup-video/build_clips.py --model es601 --download
+
+# Ninja Luxe Café Pro (ES701 — official Vimeo Getting Started video)
+python3 tools/setup-video/build_clips.py --model es701 --download
+
+# Ninja Luxe Café Essential (ES501)
+python3 tools/setup-video/build_clips.py --model es501 --download
+
+# Or pass your own local recording / downloaded MP4:
+python3 tools/setup-video/build_clips.py --model es601 --input /path/to/video.mp4
 ```
 
-`CLIPS` in `clips.py` holds, per step in the app's order, the source time range and where to crop. Each
-clip is cropped to the stage's portrait shape, scaled to 660×792, and its last 0.5 s dissolve into its
-first frames so it loops without a jump. Output: `app/src/main/res/raw/setup_NN.mp4` (H.264, no audio)
-and `app/src/main/res/drawable-nodpi/setup_poster_NN.jpg` (first frame, shown until the clip plays).
+Then build and install the APK as usual (`./gradlew assembleRelease`).
 
-Not in Ninja's video: placing the machine (step 2 uses a front close-up), soaking the water filter and
-setting its date dial (steps 7 and 8 reuse the reservoir shot). Own clips can replace them: any phone
-video works, put its time range in the table (or add a source path per clip).
+## Clip Names Recognized by the App
+
+- **Setup guide (`660×792`):** `setup_00` through `setup_12`
+- **Brew guide (`600×480`):** `brew_01` (basket), `brew_02` (grind), `brew_03` (tamp), `brew_04` (lock), `brew_05` (display), `brew_06` (pour)
+- **Froth & recipes (`520×520`):** `froth_01` (MILK TYPE), `froth_02` (START FROTH)
+
+You can also record your own 5-second kitchen clips on your phone and drop them into `app/src/main/assets/clips/<model>/` with those exact names.

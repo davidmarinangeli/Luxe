@@ -22,7 +22,11 @@ import kotlin.concurrent.thread
  * stage (before/after), works once and expires after [TOKEN_TTL_MS]. No app on the Pixel.
  * Runs only while the puck screen is open.
  */
-class PuckServer(private val dir: File, private val onPhoto: (stage: String, file: File) -> Unit) {
+class PuckServer(
+    private val dir: File,
+    private val langProvider: () -> String = { "en" },
+    private val onPhoto: (stage: String, file: File) -> Unit,
+) {
     private class Token(val stage: String, val created: Long)
 
     private val tokens = ConcurrentHashMap<String, Token>()
@@ -83,12 +87,17 @@ class PuckServer(private val dir: File, private val onPhoto: (stage: String, fil
         val path = parts[1].substringBefore('?')
         when {
             // Connectivity check: http://<dock>:8765/ answers while the puck screen is open.
-            method == "GET" && path == "/" -> respond(
-                out, 200, HTML,
-                "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>" +
-                    "<body style='font:20px sans-serif;background:#16181b;color:#eee;padding:32px'>" +
-                    "<h2 style='color:#e8b26a'>Dock raggiungibile ✓</h2>Ora inquadra il QR sul dock.</body>",
-            )
+            method == "GET" && path == "/" -> {
+                val it = langProvider() == "it"
+                val okTitle = if (it) "Dock raggiungibile ✓" else "Dock reachable ✓"
+                val okBody = if (it) "Ora inquadra il QR sul dock." else "Now scan the QR code on the dock."
+                respond(
+                    out, 200, HTML,
+                    "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>" +
+                        "<body style='font:20px sans-serif;background:#16181b;color:#eee;padding:32px'>" +
+                        "<h2 style='color:#e8b26a'>$okTitle</h2>$okBody</body>",
+                )
+            }
             method == "GET" && path.startsWith("/p/") -> {
                 val token = path.removePrefix("/p/")
                 val t = valid(token) ?: return respond(out, 410, HTML, page(null, null))
@@ -149,30 +158,47 @@ class PuckServer(private val dir: File, private val onPhoto: (stage: String, fil
         out.flush()
     }
 
-    /** The upload page, Italian, styled like the app (dark graphite, amber). */
+    /** The upload page, localized to active language, styled like the app (dark graphite, amber). */
     private fun page(token: String?, stage: String?): String {
-        val title = when (stage) { "before" -> "Puck prima dell'erogazione"; "after" -> "Puck dopo l'erogazione"; else -> "Codice scaduto" }
+        val it = langProvider() == "it"
+        val title = when (stage) {
+            "before" -> if (it) "Puck prima dell'erogazione" else "Puck before brewing"
+            "after" -> if (it) "Puck dopo l'erogazione" else "Puck after brewing"
+            else -> if (it) "Codice scaduto" else "Code expired"
+        }
+        val expiredMsg = if (it) "Questo QR è già stato usato o è scaduto. Generane uno nuovo sul telefono del dock."
+        else "This QR code was already used or expired. Generate a new one on the dock screen."
+        val hintMsg = if (it) "Inquadra il portafiltro dall'alto, tutto il bordo nella foto, luce senza riflessi."
+        else "Frame the portafilter from straight above, full basket rim in view, even lighting without glare."
+        val btnText = if (it) "Scatta la foto" else "Take photo"
+        val prepMsg = if (it) "Preparo la foto…" else "Preparing photo…"
+        val sendMsg = if (it) "Invio al dock…" else "Sending to dock…"
+        val doneMsg = if (it) "Inviata ✓ Puoi chiudere questa pagina." else "Sent ✓ You can close this page."
+        val rejMsg = if (it) "Il dock ha rifiutato la foto (" else "Dock rejected the photo ("
+        val rejTail = if (it) "). Genera un nuovo QR." else "). Generate a new QR."
+        val errMsg = if (it) "Non raggiungo il dock: stessa rete Wi-Fi?" else "Cannot reach dock: same Wi-Fi network?"
         val body = if (token == null) {
-            "<p class=s>Questo QR è già stato usato o è scaduto. Generane uno nuovo sul telefono del dock.</p>"
+            "<p class=s>$expiredMsg</p>"
         } else {
             """
-<p class=s>Inquadra il portafiltro dall'alto, tutto il bordo nella foto, luce senza riflessi.</p>
-<label class=cta id=pick>Scatta la foto<input id=f type=file accept="image/*" capture="environment" hidden></label>
+<p class=s>$hintMsg</p>
+<label class=cta id=pick>$btnText<input id=f type=file accept="image/*" capture="environment" hidden></label>
 <p id=st class=s></p>
 <script>
 const f=document.getElementById('f'),st=document.getElementById('st'),pick=document.getElementById('pick');
-f.onchange=async()=>{const file=f.files[0];if(!file)return;st.textContent='Preparo la foto…';
+f.onchange=async()=>{const file=f.files[0];if(!file)return;st.textContent='$prepMsg';
  const img=await createImageBitmap(file);const k=Math.min(1,1600/Math.max(img.width,img.height));
  const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
- const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));st.textContent='Invio al dock…';
+ const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));st.textContent='$sendMsg';
  try{const r=await fetch('/u/$token',{method:'POST',headers:{'Content-Type':'image/jpeg'},body:blob});
-  if(r.ok){st.textContent='Inviata ✓ Puoi chiudere questa pagina.';pick.style.display='none';}
-  else st.textContent='Il dock ha rifiutato la foto ('+r.status+'). Genera un nuovo QR.';}
- catch(e){st.textContent='Non raggiungo il dock: stessa rete Wi-Fi?';}};
+  if(r.ok){st.textContent='$doneMsg';pick.style.display='none';}
+  else st.textContent='$rejMsg'+r.status+'$rejTail';}
+ catch(e){st.textContent='$errMsg';}};
 </script>"""
         }
-        return """<!doctype html><html lang=it><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+        val htmlLang = if (it) "it" else "en"
+        return """<!doctype html><html lang=$htmlLang><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>Luxe · $title</title><style>
 body{margin:0;min-height:100vh;background:#15181b;color:#f1e9de;font:16px/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center}
 main{max-width:420px;padding:24px}h1{font-size:28px;line-height:1.15;margin:0 0 12px;letter-spacing:-.02em}

@@ -37,27 +37,42 @@ object PuckCheck {
     @Volatile var lastError: String? = null
         private set
 
-    fun basic(file: File): PuckResult {
+    fun basic(file: File, lang: String = "en"): PuckResult {
+        val it = lang == "it"
         val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, opts)
         var sample = 1
         while (maxOf(opts.outWidth, opts.outHeight) / (sample * 2) >= 320) sample *= 2
         val bmp = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
-            ?: return PuckResult("Foto non leggibile", listOf("!Il file ricevuto non è un'immagine valida"), "device")
+            ?: return PuckResult(
+                if (it) "Foto non leggibile" else "Unreadable photo",
+                listOf(if (it) "!Il file ricevuto non è un'immagine valida" else "!The uploaded file is not a valid image"),
+                "device",
+            )
         val (mean, sharp) = stats(bmp)
         bmp.recycle()
         val checks = buildList {
             add(
                 when {
-                    mean < 45 -> "!Foto troppo scura: accendi una luce"
-                    mean > 215 -> "!Foto troppo chiara o con riflessi"
-                    else -> "+Esposizione buona"
+                    mean < 45 -> if (it) "!Foto troppo scura: accendi una luce" else "!Photo too dark: add light"
+                    mean > 215 -> if (it) "!Foto troppo chiara o con riflessi" else "!Photo too bright or washed out"
+                    else -> if (it) "+Esposizione buona" else "+Good exposure"
                 },
             )
-            add(if (sharp < 60) "!Foto mossa o sfocata: riprova più fermo" else "+Foto nitida")
+            add(
+                if (sharp < 60) {
+                    if (it) "!Foto mossa o sfocata: riprova più fermo" else "!Blurry photo: hold steadier and retry"
+                } else {
+                    if (it) "+Foto nitida" else "+Sharp focus"
+                },
+            )
         }
         val ok = checks.all { it.startsWith("+") }
-        return PuckResult(if (ok) "Foto ricevuta" else "Rifai la foto", checks, "device")
+        return PuckResult(
+            if (ok) (if (it) "Foto ricevuta" else "Photo received") else (if (it) "Rifai la foto" else "Retake photo"),
+            checks,
+            "device",
+        )
     }
 
     /** Mean luminance (0..255) and variance of the Laplacian (sharpness) on a small grey copy. */
@@ -85,27 +100,31 @@ object PuckCheck {
         return mean to (sum2 / n - m * m)
     }
 
-    private fun prompt(stage: String, context: String): String = """
-Sei un esperto di espresso. Guarda la foto di un portafiltro (macchina Ninja Luxe Café).
-Fase: ${if (stage == "before") "PRIMA dell'erogazione, caffè macinato e pressato" else "DOPO l'erogazione, puck esausto"}.
-Contesto: $context
-Valuta solo ciò che si vede. Criteri ${if (stage == "before")
-        "prima: superficie piana e livellata, pressatura uniforme, bordo del filtro pulito senza polvere di caffè, niente grumi o crepe."
-    else
-        "dopo: puck compatto e intero, niente buchi o fori di channeling, niente crepe, colore uniforme, niente pozza d'acqua (sul quad un po' d'acqua è normale secondo il manuale)."}
-Se il contesto descrive l'erogazione, collega ciò che vedi ai numeri (per esempio puck fangoso o acquoso con erogazione lenta: macinatura troppo fine; buchi o crepe con erogazione veloce: channeling) e usa un check per l'indicazione principale. Non inventare dati che non vedi.
-Se la foto non mostra un portafiltro, dillo.
-Classifica il puck in "issue", una sola parola:
-- "ok": ${if (stage == "before") "superficie piana, pressatura uniforme, bordo pulito" else "puck compatto e intero, niente buchi né crepe, colore uniforme"};
-- "channeling": buchi, fori, crepe o bordi staccati dal filtro, segni che l'acqua ha trovato una via facile;
-- "uneven": pressatura storta o non livellata, caffè ammucchiato da un lato, polvere sul bordo del filtro;
-- "wet": puck fangoso o con acqua in superficie${if (stage == "after") " (sul quad un po' d'acqua è normale: allora non usare wet)" else ""};
-- "unclear": la foto non permette di giudicare.
-Rispondi solo in JSON: {"verdict": "titolo di 2-4 parole in italiano, massimo 28 caratteri", "issue": "ok|channeling|uneven|wet|unclear", "checks": [{"ok": true|false, "text": "frase breve in italiano, max 6 parole, indica la posizione a ore se serve"}]} con 3-5 checks.
+    private fun prompt(stage: String, context: String, lang: String): String {
+        val outLang = if (lang == "it") "Italian" else "English"
+        return """
+You are an espresso specialist. Inspect this portafilter photo (Ninja Luxe Café machine).
+Stage: ${if (stage == "before") "BEFORE brewing, ground and tamped coffee bed" else "AFTER brewing, spent espresso puck"}.
+Context: $context
+Judge only what is visible. Criteria ${if (stage == "before")
+            "before: flat level surface, even tamp, clean basket rim with no loose grounds, no clumps or cracks."
+        else
+            "after: compact intact puck, no channeling pinholes or craters, no cracks, even colour, no standing water (some water on top of a quad/Luxe basket is normal per manual)."}
+If the context describes the shot, connect what you see to the numbers (e.g. muddy/wet puck + slow shot: grind too fine; holes/cracks + fast shot: channeling) and use one check for the main takeaway. Never invent facts not visible.
+If the photo does not show a portafilter, say so.
+Classify the puck in "issue" using a single word:
+- "ok": ${if (stage == "before") "flat surface, even tamp, clean rim" else "compact intact puck, no holes or cracks, even colour"};
+- "channeling": holes, pinholes, cracks or gaps pulled away from the basket wall;
+- "uneven": tilted or unlevel tamp, grounds piled on one side, loose coffee on the rim;
+- "wet": muddy puck or standing water on top${if (stage == "after") " (some water on a quad/Luxe basket is normal: do not use wet for that)" else ""};
+- "unclear": photo does not allow judgement.
+Reply in JSON only, with all user-facing text in $outLang: {"verdict": "2-4 word title in $outLang, max 28 chars", "issue": "ok|channeling|uneven|wet|unclear", "checks": [{"ok": true|false, "text": "short $outLang phrase, max 6 words, use clock position if helpful"}]} with 3-5 checks.
 """.trimIndent()
+    }
 
     /** Gemini verdict. Network call: run off the main thread. Null on any failure ([lastError] says why). */
-    fun gemini(file: File, stage: String, context: String, key: String): PuckResult? {
+    fun gemini(file: File, stage: String, context: String, key: String, lang: String = "en"): PuckResult? {
+        val it = lang == "it"
         val img = Base64.encodeToString(file.readBytes(), Base64.NO_WRAP)
         val body = JSONObject()
             .put(
@@ -114,7 +133,7 @@ Rispondi solo in JSON: {"verdict": "titolo di 2-4 parole in italiano, massimo 28
                     JSONObject().put(
                         "parts",
                         JSONArray()
-                            .put(JSONObject().put("text", prompt(stage, context)))
+                            .put(JSONObject().put("text", prompt(stage, context, lang)))
                             .put(JSONObject().put("inline_data", JSONObject().put("mime_type", "image/jpeg").put("data", img))),
                     ),
                 ),
@@ -126,20 +145,20 @@ Rispondi solo in JSON: {"verdict": "titolo di 2-4 parole in italiano, massimo 28
                     .put("thinkingConfig", JSONObject().put("thinkingLevel", "low")),
             )
             .toString().toByteArray()
-        var error = "nessuna risposta"
+        var error = if (it) "nessuna risposta" else "no response"
         for (attempt in 0 until 2) {
           if (attempt > 0) Thread.sleep(3_000)
           for ((model, timeout) in MODELS) {
-            val r = runCatching { call(model, body, key, timeout) }
+            val r = runCatching { call(model, body, key, timeout, it) }
             val res = r.getOrNull()
             if (res is PuckResult) { lastError = null; return res }
             val code = res as? Int
             error = when (code) {
-                null -> "nessuna risposta in tempo"
-                400, 401, 403 -> "chiave Gemini non valida ($code)"
-                429 -> "limite gratuito raggiunto, riprova più tardi"
-                503 -> "Gemini occupato, riprova tra poco"
-                else -> "errore Gemini $code"
+                null -> if (it) "nessuna risposta in tempo" else "timed out"
+                400, 401, 403 -> if (it) "chiave Gemini non valida ($code)" else "invalid Gemini key ($code)"
+                429 -> if (it) "limite gratuito raggiunto, riprova più tardi" else "rate limit reached, try again later"
+                503 -> if (it) "Gemini occupato, riprova tra poco" else "Gemini busy, try again shortly"
+                else -> if (it) "errore Gemini $code" else "Gemini error $code"
             }
             if (code in setOf(400, 401, 403)) { lastError = error; return null }
           }
@@ -149,7 +168,7 @@ Rispondi solo in JSON: {"verdict": "titolo di 2-4 parole in italiano, massimo 28
     }
 
     /** One request: a [PuckResult], or the HTTP status when it failed. */
-    private fun call(model: String, body: ByteArray, key: String, timeout: Int): Any {
+    private fun call(model: String, body: ByteArray, key: String, timeout: Int, italian: Boolean): Any {
         val conn = URL("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent").openConnection() as HttpURLConnection
         conn.requestMethod = "POST"
         conn.connectTimeout = 15_000
@@ -169,6 +188,6 @@ Rispondi solo in JSON: {"verdict": "titolo di 2-4 parole in italiano, massimo 28
             (if (c.optBoolean("ok")) "+" else "!") + c.optString("text")
         }
         val issue = j.optString("issue").lowercase().trim().takeIf { it in setOf("ok", "channeling", "uneven", "wet", "unclear") }
-        return PuckResult(j.optString("verdict", "Verdetto"), checks, "gemini", issue)
+        return PuckResult(j.optString("verdict", if (italian) "Verdetto" else "Verdict"), checks, "gemini", issue)
     }
 }

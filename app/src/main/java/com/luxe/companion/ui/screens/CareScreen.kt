@@ -18,6 +18,9 @@ import androidx.compose.ui.semantics.semantics
 import com.luxe.companion.ui.components.BackNext
 import com.luxe.companion.ui.components.CardHead
 import com.luxe.companion.ui.components.Clip
+import com.luxe.companion.ui.components.ClipAssets
+import com.luxe.companion.ui.theme.LocalAppLocale
+import com.luxe.companion.ui.theme.LocalMachineProfile
 import com.luxe.companion.ui.components.LuxeIcon
 import com.luxe.companion.ui.components.NumberDisc
 import com.luxe.companion.ui.components.RoundIcon
@@ -88,8 +91,9 @@ private const val FILTER_MONTHS = 2L
  * the first-time setup guide ([onSetup]).
  */
 @Composable
-fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}, startHelp: String? = null) {
+fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}, onSettings: () -> Unit = {}, startHelp: String? = null) {
     val c = LocalLuxe.current
+    val locale = LocalAppLocale.current
     val s by vm.settings.collectAsState()
     // A job's "?" opens its page: the manual's steps, the clip when Ninja's video has one (owner, 2026-12-12).
     var help by rememberSaveable { mutableStateOf(startHelp) }
@@ -114,6 +118,7 @@ fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}, startHelp: String? =
                     size = 14.sp, color = c.mute, lineHeight = 18.sp, maxLines = 2, minSize = 12.sp,
                 )
                 Ghost(stringResource(R.string.care_setup), height = 44.dp, icon = Icons.Book, onClick = onSetup)
+                Ghost(stringResource(R.string.nav_settings), height = 44.dp, icon = Icons.Dial, onClick = onSettings)
             }
 
             val fitted = s[CareKeys.FILTER]?.toLongOrNull()?.let { LocalDate.ofEpochDay(it) }
@@ -124,8 +129,8 @@ fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}, startHelp: String? =
                 title = stringResource(R.string.care_filter),
                 how = when {
                     fitted == null -> stringResource(R.string.care_filter_none)
-                    late -> stringResource(R.string.care_filter_late, roastLabel(fitted.toEpochDay()))
-                    else -> stringResource(R.string.care_filter_on, roastLabel(fitted.toEpochDay()))
+                    late -> stringResource(R.string.care_filter_late, roastLabel(fitted.toEpochDay(), locale))
+                    else -> stringResource(R.string.care_filter_on, roastLabel(fitted.toEpochDay(), locale))
                 },
                 done = filterToday,
                 doneLabel = stringResource(R.string.care_replaced_today),
@@ -138,7 +143,7 @@ fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}, startHelp: String? =
                     val w by animateFloatAsState(used, tween(900), label = "filter")
                     FreshRing(w, size = 22.dp, stale = late)
                     Tag(
-                        roastLabel(due.toEpochDay()),
+                        roastLabel(due.toEpochDay(), locale),
                         stringResource(if (late) R.string.care_st_expired else R.string.care_st_change),
                         valueColor = if (late) c.acc else c.ink, height = 28.dp,
                     )
@@ -271,7 +276,10 @@ private fun ColumnScope.LoggedCard(vm: LuxeViewModel, s: Map<String, String>, ke
 @Composable
 private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, onClose: () -> Unit) {
     val c = LocalLuxe.current
-    val due = LocalDate.now().plusMonths(FILTER_MONTHS).format(DateTimeFormatter.ofPattern("d MMMM yyyy", java.util.Locale.ITALY))
+    val ctx = LocalContext.current
+    val locale = LocalAppLocale.current
+    val profile = LocalMachineProfile.current
+    val due = LocalDate.now().plusMonths(FILTER_MONTHS).format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale))
     val (title, steps) = when (topic) {
         "filter" -> stringResource(R.string.care_filter) to listOf(
             stringResource(R.string.ob_filter_1), stringResource(R.string.ob_filter_2), stringResource(R.string.ob_filter_3),
@@ -282,13 +290,13 @@ private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, o
         else -> stringResource(R.string.care_menu) to listOf(R.string.care_menu_1, R.string.care_menu_2, R.string.care_menu_3, R.string.care_menu_4).map { stringResource(it) }
     }
     val key = when (topic) { "filter" -> CareKeys.FILTER; "clean" -> CareKeys.CLEAN; "descale" -> CareKeys.DESCALE; else -> null }
-    val hasClip = topic == "filter"
+    val hasClip = topic == "filter" && ClipAssets.hasClip(ctx, profile.model, "setup_06")
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(
             Modifier.weight(1f).fillMaxHeight().glass(24.dp).padding(start = 22.dp, end = 18.dp, top = 16.dp, bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Lab(stringResource(R.string.care_help_from))
+            Lab(stringResource(R.string.care_help_from, profile.model.code))
             H(title, 26.sp, maxLines = 1)
             Column(
                 Modifier.weight(1f).fadeBottom(.88f).verticalScroll(rememberScrollState()),
@@ -315,7 +323,7 @@ private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, o
         }
         if (hasClip) {
             Box(Modifier.width(300.dp).fillMaxHeight().clip(RoundedCornerShape(24.dp))) {
-                Clip(R.raw.setup_06, R.drawable.setup_poster_06, 660f, 792f, playing = true, modifier = Modifier.fillMaxSize())
+                Clip("setup_06", profile.model, 660f, 792f, playing = true, modifier = Modifier.fillMaxSize())
             }
         }
     }

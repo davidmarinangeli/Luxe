@@ -142,10 +142,17 @@ class GlassSpec(
 
 /** The glass for each drink. Sizes grow with the dose so single, double and quad read at a glance. */
 fun glassOf(d: Drink): GlassSpec = when (d.kind) {
-    DrinkKind.ESPRESSO -> when {
-        (d.doseG ?: 0.0) <= 9.0 -> GlassSpec(Vessel.CUP, 54f, 40f, listOf(Layer(.42f, Liquid.Coffee), Layer(.16f, Liquid.Crema)))
-        (d.doseG ?: 0.0) <= 18.0 -> GlassSpec(Vessel.CUP, 60f, 44f, listOf(Layer(.52f, Liquid.Coffee), Layer(.16f, Liquid.Crema)))
-        else -> GlassSpec(Vessel.CUP, 68f, 48f, listOf(Layer(.62f, Liquid.Coffee), Layer(.16f, Liquid.Crema)))
+    DrinkKind.ESPRESSO -> {
+        val fill = when {
+            d.id.startsWith("ristretto_") -> -.10f
+            d.id.startsWith("lungo_") -> +.10f
+            else -> 0f
+        }
+        when {
+            (d.doseG ?: 0.0) <= 9.0 -> GlassSpec(Vessel.CUP, 54f, 40f, listOf(Layer(.42f + fill, Liquid.Coffee), Layer(.16f, Liquid.Crema)))
+            (d.doseG ?: 0.0) <= 18.0 -> GlassSpec(Vessel.CUP, 60f, 44f, listOf(Layer(.52f + fill, Liquid.Coffee), Layer(.16f, Liquid.Crema)))
+            else -> GlassSpec(Vessel.CUP, 68f, 48f, listOf(Layer(.62f + fill, Liquid.Coffee), Layer(.16f, Liquid.Crema)))
+        }
     }
     DrinkKind.AMERICANO -> when (d.basket) {
         Basket.SINGLE -> GlassSpec(Vessel.MUG, 42f, 52f, listOf(Layer(.68f, Liquid.Americano), Layer(.08f, Liquid.Crema)))
@@ -165,6 +172,7 @@ fun glassOf(d: Drink): GlassSpec = when (d.kind) {
     DrinkKind.FROTH -> when (d.id) {
         "froth_steamed" -> GlassSpec(Vessel.TALL, 46f, 66f, listOf(Layer(.70f, Liquid.Milk), Layer(.08f, Liquid.Foam)))
         "froth_thin" -> GlassSpec(Vessel.TALL, 46f, 66f, listOf(Layer(.58f, Liquid.Milk), Layer(.20f, Liquid.Foam)))
+        "froth_extra_thick" -> GlassSpec(Vessel.TALL, 46f, 66f, listOf(Layer(.30f, Liquid.Milk), Layer(.50f, Liquid.Foam)))
         "froth_cold" -> GlassSpec(Vessel.TALL, 46f, 66f, listOf(Layer(.44f, Liquid.Milk), Layer(.36f, Liquid.Foam)), hot = false)
         else -> GlassSpec(Vessel.TALL, 46f, 66f, listOf(Layer(.44f, Liquid.Milk), Layer(.36f, Liquid.Foam)))
     }

@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.provider.Settings
 import com.luxe.companion.MainActivity
 
@@ -16,18 +17,29 @@ import com.luxe.companion.MainActivity
 class DockAdminReceiver : DeviceAdminReceiver()
 
 /**
- * Kiosk mode for the dock phone. Everything is a no-op unless the app is device owner,
- * so debug installs on other phones behave like a normal app.
+ * Kiosk mode for a dedicated dock phone. Device-owner actions are a no-op on normal phones,
+ * and the Home launcher alias is opt-in so regular installs never hijack the user's launcher.
  */
 object Kiosk {
     private fun dpm(ctx: Context) = ctx.getSystemService(DevicePolicyManager::class.java)
     private fun admin(ctx: Context) = ComponentName(ctx, DockAdminReceiver::class.java)
+    private fun homeAlias(ctx: Context) = ComponentName(ctx, "${ctx.packageName}.DockHomeActivity")
 
     fun isOwner(ctx: Context) = dpm(ctx).isDeviceOwnerApp(ctx.packageName)
+
+    fun isHomeEnabled(ctx: Context): Boolean =
+        ctx.packageManager.getComponentEnabledSetting(homeAlias(ctx)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+
+    fun setHomeEnabled(ctx: Context, enabled: Boolean) {
+        val state = if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        ctx.packageManager.setComponentEnabledSetting(homeAlias(ctx), state, PackageManager.DONT_KILL_APP)
+    }
 
     /** Policies: we are the home app, lock task allowed for us, no keyguard, no shade. */
     fun applyPolicies(ctx: Context) {
         if (!isOwner(ctx)) return
+        setHomeEnabled(ctx, true)
         val dpm = dpm(ctx)
         val admin = admin(ctx)
         dpm.setLockTaskPackages(admin, arrayOf(ctx.packageName))
@@ -37,7 +49,7 @@ object Kiosk {
             addCategory(Intent.CATEGORY_HOME)
             addCategory(Intent.CATEGORY_DEFAULT)
         }
-        dpm.addPersistentPreferredActivity(admin, home, ComponentName(ctx, MainActivity::class.java))
+        dpm.addPersistentPreferredActivity(admin, home, homeAlias(ctx))
         dpm.setKeyguardDisabled(admin, true)
         dpm.setStatusBarDisabled(admin, true)
     }
