@@ -1,177 +1,183 @@
-# Luxe — Touchscreen Companion for Ninja Luxe Café
+# Luxe
 
-An open-source, landscape-first Android companion app built in **Kotlin + Jetpack Compose** (with zero Material dependency) designed to live on a spare Android phone or tablet docked next to your **Ninja Luxe Café** espresso machine.
+A touchscreen for the Ninja Luxe Café, made from an old Android phone.
 
-**Zero hardware mods. Zero cloud accounts. 100% local by default.**
+I keep a spare phone standing on top of my Luxe Café. It walks me through each drink with the right basket and settings for the bag of beans I'm using, starts the shot timer by itself when it hears the pump, tells me what to change when a shot tastes sour or bitter, and turns into a clock when nobody is using it. This repo is that app, and you can put it on your own phone in a couple of minutes.
+
+No account, no sign-up, no cloud. It runs fully offline.
+
+<!--
+  Images to add before launch (keep the file names so the links below keep working):
+  - docs/screenshots/hero_dock.jpg      one clean photo of the phone docked on the machine, screen on
+  - docs/screenshots/morning_brew.gif   5 to 10 s loop of the pump starting and the timer starting on its own
+  - docs/screenshots/en_home.png, en_brew.png, en_coach.png, en_recipe.png   English screenshots
+  Until then the overview below is the Italian UI.
+-->
 
 <p align="center">
-  <img src="docs/screenshots/vetrina_dark.jpg" alt="Luxe Companion App — Vetrina UI overview" width="100%" />
+  <img src="docs/screenshots/vetrina_dark.jpg" alt="Luxe screens in the dark theme" width="100%" />
 </p>
 
+## What it does
+
+- **Step by step drinks.** Pick espresso, americano, a filter style, frothed milk or a recipe, and it shows each step with the basket, grind and strength for your machine and your current beans.
+- **Hands-free shot timer.** The phone's mic listens for the pump's hum. The timer starts when the pump does, tells the pre-infusion pulse apart from the main run, and stops when the shot ends. There's a Start button if you'd rather tap.
+- **Beans remember their settings.** Your grind per drink, the machine's recommended grind, and the brew temperature live with each coffee. Switch bags and they come back. A ring shows how many days since roast.
+- **A coach for dialing in.** After a shot, tap sour, balanced or bitter. It looks at time, yield, taste and your last few shots, and suggests one change. It follows the order from Ninja's manual (grind first, then strength, then temperature) and labels anything that comes from the community instead of the manual.
+- **Puck check.** Scan a QR with the phone in your pocket, take a photo of the puck, and it lands on the dock. With a Gemini key it'll also flag channeling, an uneven tamp or a soupy puck.
+- **Recipes that fill as you go.** The official ones plus about 20 from the community (cortado, marocchino, shakerato, espresso tonic, dirty chai and so on). A glass on screen fills layer by layer as you pour, and milk amounts respect the jug's MIN and MAX lines.
+- **Care reminders.** Water filter, clean and descale dates, and a cheat sheet for the hidden _h01 to _h08 menu.
+- **Shelf clock.** After 10 idle minutes it fades to a dim clock with your current beans and last shot. The brightness follows the room light.
+- English and Italian, switchable any time.
+
+## Try it on an Android phone
+
+You need any phone or tablet on Android 10 or newer. An old one from a drawer is perfect.
+
+1. On that phone, open the [latest release](https://github.com/davidmarinangeli/Luxe/releases/latest) and download the `luxe-*.apk` file.
+2. Open the downloaded file. Android will ask you to allow installs from your browser. Allow it and install. Play Protect may warn you because the app isn't from the Play Store. That's normal for any app installed this way.
+3. Turn the phone sideways (the app only runs in landscape) and go through the short welcome setup. You pick your language, your machine and your region, and you can let it use the microphone for the automatic timer.
+
+That's it. Your shots, beans and settings stay on the phone.
+
+New versions show up under **Care**, where you can tap "Check for updates" and install. The app also checks on its own every few hours. Your shot log is kept across updates.
+
+### Gemini is optional
+
+Everything above works without it. If you want a second opinion on your shots and puck photos, get a free API key from [Google AI Studio](https://aistudio.google.com/apikey). You don't have to type it on the dock. In the welcome setup, or later in Care → Settings → AI & Dock, tap "Scan QR from phone", scan it with your everyday phone on the same Wi-Fi, and paste the key there.
+
+With a key, the coach gets a Gemini reading next to its own advice (and you pick which change to apply), and puck photos get a verdict. Puck photos, shot details and the name of your coffee are sent to Google when you use these features. Without a key nothing leaves the phone except the update check.
+
+## Supported machines
+
+| Machine | Model | What's different in the app |
+|---|---|---|
+| Essential | ES501 | Double and Luxe baskets, thin and thick froth |
+| Premier | ES601, ES655 | Single, Double and Luxe baskets, cold brew and cold-pressed, four froth styles |
+| Pro | ES701 | Ristretto and Lungo, built-in lever tamper, extra-thick froth, XL jug (65 to 355 ml) |
+
+During setup you also pick EU/UK (50 Hz, ml) or US/CA (60 Hz, oz). The pump hums at your mains frequency, so this is what the automatic timer listens for.
+
+To be upfront, I own an ES601EU and that's the only one I've used it with. The ES501 and ES701 profiles come from their manuals, and the 60 Hz detection hasn't met a real US machine yet. If something is off for your model, please [open an issue](https://github.com/davidmarinangeli/Luxe/issues).
+
+## Making it a permanent kitchen dock
+
+The app is happy on a phone you pick up now and then. But it really shines when a spare phone lives next to the machine, always on and always plugged in. Here's how mine is set up.
+
+### The phone and the stand
+
+The layout and the stand were both built around a **Xiaomi Mi A2 Lite** (Android 10, 2280×1080, notch on the left in landscape). It's cheap second hand and the screen is a good size for this.
+
+Other Android 10+ phones and tablets work too. The app scales itself to fit, so a tall phone or a tablet gets the same layout with some extra room around it.
+
+The stand sits on the stainless top edge of the control panel, above the Ninja logo, with no glue and thin silicone pads underneath. The right end hides a 90° micro-USB plug so the cable goes down behind the machine. The model is [`hardware/dock/shell_a.scad`](hardware/dock/shell_a.scad) (OpenSCAD). Every measurement is a parameter at the top of the file, so for another phone you change the phone size and export again. Print it in PETG or ASA since the top of the machine gets warm and PLA can soften. Do the two 10 minute test prints for the phone fit and the plug first. Settings and measurements are in [`hardware/dock/README.md`](hardware/dock/README.md).
+
+### Please look after the battery
+
+A phone that sits at 100 percent around the clock, on top of a warm machine, will wear its battery out and can end up with a swollen one. If your dock phone stays plugged in all the time, cap the charge.
+
+**What I did, and what I'd recommend for a dedicated spare phone, is root it.** I rooted my Mi A2 Lite with Claude walking me through every step, and a small boot script ([`tools/dock/charge-cap.sh`](tools/dock/charge-cap.sh)) now keeps the battery between 75 and 80 percent forever. The full write-up is in [`docs/dock-phone-root-plan.md`](docs/dock-phone-root-plan.md). Rooting wipes the phone and can go wrong, so only do it on a phone you don't need for anything else, and at your own risk.
+
+If you'd rather not root:
+- Many recent phones (Samsung, Pixel and others) have a battery setting that stops charging at 80 or 85 percent. Turn it on.
+- Or put the charger on a smart plug or a plain timer plug that only gives it power for a few hours a day.
+
+### Kiosk mode (optional)
+
+- In Care → Settings → AI & Dock, turn on "Enable as Home launcher" and the phone boots straight into Luxe.
+- For a locked kiosk with silent updates, make Luxe the device owner. This only works on a freshly reset phone with no Google account on it. With USB debugging on, run
+  ```bash
+  adb shell dpm set-device-owner com.luxe.companion/.kiosk.DockAdminReceiver
+  ```
+- To get out of kiosk mode, tap the empty middle of the left rail (next to the notch) 7 times quickly. Android settings open.
+- [`tools/dock/debloat.sh`](tools/dock/debloat.sh) removes apps a dock phone doesn't need, and [`tools/dock/dt2w.sh`](tools/dock/dt2w.sh) turns on double tap to wake where the kernel supports it. Both were written for the Mi A2 Lite.
+
 ---
 
-> [!NOTE]
-> **Built specifically for a docked Xiaomi Mi A2 Lite (Android 10):** Both the app layout (829×390 dp landscape with a notch-split left navigation rail) and the 3D-printed dock (`hardware/dock/shell_a.scad`) were built and measured specifically for a **Xiaomi Mi A2 Lite**. Other Android 10+ phones and tablets work via automatic aspect-clamped scaling, and the OpenSCAD model is parameterized so you can adjust it to your own device's dimensions.
+## For developers and tinkerers
 
-## Why This Exists
+Nothing below is needed to use the app.
 
-The Ninja Luxe Café makes great espresso out of the box, but day-to-day dialing in leaves a few gaps: remembering grind offsets per coffee bag, timing extractions without holding your phone, checking your puck, remembering the hidden `_h01`–`_h08` settings menu, and scaling milk recipes to the jug's real `MIN` / `MAX` lines.
+### Build it
 
-Luxe turns any spare Android 10+ phone (or tablet) sitting in a drawer into a dedicated brushed-steel countertop console for your machine.
+You need JDK 17 and the Android SDK (platform 36, build tools 36).
 
----
-
-## Supported Machines
-
-Choose your model and region during the 30-second first-launch onboarding (or switch anytime in **Settings → Machine**):
-
-| Model | Tier | Baskets | Drinks & Workflow | Milk Froth & Jug | Mains / Pump |
-|---|---|---|---|---|---|
-| **ES501** *(EU/UK)* | Essential (2-in-1) | Double, Luxe | Espresso, Americano, Classic / Rich / Over Ice filter · handheld assisted tamper | 2 presets (Thin, Thick) · Standard jug (`65–235 ml`) | 50 Hz (EU/UK) |
-| **ES601 / ES655** *(EU/UK & US/CA)* | Premier (3-in-1) | EU/UK: Single, Double, Luxe<br>US/CA: Double, Luxe *(Single toggleable)* | + Cold Brew & Cold-Pressed · EU/UK Hot Water · handheld assisted tamper | 4 presets (Steamed, Thin, Thick, Cold Foam) · Standard jug (`65–235 ml`) | 50 Hz (EU/UK) · 60 Hz (US/CA) |
-| **ES701** *(EU/UK & US/CA)* | Pro (3-in-1 Flagship) | Single, Double, Luxe | + **Ristretto & Lungo** · **Integrated side-lever tamper** · Independent Hot Water tap | 5 presets (+ **Extra-Thick**) · **XL jug** (`65–355 ml`) | 50 Hz (EU/UK) · 60 Hz (US/CA) |
-
----
-
-## Key Features
-
-- **Hands-Free Acoustic Sensing (Zero Hardware Mods):**
-  - **Pump Auto-Timer:** A Goertzel tone detector locked to your AC mains frequency (**50 Hz** EU/UK or **60 Hz** US/CA) vs. ±15 Hz sidebands listens through the phone microphone, ignores voices/podcasts, separates pre-infusion from the main extraction, and starts/stops the shot timer automatically.
-  - **Grinder & Frother Ears:** Broadband treble detection + completion beep detection automatically advance the Brew and Froth guides when grinding or frothing finishes.
-  - *Audio stays strictly on-device. Don't want mic access? Skip permission and use the manual timer.*
-- **Per-Bean Memory & Grind Drift Chart:** Track active and past coffees, roast date freshness ring, per-bean `_h06` brew temperature, your grind vs. the machine's `RECOMMENDED` grind per drink/basket, and a grind drift chart over time.
-- **Dial-In Coach + Optional Gemini AI:**
-  - Deterministic rule engine follows the manual's exact lever order (grind → strength → `_h06` temperature) combined with your weighed yield and extraction time.
-  - **Optional QR Puck Check:** Spins up a tiny local Wi-Fi server (`:8765`) with a one-time QR code. Scan it with your pocket phone, snap your puck in the browser, and get on-device sharpness/exposure checks — plus an optional **Gemini** diagnosis for channeling, uneven tamp, or wet pucks.
-  - **Optional Gemini Shot Reader:** Streams a second opinion next to the Coach (and lets you pick which setting change to apply to your next shot).
-- **Official & Community Recipes ("Fills As You Pour"):** Animated layered glass that previews the finished drink, empties, and pours each layer step by step — respecting your machine's milk jug `MIN` / `MAX` lines. Includes official recipes plus 19 community recipes.
-- **Care & Hidden Menu Reference:** Log water filter swaps (2-month countdown), Clean/Descale cycles, and keep a tap-to-record cheat sheet for `_h01`–`_h08`.
-- **Bilingual (English & Italian):** Switch live anytime in **Settings** (including AI prompts and the local QR puck upload page).
-- **Standby Shelf Clock:** Dims into an ambient kitchen clock after idle time (with gentle pixel drift and ambient light-sensor brightness).
-
----
-
-## Quick Start (Install the APK)
-
-1. Download the latest `luxe-*.apk` from **GitHub Releases** and sideload it on any Android 10+ (`minSdk 29`) phone or tablet.
-2. Complete the 4-step **Welcome Wizard**:
-   - Pick **English** or **Italiano**
-   - Select your **Ninja Luxe Café model** (`ES501` / `ES601` / `ES701`) and **Region** (`50 Hz EU/UK` or `60 Hz US/CA`)
-   - Optionally grant **Microphone** access for hands-free pump/grinder/beep detection
-   - Optionally add a free **Gemini API key** from [Google AI Studio](https://aistudio.google.com/apikey) by scanning the on-screen QR code from your pocket phone over local Wi-Fi *(no typing on the dock — and completely optional; everything works 100% offline without one)*
-3. Everything above can be changed later under **Care → Settings**.
-
----
-
-## Forking & Building From Source
-
-### Prerequisites
-- **JDK 17**
-- **Android SDK** (Platform 36, Build Tools 36)
-- Android Studio or command-line Gradle
-
-### 1. Clone and Build (Zero Keys Required)
 ```bash
 git clone https://github.com/davidmarinangeli/Luxe.git
+```
+
+```bash
 cd Luxe
+```
+
+```bash
 ./gradlew assembleRelease
 ```
-No API keys or secrets are needed to compile, test, or run the app.
 
-### 2. Optional `local.properties` Configuration (For Forks)
-Create or edit `local.properties` (git-ignored) to bake defaults into your build:
+No keys or secrets are needed to build, test or run it.
+
+A build you make yourself is signed with your own debug key, so it can't update an install from this repo's releases. Android would make you uninstall first, and that deletes the shot log. To try a build next to the real app, add `-Ptwin` and you get a separate "Luxe test" app.
+
+### `local.properties`
+
+This file is git-ignored. Everything in it is optional apart from `sdk.dir`.
 
 ```properties
-sdk.dir=/path/to/your/Android/sdk
+sdk.dir=/path/to/Android/sdk
 
-# Optional: bake in a free Gemini API key (can also be entered in-app under Settings -> AI & Dock)
+# Build a Gemini key into the app (it can also be added on the phone)
 gemini.key=YOUR_GEMINI_API_KEY
 
-# Optional: point the in-app updater at your own GitHub fork (leave empty to disable updates)
+# Point the updater at your fork's releases (default davidmarinangeli/Luxe)
 github.repo=your-username/Luxe
 
-# Optional: only needed if your fork is PRIVATE (public repos work anonymously with no token)
-github.token=github_pat_read_only_contents_token
+# Only for a private fork. Public repos are read without a token.
+github.token=github_pat_with_contents_read_only
 ```
 
-### 3. Self-Updating Your Fork via GitHub Actions
-The included workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) builds a signed release APK (`luxe-<commitCount>.apk`) and publishes it to GitHub Releases. To use it on your fork:
-1. Encode your signing keystore (`base64 -i ~/.android/debug.keystore | pbcopy`) and add it as a GitHub Actions secret named `DEBUG_KEYSTORE`.
-2. Put your keystore's SHA-256 fingerprint in `signing-sha256.txt` (or update the workflow check).
-3. Trigger **Actions → Release → Run workflow**.
-4. In the app, tap **Care → Check for updates** (dedicated Device Owner docks install silently while in standby Shelf mode).
+### Releases for your fork
 
-### 4. Running Tests
+[`.github/workflows/release.yml`](.github/workflows/release.yml) builds a signed APK and publishes it as release `build-<N>` with the file `luxe-<N>.apk`, where N is the commit count. That's what the app's updater looks for.
+
+1. Base64 your signing keystore and add it as the Actions secret `DEBUG_KEYSTORE`. On a Mac, `base64 -i ~/.android/debug.keystore | pbcopy` copies it.
+2. Put the keystore's SHA-256 fingerprint in [`signing-sha256.txt`](signing-sha256.txt). The workflow refuses to publish if the key doesn't match. [`docs/updates.md`](docs/updates.md) has the `keytool` line.
+3. Run Actions → Release → Run workflow.
+4. Set `github.repo` to your fork, install that build once, and from then on it updates from your releases.
+
+### Tests
+
 ```bash
-# Unit tests (audio DSP 50/60 Hz, dial-in coach, machine profiles, Gemini parser)
 ./gradlew testDebugUnitTest
+```
 
-# Visual Robolectric screenshot suite (writes PNGs to app/build/shots/)
+That covers the pump and grinder detectors at 50 and 60 Hz, the coach, the machine profiles and the Gemini parsing. Screenshots of every screen render on the JVM with Robolectric and land in `app/build/shots/`.
+
+```bash
 ./gradlew testDebugUnitTest -Pshots
 ```
 
----
+### Step video clips
 
-## Adding Per-Model Video Clips Locally (Optional)
+The guides can play short muted clips for each step. Ninja's official videos are copyrighted, so none are in this repo or in the APK. Out of the box the app shows its own step visuals and a QR to Ninja's video for your model.
 
-> **Why aren't videos bundled in the repo?** SharkNinja's official *"Getting Started"* videos are copyrighted, so public builds ship without embedded MP4s. Instead, the app shows clean built-in step visuals plus a QR code linking directly to SharkNinja's official video for your selected model (`ES501`, `ES601`, or `ES701`).
+If you want clips on your own dock, `tools/setup-video/build_clips.py` cuts them from Ninja's video and sends them to the phone over Wi-Fi. You need Python 3, `ffmpeg` and `yt-dlp`.
 
-If you want short, muted looping clips inside the **Setup**, **Brew**, and **Froth** guides on your dock, you don't even need Android Studio or a USB cable:
-
-1. On your dock, open **Care → Settings → Machine → Receive over Wi-Fi** (shows a local URL like `http://192.168.1.42:8765/c/<token>` + QR).
-2. On your computer (requires `ffmpeg` and `yt-dlp`), run one command:
+1. On the dock, open Care → Settings → Machine and tap "Receive over Wi-Fi". It shows an address like `http://192.168.1.42:8765/c/<token>`.
+2. On your computer, run this with your model (`es501`, `es601` or `es701`) and that address.
    ```bash
-   # Premier ES601 (YouTube official guide) — slices & pushes over Wi-Fi in one step:
    python3 tools/setup-video/build_clips.py --model es601 --download --push http://<dock-ip>:8765/c/<token>
-
-   # Pro ES701 (Vimeo official guide):
-   python3 tools/setup-video/build_clips.py --model es701 --download --push http://<dock-ip>:8765/c/<token>
-
-   # Essential ES501:
-   python3 tools/setup-video/build_clips.py --model es501 --download --push http://<dock-ip>:8765/c/<token>
    ```
-3. Clips are saved to persistent app storage (`filesDir/clips/<model>/`) so **they survive every future OTA app update** while keeping the public APK lean and copyright-clean. You can also omit `--push` to bundle them into a local source build (`app/src/main/assets/clips/<model>/`, git-ignored). See [`tools/setup-video/README.md`](tools/setup-video/README.md) for details.
+
+The clips are stored in the app's own storage, so they survive updates. Leave out `--push` to put them in `app/src/main/assets/clips/<model>/` for a local build instead (that folder is git-ignored). More in [`tools/setup-video/README.md`](tools/setup-video/README.md).
+
+### How it's put together
+
+- Kotlin and Jetpack Compose, no Material components. The brushed steel, glass cards and drink glasses are drawn by hand (`ui/theme/LuxeTheme.kt`, `ui/components/`).
+- Room for beans, shots, puck photos and settings, with every migration kept.
+- Pump detection is a Goertzel filter at the mains frequency compared with the bands either side and the room's own hum (`audio/PumpDetector.kt`). Grinder and beep detectors sit next to it.
+- The puck, key and clip QR codes all point at a tiny HTTP server on port 8765 that only runs while that screen is open, with one-time tokens (`puck/PuckServer.kt`).
+- Machine facts come from the official manuals ([`docs/es601eu-manual-facts.md`](docs/es601eu-manual-facts.md)). Community advice is kept separate and labelled in the app.
 
 ---
 
-## How We Built the Countertop Kitchen Dock (Strongly Recommended)
-
-While Luxe now runs on any unrooted Android 10+ phone or tablet, **we strongly recommend dedicating an old spare phone and rooting it** if you plan to leave it plugged in next to your espresso machine 24/7.
-
-> [!WARNING]
-> **Battery safety & rooting disclaimer:** Leaving an unrooted phone plugged in at 100% charge 24/7 (especially on top of a warm espresso machine) can degrade or swell the battery over time. We rooted our dedicated **Xiaomi Mi A2 Lite** step-by-step with **Claude** specifically to run a boot-time charge cap (`75–80%`) and kiosk lockdown. Rooting and unlocking a bootloader always carry some risk — follow the notes in [`docs/dock-phone-root-plan.md`](docs/dock-phone-root-plan.md) at your own risk, or use a phone with a built-in 80% charge limiter / a smart plug timer if you prefer not to root.
-
-### 1. 3D-Printed Top-Edge Dock (`hardware/dock/`)
-We designed a parametric **OpenSCAD** twin-cap cradle ([`hardware/dock/shell_a.scad`](hardware/dock/shell_a.scad)) specifically measured for the **Xiaomi Mi A2 Lite (no case)** sitting on the stainless top edge of the ES601EU control panel (no glue, thin silicone pads underneath, hidden right-angle USB cable channel):
-- **Adapting to another phone:** The STL files in `hardware/dock/out/` are sized for the Mi A2 Lite (`149.3 × 71.7 × 8.8 mm`). To fit a different phone, edit the dimensions at the top of `shell_a.scad` and re-export with OpenSCAD.
-- **Material:** Print in **PETG or ASA** — the top of the espresso machine gets warm and PLA can soften or warp.
-- **Test prints first:** Export `test_pocket.stl` and `test_cap.stl` (10-minute prints) to check phone fit and cable clearance before printing the full shell.
-- Full measurements, print settings, and renders are in [`hardware/dock/README.md`](hardware/dock/README.md).
-
-### 2. Rooting & Hardening a Spare Phone (`docs/dock-phone-root-plan.md`)
-Everything we did on our **Xiaomi Mi A2 Lite (Android 10)** is documented in [`docs/dock-phone-root-plan.md`](docs/dock-phone-root-plan.md) and [`tools/dock/`](tools/dock/):
-
-- **Battery Charge Cap (Main reason to root):** [`tools/dock/charge-cap.sh`](tools/dock/charge-cap.sh) runs as a Magisk boot script and holds the battery between **75% and 80%** (draining above 80%, holding at 80%, charging below 75%) so the lithium cell stays cool and healthy instead of sitting at 100% forever.
-- **Opt-In Home Launcher & Kiosk Mode:**
-  - In **Settings → AI & Dock**, toggle **Enable as Home launcher** if you want the phone to boot directly into Luxe (disabled by default so regular phones are never interrupted).
-  - For full kiosk lock-task + silent background updates, provision Device Owner on a freshly wiped phone (with no Google accounts) via ADB:
-    ```bash
-    adb shell dpm set-device-owner com.luxe.companion/.kiosk.DockAdminReceiver
-    ```
-  - **Hidden kiosk exit:** 7 quick taps on the empty middle strip of the left navigation rail open Android Settings.
-- **Debloat & Double-Tap-to-Wake:** [`tools/dock/debloat.sh`](tools/dock/debloat.sh) strips unneeded background packages; [`tools/dock/dt2w.sh`](tools/dock/dt2w.sh) enables kernel double-tap-to-wake on supported touch panels.
-
----
-
-## Architecture Highlights
-
-- **UI:** 100% Jetpack Compose with a bespoke brushed-steel & obsidian design system (`ui/theme/LuxeTheme.kt`, `ui/components/Vetrina.kt`, `ui/components/Components.kt`) — zero Material dependencies, custom Canvas gauges, layered translucent drink glasses, and aspect-clamped density scaling.
-- **Local Persistence:** Room SQLite database (`data/db/LuxeDatabase.kt`) with schema migrations preserved across versions.
-- **Audio DSP:** Pure Kotlin Goertzel pump detector (`audio/PumpDetector.kt`), treble-delta grinder detector (`audio/GrindDetector.kt`), and tone beep detector (`audio/BeepDetector.kt`).
-- **Local Puck Server:** Lightweight embedded `ServerSocket` HTTP server (`puck/PuckServer.kt`) with 15-minute single-use tokens, JPEG header validation, and client-side canvas resizing.
-
----
-
-## Disclaimer
-
-Luxe is an independent, unaffiliated open-source community project. It is **not** affiliated with, endorsed by, or sponsored by SharkNinja Operating LLC. *Ninja* and *Ninja Luxe Café* are trademarks of their respective owners.
+Luxe is a personal project and has nothing to do with SharkNinja. Ninja and Ninja Luxe Café are their trademarks.
