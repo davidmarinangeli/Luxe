@@ -433,6 +433,8 @@
     <string name="care_undo">Annulla</string>
     <string name="care_menu">Menu nascosto</string>
     <string name="care_menu_hint">Si apre tenendo premuto SIZE 3 s. Tocca un valore per segnarlo qui.</string>
+    <string name="froth_ear_listening">In ascolto del montalatte</string>
+    <string name="froth_ear_on">Sto montando… %1$d s</string>
     <string name="care_help">Come si fa</string>
     <string name="care_help_from">Dal manuale ES601EU</string>
     <string name="care_help_ok">Ho capito</string>

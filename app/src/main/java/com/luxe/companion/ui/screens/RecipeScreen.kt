@@ -1,5 +1,11 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.EarRow
+import android.os.SystemClock
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.animation.core.LinearEasing
 import kotlinx.coroutines.delay
 import com.luxe.companion.ui.components.StagedGlass
@@ -100,7 +106,8 @@ import com.luxe.companion.ui.theme.DmSans
 import com.luxe.companion.ui.theme.LocalLuxe
 import kotlin.math.roundToInt
 
-private class RStep(val title: String, val detail: String, val guide: Boolean = false)
+/** [froth]: the START FROTH step, where the mic listens for the frother's beeps. */
+private class RStep(val title: String, val detail: String, val guide: Boolean = false, val froth: Boolean = false)
 
 /** The machine drink a recipe brews, when it brews one (the single variant is built from an espresso double). */
 private fun espressoBase(d: Drink): Drink? {
@@ -167,7 +174,26 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
     }
     fun forward() {
         if (showcase) showcase = false
+        if (steps[cur].froth) vm.markFrothNext()
         if (cur == steps.lastIndex) onDone() else step = cur + 1
+    }
+    // The START FROTH step listens: one beep starts the frother, three end it and the guide moves on.
+    val onFroth = steps.getOrNull(cur)?.froth == true
+    DisposableEffect(onFroth) {
+        if (onFroth) vm.startFrothEar()
+        onDispose { if (onFroth) vm.stopFrothEar() }
+    }
+    val haptic = LocalHapticFeedback.current
+    val frothed = vm.frothsDone
+    var frothSeen by remember { mutableIntStateOf(frothed) }
+    LaunchedEffect(frothed) {
+        if (frothed > frothSeen) {
+            frothSeen = frothed
+            if (steps.getOrNull(cur)?.froth == true) {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                forward()
+            }
+        }
     }
     val fills = spec.layers.indices.map { i -> if (showcase) 1f else if (draining) 0f else if (pours[i] <= cur) 1f else 0f }
     val glowAt = if (showcase || draining) -1 else pours.indices.lastOrNull { pours[it] == cur } ?: -1
@@ -246,6 +272,7 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
                                 onBack = if (cur > 0) { { step = cur - 1 } } else null,
                                 onGuide = { base?.let { vm.recipeFor = recipe; onGuide(it) } },
                                 onNext = ::forward,
+                                ear = if (s.froth) { { FrothEar(vm) } } else null,
                             )
                             else -> UpcomingStep(i + 1, s.title) { if (showcase) showcase = false; step = i }
                         }
@@ -359,7 +386,7 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
         else -> RStep(stringResource(R.string.rs_jug, m), stringResource(R.string.rs_jug_detail))
     }
 
-    @Composable fun frothStep(f: Froth) = RStep(stringResource(R.string.rs_froth, stringResource(f.nameRes)), stringResource(R.string.rs_froth_detail))
+    @Composable fun frothStep(f: Froth) = RStep(stringResource(R.string.rs_froth, stringResource(f.nameRes)), stringResource(R.string.rs_froth_detail), froth = true)
 
     /** Pour the frothed milk; below the MIN line only part of the jug goes in. */
     @Composable fun pourStep(m: Int) = RStep(
@@ -530,6 +557,7 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
                 RStep(
                     stringResource(R.string.gs_froth_go),
                     stringResource(if (d.froth == Froth.COLD_FOAM) R.string.gs_froth_go_cold else R.string.gs_froth_go_detail),
+                    froth = true,
                 ),
             )
             DrinkKind.HOT_WATER -> listOf(
@@ -561,6 +589,7 @@ private fun DoseStepper(dose: Double?, onChange: (String) -> Unit) {
 private fun OpenRecipeStep(
     n: Int, s: RStep, note: String?, modifier: Modifier, next: String,
     onBack: (() -> Unit)?, onGuide: () -> Unit, onNext: () -> Unit,
+    ear: (@Composable () -> Unit)? = null,
 ) {
     val c = LocalLuxe.current
     Column(
@@ -574,8 +603,27 @@ private fun OpenRecipeStep(
         Txt(markAmounts(s.detail), Modifier.padding(start = 46.dp), size = 17.sp, color = c.soft, lineHeight = 24.sp)
         if (note != null) NoteCard(note, Modifier.padding(start = 46.dp), inline = true)
         if (s.guide) Ghost(stringResource(R.string.rc_guide), Modifier.padding(start = 46.dp), icon = Icons.Play, onClick = onGuide)
+        if (ear != null) Box(Modifier.padding(start = 46.dp)) { ear() }
         BackNext(next, onBack, onNext, Modifier.padding(start = 46.dp))
     }
+}
+
+/** The frother's ear, the same row as the grinder's and the pump's. Shown only when the mic is open. */
+@Composable
+private fun FrothEar(vm: LuxeViewModel) {
+    if (!vm.frothListening) return
+    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    LaunchedEffect(vm.frothing) {
+        while (vm.frothing) {
+            now = SystemClock.elapsedRealtime()
+            delay(250)
+        }
+    }
+    EarRow(
+        if (vm.frothing) stringResource(R.string.froth_ear_on, ((now - vm.frothStartedAt) / 1000).toInt())
+        else stringResource(R.string.froth_ear_listening),
+        heard = vm.frothing, level = vm::frothLevel,
+    )
 }
 
 /** A step already done: ticked, small, tap to go back to it. */

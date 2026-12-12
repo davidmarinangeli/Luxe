@@ -20,6 +20,8 @@ import com.luxe.companion.data.machine.Strength
 import com.luxe.companion.data.db.PuckEntity
 import com.luxe.companion.data.db.file
 import com.luxe.companion.audio.GrindDetector
+import com.luxe.companion.audio.BeepDetector
+import com.luxe.companion.audio.MicDetector
 import com.luxe.companion.audio.PumpDetector
 import com.luxe.companion.audio.PumpProbe
 import com.luxe.companion.puck.PuckCheck
@@ -37,6 +39,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** What the brew guide hands to the timer. */
+/** A beep and the noise's end within this time are one grind ending, not two. */
+private const val SAME_END_MS = 3000L
+
+/** The frother's three end beeps come a second apart: all three within this window. */
+private const val FROTH_END_WINDOW_MS = 3500L
+
 class BrewSetup(
     val drink: Drink,
     val grindUsed: Int,
@@ -259,6 +267,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         server.stop()
         probe.stop()
         grindProbe.stop()
+        frothProbe.stop()
     }
 
     /* ----- the grinder's ear (brew guide, grind step) ----- */
@@ -266,8 +275,18 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     private var grindDetector: GrindDetector? = null
     private val grindProbe = PumpProbe(
         File(app.filesDir, "audio"), prefix = "grind", keepMark = "next", event = "grind",
-        detector = { cb -> GrindDetector(cb).also { grindDetector = it } },
+        detector = { cb ->
+            // The grinder's noise, and its beep at the end of the dose (owner's recording, 2026-12-12): either ends the step.
+            val noise = GrindDetector(cb).also { grindDetector = it }
+            val beep = BeepDetector { _, _ -> viewModelScope.launch { onGrindBeep() } }
+            object : MicDetector {
+                override fun feed(buf: ShortArray, n: Int) { noise.feed(buf, n); beep.feed(buf, n) }
+            }
+        },
     ) { on, at -> viewModelScope.launch { onGrind(on, at) } }
+
+    /** When the last grind was counted as finished (elapsedRealtime): a beep and the noise's end count once. */
+    private var grindEndedAt = 0L
 
     /** Listening on the grind step (false: no microphone, or the step is not open). */
     var grindListening by mutableStateOf(false)
@@ -313,9 +332,78 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         if (!grinding) return
         grinding = false
         val s = (at - grindStartedAt) / 1000.0
-        if (s >= GrindDetector.MIN_GRIND_S) {
+        if (s >= GrindDetector.MIN_GRIND_S && at - grindEndedAt > SAME_END_MS) {
+            grindEndedAt = at
             lastGrindS = s
             grindsHeard++
+        }
+    }
+
+    /** The grinder beeps as the dose ends: the step moves on even if the noise was not heard. */
+    private fun onGrindBeep() {
+        val now = SystemClock.elapsedRealtime()
+        if (now - grindEndedAt <= SAME_END_MS) return
+        grindEndedAt = now
+        if (grinding) lastGrindS = (now - grindStartedAt) / 1000.0
+        grinding = false
+        grindProbe.mark("beep")
+        grindsHeard++
+    }
+
+    /* ----- the frother's ear (recipes and froth guides, the START FROTH step) ----- */
+
+    private var frothDetector: BeepDetector? = null
+    private val frothBeeps = ArrayDeque<Long>()
+    private val frothProbe = PumpProbe(
+        File(app.filesDir, "audio"), prefix = "froth", keepMark = "next", event = "beep",
+        detector = { cb -> BeepDetector { a, b -> cb(true, a); cb(false, b) }.also { frothDetector = it } },
+    ) { on, at -> if (on) viewModelScope.launch { onFrothBeep(at) } }
+
+    var frothListening by mutableStateOf(false)
+        private set
+
+    /** Frothing now, as heard from its start beep; when it started (elapsedRealtime). */
+    var frothing by mutableStateOf(false)
+        private set
+    var frothStartedAt by mutableStateOf(0L)
+        private set
+
+    /** Counts up each time the frother's three end beeps are heard: the step moves on. */
+    var frothsDone by mutableStateOf(0)
+        private set
+
+    fun startFrothEar() {
+        frothing = false
+        frothBeeps.clear()
+        frothProbe.start(keep = settings.value[PumpProbe.SETTING] != "off")
+        frothListening = frothDetector != null
+    }
+
+    fun stopFrothEar() {
+        frothProbe.stop()
+        frothDetector = null
+        frothListening = false
+        frothing = false
+    }
+
+    fun markFrothNext() = frothProbe.mark("next")
+
+    fun frothLevel(): Float = ((frothDetector?.overFloor ?: 0.0) / 40.0).coerceIn(0.0, 1.0).toFloat()
+
+    /**
+     * One beep starts the frother, three about a second apart end it (owner's recording, 2026-12-12). The start
+     * beep can be missed (it was, in both recordings): the end's three still finish the step.
+     */
+    private fun onFrothBeep(at: Long) {
+        frothBeeps.addLast(at)
+        while (frothBeeps.isNotEmpty() && at - frothBeeps.first() > FROTH_END_WINDOW_MS) frothBeeps.removeFirst()
+        if (frothBeeps.size >= BeepDetector.FROTH_END_BEEPS) {
+            frothBeeps.clear()
+            frothing = false
+            frothsDone++
+        } else if (!frothing) {
+            frothing = true
+            frothStartedAt = at
         }
     }
 
