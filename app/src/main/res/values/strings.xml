@@ -244,6 +244,7 @@
     <string name="ed_cancel">Annulla</string>
     <string name="ed_save">Salva</string>
     <string name="ed_add">Aggiungi</string>
+    <string name="ed_bag_panel_body">Stesso caffè, sacchetto appena aperto: segna la nuova data di tostatura. Macinatura e temperatura restano.</string>
     <string name="ed_bag_save">Sacchetto aperto</string>
     <string name="ed_use">Usa questo caffè</string>
     <string name="ed_delete">Elimina</string>

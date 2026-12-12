@@ -112,36 +112,71 @@ fun MainScreen(vm: LuxeViewModel, onDrink: (Drink) -> Unit, onBeans: () -> Unit,
     // Until the first shot (and while the guide was never finished) the hero card offers the setup guide.
     val firstTime = shots.isEmpty() && settings[SETUP_DONE_KEY] == null
 
+    val toggleTheme = { vm.put("theme", if (vm.settings.value["theme"] == "light") "dark" else "light") }
+
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Categories only: the coffee in use moved into the "usual" card, where its grind is shown.
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(44.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Category.entries.forEach { cat ->
-                Pill(stringResource(cat.nameRes), on = cat == category, icon = categoryIcon(cat)) { category = cat }
+        // Categories scroll sideways and slide under the coffee in use, which sits top right (owner, 2026-12-12:
+        // the hero card went, its space goes to the drinks).
+        val beanW = 268.dp
+        Box(Modifier.fillMaxWidth().height(52.dp)) {
+            val cats = rememberLazyListState()
+            val back = cats.canScrollBackward
+            LazyRow(
+                Modifier.fillMaxSize()
+                    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        val w = size.width
+                        val under = (beanW + 8.dp).toPx()
+                        val fade = 56.dp.toPx()
+                        drawRect(
+                            Brush.horizontalGradient(
+                                0f to (if (back) Color.Transparent else Color.Black), (fade / w) to Color.Black,
+                                ((w - under - fade) / w) to Color.Black, ((w - under) / w) to Color.Transparent,
+                                1f to Color.Transparent,
+                            ),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    },
+                state = cats,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(end = beanW + 20.dp),
+            ) {
+                items(Category.entries.size) { i ->
+                    val cat = Category.entries[i]
+                    Pill(stringResource(cat.nameRes), on = cat == category, icon = categoryIcon(cat)) { category = cat }
+                }
             }
+            BeanChip(bean, Modifier.align(Alignment.CenterEnd).width(beanW), onBeans, toggleTheme)
         }
-        // Community (19 recipes and growing): the whole width, a row that swipes sideways (owner chose C1, 2026-12-11).
+        if (firstTime) SetupBanner(onSetup)
+        // Community (19 recipes and growing): a row that swipes sideways (owner chose C1, 2026-12-11).
         if (category == Category.COMMUNITY) {
             CommunityRow(MachineFacts.drinksIn(category), Modifier.fillMaxWidth().weight(1f), onDrink)
-        } else Row(
-            Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            UsualCard(
-                usual, settings, bean, firstTime,
-                onStart = { if (firstTime) onSetup() else onDrink(usual) },
-                onBeans = onBeans,
-                onToggleTheme = { vm.put("theme", if (vm.settings.value["theme"] == "light") "dark" else "light") },
+        } else {
+            DrinkGrid(
+                MachineFacts.drinksIn(category), category, usual.id.takeIf { !firstTime },
+                Modifier.fillMaxWidth().weight(1f), onDrink,
             )
-            DrinkGrid(MachineFacts.drinksIn(category), category, Modifier.weight(1f).fillMaxHeight(), onDrink)
         }
+    }
+}
+
+/** First run, until a shot is logged or the guide is finished: the way into the setup guide, above the drinks. */
+@Composable
+private fun SetupBanner(onSetup: () -> Unit) {
+    val c = LocalLuxe.current
+    Row(
+        Modifier.fillMaxWidth().glass(24.dp).padding(start = 20.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            H(stringResource(R.string.ob_home_first), 20.sp)
+            Txt(stringResource(R.string.home_setup_body), size = 14.sp, color = c.soft, maxLines = 1, minSize = 12.sp)
+        }
+        Cta(stringResource(R.string.home_setup_go), Modifier.width(180.dp), onClick = onSetup)
     }
 }
 
@@ -176,86 +211,34 @@ fun FreshRing(fraction: Float, size: androidx.compose.ui.unit.Dp = 32.dp, stale:
     }
 }
 
-/** The coffee in use: ring, full name, day of its window. Tap to open the beans. */
+/**
+ * The coffee in use, top right of Home: ring, name, day of its window. Tap opens the beans; a long press
+ * switches between the dark steel and the light Nordic theme (stopgap until a real switch).
+ */
 @Composable
-private fun BeanLine(bean: BeanEntity?, onClick: () -> Unit) {
+private fun BeanChip(bean: BeanEntity?, modifier: Modifier, onClick: () -> Unit, onLongPress: () -> Unit) {
     val c = LocalLuxe.current
     val day = bean?.let { beanDay(it) }
     val fraction = if (day == null) 0f else day.toFloat() / BrewPrefs.BEAN_OK_DAYS
     Row(
-        Modifier
-            .fillMaxWidth()
-            .press(onClick = onClick)
-            .padding(vertical = 2.dp),
+        modifier
+            .height(52.dp)
+            .glass(RoundedCornerShape(26.dp))
+            .pointerInput(Unit) { detectTapGestures(onTap = { onClick() }, onLongPress = { onLongPress() }) }
+            .padding(start = 10.dp, end = 18.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FreshRing(fraction, 30.dp, stale = day != null && day > BrewPrefs.BEAN_OK_DAYS)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Txt(bean?.name ?: stringResource(R.string.bean_none), size = 14.sp, weight = FontWeight.Bold, lineHeight = 17.sp, maxLines = 2)
+        FreshRing(fraction, 32.dp, stale = day != null && day > BrewPrefs.BEAN_OK_DAYS)
+        Column(Modifier.weight(1f)) {
+            Txt(bean?.name ?: stringResource(R.string.bean_none), size = 15.sp, weight = FontWeight.Bold, maxLines = 1, minSize = 12.sp)
             val sub = when {
                 bean == null -> stringResource(R.string.bean_none_sub)
                 day == null -> stringResource(R.string.roast_unknown_short)
                 else -> stringResource(R.string.bean_day_of, day, BrewPrefs.BEAN_OK_DAYS)
             }
-            Txt(sub, size = 14.sp, color = c.mute, maxLines = 1)
+            Txt(sub, size = 14.sp, color = c.mute, maxLines = 1, minSize = 12.sp)
         }
-    }
-}
-
-@Composable
-private fun UsualCard(
-    drink: Drink,
-    settings: Map<String, String>,
-    bean: BeanEntity?,
-    firstTime: Boolean,
-    onStart: () -> Unit,
-    onBeans: () -> Unit,
-    onToggleTheme: () -> Unit,
-) {
-    val c = LocalLuxe.current
-    val strength = Strength.ofDots(settings["strength.${drink.id}"]?.toIntOrNull()) ?: drink.defaultStrength
-    val scope = BrewPrefs.scope(bean)
-    val grind = BrewPrefs.mine(settings, scope, drink.id) ?: BrewPrefs.rec(settings, scope, drink.id)
-    val temp = BrewPrefs.temp(settings, scope)
-    Column(
-        Modifier
-            .width(248.dp)
-            .fillMaxHeight()
-            .glass(24.dp)
-            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
-    ) {
-        // Long press here switches between the dark steel and the light Nordic theme.
-        Lab(
-            if (firstTime) stringResource(R.string.home_welcome)
-            else stringResource(greeting()) + " · " + stringResource(R.string.usual),
-            Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { onToggleTheme() }) },
-        )
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(bottom = 10.dp), contentAlignment = Alignment.BottomCenter) {
-            val spec = glassOf(drink)
-            // As big as the room allows, leaving space for the steam.
-            DrinkGlass(spec, scale = ((maxHeight.value - 16f) / spec.h).coerceIn(.5f, 1.4f), delayMs = 150)
-        }
-        if (firstTime) {
-            H(stringResource(R.string.ob_home_first), 22.sp)
-            Spacer(Modifier.height(4.dp))
-            Txt(stringResource(R.string.home_setup_body), size = 14.sp, color = c.soft, lineHeight = 19.sp)
-        } else {
-            H(stringResource(drink.nameRes), 22.sp)
-            Spacer(Modifier.height(3.dp))
-            Txt(tileSpec(drink), size = 15.sp, color = c.soft, weight = FontWeight.Medium, maxLines = 1)
-            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                // Unknown values are hidden rather than shown as a dash.
-                if (grind != null) Tag(grind.toString(), stringResource(R.string.tag_grind))
-                Tag(strength.glyph, valueColor = c.acc)
-                if (drink.tempControl) Tag(temp.label)
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        BeanLine(bean, onBeans)
-        Spacer(Modifier.height(10.dp))
-        val label = stringResource(if (firstTime) R.string.home_setup_go else R.string.home_prepare)
-        Cta(label, Modifier.fillMaxWidth(), onClick = onStart)
     }
 }
 
@@ -264,7 +247,7 @@ private fun UsualCard(
  * taken from the longest text, so every tile has the same layout (owner, 2026-12-09).
  */
 @Composable
-private fun DrinkGrid(drinks: List<Drink>, category: Category, modifier: Modifier, onDrink: (Drink) -> Unit) {
+private fun DrinkGrid(drinks: List<Drink>, category: Category, usualId: String?, modifier: Modifier, onDrink: (Drink) -> Unit) {
     val gap = 12.dp
     val pad = 14.dp
     BoxWithConstraints(modifier) {
@@ -284,7 +267,7 @@ private fun DrinkGrid(drinks: List<Drink>, category: Category, modifier: Modifie
         // Room left for the glass, the steam above it and the floor glow under it.
         val stage = tileH - 12.dp - 14.dp - textH - 6.dp
         val tallest = drinks.maxOfOrNull { glassOf(it).h } ?: 1f
-        val scale = ((stage.value - 14f) / tallest).coerceIn(.6f, 1.25f)
+        val scale = ((stage.value - 14f) / tallest).coerceIn(.6f, 1.5f)
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap)) {
             for (r in 0..1) {
                 Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(gap)) {
@@ -295,7 +278,7 @@ private fun DrinkGrid(drinks: List<Drink>, category: Category, modifier: Modifie
                         // Keyed by category so every switch replays the staggered entrance and the pour.
                         if (d != null) {
                             key(category, d.id) {
-                                DrinkTile(d, i, scale, nameSize, nameLines, specSize, specLines, cell) { onDrink(d) }
+                                DrinkTile(d, i, scale, nameSize, nameLines, specSize, specLines, cell, usual = d.id == usualId) { onDrink(d) }
                             }
                         } else {
                             Spacer(cell)
@@ -411,6 +394,7 @@ private fun DrinkTile(
     specSize: TextUnit,
     specLines: Int,
     modifier: Modifier,
+    usual: Boolean = false,
     onClick: () -> Unit,
 ) {
     val c = LocalLuxe.current
@@ -434,6 +418,8 @@ private fun DrinkTile(
     ) {
         Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = 12.dp), contentAlignment = Alignment.BottomCenter) {
             DrinkGlass(glassOf(drink), scale = scale, delayMs = 160L + 70L * index)
+            // The drink made most often lost its hero card (2026-12-12); its tile says so instead.
+            if (usual) Lab(stringResource(R.string.usual), Modifier.align(Alignment.TopStart), color = c.acc)
         }
         TileName(stringResource(drink.nameRes), nameSize, nameLines)
         Spacer(Modifier.height(3.dp))

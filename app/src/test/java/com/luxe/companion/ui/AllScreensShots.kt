@@ -131,7 +131,7 @@ class AllScreensShots {
                     if (screen == "shelf") ShelfScreen(vm)
                     else Row {
                         val section = when (screen) {
-                            "beans", "beans_bag", "beans_new" -> Section.BEANS
+                            "beans", "beans_bag", "beans_new", "beans_edit" -> Section.BEANS
                             "log", "coach_ask", "coach" -> Section.LOG
                             "care" -> Section.CARE
                             else -> Section.DRINKS
@@ -153,6 +153,7 @@ class AllScreensShots {
                                     "beans" -> BeansScreen(vm) {}
                                     "beans_bag" -> BeansScreen(vm, startIn = "bag") {}
                                     "beans_new" -> BeansScreen(vm, startIn = "new") {}
+                                    "beans_edit" -> BeansScreen(vm, startIn = "edit") {}
                                     "log" -> LogScreen(vm) {}
                                     "coach_ask" -> CoachScreen(vm, shotId, {}, {})
                                     "coach" -> CoachScreen(vm, shotId - 1, {}, {})
@@ -188,7 +189,7 @@ class AllScreensShots {
             rule.runOnUiThread { view.draw(Canvas(bmp)) }
             File(out, "all_${name}_${if (light) "light" else "dark"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        val screens = listOf("main", "brew", "brew_grind", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "log", "coach_ask", "coach", "care", "recipe", "community", "home_community", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "puck", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf")
+        val screens = listOf("main", "brew", "brew_grind", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "log", "coach_ask", "coach", "care", "recipe", "community", "home_community", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "puck", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf")
         val only = System.getProperty("luxe.screens")?.split(",")?.map { it.trim() }
         for (l in listOf(false, true)) {
             light = l
