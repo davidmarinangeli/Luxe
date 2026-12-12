@@ -254,6 +254,7 @@ everything is still open.
   next to the dock's app: a cloud build is signed with another debug key, so it cannot update the real app (the
   Mac's `~/.android/debug.keystore` signs that one). No Gemini key built in (type it on the dock), not device owner
   (no kiosk), RECORD_AUDIO needs `pm grant`.
+- Screen map + design-system audit (2026-12-12): every render dark/light with notes on https://claude.ai/artifact/1GSvPXvghL3Kr9qrf24Cc7, audit in `docs/design-system.md` (no type/radius/spacing tokens in code yet; Care has three button heights; BackNext 48 vs 56).
 - Design review 2026-12-09 (owner: tiles basic, chips/CTAs basic, text too small, log items small; "do it again from
   the ground up"): `AllScreensShots` renders every screen inside the rail with a lived-in DB (`app/build/shots/all_*.png`;
   `-Pscreens=beans,care` renders only those). Three proposals on https://claude.ai/artifact/G4GjLshMWVwfAHjd9eKxQd (A Vetrina,
