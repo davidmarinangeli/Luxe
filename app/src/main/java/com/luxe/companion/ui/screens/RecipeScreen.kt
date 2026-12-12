@@ -225,7 +225,8 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
         /* ----- the glass, big, filling with the steps (the jug for the froth guides); on a machine step the
            panel plays that step's clip and the glass waits small in the corner ----- */
         val rawVideo = steps.getOrNull(cur)?.video?.takeIf { !showcase && !draining }
-        val video = rawVideo?.takeIf { ClipAssets.hasClip(ctx, profile.model, it.clipName) }
+        val clipRev = ClipAssets.revision
+        val video = rawVideo?.takeIf { remember(profile.model, it.clipName, clipRev) { ClipAssets.hasClip(ctx, profile.model, it.clipName) } }
         var stopped by remember(cur) { mutableStateOf(false) }
         val panelShape = RoundedCornerShape(26.dp)
         Box(

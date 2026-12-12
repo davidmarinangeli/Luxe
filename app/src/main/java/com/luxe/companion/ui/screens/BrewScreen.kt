@@ -244,7 +244,8 @@ fun BrewScreen(
     }
 
     val clipName = BREW_CLIPS[step - 1]
-    val clipAvailable = remember(profile.model, clipName) { ClipAssets.hasClip(ctx, profile.model, clipName) }
+    val clipRev = ClipAssets.revision
+    val clipAvailable = remember(profile.model, clipName, clipRev) { ClipAssets.hasClip(ctx, profile.model, clipName) }
     var playing by remember(step, clipAvailable) {
         mutableStateOf(clipAvailable && (if (step == GRIND_STEP) startPlaying && step == startStep else true))
     }

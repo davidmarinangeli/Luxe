@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
@@ -290,7 +291,8 @@ private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, o
         else -> stringResource(R.string.care_menu) to listOf(R.string.care_menu_1, R.string.care_menu_2, R.string.care_menu_3, R.string.care_menu_4).map { stringResource(it) }
     }
     val key = when (topic) { "filter" -> CareKeys.FILTER; "clean" -> CareKeys.CLEAN; "descale" -> CareKeys.DESCALE; else -> null }
-    val hasClip = topic == "filter" && ClipAssets.hasClip(ctx, profile.model, "setup_06")
+    val clipRev = ClipAssets.revision
+    val hasClip = topic == "filter" && remember(profile.model, clipRev) { ClipAssets.hasClip(ctx, profile.model, "setup_06") }
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(
             Modifier.weight(1f).fillMaxHeight().glass(24.dp).padding(start = 22.dp, end = 18.dp, top = 16.dp, bottom = 14.dp),

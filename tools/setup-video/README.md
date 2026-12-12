@@ -14,25 +14,25 @@ If you are building Luxe for your own personal dock and want muted, looping step
 2. `app/src/main/assets/clips/` is **git-ignored**, so you will never accidentally push copyrighted media to GitHub.
 3. At runtime, `ClipAssets` (`ui/components/Clip.kt`) automatically detects clips matching the active machine model (`ES501`, `ES601`, or `ES701`) and plays them in place.
 
-## Generating Clips Locally
+## Generating & Pushing Clips Over Wi-Fi (Zero Cable, Survives OTA Updates)
 
-Install `ffmpeg` (and `yt-dlp` if using `--download`), then run:
+Install `ffmpeg` and `yt-dlp` (`brew install ffmpeg yt-dlp`), open **Care → Settings → Machine → Receive over Wi-Fi** on your dock, and run:
 
 ```bash
 # Ninja Luxe Café Premier (ES601 — official YouTube Getting Started video)
-python3 tools/setup-video/build_clips.py --model es601 --download
+python3 tools/setup-video/build_clips.py --model es601 --download --push http://<dock-ip>:8765/c/<token>
 
 # Ninja Luxe Café Pro (ES701 — official Vimeo Getting Started video)
-python3 tools/setup-video/build_clips.py --model es701 --download
+python3 tools/setup-video/build_clips.py --model es701 --download --push http://<dock-ip>:8765/c/<token>
 
 # Ninja Luxe Café Essential (ES501)
-python3 tools/setup-video/build_clips.py --model es501 --download
+python3 tools/setup-video/build_clips.py --model es501 --download --push http://<dock-ip>:8765/c/<token>
 
-# Or pass your own local recording / downloaded MP4:
+# Or pass your own local MP4 without --download (or omit --push to bake into a local APK build):
 python3 tools/setup-video/build_clips.py --model es601 --input /path/to/video.mp4
 ```
 
-Then build and install the APK as usual (`./gradlew assembleRelease`).
+Clips pushed via `--push` (or via the QR upload webpage) are stored in persistent app storage (`filesDir/clips/<model>/`) so they survive every future public GitHub Release update automatically.
 
 ## Clip Names Recognized by the App
 

@@ -24,8 +24,10 @@ import kotlin.concurrent.thread
  */
 class PuckServer(
     private val dir: File,
+    private val clipsDir: File = File(dir.parentFile ?: dir, "clips"),
     private val langProvider: () -> String = { "en" },
     private val onKey: (String) -> Unit = {},
+    private val onClip: (model: String, name: String) -> Unit = { _, _ -> },
     private val onPhoto: (stage: String, file: File) -> Unit,
 ) {
     private class Token(val stage: String, val created: Long)
@@ -74,6 +76,17 @@ class PuckServer(
         return "http://$ip:$PORT/k/$t"
     }
 
+    /** Multi-file upload URL (15 min TTL) to push step video clips + posters for [modelId] over Wi-Fi. */
+    fun newClipsUrl(modelId: String): String? {
+        val ip = lanAddress() ?: return null
+        val stage = "$STAGE_CLIPS$modelId"
+        tokens.entries.removeIf { it.value.stage.startsWith(STAGE_CLIPS) }
+        val bytes = ByteArray(9).also { random.nextBytes(it) }
+        val t = bytes.joinToString("") { "%02x".format(it) }
+        tokens[t] = Token(stage, System.currentTimeMillis())
+        return "http://$ip:$PORT/c/$t"
+    }
+
     private fun valid(token: String): Token? {
         val t = tokens[token] ?: return null
         if (System.currentTimeMillis() - t.created > TOKEN_TTL_MS) { tokens.remove(token); return null }
@@ -95,7 +108,9 @@ class PuckServer(
         val parts = request.split(" ")
         if (parts.size < 2) return respond(out, 400, "text/plain", "bad request")
         val method = parts[0]
-        val path = parts[1].substringBefore('?')
+        val rawPath = parts[1]
+        val path = rawPath.substringBefore('?')
+        val query = rawPath.substringAfter('?', "")
         when {
             // Connectivity check: http://<dock>:8765/ answers while the puck screen is open.
             method == "GET" && path == "/" -> {
@@ -108,6 +123,36 @@ class PuckServer(
                         "<body style='font:20px sans-serif;background:#16181b;color:#eee;padding:32px'>" +
                         "<h2 style='color:#e8b26a'>$okTitle</h2>$okBody</body>",
                 )
+            }
+            method == "GET" && path.startsWith("/c/") -> {
+                val token = path.removePrefix("/c/")
+                val t = valid(token)?.takeIf { it.stage.startsWith(STAGE_CLIPS) }
+                    ?: return respond(out, 410, HTML, clipsPage(null, ""))
+                val model = t.stage.removePrefix(STAGE_CLIPS)
+                respond(out, 200, HTML, clipsPage(token, model))
+            }
+            method == "POST" && path.startsWith("/c/") -> {
+                val token = path.removePrefix("/c/")
+                val t = valid(token)?.takeIf { it.stage.startsWith(STAGE_CLIPS) }
+                    ?: return respond(out, 410, "application/json", """{"ok":false,"error":"expired"}""")
+                val model = t.stage.removePrefix(STAGE_CLIPS)
+                val fileName = query.split('&')
+                    .firstOrNull { it.startsWith("file=") }
+                    ?.substringAfter("file=")
+                    ?.let { java.net.URLDecoder.decode(it, "UTF-8") }
+                    ?.trim()
+                    .orEmpty()
+                if (!CLIP_NAME.matches(fileName)) return respond(out, 400, "text/plain", "invalid clip filename")
+                val length = headers["content-length"]?.toIntOrNull() ?: return respond(out, 411, "text/plain", "length required")
+                if (length <= 0 || length > MAX_CLIP_BYTES) return respond(out, 413, "text/plain", "too large")
+                val bytes = readFully(input, length) ?: return respond(out, 400, "text/plain", "short body")
+                val targetDir = File(clipsDir, model).apply { mkdirs() }
+                val tmp = File(targetDir, "$fileName.part")
+                val dest = File(targetDir, fileName)
+                tmp.writeBytes(bytes)
+                if (!tmp.renameTo(dest)) { dest.writeBytes(bytes); tmp.delete() }
+                respond(out, 200, "application/json", """{"ok":true,"file":"$fileName"}""")
+                onClip(model, fileName)
             }
             method == "GET" && path.startsWith("/k/") -> {
                 val token = path.removePrefix("/k/")
@@ -280,11 +325,50 @@ main{max-width:420px;width:100%;padding:24px;box-sizing:border-box}h1{font-size:
 </style></head><body><main><div class=l>Luxe · dock</div><h1>$title</h1>$body</main></body></html>"""
     }
 
+    /** Browser upload page for pushing local .mp4 / .jpg clips to the dock over Wi-Fi. */
+    private fun clipsPage(token: String?, model: String): String {
+        val it = langProvider() == "it"
+        val title = if (it) "Clip video (${model.uppercase()})" else "Step video clips (${model.uppercase()})"
+        val expiredMsg = if (it) "Sessione scaduta. Riapri Impostazioni → Macchina sul dock."
+        else "Session expired. Re-open Settings → Machine on the dock."
+        val hintMsg = if (it) "Seleziona tutti i file <code>.mp4</code> e <code>.jpg</code> generati da <code>build_clips.py</code>, oppure usa <code>--push</code> da terminale."
+        else "Select all <code>.mp4</code> and <code>.jpg</code> files generated by <code>build_clips.py</code>, or push directly with <code>--push</code> from your terminal."
+        val btn = if (it) "Seleziona file .mp4 / .jpg" else "Choose .mp4 / .jpg files"
+        val doneMsg = if (it) " caricati sul dock ✓ (salvati anche dopo futuri aggiornamenti)" else " uploaded to dock ✓ (persisted across future updates)"
+        val body = if (token == null) {
+            "<p class=s>$expiredMsg</p>"
+        } else {
+            """
+<p class=s>$hintMsg</p>
+<label class=cta id=pick>$btn<input id=f type=file accept=".mp4,.jpg,video/mp4,image/jpeg" multiple hidden></label>
+<p id=st class=s></p>
+<script>
+const f=document.getElementById('f'),st=document.getElementById('st');
+f.onchange=async()=>{const list=[...f.files];if(!list.length)return;let ok=0;
+ for(let i=0;i<list.length;i++){const file=list[i];st.textContent=(i+1)+'/'+list.length+' · '+file.name+'…';
+  try{const r=await fetch('/c/$token?file='+encodeURIComponent(file.name),{method:'POST',body:file});if(r.ok)ok++;}catch(e){}}
+ st.textContent=ok+'/'+list.length+'$doneMsg';};
+</script>"""
+        }
+        val htmlLang = if (it) "it" else "en"
+        return """<!doctype html><html lang=$htmlLang><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Luxe · $title</title><style>
+body{margin:0;min-height:100vh;background:#15181b;color:#f1e9de;font:16px/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center}
+main{max-width:460px;width:100%;padding:24px;box-sizing:border-box}h1{font-size:26px;line-height:1.15;margin:0 0 12px}
+.l{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8d867d}.s{color:#b9b1a6}
+code{background:#23272c;padding:2px 6px;border-radius:6px;font-size:14px;color:#e8b26a}
+.cta{display:block;margin:20px 0 12px;padding:16px;border-radius:32px;background:#e8b26a;color:#1b1410;font-weight:700;text-align:center;font-size:18px;cursor:pointer}
+</style></head><body><main><div class=l>Luxe · dock</div><h1>$title</h1>$body</main></body></html>"""
+    }
+
     companion object {
         const val PORT = 8765
         private const val STAGE_KEY = "key"
+        private const val STAGE_CLIPS = "clips:"
+        private val CLIP_NAME = Regex("""^[a-z0-9_]+\.(mp4|jpg)$""")
         private const val HTML = "text/html; charset=utf-8"
         private const val MAX_BYTES = 8 * 1024 * 1024
+        private const val MAX_CLIP_BYTES = 12 * 1024 * 1024
         private const val TOKEN_TTL_MS = 15 * 60_000L
 
         fun lanAddress(): String? = runCatching {

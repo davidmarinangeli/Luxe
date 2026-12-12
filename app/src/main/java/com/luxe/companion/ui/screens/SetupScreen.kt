@@ -476,7 +476,8 @@ private fun Stage(s: SetupStep, lift: Dp) {
     val profile = LocalMachineProfile.current
     val i = s.art.ordinal
     val clipName = "setup_%02d".format(Locale.US, i)
-    val hasClip = remember(profile.model, clipName) { ClipAssets.hasClip(ctx, profile.model, clipName) }
+    val clipRev = ClipAssets.revision
+    val hasClip = remember(profile.model, clipName, clipRev) { ClipAssets.hasClip(ctx, profile.model, clipName) }
     val enter = remember { Animatable(0f) }
     LaunchedEffect(Unit) { enter.animateTo(1f, tween(700, easing = FastOutSlowInEasing)) }
 

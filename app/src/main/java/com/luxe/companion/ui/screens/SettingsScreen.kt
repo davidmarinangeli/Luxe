@@ -49,6 +49,7 @@ import com.luxe.companion.data.machine.MachineRegion
 import com.luxe.companion.gemini.ShotReader
 import com.luxe.companion.geminiKey
 import com.luxe.companion.kiosk.Kiosk
+import com.luxe.companion.ui.components.ClipAssets
 import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Icons
@@ -114,7 +115,23 @@ fun SettingsScreen(vm: LuxeViewModel, onBack: () -> Unit, onRerunOnboarding: () 
 @Composable
 private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
     val c = LocalLuxe.current
+    val ctx = LocalContext.current
     val profile = LocalMachineProfile.current
+    val clipRev = ClipAssets.revision
+    val clipCount = remember(profile.model, clipRev) { ClipAssets.installedCount(ctx, profile.model) }
+    var receivingClips by rememberSaveable { mutableStateOf(false) }
+    var clipsUrl by remember { mutableStateOf<String?>(null) }
+
+    DisposableEffect(receivingClips, profile.model) {
+        if (receivingClips) {
+            vm.startPuckServer()
+            clipsUrl = vm.clipsUploadUrl(profile.model.id)
+        } else {
+            clipsUrl = null
+        }
+        onDispose { if (receivingClips) vm.stopPuckServer() }
+    }
+
     Column(
         Modifier.fillMaxSize().fadeBottom(.92f).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -175,6 +192,56 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
                 Modifier.width(240.dp),
                 fill = true,
             ) { vm.put(AppPrefs.UNITS, listOf("auto", "ml", "oz")[it]) }
+        }
+
+        /* ----- Optional persistent step video clips (pushed over Wi-Fi; survive OTA updates) ----- */
+        Column(
+            Modifier.fillMaxWidth().glass(18.dp).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Txt(stringResource(R.string.set_clips_title), size = 15.sp, weight = FontWeight.SemiBold)
+                    Txt(
+                        if (clipCount > 0) stringResource(R.string.set_clips_count, clipCount, profile.model.code)
+                        else stringResource(R.string.set_clips_none),
+                        size = 13.sp,
+                        color = if (clipCount > 0) c.acc else c.mute,
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (clipCount > 0) {
+                        Ghost(stringResource(R.string.set_clips_clear), height = 38.dp, icon = Icons.Trash) {
+                            ClipAssets.clearLocal(ctx, profile.model)
+                        }
+                    }
+                    Ghost(
+                        stringResource(if (receivingClips) R.string.set_clips_stop else R.string.set_clips_receive),
+                        height = 38.dp,
+                        icon = Icons.Wifi,
+                    ) { receivingClips = !receivingClips }
+                }
+            }
+            if (receivingClips) {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (clipsUrl != null) {
+                        QrCode(clipsUrl!!, 112.dp)
+                        Txt(
+                            stringResource(R.string.set_clips_hint, profile.model.id, clipsUrl!!),
+                            Modifier.weight(1f),
+                            size = 12.sp,
+                            color = c.soft,
+                            lineHeight = 17.sp,
+                        )
+                    } else {
+                        Txt(stringResource(R.string.set_ai_qr_nowifi), size = 13.sp, color = c.mute)
+                    }
+                }
+            }
         }
         Spacer(Modifier.height(12.dp))
     }

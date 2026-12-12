@@ -1019,6 +1019,17 @@
     <string name="set_ai_qr_nowifi">Connect to Wi-Fi to show the phone-paste QR.</string>
     <string name="set_ai_qr_show">Scan QR from phone</string>
     <string name="set_ai_qr_hide">Hide QR</string>
+    <string name="set_clips_title">Step video clips (optional)</string>
+    <string name="set_clips_count">%1$d clips installed for %2$s (persisted across updates)</string>
+    <string name="set_clips_none">No local clips yet · using built-in visuals</string>
+    <string name="set_clips_receive">Receive over Wi-Fi</string>
+    <string name="set_clips_stop">Stop server</string>
+    <string name="set_clips_clear">Clear</string>
+    <string name="set_clips_hint">Scan the QR or run on your computer:\npython3 tools/setup-video/build_clips.py --model %1$s --download --push %2$s</string>
+    <string name="onb_machine_sub">Tap your machine to tailor drinks, baskets, tamper &amp; pump frequency</string>
+    <string name="model_es501_tag">2-in-1 · Compact</string>
+    <string name="model_es601_tag">3-in-1 · Cold Brew</string>
+    <string name="model_es701_tag">3-in-1 · Lever Tamper</string>
     <string name="set_ai_test">Test key</string>
     <string name="set_ai_testing">Testing…</string>
     <string name="set_ai_ok">Connected ✓</string>

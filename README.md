@@ -116,23 +116,21 @@ The included workflow [`.github/workflows/release.yml`](.github/workflows/releas
 
 > **Why aren't videos bundled in the repo?** SharkNinja's official *"Getting Started"* videos are copyrighted, so public builds ship without embedded MP4s. Instead, the app shows clean built-in step visuals plus a QR code linking directly to SharkNinja's official video for your selected model (`ES501`, `ES601`, or `ES701`).
 
-If you want short, muted looping clips inside the **Setup**, **Brew**, and **Froth** guides on your personal build, run our local clip builder script (requires `ffmpeg` and optionally `yt-dlp`):
+If you want short, muted looping clips inside the **Setup**, **Brew**, and **Froth** guides on your dock, you don't even need Android Studio or a USB cable:
 
-```bash
-# Ninja Luxe Café Premier (ES601 — official YouTube Getting Started video)
-python3 tools/setup-video/build_clips.py --model es601 --download
+1. On your dock, open **Care → Settings → Machine → Receive over Wi-Fi** (shows a local URL like `http://192.168.1.42:8765/c/<token>` + QR).
+2. On your computer (requires `ffmpeg` and `yt-dlp`), run one command:
+   ```bash
+   # Premier ES601 (YouTube official guide) — slices & pushes over Wi-Fi in one step:
+   python3 tools/setup-video/build_clips.py --model es601 --download --push http://<dock-ip>:8765/c/<token>
 
-# Ninja Luxe Café Pro (ES701 — official Vimeo Getting Started video)
-python3 tools/setup-video/build_clips.py --model es701 --download
+   # Pro ES701 (Vimeo official guide):
+   python3 tools/setup-video/build_clips.py --model es701 --download --push http://<dock-ip>:8765/c/<token>
 
-# Ninja Luxe Café Essential (ES501)
-python3 tools/setup-video/build_clips.py --model es501 --download
-
-# Or slice from your own local MP4 file:
-python3 tools/setup-video/build_clips.py --model es601 --input /path/to/video.mp4
-```
-
-Clips and posters are written to `app/src/main/assets/clips/<model>/` (which is **git-ignored**). Rebuild the APK (`./gradlew assembleRelease`) and Luxe automatically detects and plays the clips matching the selected machine model. See [`tools/setup-video/README.md`](tools/setup-video/README.md) for clip naming and custom recordings.
+   # Essential ES501:
+   python3 tools/setup-video/build_clips.py --model es501 --download --push http://<dock-ip>:8765/c/<token>
+   ```
+3. Clips are saved to persistent app storage (`filesDir/clips/<model>/`) so **they survive every future OTA app update** while keeping the public APK lean and copyright-clean. You can also omit `--push` to bundle them into a local source build (`app/src/main/assets/clips/<model>/`, git-ignored). See [`tools/setup-video/README.md`](tools/setup-video/README.md) for details.
 
 ---
 

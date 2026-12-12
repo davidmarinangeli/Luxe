@@ -1019,6 +1019,17 @@
     <string name="set_ai_qr_nowifi">Connetti al Wi-Fi per mostrare il QR di invio dal telefono.</string>
     <string name="set_ai_qr_show">Invia via QR dal telefono</string>
     <string name="set_ai_qr_hide">Nascondi QR</string>
+    <string name="set_clips_title">Clip video dei passi (facoltativi)</string>
+    <string name="set_clips_count">%1$d clip installati per %2$s (restano dopo gli aggiornamenti)</string>
+    <string name="set_clips_none">Nessun clip locale · grafica integrata attiva</string>
+    <string name="set_clips_receive">Ricevi via Wi-Fi</string>
+    <string name="set_clips_stop">Ferma server</string>
+    <string name="set_clips_clear">Svuota</string>
+    <string name="set_clips_hint">Inquadra il QR oppure lancia dal computer:\npython3 tools/setup-video/build_clips.py --model %1$s --download --push %2$s</string>
+    <string name="onb_machine_sub">Scegli il tuo modello per adattare bevande, filtri, pressatura e pompa</string>
+    <string name="model_es501_tag">2-in-1 · Compatta</string>
+    <string name="model_es601_tag">3-in-1 · Cold Brew</string>
+    <string name="model_es701_tag">3-in-1 · Leva integrata</string>
     <string name="set_ai_test">Verifica</string>
     <string name="set_ai_testing">Verifico…</string>
     <string name="set_ai_ok">Connessione OK ✓</string>

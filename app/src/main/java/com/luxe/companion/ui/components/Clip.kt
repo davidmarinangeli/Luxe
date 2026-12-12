@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -26,42 +29,85 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.luxe.companion.data.machine.MachineModel
+import java.io.File
 import kotlin.math.max
 
+sealed interface ClipSource {
+    data class LocalFile(val file: File) : ClipSource
+    data class BundledAsset(val path: String) : ClipSource
+}
+
 /**
- * Optional local video clips under `assets/clips/<model>/<name>.mp4` (+ `<name>.jpg` poster).
+ * Optional local video clips:
+ *  1. Persistent on-device storage: `filesDir/clips/<model>/<name>.mp4` (+ `.jpg`), pushed once
+ *     over Wi-Fi from Settings -> Machine -> Step video clips (survives every future OTA update!).
+ *  2. Compile-time APK assets: `assets/clips/<model>/<name>.mp4` (+ `.jpg`), for local dev builds.
  *
- * Public builds ship without copyrighted manufacturer video binaries; developers building locally
- * can populate `app/src/main/assets/clips/<es501|es601|es701>/` via `tools/setup-video/build_clips.py`
- * and the app picks them up automatically per selected Ninja Luxe model.
+ * Public GitHub Releases ship without copyrighted manufacturer videos; when no clip is installed,
+ * screens fall back cleanly to built-in Vetrina visuals and official video QR links.
  */
 object ClipAssets {
-    private val cache = mutableMapOf<String, String?>()
+    private val cache = mutableMapOf<String, ClipSource?>()
 
-    /** Asset path of `<name>.mp4` for [model] (falling back to `shared/`), or null if not bundled. */
-    fun videoPath(ctx: Context, model: MachineModel, name: String): String? =
+    /** Increments whenever clips are pushed or cleared over Wi-Fi so Compose re-checks availability. */
+    var revision by mutableIntStateOf(0)
+        private set
+
+    fun clipsRoot(ctx: Context): File = File(ctx.filesDir, "clips")
+    fun modelDir(ctx: Context, model: MachineModel): File = File(clipsRoot(ctx), model.id)
+
+    fun invalidate() {
+        synchronized(cache) { cache.clear() }
+        revision++
+    }
+
+    fun installedCount(ctx: Context, model: MachineModel): Int {
+        val local = modelDir(ctx, model).listFiles { f -> f.isFile && f.name.endsWith(".mp4") }?.map { it.name }.orEmpty().toSet()
+        val bundled = runCatching { ctx.assets.list("clips/${model.id}")?.filter { it.endsWith(".mp4") }.orEmpty() }.getOrDefault(emptyList()).toSet()
+        return (local + bundled).size
+    }
+
+    fun clearLocal(ctx: Context, model: MachineModel) {
+        modelDir(ctx, model).deleteRecursively()
+        invalidate()
+    }
+
+    fun videoSource(ctx: Context, model: MachineModel, name: String): ClipSource? =
         resolve(ctx, model, "$name.mp4")
 
-    /** Asset path of `<name>.jpg` poster for [model] (falling back to `shared/`), or null if not bundled. */
-    fun posterPath(ctx: Context, model: MachineModel, name: String): String? =
+    fun posterSource(ctx: Context, model: MachineModel, name: String): ClipSource? =
         resolve(ctx, model, "$name.jpg")
 
     fun hasClip(ctx: Context, model: MachineModel, name: String): Boolean =
-        videoPath(ctx, model, name) != null || posterPath(ctx, model, name) != null
+        videoSource(ctx, model, name) != null || posterSource(ctx, model, name) != null
 
-    private fun resolve(ctx: Context, model: MachineModel, file: String): String? {
+    private fun resolve(ctx: Context, model: MachineModel, file: String): ClipSource? {
         val key = "${model.id}/$file"
-        if (key in cache) return cache[key]
-        val candidates = listOf("clips/${model.id}/$file", "clips/shared/$file")
-        val found = candidates.firstOrNull { path ->
-            runCatching { ctx.assets.open(path).close(); true }.getOrDefault(false)
+        synchronized(cache) { if (key in cache) return cache[key] }
+
+        // 1. Persistent local storage (pushed over Wi-Fi; survives OTA updates)
+        val localCandidates = listOf(
+            File(clipsRoot(ctx), "${model.id}/$file"),
+            File(clipsRoot(ctx), "shared/$file"),
+        )
+        val local = localCandidates.firstOrNull { it.isFile && it.length() > 0L }
+        val found: ClipSource? = if (local != null) {
+            ClipSource.LocalFile(local)
+        } else {
+            // 2. Optional compile-time APK assets
+            val assetCandidates = listOf("clips/${model.id}/$file", "clips/shared/$file")
+            assetCandidates.firstOrNull { path ->
+                runCatching { ctx.assets.open(path).close(); true }.getOrDefault(false)
+            }?.let { ClipSource.BundledAsset(it) }
         }
-        cache[key] = found
+        synchronized(cache) { cache[key] = found }
         return found
     }
 
-    fun loadPoster(ctx: Context, path: String?): ImageBitmap? = path?.let {
-        runCatching { ctx.assets.open(it).use { s -> BitmapFactory.decodeStream(s)?.asImageBitmap() } }.getOrNull()
+    fun loadPoster(ctx: Context, src: ClipSource?): ImageBitmap? = when (src) {
+        is ClipSource.LocalFile -> runCatching { BitmapFactory.decodeFile(src.file.path)?.asImageBitmap() }.getOrNull()
+        is ClipSource.BundledAsset -> runCatching { ctx.assets.open(src.path).use { s -> BitmapFactory.decodeStream(s)?.asImageBitmap() } }.getOrNull()
+        null -> null
     }
 }
 
@@ -81,8 +127,9 @@ fun Clip(
     dim: Float = 0f,
 ) {
     val ctx = LocalContext.current
-    val videoPath = remember(model, name) { ClipAssets.videoPath(ctx, model, name) }
-    val poster = remember(model, name) { ClipAssets.loadPoster(ctx, ClipAssets.posterPath(ctx, model, name)) }
+    val rev = ClipAssets.revision
+    val videoSrc = remember(model, name, rev) { ClipAssets.videoSource(ctx, model, name) }
+    val poster = remember(model, name, rev) { ClipAssets.loadPoster(ctx, ClipAssets.posterSource(ctx, model, name)) }
 
     BoxWithConstraints(modifier.clipToBounds().background(Color(0xFF0D0F11)), contentAlignment = Alignment.Center) {
         val k = max(maxWidth.value / clipW, maxHeight.value / clipH)
@@ -94,21 +141,21 @@ fun Clip(
                     colorFilter = if (dim > 0f) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1f - .5f * dim) }) else null,
                 )
             }
-            if (playing && videoPath != null && !ClipView.ON_JVM) AndroidView(
+            if (playing && videoSrc != null && !ClipView.ON_JVM) AndroidView(
                 factory = { ClipView(it) },
                 modifier = Modifier.matchParentSize(),
-                update = { it.playAsset(videoPath) },
+                update = { it.playSource(videoSrc) },
                 onRelease = { it.release() },
             )
         }
     }
 }
 
-/** A muted, looping asset-backed video; fades in on its first rendered frame. */
+/** A muted, looping video backed by either a persistent file or an APK asset; fades in on first frame. */
 class ClipView(ctx: Context) : TextureView(ctx), TextureView.SurfaceTextureListener {
     private var player: MediaPlayer? = null
     private var surface: Surface? = null
-    private var assetPath: String? = null
+    private var source: ClipSource? = null
 
     companion object {
         /** Robolectric (screenshot tests) cannot draw a TextureView: there the poster stands in. */
@@ -121,21 +168,24 @@ class ClipView(ctx: Context) : TextureView(ctx), TextureView.SurfaceTextureListe
         alpha = 0f
     }
 
-    fun playAsset(path: String) {
-        if (path == assetPath) return
-        assetPath = path
+    fun playSource(src: ClipSource) {
+        if (src == source) return
+        source = src
         alpha = 0f
         start()
     }
 
     private fun start() {
         val sf = surface ?: return
-        val path = assetPath ?: return
+        val src = source ?: return
         player?.release()
         player = runCatching {
             MediaPlayer().apply {
-                context.assets.openFd(path).use { fd ->
-                    setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
+                when (src) {
+                    is ClipSource.LocalFile -> setDataSource(src.file.path)
+                    is ClipSource.BundledAsset -> context.assets.openFd(src.path).use { fd ->
+                        setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
+                    }
                 }
                 setSurface(sf)
                 isLooping = true

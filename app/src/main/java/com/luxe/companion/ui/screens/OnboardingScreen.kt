@@ -1,10 +1,19 @@
 package com.luxe.companion.ui.screens
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,7 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -35,10 +45,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.luxe.companion.GEMINI_KEY
@@ -64,6 +86,8 @@ import com.luxe.companion.ui.theme.LocalLuxe
 import com.luxe.companion.ui.theme.LocalMachineProfile
 import com.luxe.companion.ui.theme.LocalMicGranted
 import com.luxe.companion.ui.theme.LocalRequestMic
+import kotlin.math.PI
+import kotlin.math.sin
 
 /**
  * 4-step first-launch wizard: Language → Ninja Luxe model & region → Mic permission → Optional Gemini key.
@@ -92,8 +116,8 @@ fun OnboardingScreen(vm: LuxeViewModel, onFinished: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = 24.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         /* ----- top bar: brand + step progress ----- */
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -211,6 +235,11 @@ private fun LangCard(title: String, sub: String, selected: Boolean, modifier: Mo
     }
 }
 
+/**
+ * Hero machine selector inspired by CoachScreen's "Com'era?" (Tre manopole):
+ * breathing amber aura behind the title, three elevated glass showcase cards with
+ * bespoke animated brushed-steel Ninja Luxe Café illustrations (Essential / Premier / Pro).
+ */
 @Composable
 private fun StepMachine(
     model: MachineModel,
@@ -222,39 +251,52 @@ private fun StepMachine(
 ) {
     val c = LocalLuxe.current
     val profile = LocalMachineProfile.current
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        H(stringResource(R.string.onb_machine_title), 24.sp)
-        Txt(stringResource(R.string.onb_machine_body), size = 14.sp, color = c.soft, lineHeight = 19.sp)
-        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MachineModel.entries.forEach { m ->
-                val selected = m == model
-                val shape = RoundedCornerShape(20.dp)
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .glass(shape)
-                        .then(if (selected) Modifier.border(2.dp, c.acc, shape) else Modifier)
-                        .press { onModel(m) }
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Lab(m.code, color = if (selected) c.acc else c.mute)
-                        if (selected) {
-                            Box(Modifier.size(22.dp).clip(CircleShape).background(c.fill), contentAlignment = Alignment.Center) {
-                                LuxeIcon(Icons.Check, 13.dp, c.onFill)
-                            }
-                        }
-                    }
-                    H(stringResource(m.shortRes), 20.sp, color = if (selected) c.acc else c.ink, maxLines = 1)
-                    Txt(stringResource(m.summaryRes), size = 13.sp, color = c.soft, lineHeight = 17.sp, maxLines = 3)
-                }
+    val phase = rememberInfiniteTransition(label = "machineBreath").animateFloat(
+        0f, 1f, infiniteRepeatable(tween(4200, easing = LinearEasing)), label = "phase",
+    )
+
+    Column(
+        Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.matchParentSize().drawBehind {
+                    val b = .5f + .5f * sin(2f * PI.toFloat() * phase.value)
+                    val rad = size.height * (1.7f + .6f * b)
+                    drawCircle(
+                        Brush.radialGradient(listOf(c.fillSh.copy(alpha = c.fillSh.alpha * (.45f + .45f * b)), Color.Transparent), center, rad),
+                        rad, center,
+                    )
+                },
+            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                H(stringResource(R.string.onb_machine_title), 26.sp, maxLines = 1)
+                Txt(stringResource(R.string.onb_machine_sub), size = 13.sp, color = c.soft, maxLines = 1)
             }
         }
+
+        Row(
+            Modifier.fillMaxWidth().weight(1f).padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MachineModel.entries.forEachIndexed { idx, m ->
+                MachineHeroCard(
+                    model = m,
+                    phase = phase,
+                    index = idx,
+                    selected = m == model,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    onClick = { onModel(m) },
+                )
+            }
+        }
+
         Row(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Lab(stringResource(R.string.onb_region_label))
@@ -264,13 +306,12 @@ private fun StepMachine(
                 Modifier.weight(1f),
                 fill = true,
             ) { onRegion(MachineRegion.entries[it]) }
-            // Show optional Single basket chip when the default for this model/region omits it (or user overrode it).
             if (model == MachineModel.ES501 || (model == MachineModel.ES601 && region == MachineRegion.US_CA) || singleOverride != null) {
                 val has = profile.hasSingleBasket
                 val chipShape = RoundedCornerShape(18.dp)
                 Row(
                     Modifier
-                        .height(40.dp)
+                        .height(38.dp)
                         .clip(chipShape)
                         .background(if (has) c.inv else c.chip)
                         .border(1.dp, if (has) c.inv else c.edge, chipShape)
@@ -284,6 +325,305 @@ private fun StepMachine(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun MachineHeroCard(
+    model: MachineModel,
+    phase: State<Float>,
+    index: Int,
+    selected: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    val c = LocalLuxe.current
+    val lift by animateDpAsState(if (selected) (-6).dp else 0.dp, spring(dampingRatio = .55f, stiffness = Spring.StiffnessMediumLow), label = "lift")
+    val scale by animateFloatAsState(if (selected) 1.01f else 0.96f, spring(dampingRatio = .65f, stiffness = Spring.StiffnessMediumLow), label = "scale")
+    val fade by animateFloatAsState(if (selected) 1f else 0.68f, tween(350), label = "fade")
+    val leverPull by animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = .48f, stiffness = Spring.StiffnessLow), label = "lever")
+    val shape = RoundedCornerShape(24.dp)
+
+    val tagRes = when (model) {
+        MachineModel.ES501 -> R.string.model_es501_tag
+        MachineModel.ES601 -> R.string.model_es601_tag
+        MachineModel.ES701 -> R.string.model_es701_tag
+    }
+
+    Column(
+        modifier
+            .offset(y = lift)
+            .graphicsLayer { alpha = fade; scaleX = scale; scaleY = scale }
+            .drawBehind {
+                if (selected) {
+                    val b = .5f + .5f * sin(2f * PI.toFloat() * phase.value)
+                    val sw = 7.dp.toPx() * (.65f + .35f * b)
+                    drawRoundRect(
+                        c.fillSh.copy(alpha = c.fillSh.alpha * (.55f + .45f * b)),
+                        topLeft = Offset(-sw / 2, -sw / 2),
+                        size = Size(size.width + sw, size.height + sw),
+                        cornerRadius = CornerRadius(24.dp.toPx() + sw / 2),
+                        style = Stroke(sw),
+                    )
+                } else {
+                    val b = .5f + .5f * sin(2f * PI.toFloat() * (phase.value - index * .14f))
+                    val sw = 4.dp.toPx() * b
+                    drawRoundRect(
+                        c.fillSh.copy(alpha = c.fillSh.alpha * .4f * b),
+                        topLeft = Offset(-sw / 2, -sw / 2),
+                        size = Size(size.width + sw, size.height + sw),
+                        cornerRadius = CornerRadius(24.dp.toPx() + sw / 2),
+                        style = Stroke(sw),
+                    )
+                }
+            }
+            .press(onClick = onClick)
+            .glass(shape)
+            .then(if (selected) Modifier.border(2.dp, c.fill, shape) else Modifier)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Lab(model.code, color = if (selected) c.acc else c.mute)
+            if (selected) {
+                Box(Modifier.size(20.dp).clip(CircleShape).background(c.fill), contentAlignment = Alignment.Center) {
+                    LuxeIcon(Icons.Check, 12.dp, c.onFill)
+                }
+            }
+        }
+
+        // Animated brushed-steel Ninja Luxe Café illustration unique to each model.
+        NinjaMachineArt(
+            model = model,
+            selected = selected,
+            phase = phase,
+            leverPull = leverPull,
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 2.dp),
+        )
+
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            H(stringResource(model.shortRes), 19.sp, color = if (selected) c.acc else c.ink, maxLines = 1)
+            Txt(
+                stringResource(tagRes),
+                size = 13.sp,
+                weight = FontWeight.Medium,
+                color = if (selected) c.ink else c.soft,
+                maxLines = 1,
+                align = TextAlign.Center,
+            )
+        }
+    }
+}
+
+/**
+ * Bespoke brushed-steel silhouette of each Ninja Luxe Café tier:
+ *  - ES501 Essential: sleeker compact footprint, warm espresso steam wisps
+ *  - ES601 Premier: standard steel body + milk jug + icy-cyan Cold Brew accent pulse
+ *  - ES701 Pro: flagship body + animated side-lever tamper + dedicated hot water spout + XL jug
+ */
+@Composable
+private fun NinjaMachineArt(
+    model: MachineModel,
+    selected: Boolean,
+    phase: State<Float>,
+    leverPull: Float,
+    modifier: Modifier,
+) {
+    val c = LocalLuxe.current
+    Canvas(modifier) {
+        val h = size.height.coerceAtLeast(60f)
+        val cx = size.width / 2f
+        val breath = .5f + .5f * sin(2f * PI.toFloat() * phase.value)
+
+        // Subtle spotlight behind the selected machine.
+        if (selected) {
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(c.acc.copy(alpha = .24f + .10f * breath), Color.Transparent),
+                    Offset(cx, h * .55f),
+                    h * .65f,
+                ),
+                h * .65f,
+                Offset(cx, h * .55f),
+            )
+        }
+
+        val bodyW = h * when (model) {
+            MachineModel.ES501 -> .84f
+            MachineModel.ES601 -> .98f
+            MachineModel.ES701 -> 1.04f
+        }
+        val bodyH = h * .76f
+        val left = cx - bodyW / 2f
+        val top = h * .18f
+        val bottom = top + bodyH
+        val steelBrush = Brush.horizontalGradient(
+            0f to Color(0xFF474E56),
+            .20f to Color(0xFFB5BDC5),
+            .42f to Color(0xFF7B838B),
+            .65f to Color(0xFFD7DDE3),
+            .85f to Color(0xFF7F8790),
+            1f to Color(0xFF454C54),
+            startX = left,
+            endX = left + bodyW,
+        )
+
+        // 1. Bean hopper on top left (smoked glass + bean silhouette).
+        val hopW = bodyW * .34f
+        val hopH = h * .17f
+        val hopX = left + bodyW * .09f
+        val hopY = top - hopH + 2f
+        drawRoundRect(
+            Brush.verticalGradient(listOf(Color(0xFF2B231D), Color(0xFF171310)), hopY, hopY + hopH),
+            Offset(hopX, hopY), Size(hopW, hopH), CornerRadius(5f, 5f),
+        )
+        drawRoundRect(
+            Color(0xFF8B939B).copy(alpha = .45f),
+            Offset(hopX, hopY), Size(hopW, hopH), CornerRadius(5f, 5f), style = Stroke(1.3f),
+        )
+        // Hopper lid rim
+        drawRoundRect(Color(0xFF1B1E22), Offset(hopX - 2f, hopY - 2f), Size(hopW + 4f, 4f), CornerRadius(2f, 2f))
+
+        // 2. Main brushed-steel chassis
+        drawRoundRect(steelBrush, Offset(left, top), Size(bodyW, bodyH), CornerRadius(8f, 8f))
+        drawRoundRect(
+            Color.White.copy(alpha = if (selected) .32f else .14f),
+            Offset(left, top), Size(bodyW, bodyH), CornerRadius(8f, 8f), style = Stroke(1.3f),
+        )
+
+        // 3. Dark glass upper control fascia + glowing LCD + center dial
+        val panelH = bodyH * .33f
+        drawRoundRect(
+            Color(0xFF111417),
+            Offset(left + 4f, top + 4f), Size(bodyW - 8f, panelH), CornerRadius(5f, 5f),
+        )
+        // Glowing LCD pill (left side of fascia)
+        val lcdColor = if (selected) c.acc else Color(0xFF6D7680)
+        drawRoundRect(
+            lcdColor.copy(alpha = if (selected) .85f else .45f),
+            Offset(left + bodyW * .12f, top + panelH * .38f),
+            Size(bodyW * .22f, panelH * .30f),
+            CornerRadius(2.5f, 2.5f),
+        )
+        // Center chrome control dial
+        val dialCenter = Offset(cx, top + 4f + panelH * .54f)
+        val dialR = panelH * .30f
+        drawCircle(Color(0xFF2A2F35), dialR, dialCenter)
+        drawCircle(if (selected) c.acc else Color(0xFFB5BDC5), dialR, dialCenter, style = Stroke(2f))
+        drawCircle(Color(0xFFE5EAF0), dialR * .35f, dialCenter)
+
+        // Cold Brew icy-blue shimmer indicator on Premier & Pro
+        if (model != MachineModel.ES501) {
+            val iceAlpha = if (selected) (.55f + .45f * breath) else .30f
+            drawCircle(
+                Color(0xFF6EC6FF).copy(alpha = iceAlpha),
+                dialR * .28f,
+                Offset(left + bodyW * .78f, top + 4f + panelH * .52f),
+            )
+        }
+
+        // 4. Recessed brew bay + drip tray
+        val bayTop = top + panelH + 6f
+        val bayH = bodyH - panelH - 15f
+        drawRoundRect(
+            Color(0xFF16191D),
+            Offset(left + 6f, bayTop), Size(bodyW - 12f, bayH), CornerRadius(4f, 4f),
+        )
+        // Portafilter group + handle sticking forward/left
+        val grpX = cx - bodyW * .04f
+        drawRoundRect(Color(0xFF343A40), Offset(grpX - bodyW * .12f, bayTop + 2f), Size(bodyW * .24f, bayH * .20f), CornerRadius(3f, 3f))
+        drawLine(
+            Color(0xFF23272B),
+            Offset(grpX, bayTop + bayH * .14f),
+            Offset(grpX - bodyW * .20f, bayTop + bayH * .28f),
+            strokeWidth = 4f, cap = StrokeCap.Round,
+        )
+
+        // Espresso cup + animated rising steam wisps
+        val cupW = bodyW * .20f
+        val cupH = bayH * .32f
+        val cupX = grpX - cupW / 2f
+        val cupY = bayTop + bayH - cupH - 2f
+        drawRoundRect(Color(0xFFE8E2D8), Offset(cupX, cupY), Size(cupW, cupH), CornerRadius(3f, 3f))
+        drawRect(Color(0xFF5C3A21), Offset(cupX + 2f, cupY + 1.5f), Size(cupW - 4f, 3f))
+
+        if (selected) {
+            // Animated warm steam / crema pour line
+            val steamShift = (phase.value * 8f) % 8f
+            val steamAlpha = (.55f * (1f - steamShift / 8f)).coerceIn(0f, .6f)
+            drawLine(
+                c.acc.copy(alpha = steamAlpha),
+                Offset(grpX, bayTop + bayH * .24f),
+                Offset(grpX, cupY - 1f),
+                strokeWidth = 2f, cap = StrokeCap.Round,
+            )
+            for (s in -1..1 step 2) {
+                drawLine(
+                    Color.White.copy(alpha = steamAlpha * .7f),
+                    Offset(grpX + s * 5f, cupY - 3f - steamShift * .5f),
+                    Offset(grpX + s * 6f, cupY - 10f - steamShift * .5f),
+                    strokeWidth = 1.4f, cap = StrokeCap.Round,
+                )
+            }
+        }
+
+        // 5. Steam wand + Milk Jug (right side)
+        val wandX = left + bodyW * .80f
+        drawLine(
+            Color(0xFFC8D0D8),
+            Offset(wandX, bayTop + 4f),
+            Offset(wandX + 2f, bayTop + bayH * .58f),
+            strokeWidth = 2.4f, cap = StrokeCap.Round,
+        )
+        if (model != MachineModel.ES501) {
+            val jugH = bayH * (if (model == MachineModel.ES701) .64f else .48f)
+            val jugW = bodyW * (if (model == MachineModel.ES701) .23f else .19f)
+            val jugX = left + bodyW * .71f
+            val jugY = bayTop + bayH - jugH - 2f
+            drawRoundRect(
+                Brush.horizontalGradient(listOf(Color(0xFF8B949D), Color(0xFFE5EAEF), Color(0xFF6B737C)), jugX, jugX + jugW),
+                Offset(jugX, jugY), Size(jugW, jugH), CornerRadius(3f, 3f),
+            )
+        }
+
+        // 6. Pro ES701 Signature: Dedicated hot water spout + ANIMATED Integrated Side-Lever Tamper!
+        if (model == MachineModel.ES701) {
+            // Hot water indicator dot in bay
+            drawCircle(
+                Color(0xFFFF9248).copy(alpha = if (selected) .9f else .4f),
+                2.5f,
+                Offset(left + bodyW * .24f, bayTop + bayH * .15f),
+            )
+            // Integrated mechanical tamper lever on the left outer edge, pivoting smoothly on selection!
+            val pivot = Offset(left + 1f, top + bodyH * .44f)
+            val swing = -22f + 46f * leverPull + if (selected) 6f * sin(2f * PI.toFloat() * phase.value) else 0f
+            rotate(degrees = swing, pivot = pivot) {
+                drawLine(
+                    Color(0xFFD5DCE3),
+                    pivot,
+                    Offset(pivot.x - bodyW * .16f, pivot.y + bodyH * .22f),
+                    strokeWidth = 4.2f,
+                    cap = StrokeCap.Round,
+                )
+                drawCircle(
+                    if (selected) c.acc else Color(0xFF9EA6AE),
+                    4.5f,
+                    Offset(pivot.x - bodyW * .16f, pivot.y + bodyH * .22f),
+                )
+            }
+        }
+
+        // Stainless drip tray lip at bottom
+        drawRoundRect(
+            Color(0xFF22262B),
+            Offset(left + 2f, bottom - 8f), Size(bodyW - 4f, 8f), CornerRadius(3f, 3f),
+        )
+        drawLine(
+            Color.White.copy(alpha = .28f),
+            Offset(left + 6f, bottom - 8f), Offset(left + bodyW - 6f, bottom - 8f),
+            strokeWidth = 1.2f,
+        )
     }
 }
 

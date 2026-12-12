@@ -28,6 +28,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.parse
+import urllib.request
 
 FPS = 24
 FADE = 0.5
@@ -133,22 +135,57 @@ def build_clip(src: str, src_w: int, src_h: int, out_dir: str, spec: tuple) -> N
     print(f"  {name}: {length - FADE:.1f}s ({os.path.getsize(mp4) // 1024} KB)")
 
 
+def push_clips(out_dir: str, url: str) -> None:
+    files = sorted(f for f in os.listdir(out_dir) if f.endswith((".mp4", ".jpg")))
+    if not files:
+        sys.exit(f"No .mp4/.jpg clips found in {out_dir} to push.")
+    print(f"Pushing {len(files)} files over Wi-Fi to {url}...")
+    sep = "&" if "?" in url else "?"
+    ok = 0
+    for idx, fname in enumerate(files, start=1):
+        path = os.path.join(out_dir, fname)
+        with open(path, "rb") as fh:
+            data = fh.read()
+        target = f"{url}{sep}file={urllib.parse.quote(fname)}"
+        req = urllib.request.Request(target, data=data, method="POST")
+        req.add_header("Content-Type", "application/octet-stream")
+        req.add_header("Content-Length", str(len(data)))
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                if resp.status == 200:
+                    ok += 1
+                    print(f"  [{idx}/{len(files)}] {fname} ({len(data) // 1024} KB) ✓")
+                else:
+                    print(f"  [{idx}/{len(files)}] {fname} FAILED (HTTP {resp.status})")
+        except Exception as exc:
+            print(f"  [{idx}/{len(files)}] {fname} ERROR: {exc}")
+    print(f"Uploaded {ok}/{len(files)} files! Clips are persisted on the dock across future app updates.")
+
+
 def main() -> None:
-    p = argparse.ArgumentParser(description="Build optional local video clips for Luxe.")
+    p = argparse.ArgumentParser(description="Build and optionally Wi-Fi push local video clips for Luxe.")
     p.add_argument("--model", choices=["es501", "es601", "es701"], required=True)
     p.add_argument("--input", help="Path to local MP4 source video")
     p.add_argument("--download", action="store_true", help="Download official video with yt-dlp into a temp dir")
+    p.add_argument("--push", help="Upload generated clips over local Wi-Fi (URL from Settings -> Machine -> Receive over Wi-Fi)")
+    p.add_argument("--push-only", action="store_true", help="Skip slicing and push existing clips in assets/clips/<model>/")
     p.add_argument("--only", nargs="*", help="Optional subset of clip names (e.g. brew_01 brew_03)")
     args = p.parse_args()
-
-    if not args.input and not args.download:
-        p.error("Provide --input <video.mp4> or --download")
-    if shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None:
-        sys.exit("Error: ffmpeg and ffprobe must be installed and on PATH.")
 
     repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
     out_dir = os.path.join(repo_root, "app", "src", "main", "assets", "clips", args.model)
     os.makedirs(out_dir, exist_ok=True)
+
+    if args.push_only:
+        if not args.push:
+            p.error("--push-only requires --push <url>")
+        push_clips(out_dir, args.push)
+        return
+
+    if not args.input and not args.download:
+        p.error("Provide --input <video.mp4>, --download, or --push-only")
+    if shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None:
+        sys.exit("Error: ffmpeg and ffprobe must be installed and on PATH.")
 
     tmp_dir = None
     src = args.input
@@ -171,7 +208,10 @@ def main() -> None:
         print(f"Building {len(specs)} clips for {args.model.upper()} into {out_dir}...")
         for spec in specs:
             build_clip(src, src_w, src_h, out_dir, spec)
-        print("Done! Rebuild the APK (./gradlew assembleRelease) to include your local clips.")
+        if args.push:
+            push_clips(out_dir, args.push)
+        else:
+            print("Done! Push over Wi-Fi with --push <url> (Settings -> Machine -> Receive over Wi-Fi), or rebuild the APK.")
     finally:
         if tmp_dir:
             shutil.rmtree(tmp_dir, ignore_errors=True)
