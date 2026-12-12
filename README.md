@@ -10,6 +10,9 @@ An open-source, landscape-first Android companion app built in **Kotlin + Jetpac
 
 ---
 
+> [!NOTE]
+> **Built specifically for a docked Xiaomi Mi A2 Lite (Android 10):** Both the app layout (829×390 dp landscape with a notch-split left navigation rail) and the 3D-printed dock (`hardware/dock/shell_a.scad`) were built and measured specifically for a **Xiaomi Mi A2 Lite**. Other Android 10+ phones and tablets work via automatic aspect-clamped scaling, and the OpenSCAD model is parameterized so you can adjust it to your own device's dimensions.
+
 ## Why This Exists
 
 The Ninja Luxe Café makes great espresso out of the box, but day-to-day dialing in leaves a few gaps: remembering grind offsets per coffee bag, timing extractions without holding your phone, checking your puck, remembering the hidden `_h01`–`_h08` settings menu, and scaling milk recipes to the jug's real `MIN` / `MAX` lines.
@@ -133,29 +136,32 @@ Clips and posters are written to `app/src/main/assets/clips/<model>/` (which is 
 
 ---
 
-## How We Built the Countertop Kitchen Dock (Optional Hardware Guide)
+## How We Built the Countertop Kitchen Dock (Strongly Recommended)
 
-Luxe works fine on any normal unrooted Android phone or tablet — **you do not need root or a 3D printer**. If you want to replicate our permanent always-on kitchen console on a spare phone, everything we used is in this repo:
+While Luxe now runs on any unrooted Android 10+ phone or tablet, **we strongly recommend dedicating an old spare phone and rooting it** if you plan to leave it plugged in next to your espresso machine 24/7.
+
+> [!WARNING]
+> **Battery safety & rooting disclaimer:** Leaving an unrooted phone plugged in at 100% charge 24/7 (especially on top of a warm espresso machine) can degrade or swell the battery over time. We rooted our dedicated **Xiaomi Mi A2 Lite** step-by-step with **Claude** specifically to run a boot-time charge cap (`75–80%`) and kiosk lockdown. Rooting and unlocking a bootloader always carry some risk — follow the notes in [`docs/dock-phone-root-plan.md`](docs/dock-phone-root-plan.md) at your own risk, or use a phone with a built-in 80% charge limiter / a smart plug timer if you prefer not to root.
 
 ### 1. 3D-Printed Top-Edge Dock (`hardware/dock/`)
-We designed a parametric **OpenSCAD** twin-cap cradle ([`hardware/dock/shell_a.scad`](hardware/dock/shell_a.scad)) that sits cleanly on the stainless top edge of the machine's control panel (no glue, thin silicone pads underneath, hidden right-angle USB cable channel):
-- **Adapt to any phone:** Edit the phone dimensions (`phone_w`, `phone_h`, `phone_t`) at the top of `shell_a.scad` and re-export with OpenSCAD.
-- **Material:** Print in **PETG or ASA** — the top of the espresso machine gets warm and PLA can warp.
+We designed a parametric **OpenSCAD** twin-cap cradle ([`hardware/dock/shell_a.scad`](hardware/dock/shell_a.scad)) specifically measured for the **Xiaomi Mi A2 Lite (no case)** sitting on the stainless top edge of the ES601EU control panel (no glue, thin silicone pads underneath, hidden right-angle USB cable channel):
+- **Adapting to another phone:** The STL files in `hardware/dock/out/` are sized for the Mi A2 Lite (`149.3 × 71.7 × 8.8 mm`). To fit a different phone, edit the dimensions at the top of `shell_a.scad` and re-export with OpenSCAD.
+- **Material:** Print in **PETG or ASA** — the top of the espresso machine gets warm and PLA can soften or warp.
 - **Test prints first:** Export `test_pocket.stl` and `test_cap.stl` (10-minute prints) to check phone fit and cable clearance before printing the full shell.
-- Full measurements, print settings, and STL renders are in [`hardware/dock/README.md`](hardware/dock/README.md).
+- Full measurements, print settings, and renders are in [`hardware/dock/README.md`](hardware/dock/README.md).
 
-### 2. Repurposing a Spare Android Phone (Battery Safety & Kiosk Mode)
-Leaving a phone plugged in 24/7 at 100% charge will eventually swell the battery. For our dedicated **Xiaomi Mi A2 Lite (Android 10)** we documented the exact hardening steps in [`docs/dock-phone-root-plan.md`](docs/dock-phone-root-plan.md) and [`tools/dock/`](tools/dock/):
+### 2. Rooting & Hardening a Spare Phone (`docs/dock-phone-root-plan.md`)
+Everything we did on our **Xiaomi Mi A2 Lite (Android 10)** is documented in [`docs/dock-phone-root-plan.md`](docs/dock-phone-root-plan.md) and [`tools/dock/`](tools/dock/):
 
-- **Battery Charge Cap (Recommended for 24/7 docks — requires root):** [`tools/dock/charge-cap.sh`](tools/dock/charge-cap.sh) runs as a Magisk boot script and holds the battery between **75% and 80%** (draining above 80%, holding at 80%, charging below 75%) so the lithium cell stays cool and healthy long-term. *(Without root, use a smart plug on a timer or a phone with built-in 80% charging limit like newer Pixels/Samsungs/Sonys.)*
+- **Battery Charge Cap (Main reason to root):** [`tools/dock/charge-cap.sh`](tools/dock/charge-cap.sh) runs as a Magisk boot script and holds the battery between **75% and 80%** (draining above 80%, holding at 80%, charging below 75%) so the lithium cell stays cool and healthy instead of sitting at 100% forever.
 - **Opt-In Home Launcher & Kiosk Mode:**
-  - In **Settings → AI & Dock**, toggle **Enable as Home launcher** if you want the phone to boot directly into Luxe (disabled by default so normal phones are never interrupted).
-  - For full kiosk lock-task + silent background updates, provision Device Owner on a fresh factory-reset phone (with no Google accounts) via ADB:
+  - In **Settings → AI & Dock**, toggle **Enable as Home launcher** if you want the phone to boot directly into Luxe (disabled by default so regular phones are never interrupted).
+  - For full kiosk lock-task + silent background updates, provision Device Owner on a freshly wiped phone (with no Google accounts) via ADB:
     ```bash
     adb shell dpm set-device-owner com.luxe.companion/.kiosk.DockAdminReceiver
     ```
   - **Hidden kiosk exit:** 7 quick taps on the empty middle strip of the left navigation rail open Android Settings.
-- **Debloat & Double-Tap-to-Wake (Optional):** [`tools/dock/debloat.sh`](tools/dock/debloat.sh) strips unneeded background packages; [`tools/dock/dt2w.sh`](tools/dock/dt2w.sh) enables kernel double-tap-to-wake on supported panels.
+- **Debloat & Double-Tap-to-Wake:** [`tools/dock/debloat.sh`](tools/dock/debloat.sh) strips unneeded background packages; [`tools/dock/dt2w.sh`](tools/dock/dt2w.sh) enables kernel double-tap-to-wake on supported touch panels.
 
 ---
 
