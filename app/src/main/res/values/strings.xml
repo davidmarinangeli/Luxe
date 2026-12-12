@@ -879,6 +879,7 @@
     <string name="rc_jug_min">MIN %1$d ml</string>
     <string name="brew_lcd_current">current · la tua</string>
     <string name="brew_lcd_rec">recommended</string>
+    <string name="brew_lcd_size">grind size</string>
     <string name="brew_video_close">Tocca per tornare</string>
     <string name="coach_save_apply">Salva e imposta</string>
     <string name="coach_applies">Il prossimo %1$s parte con %2$s.</string>

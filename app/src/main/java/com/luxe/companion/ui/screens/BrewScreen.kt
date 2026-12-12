@@ -101,6 +101,7 @@ import com.luxe.companion.data.machine.Strength
 import com.luxe.companion.ui.components.Cta
 import com.luxe.companion.ui.components.BackNext
 import com.luxe.companion.ui.components.EarRow
+import com.luxe.companion.ui.components.LcdDigits
 import com.luxe.companion.ui.components.Tag
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.border
@@ -282,12 +283,19 @@ fun BrewScreen(
                 step = shown[it]
             }
             Spacer(Modifier.width(16.dp))
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+            Row(Modifier.fillMaxSize()) {
             val (title, detail) = steps[step - 1]
             // After tamping is when the before-brew puck photo makes sense.
             val extra = if (step == TAMP_STEP) stringResource(R.string.step_puck_photo) to { vm.startTimerFor(setup); onPuck() } else null
             OpenStep(
                 shown.indexOf(step) + 1, title, detail, Modifier.weight(1f).fillMaxHeight(), wide = !onGrindStep, video = video, extra = extra,
-                display = if (onGrindStep) { { MachineDisplay(mine, rec) } } else null,
+                display = if (onGrindStep) { {
+                    MachineDisplay(mine, rec, editingRec) { machine ->
+                        if (machine && rec == null) vm.put(BrewPrefs.recKey(scope, drink.id), mine.toString())
+                        editingRec = machine
+                    }
+                } } else null,
                 ear = when (step) {
                     GRIND_STEP -> { { GrindEar(vm) } }
                     last -> { { PumpEar(vm) } }
@@ -318,24 +326,17 @@ fun BrewScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Lab(stringResource(R.string.dial_label))
             GrindDial(
                 value = if (editingRec) rec ?: mine else mine,
                 mine = mine,
                 recommended = rec,
                 caption = stringResource(if (editingRec) R.string.dial_rec else R.string.dial_mine),
                 captionAccent = editingRec,
-                diameter = 176.dp,
+                diameter = 196.dp,
             ) { v ->
                 vm.put(if (editingRec) BrewPrefs.recKey(scope, drink.id) else BrewPrefs.mineKey(scope, drink.id), v.toString())
             }
-            Row(Modifier.glass(24.dp).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                Segment(stringResource(R.string.seg_mine), mine.toString(), on = !editingRec) { editingRec = false }
-                Segment(stringResource(R.string.seg_machine), rec?.toString() ?: "?", on = editingRec) {
-                    if (rec == null) vm.put(BrewPrefs.recKey(scope, drink.id), mine.toString())
-                    editingRec = true
-                }
-            }
+            Lab(stringResource(R.string.dial_label))
             val hint = when {
                 editingRec -> stringResource(R.string.hint_rec_editing)
                 rec == null -> stringResource(R.string.hint_rec_unknown)
@@ -343,51 +344,62 @@ fun BrewScreen(
                 mine > rec -> pluralStringResource(R.plurals.hint_coarser_than, mine - rec, mine - rec)
                 else -> pluralStringResource(R.plurals.hint_finer_than, rec - mine, rec - mine)
             }
-            Txt(hint, Modifier.fillMaxWidth().height(57.dp), size = 14.sp, color = c.soft, lineHeight = 19.sp, align = TextAlign.Center)
+            Txt(hint, Modifier.fillMaxWidth(), size = 14.sp, color = c.soft, lineHeight = 19.sp, align = TextAlign.Center, maxLines = 2, minSize = 12.sp)
         }
         }
         }
-        }
-    }
-    // The grind step's clip, over everything at its own shape; a tap anywhere closes it.
-    if (onGrindStep && playing) {
-        Box(
-            Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).background(Color(0xFF0D0F11)).press(onClick = video.stop),
-            contentAlignment = Alignment.Center,
-        ) {
-            Clip(video.clip, video.poster, CLIP_W, CLIP_H, true, Modifier.fillMaxHeight().aspectRatio(CLIP_W / CLIP_H).clip(RoundedCornerShape(16.dp)))
-            VideoTag(Modifier.align(Alignment.TopStart).padding(12.dp))
-            Txt(
-                stringResource(R.string.brew_video_close), Modifier.align(Alignment.BottomEnd).padding(16.dp),
-                size = 15.sp, weight = FontWeight.SemiBold, color = Color(0xFFF2EFEA), maxLines = 1, shadow = OVER_CLIP,
-            )
+            }
+            // The grind step's clip opens over the card and the dial (owner, 2026-12-12: not the whole
+            // screen), at its own shape; a tap anywhere closes it.
+            if (onGrindStep && playing) {
+                Box(
+                    Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).background(Color(0xFF0D0F11)).press(onClick = video.stop),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Clip(video.clip, video.poster, CLIP_W, CLIP_H, true, Modifier.fillMaxHeight().aspectRatio(CLIP_W / CLIP_H))
+                    VideoTag(Modifier.align(Alignment.TopStart).padding(12.dp))
+                    Txt(
+                        stringResource(R.string.brew_video_close), Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                        size = 15.sp, weight = FontWeight.SemiBold, color = Color(0xFFF2EFEA), maxLines = 1, shadow = OVER_CLIP,
+                    )
+                }
+            }
+            }
         }
     }
     }
 }
 
 /**
- * The grind step's two numbers the way the machine's display shows them (owner chose G3, 2026-12-11):
- * "current" lit (the value to turn the dial to), "recommended" dimmed. Always dark, like the display.
+ * The grind step's two numbers the way the machine's display shows them: "grind size" above, both numbers
+ * lit in seven-segment digits, "current" and "recommended" under them (owner, 2026-12-12: the machine's own
+ * font). It is also the switch for the dial: tap a number to set it (amber bar under the one being set).
  */
 @Composable
-private fun MachineDisplay(mine: Int, rec: Int?) {
-    Row(
+private fun MachineDisplay(mine: Int, rec: Int?, settingRec: Boolean, onPick: (machine: Boolean) -> Unit) {
+    val label = Color(0xFFB7C3CF)
+    val amber = Color(0xFFE8B26A)
+    Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF0A0C0D))
-            .border(1.dp, Color.White.copy(alpha = .1f), RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(28.dp),
-        verticalAlignment = Alignment.Bottom,
+            .border(1.dp, Color.White.copy(alpha = .1f), RoundedCornerShape(12.dp)).padding(top = 6.dp, bottom = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        for ((value, lit) in listOf(mine.toString() to true, (rec?.toString() ?: "--") to false)) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                H(
-                    value, 34.sp, color = if (lit) Color(0xFFDFE8F0) else Color(0xFF6F7880), tabular = true, maxLines = 1,
-                    shadow = if (lit) Shadow(Color(0xAABED7F0), blurRadius = 14f) else null,
-                )
-                Txt(
-                    stringResource(if (lit) R.string.brew_lcd_current else R.string.brew_lcd_rec),
-                    size = 12.sp, weight = FontWeight.Medium, color = Color(0xFFA9AEB4), maxLines = 1,
-                )
+        Txt(stringResource(R.string.brew_lcd_size), size = 12.sp, weight = FontWeight.SemiBold, color = label, maxLines = 1)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            for ((value, machine) in listOf(mine.toString().padStart(2) to false, (rec?.toString()?.padStart(2) ?: "--") to true)) {
+                val on = machine == settingRec
+                Column(
+                    Modifier.press { onPick(machine) }.padding(horizontal = 12.dp, vertical = 2.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    LcdDigits(value, 34.dp, Modifier.padding(top = 4.dp))
+                    Txt(
+                        stringResource(if (machine) R.string.brew_lcd_rec else R.string.brew_lcd_current),
+                        size = 12.sp, weight = FontWeight.Medium, color = if (on) amber else label, maxLines = 1,
+                    )
+                    Box(Modifier.width(36.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(if (on) amber else Color.Transparent))
+                }
             }
         }
     }
@@ -598,7 +610,8 @@ private fun StepColumn(titles: List<String>, short: List<String>, current: Int, 
         for (i in titles.indices) {
             val on = i == current
             Row(
-                Modifier.fillMaxWidth().weight(1f).heightIn(min = 44.dp).press { onPick(i) }
+                // Done steps shrink, the open one grows (owner, 2026-12-12).
+                Modifier.fillMaxWidth().weight(when { on -> 1.7f; i < current -> .7f; else -> 1f }).heightIn(min = 34.dp).press { onPick(i) }
                     .semantics { contentDescription = titles[i] },
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -626,8 +639,8 @@ private fun StepColumn(titles: List<String>, short: List<String>, current: Int, 
                         )
                     },
                 )
-                if (on) H(short[i], 16.sp, color = c.ink, maxLines = 1, minSize = 13.sp)
-                else Txt(short[i], size = 15.sp, weight = FontWeight.Medium, color = if (i < current) c.soft else c.mute, maxLines = 1, minSize = 12.sp)
+                if (on) H(short[i], 19.sp, color = c.ink, maxLines = 2, minSize = 14.sp)
+                else Txt(short[i], size = if (i < current) 13.sp else 15.sp, weight = FontWeight.Medium, color = if (i < current) c.mute else c.soft, maxLines = 1, minSize = 12.sp)
             }
         }
     }
@@ -811,7 +824,8 @@ fun GrindDial(
         Canvas(Modifier.fillMaxSize().graphicsLayer()) {
             steelDisc(c.steelSh)
             face(c, size.minDimension / 2f - 10.dp.toPx())
-            val top = center.y - 90.dp.toPx()
+            // Ticks start 17 dp inside the rim, whatever the size (they ran past it at 176 dp).
+            val top = center.y - (size.minDimension / 2f - 17.dp.toPx())
             for (v in MachineFacts.GRIND_FINEST..MachineFacts.GRIND_COARSEST) {
                 val major = v == 1 || v % 5 == 0
                 val isRec = v == recommended
@@ -831,7 +845,7 @@ fun GrindDial(
         // Rotating knob with grip ridges and its pointer mark.
         Box(
             Modifier
-                .size(132.dp)
+                .size(diameter * (132f / 214f))
                 .graphicsLayer { rotationZ = if (dragging) dragAngle else springAngle }
                 .drawBehind {
                     if (glow > 0f) drawCircle(c.fillSh.copy(alpha = c.fillSh.alpha * glow), size.minDimension / 2f + 8.dp.toPx())
@@ -856,7 +870,7 @@ fun GrindDial(
         )
         Column(
             Modifier
-                .size(84.dp)
+                .size(diameter * (84f / 214f))
                 .clip(CircleShape)
                 .background(Brush.linearGradient(listOf(c.capA, c.capB)))
                 .border(1.dp, c.glassBd, CircleShape),

@@ -756,3 +756,53 @@ fun EarRow(text: String, heard: Boolean, level: () -> Float, modifier: Modifier 
         }
     }
 }
+
+/** Segments lit per digit, in the order a (top), b (top right), c, d (bottom), e, f (top left), g (middle). */
+private val SEGMENTS = mapOf(
+    '0' to "abcdef", '1' to "bc", '2' to "abdeg", '3' to "abcdg", '4' to "bcfg", '5' to "acdfg",
+    '6' to "acdefg", '7' to "abc", '8' to "abcdefg", '9' to "abcdfg", '-' to "g", ' ' to "",
+)
+
+/**
+ * Digits the way the machine's display draws them (owner, 2026-12-12: "the style of the font should be THE
+ * SAME of the machine"): seven bevelled segments with small gaps, lit blue-white with a faint glow; the
+ * unlit segments show as a ghost, like on a real LCD.
+ */
+@Composable
+fun LcdDigits(text: String, height: Dp, modifier: Modifier = Modifier, lit: Color = Color(0xFFE3ECF7), glow: Boolean = true) {
+    val digitW = height * .56f
+    val gap = height * .16f
+    Canvas(modifier.size(width = digitW * text.length + gap * (text.length - 1).coerceAtLeast(0), height = height)) {
+        val w = digitW.toPx()
+        val h = size.height
+        val t = h * .13f          // segment thickness
+        val s = t * .22f          // gap between segments
+        val half = h / 2
+        fun seg(x0: Float, k: Char): Path = Path().apply {
+            val ht = t / 2
+            when (k) {
+                'a', 'g', 'd' -> {
+                    val y = when (k) { 'a' -> ht; 'g' -> half; else -> h - ht }
+                    val l = x0 + ht + s; val r = x0 + w - ht - s
+                    moveTo(l, y); lineTo(l + ht, y - ht); lineTo(r - ht, y - ht); lineTo(r, y); lineTo(r - ht, y + ht); lineTo(l + ht, y + ht); close()
+                }
+                else -> {
+                    val x = if (k == 'b' || k == 'c') x0 + w - ht else x0 + ht
+                    val (top, bot) = if (k == 'b' || k == 'f') ht + s to half - s else half + s to h - ht - s
+                    moveTo(x, top); lineTo(x + ht, top + ht); lineTo(x + ht, bot - ht); lineTo(x, bot); lineTo(x - ht, bot - ht); lineTo(x - ht, top + ht); close()
+                }
+            }
+        }
+        text.forEachIndexed { i, ch ->
+            val x0 = i * (w + gap.toPx())
+            val on = SEGMENTS[ch] ?: ""
+            for (k in "abcdefg") {
+                val p = seg(x0, k)
+                if (k in on) {
+                    if (glow) drawPath(p, lit.copy(alpha = .22f), style = Stroke(t * .9f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                    drawPath(p, lit)
+                } else drawPath(p, Color.White.copy(alpha = .045f))
+            }
+        }
+    }
+}
