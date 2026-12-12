@@ -21,7 +21,7 @@ No account, no sign-up, no cloud. It runs fully offline.
 ## What it does
 
 - **Step by step drinks.** Pick espresso, americano, a filter style, frothed milk or a recipe, and it shows each step with the basket, grind and strength for your machine and your current beans.
-- **Hands-free shot timer.** The phone's mic listens for the pump's hum. The timer starts when the pump does, tells the pre-infusion pulse apart from the main run, and stops when the shot ends. There's a Start button if you'd rather tap.
+- **Hands-free shot timer.** The phone's mic listens for the pump's hum. The timer starts when the pump does, tells the pre-infusion pulse apart from the main run, and stops when the shot ends. There's a Start button if you'd rather tap. It also hears the beep when the grinder finishes and moves the guide on to tamping.
 - **Beans remember their settings.** Your grind per drink, the machine's recommended grind, and the brew temperature live with each coffee. Switch bags and they come back. A ring shows how many days since roast.
 - **A coach for dialing in.** After a shot, tap sour, balanced or bitter. It looks at time, yield, taste and your last few shots, and suggests one change. It follows the order from Ninja's manual (grind first, then strength, then temperature) and labels anything that comes from the community instead of the manual.
 - **Puck check.** Scan a QR with the phone in your pocket, take a photo of the puck, and it lands on the dock. With a Gemini key it'll also flag channeling, an uneven tamp or a soupy puck.
@@ -162,11 +162,12 @@ The guides can play short muted clips for each step. Ninja's official videos are
 
 If you want clips on your own dock, `tools/setup-video/build_clips.py` cuts them from Ninja's video and sends them to the phone over Wi-Fi. You need Python 3, `ffmpeg` and `yt-dlp`.
 
-1. On the dock, open Care → Settings → Machine and tap "Receive over Wi-Fi". It shows an address like `http://192.168.1.42:8765/c/<token>`.
-2. On your computer, run this with your model (`es501`, `es601` or `es701`) and that address.
+1. On the dock, open Care → Settings → Machine and tap "Receive over Wi-Fi". It shows a QR and a short address with a 4-digit code, like `192.168.1.42:8765/c/4821`.
+2. Open that address in your computer's browser and tap "Copy Mac/PC command", or type the command yourself with your model (`es501`, `es601` or `es701`).
    ```bash
-   python3 tools/setup-video/build_clips.py --model es601 --download --push http://<dock-ip>:8765/c/<token>
+   python3 tools/setup-video/build_clips.py --model es601 --download --push http://192.168.1.42:8765/c/4821
    ```
+3. Run it from the repo folder. It downloads the video, cuts the clips and uploads them to the dock. The code works for 15 minutes.
 
 The clips are stored in the app's own storage, so they survive updates. Leave out `--push` to put them in `app/src/main/assets/clips/<model>/` for a local build instead (that folder is git-ignored). More in [`tools/setup-video/README.md`](tools/setup-video/README.md).
 
@@ -179,5 +180,7 @@ The clips are stored in the app's own storage, so they survive updates. Leave ou
 - Machine facts come from the official manuals ([`docs/es601eu-manual-facts.md`](docs/es601eu-manual-facts.md)). Community advice is kept separate and labelled in the app.
 
 ---
+
+MIT licensed, see [LICENSE](LICENSE). Do what you like with the code.
 
 Luxe is a personal project and has nothing to do with SharkNinja. Ninja and Ninja Luxe Café are their trademarks.
