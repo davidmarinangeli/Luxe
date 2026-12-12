@@ -9,9 +9,9 @@
 #                   -Pluxe.keystore (not left in ~/.android, where AGP may not look). If the repo has
 #                   signing-sha256.txt (the phone app's certificate SHA-256), a key that differs fails
 #                   the run before building; the APK must carry the keystore's certificate to publish.
-#   UPDATE_TOKEN    fine-grained GitHub token, this repository only, Contents: read-only.
-#                   Built into the APK so the phone can read these releases.
-#   GEMINI_KEY      optional, the Gemini key for the puck verdict (local.properties gemini.key).
+#   UPDATE_TOKEN    optional; only needed for PRIVATE repositories (public GitHub repos work anonymously).
+#   GEMINI_KEY      optional; DO NOT set on public releases (APK BuildConfig strings are extractable).
+#                   Users can enter their own free Gemini key in Settings -> AI & Dock.
 name: Release
 
 on:
@@ -64,11 +64,10 @@ jobs:
             exit 1
           fi
           if [ -z "$UPDATE_TOKEN" ]; then
-            echo "::error::Secret UPDATE_TOKEN is missing: without it the new build could not update itself again."
-            exit 1
+            echo "::notice::UPDATE_TOKEN not set: updater will read GitHub Releases anonymously (fine for public repos)."
           fi
           if [ -z "$GEMINI_KEY" ]; then
-            echo "::warning::Secret GEMINI_KEY is missing: this build has no Gemini key built in (puck verdict and shot reading need one typed on the dock)."
+            echo "::notice::GEMINI_KEY not set: users can optionally enter their own Gemini key in Settings."
           fi
           KS="$RUNNER_TEMP/dock.keystore"
           echo "$DEBUG_KEYSTORE" | base64 -d > "$KS"
@@ -87,7 +86,7 @@ jobs:
           fi
           echo "keystore=$KS" >> "$GITHUB_OUTPUT"
           echo "key_sha=$KEY_SHA" >> "$GITHUB_OUTPUT"
-          printf 'github.token=%s\ngemini.key=%s\n' "$UPDATE_TOKEN" "$GEMINI_KEY" > local.properties
+          printf 'github.repo=%s\ngithub.token=%s\ngemini.key=%s\n' "${{ github.repository }}" "$UPDATE_TOKEN" "$GEMINI_KEY" > local.properties
 
       - name: Build
         run: ./gradlew --no-daemon assembleRelease -Pluxe.keystore="${{ steps.keys.outputs.keystore }}"
