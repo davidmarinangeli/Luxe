@@ -707,7 +707,11 @@ private fun layerLabel(l: Layer, base: Drink?, milk: Int?): AnnotatedString? {
     }
 }
 
-/** The milk jug with its MIN and MAX lines (owner-measured 65 / 235 ml), milk between them. */
+/**
+ * The milk jug as it is (Ninja's video, owner 2026-12-12: "the lattiera is not made like this"): brushed
+ * steel, nearly straight sides, a spout on the left, a black handle on the right, a ring near the base.
+ * The milk shows through the steel like an X-ray, between the MIN and MAX lines (owner-measured 65 / 235 ml).
+ */
 @Composable
 private fun Jug(modifier: Modifier) {
     val c = LocalLuxe.current
@@ -721,43 +725,66 @@ private fun Jug(modifier: Modifier) {
         val h = size.height.coerceAtMost(170.dp.toPx())
         val top = size.height - h
         val bw = 84.dp.toPx() // bottom width
-        val tw = 68.dp.toPx() // top width: the jug narrows towards the spout
-        val x0 = 6.dp.toPx()
+        val tw = 78.dp.toPx() // top width: barely narrower
+        val x0 = 14.dp.toPx() // room for the spout on the left
+        val r = 6.dp.toPx()
+        val lip = 9.dp.toPx()
+        val tl = x0 + (bw - tw) / 2f
+        val tr = x0 + bw - (bw - tw) / 2f
         val body = Path().apply {
-            moveTo(x0 + (bw - tw) / 2f, top)
-            lineTo(x0, size.height - 10.dp.toPx())
-            quadraticTo(x0, size.height, x0 + 10.dp.toPx(), size.height)
-            lineTo(x0 + bw - 10.dp.toPx(), size.height)
-            quadraticTo(x0 + bw, size.height, x0 + bw, size.height - 10.dp.toPx())
-            lineTo(x0 + bw - (bw - tw) / 2f, top)
+            // Spout: the rim rises and juts out at the top left.
+            moveTo(tl - lip, top - 3.dp.toPx())
+            quadraticTo(tl - 1.dp.toPx(), top + 4.dp.toPx(), tl, top + 14.dp.toPx())
+            lineTo(x0, size.height - r)
+            quadraticTo(x0, size.height, x0 + r, size.height)
+            lineTo(x0 + bw - r, size.height)
+            quadraticTo(x0 + bw, size.height, x0 + bw, size.height - r)
+            lineTo(tr, top)
             close()
         }
         fun yFor(ml: Int) = size.height - h * ml / 290f
+        // Handle first, behind the body: a thick black bar out from the rim, then down.
+        val hTop = top + h * .10f
+        val hBot = top + h * .62f
+        val handle = Path().apply {
+            moveTo(tr - 2.dp.toPx(), hTop)
+            lineTo(tr + 22.dp.toPx(), hTop + 2.dp.toPx())
+            quadraticTo(tr + 30.dp.toPx(), hTop + 4.dp.toPx(), tr + 30.dp.toPx(), hTop + 14.dp.toPx())
+            lineTo(tr + 27.dp.toPx(), hBot)
+        }
+        drawPath(handle, Color(0xFF15171A), style = Stroke(9.dp.toPx(), cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        drawPath(handle, Color.White.copy(alpha = .10f), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
         clipPath(body) {
-            drawRect(c.chip)
+            // Inside: dark, then the milk, then the steel over both, thin enough for the milk to show.
+            drawRect(Color(0xFF1A1D21))
             val milkTop = yFor(((MachineFacts.JUG_MIN_ML + MachineFacts.JUG_MAX_ML) / 2f * level.value).toInt())
             drawRect(Liquid.Milk, Offset(0f, milkTop), Size(size.width, size.height - milkTop))
             drawRect(Liquid.Foam, Offset(0f, milkTop), Size(size.width, 8.dp.toPx()))
             drawRect(
-                Brush.horizontalGradient(0f to Color.Black.copy(alpha = .22f), .3f to Color.Transparent, .7f to Color.Transparent, 1f to Color.Black.copy(alpha = .26f), startX = x0, endX = x0 + bw),
+                Brush.horizontalGradient(
+                    0f to Color(0xFF5B636B), .22f to Color(0xFFDDE2E7), .40f to Color(0xFF8E979F),
+                    .62f to Color(0xFFF1F3F5), .82f to Color(0xFF9AA3AB), 1f to Color(0xFF59616A),
+                    startX = x0, endX = x0 + bw,
+                ),
+                alpha = .62f,
             )
+            // Brushed grain and the ring near the base.
+            var gy = top
+            while (gy < size.height) {
+                drawLine(Color.White.copy(alpha = .05f), Offset(0f, gy), Offset(size.width, gy), 1f)
+                gy += 3.dp.toPx()
+            }
+            val ring = size.height - h * .16f
+            drawLine(Color.Black.copy(alpha = .35f), Offset(0f, ring), Offset(size.width, ring), 1.5f.dp.toPx())
+            drawLine(Color.White.copy(alpha = .35f), Offset(0f, ring + 1.5f.dp.toPx()), Offset(size.width, ring + 1.5f.dp.toPx()), 1.dp.toPx())
         }
-        // Steel rim and handle.
-        drawPath(body, c.edge, style = Stroke(2.dp.toPx()))
-        val hx = x0 + bw - (bw - tw) / 4f
-        drawPath(
-            Path().apply {
-                moveTo(hx, top + h * .18f)
-                cubicTo(hx + 30.dp.toPx(), top + h * .18f, hx + 30.dp.toPx(), top + h * .62f, x0 + bw - 2.dp.toPx(), top + h * .66f)
-            },
-            c.edge, style = Stroke(2.5f.dp.toPx(), cap = StrokeCap.Round),
-        )
+        drawPath(body, Color(0xFFB9C0C7).copy(alpha = if (c.isLight) .9f else .55f), style = Stroke(1.5f.dp.toPx()))
         // MIN and MAX: a line across and a label to the right.
         listOf(MachineFacts.JUG_MAX_ML to maxLabel, MachineFacts.JUG_MIN_ML to minLabel).forEach { (ml, label) ->
             val y = yFor(ml)
-            drawLine(c.fill, Offset(x0 + 6.dp.toPx(), y), Offset(x0 + bw + 24.dp.toPx(), y), 2.dp.toPx(), StrokeCap.Round)
+            drawLine(c.fill, Offset(x0 + 6.dp.toPx(), y), Offset(x0 + bw + 44.dp.toPx(), y), 2.dp.toPx(), StrokeCap.Round)
             val t = measurer.measure(label, style)
-            drawText(t, topLeft = Offset(x0 + bw + 30.dp.toPx(), y - t.size.height / 2f))
+            drawText(t, topLeft = Offset(x0 + bw + 50.dp.toPx(), y - t.size.height / 2f))
         }
     }
 }

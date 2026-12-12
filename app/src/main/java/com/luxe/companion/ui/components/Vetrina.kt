@@ -3,6 +3,7 @@ package com.luxe.companion.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -248,6 +249,10 @@ fun StagedGlass(spec: GlassSpec, scale: Float, fills: List<Float>, glowAt: Int, 
     val c = LocalLuxe.current
     val anim = fills.mapIndexed { i, f -> animateFloatAsState(f, tween(if (f > 0f) 1300 else 650, easing = Pour), label = "layer$i") }
     val any = fills.any { it > 0f }
+    // The layer the open step is about to pour breathes in grey (owner, 2026-12-12: no dashed outlines).
+    val breathe by rememberInfiniteTransition(label = "next").animateFloat(
+        0f, 1f, infiniteRepeatable(tween(1400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "b",
+    )
     val rise = if (spec.hot && any) {
         rememberInfiniteTransition(label = "steam").animateFloat(
             0f, 1f, infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Restart), label = "rise",
@@ -270,7 +275,7 @@ fun StagedGlass(spec: GlassSpec, scale: Float, fills: List<Float>, glowAt: Int, 
                 Offset(w / 2f - sw / 2f, -48f * s), Size(sw, top + 48f * s), CornerRadius(sw / 2f),
             )
         }
-        glassBody(spec, w, h, s, 1f, c.edge, c.isLight, now, glowAt, c.fill.copy(alpha = .55f))
+        glassBody(spec, w, h, s, 1f, c.edge, c.isLight, now, glowAt, c.fill.copy(alpha = .55f), c.mute, breathe)
         rise?.let { steamWisps(w, s, it.value, c.wisp) }
     }
 }
@@ -307,6 +312,7 @@ private fun glassPath(w: Float, h: Float, r: Float, taper: Float): Path {
 private fun DrawScope.glassBody(
     spec: GlassSpec, w: Float, h: Float, s: Float, level: Float, edge: Color, light: Boolean,
     fills: FloatArray? = null, glowAt: Int = -1, glowColor: Color = Color.Transparent,
+    pendingColor: Color = Color.Gray, breathe: Float = 0f,
 ) {
     val r = spec.radius * s
     val body = glassPath(w, h, r, spec.taper)
@@ -319,7 +325,7 @@ private fun DrawScope.glassBody(
             ),
         )
         // Liquid, bottom-up. Poured whole: each layer starts when the one below is full. Staged ([fills]): each
-        // layer holds its own share, stacked; what is still to come is a dashed outline above.
+        // layer holds its own share, stacked; what is still to come is a faint grey block above, the next one breathing.
         val total = spec.layers.sumOf { it.f.toDouble() }.toFloat()
         var poured = level * total
         var y = h
@@ -336,20 +342,14 @@ private fun DrawScope.glassBody(
         }
         if (fills != null) {
             var dy = y
-            val dash = PathEffect.dashPathEffect(floatArrayOf(6f * s, 5f * s))
             spec.layers.forEachIndexed { i, l ->
                 val left = l.f * (1f - fills[i].coerceIn(0f, 1f))
                 if (left * h < 3f * s) return@forEachIndexed
                 val lh = h * left
-                val box = Path().apply {
-                    moveTo(6f * s, dy)
-                    lineTo(6f * s, dy - lh + 4f * s)
-                    quadraticTo(6f * s, dy - lh, 10f * s, dy - lh)
-                    lineTo(w - 10f * s, dy - lh)
-                    quadraticTo(w - 6f * s, dy - lh, w - 6f * s, dy - lh + 4f * s)
-                    lineTo(w - 6f * s, dy)
-                }
-                drawPath(box, edge.copy(alpha = .6f), style = Stroke(1.6f * s, pathEffect = dash))
+                val a = if (i == glowAt) .14f + .22f * breathe else .10f
+                drawRect(pendingColor.copy(alpha = a), Offset(0f, dy - lh), Size(w, lh))
+                // A hairline between blocks still to come, so each layer reads as its own.
+                drawLine(pendingColor.copy(alpha = .22f), Offset(0f, dy - lh), Offset(w, dy - lh), 1f * s)
                 dy -= lh
             }
         }
