@@ -492,8 +492,8 @@ fun tileSpec(d: Drink): AnnotatedString {
     }
 }
 
-/** Italian number: comma decimal, no trailing ",0". */
+/** Number in the app language (decimal comma in Italian), no trailing ".0". */
 fun num(v: Double): String =
-    if (v % 1.0 == 0.0) v.toLong().toString() else String.format(Locale.ITALY, "%.1f", v)
+    if (v % 1.0 == 0.0) v.toLong().toString() else String.format(com.luxe.companion.ui.theme.numberLocale, "%.1f", v)
 
 

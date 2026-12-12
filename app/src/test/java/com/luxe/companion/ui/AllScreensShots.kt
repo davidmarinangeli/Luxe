@@ -112,7 +112,7 @@ class AllScreensShots {
             dao.insertPuck(
                 PuckEntity(
                     atMillis = now, shotId = last, stage = "after", path = photo.path,
-                    verdict = "Puck compatto", checks = "+Superficie asciutta\n!Bordo sporco a ore 3", source = "gemini", issue = "ok",
+                    verdict = "Compact puck", checks = "+Dry surface\n!Dirty rim at 3 o'clock", source = "gemini", issue = "ok",
                 ),
             )
             listOf("espresso_single" to (13 to 12), "espresso_double" to (11 to 10), "americano_single" to (null to 14)).forEach { (d, g) ->
@@ -131,6 +131,8 @@ class AllScreensShots {
         var light by mutableStateOf(false)
         rule.mainClock.autoAdvance = false
         rule.setContent {
+            // Mic granted, as on a set-up dock: no "Enable microphone" prompts in the renders.
+            androidx.compose.runtime.CompositionLocalProvider(com.luxe.companion.ui.theme.LocalMicGranted provides true) {
             LuxeTheme(light) {
                 val c = if (light) NordicLight else DarkSteel
                 Box(Modifier.size(829.dp, 393.dp).luxeBackground(c)) {
@@ -187,6 +189,7 @@ class AllScreensShots {
                     }
                 }
             }
+            }
         }
         fun settle() {
             androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
@@ -216,9 +219,9 @@ class AllScreensShots {
                 if (s == "setup") rule.runOnUiThread { vm.recipeFor = null }
                 // Gemini's reading of the coach's shot, in its four states (no network here).
                 val reading = ShotReading(
-                    agrees = true, reading = "Equilibrato a 13: tempo nella finestra e resa come al solito, non cambiare nulla.",
-                    causes = listOf(Cause("30,6 s · nella finestra", false), Cause("resa 31 g", false)),
-                    tip = Tip("Scalda la tazza: il primo sorso resta più dolce.", community = false),
+                    agrees = true, reading = "Balanced at 13. Time is in the window and yield is your usual, so change nothing.",
+                    causes = listOf(Cause("30.6 s · in the window", false), Cause("yield 31 g", false)),
+                    tip = Tip("Warm the cup first. The first sip stays sweeter.", community = false),
                 )
                 vm.gemPreview = when (s) {
                     "coach_gem_stream" -> GemState.Reading(ShotReading(agrees = true, reading = reading.reading))
@@ -226,10 +229,10 @@ class AllScreensShots {
                     "coach_gem_differ" -> GemState.Done(
                         reading.copy(
                             agrees = false, change = Change(Lever.TEMP, "HI"), tip = null,
-                            reading = "Equilibrato ma piatto per un arabica: più calore porta fuori più aroma senza allungare il tempo.",
+                            reading = "Balanced but a bit flat for an arabica. More heat brings out aroma without a longer shot.",
                         ),
                     )
-                    "coach_gem_fail" -> GemState.Failed("nessuna risposta in 45 s")
+                    "coach_gem_fail" -> GemState.Failed("no answer in 45 s")
                     else -> null
                 }
                 if (only != null && s !in only) continue

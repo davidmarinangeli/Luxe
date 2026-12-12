@@ -7,15 +7,13 @@ I keep a spare phone standing on top of my Luxe Café. It walks me through each 
 No account, no sign-up, no cloud. It runs fully offline.
 
 <!--
-  Images to add before launch (keep the file names so the links below keep working):
-  - docs/screenshots/hero_dock.jpg      one clean photo of the phone docked on the machine, screen on
-  - docs/screenshots/morning_brew.gif   5 to 10 s loop of the pump starting and the timer starting on its own
-  - docs/screenshots/en_home.png, en_brew.png, en_coach.png, en_recipe.png   English screenshots
-  Until then the overview below is the Italian UI.
+  Still to add: docs/screenshots/hero_dock.jpg, a photo of the phone docked on the machine with the screen on.
+  When it exists, put it here above the home screen. Screenshots are rendered by
+  ./gradlew testDebugUnitTest -Pshots (see "Tests" below) and saved as docs/screenshots/en_*.jpg.
 -->
 
 <p align="center">
-  <img src="docs/screenshots/vetrina_dark.jpg" alt="Luxe screens in the dark theme" width="100%" />
+  <img src="docs/screenshots/en_home_dark.jpg" alt="Home screen with drink tiles and the current beans" width="100%" />
 </p>
 
 ## What it does
@@ -29,6 +27,32 @@ No account, no sign-up, no cloud. It runs fully offline.
 - **Care reminders.** Water filter, clean and descale dates, and a cheat sheet for the hidden _h01 to _h08 menu.
 - **Shelf clock.** After 10 idle minutes it fades to a dim clock with your current beans and last shot. The brightness follows the room light.
 - English and Italian, switchable any time.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/en_brew_grind_dark.jpg" alt="Brew guide on the grind step" /><br/>The guide on the grind step, with your grind and the machine's</td>
+    <td width="50%"><img src="docs/screenshots/en_timer_dark.jpg" alt="Shot timer after a shot" /><br/>The timer after a shot</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/en_taste_dark.jpg" alt="Taste picker" /><br/>How did it taste?</td>
+    <td><img src="docs/screenshots/en_coach_dark.jpg" alt="Coach with a Gemini second opinion" /><br/>The coach's next step, with Gemini's opinion next to it</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/en_recipe_dark.jpg" alt="Recipe with a glass that fills step by step" /><br/>A recipe, the glass fills as you pour</td>
+    <td><img src="docs/screenshots/en_beans_dark.jpg" alt="Beans screen with roast date and grind per drink" /><br/>Your beans, roast date and grind per drink</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/en_log_dark.jpg" alt="Shot log" /><br/>The shot log</td>
+    <td><img src="docs/screenshots/en_shelf_dark.jpg" alt="Shelf clock" /><br/>The clock it turns into when idle</td>
+  </tr>
+</table>
+
+There's a light theme too.
+
+<p align="center">
+  <img src="docs/screenshots/en_home_light.jpg" alt="Home screen in the light theme" width="49%" />
+  <img src="docs/screenshots/en_recipe_light.jpg" alt="Recipe screen in the light theme" width="49%" />
+</p>
 
 ## Try it on an Android phone
 

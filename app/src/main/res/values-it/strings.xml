@@ -77,6 +77,7 @@
     <string name="step_basket_title">%1$s nel supporto</string>
     <string name="step_basket_detail">Portafiltro e imbuto montati. La macchina riconosce il filtro e fa la tara.</string>
     <string name="step_grind_title">Macina a %1$d</string>
+    <string name="step_grind_detail_short">Gira la ghiera laterale, poi premi START GRIND.</string>
     <string name="step_grind_detail">Gira la ghiera laterale fino a %1$d, poi premi START GRIND.</string>
     <string name="step_tamp_title">Pressa</string>
     <string name="step_tamp_detail">Imbuto montato, piano stabile. Premi finché il pressino tocca l\'imbuto.</string>

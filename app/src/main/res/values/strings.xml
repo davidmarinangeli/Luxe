@@ -77,6 +77,7 @@
     <string name="step_basket_title">%1$s in cradle</string>
     <string name="step_basket_detail">Portafilter and funnel fitted. The machine detects the basket and tares automatically.</string>
     <string name="step_grind_title">Grind at %1$d</string>
+    <string name="step_grind_detail_short">Set the side dial, then press START GRIND.</string>
     <string name="step_grind_detail">Turn the side dial to %1$d, then press START GRIND.</string>
     <string name="step_tamp_title">Tamp</string>
     <string name="step_tamp_detail">Keep the funnel on, rest on a flat surface, and press until the tamper meets the funnel.</string>

@@ -75,6 +75,7 @@ import com.luxe.companion.ui.theme.LocalMicGranted
 import com.luxe.companion.ui.theme.LocalRequestMic
 import com.luxe.companion.ui.theme.LuxeTheme
 import com.luxe.companion.ui.theme.appLocaleFor
+import com.luxe.companion.ui.theme.numberLocale
 import com.luxe.companion.ui.theme.hasMicPermission
 import com.luxe.companion.ui.theme.localizedContext
 import com.luxe.companion.update.Updater
@@ -142,7 +143,7 @@ class MainActivity : ComponentActivity() {
             val shots by vm.shots.collectAsState()
 
             val langCode = AppPrefs.effectiveLang(settings)
-            val appLocale = remember(langCode) { appLocaleFor(langCode) }
+            val appLocale = remember(langCode) { appLocaleFor(langCode).also { numberLocale = it } }
             val locCtx = remember(langCode) { localizedContext(this@MainActivity, langCode) }
             val profile = remember(settings) { AppPrefs.profile(settings) }
             val ctaStyle = if (settings[AppPrefs.CTA_STYLE] == "turned") CtaStyle.Turned else CtaStyle.Ring

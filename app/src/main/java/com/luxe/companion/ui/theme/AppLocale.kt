@@ -23,6 +23,9 @@ val LocalRequestMic = staticCompositionLocalOf<() -> Unit> { {} }
 
 fun appLocaleFor(langCode: String): Locale = if (langCode == "it") Locale.ITALY else Locale.US
 
+/** Locale for numbers formatted outside composition (decimal comma in Italian, point in English). Set by MainActivity. */
+@Volatile var numberLocale: Locale = Locale.US
+
 fun localizedContext(base: Context, langCode: String): Context {
     val locale = appLocaleFor(langCode)
     val cfg = Configuration(base.resources.configuration)

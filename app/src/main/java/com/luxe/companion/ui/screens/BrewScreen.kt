@@ -574,8 +574,9 @@ private fun StepText(
         }
         // The text takes all the free height, so the ear, the extra and the actions below sit at the card's
         // bottom on every step instead of following the length of the text (owner, 2026-12-11).
+        // With the machine display in the card (grind step) the numbers are already there: a short line fits.
         AnimatedContent(
-            detail,
+            if (display != null) stringResource(R.string.step_grind_detail_short) else detail,
             Modifier.weight(1f).fillMaxWidth(),
             transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(90)) },
             contentAlignment = Alignment.TopStart,
