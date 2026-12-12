@@ -20,6 +20,12 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.luxe.companion.BrewSetup
 import com.luxe.companion.LuxeViewModel
+import com.luxe.companion.GemState
+import com.luxe.companion.gemini.Cause
+import com.luxe.companion.gemini.Change
+import com.luxe.companion.gemini.Lever
+import com.luxe.companion.gemini.ShotReading
+import com.luxe.companion.gemini.Tip
 import com.luxe.companion.TimerPhase
 import com.luxe.companion.data.db.BeanEntity
 import com.luxe.companion.data.db.LuxeDatabase
@@ -132,7 +138,7 @@ class AllScreensShots {
                     else Row {
                         val section = when (screen) {
                             "beans", "beans_bag", "beans_new", "beans_edit" -> Section.BEANS
-                            "log", "coach_ask", "coach" -> Section.LOG
+                            "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail" -> Section.LOG
                             "care", "care_filter", "care_menu" -> Section.CARE
                             else -> Section.DRINKS
                         }
@@ -157,6 +163,7 @@ class AllScreensShots {
                                     "log" -> LogScreen(vm) {}
                                     "coach_ask" -> CoachScreen(vm, shotId, {}, {})
                                     "coach" -> CoachScreen(vm, shotId - 1, {}, {})
+                                    "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail" -> CoachScreen(vm, shotId - 1, {}, {})
                                     "care" -> CareScreen(vm)
                                     "care_filter" -> CareScreen(vm, startHelp = "filter")
                                     "care_menu" -> CareScreen(vm, startHelp = "menu")
@@ -193,7 +200,7 @@ class AllScreensShots {
             rule.runOnUiThread { view.draw(Canvas(bmp)) }
             File(out, "all_${name}_${if (light) "light" else "dark"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        val screens = listOf("main", "brew", "brew_grind", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "log", "coach_ask", "coach", "care", "care_filter", "care_menu", "recipe", "community", "home_community", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf")
+        val screens = listOf("main", "brew", "brew_grind", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "care", "care_filter", "care_menu", "recipe", "community", "home_community", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf")
         val only = System.getProperty("luxe.screens")?.split(",")?.map { it.trim() }
         for (l in listOf(false, true)) {
             light = l
@@ -207,6 +214,24 @@ class AllScreensShots {
                     fakeDone(vm)
                 }
                 if (s == "setup") rule.runOnUiThread { vm.recipeFor = null }
+                // Gemini's reading of the coach's shot, in its four states (no network here).
+                val reading = ShotReading(
+                    agrees = true, reading = "Equilibrato a 13: tempo nella finestra e resa come al solito, non cambiare nulla.",
+                    causes = listOf(Cause("30,6 s · nella finestra", false), Cause("resa 31 g", false)),
+                    tip = Tip("Scalda la tazza: il primo sorso resta più dolce.", community = false),
+                )
+                vm.gemPreview = when (s) {
+                    "coach_gem_stream" -> GemState.Reading(ShotReading(agrees = true, reading = reading.reading))
+                    "coach_gem_agree" -> GemState.Done(reading)
+                    "coach_gem_differ" -> GemState.Done(
+                        reading.copy(
+                            agrees = false, change = Change(Lever.TEMP, "HI"), tip = null,
+                            reading = "Equilibrato ma piatto per un arabica: più calore porta fuori più aroma senza allungare il tempo.",
+                        ),
+                    )
+                    "coach_gem_fail" -> GemState.Failed("nessuna risposta in 45 s")
+                    else -> null
+                }
                 if (only != null && s !in only) continue
                 screen = s
                 shoot(s)

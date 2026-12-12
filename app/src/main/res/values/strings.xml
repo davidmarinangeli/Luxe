@@ -911,4 +911,22 @@
     <string name="rc_video_stop">Video Ninja · tocca per fermare</string>
     <string name="rc_video_short">Video Ninja</string>
     <string name="rc_video_play">Fermo · tocca per riprendere</string>
+    <!-- Gemini's reading of a shot (coach) -->
+    <string name="gem_reading">Gemini legge…</string>
+    <string name="gem_agrees">Gemini concorda</string>
+    <string name="gem_differs">Gemini propone altro</string>
+    <string name="gem_failed">Gemini non disponibile: %1$s</string>
+    <string name="gem_retry">Riprova</string>
+    <string name="gem_way_manual">Coach</string>
+    <string name="gem_way_gemini">Gemini</string>
+    <string name="gem_lever_grind">macinatura</string>
+    <string name="gem_lever_strength">intensità</string>
+    <string name="gem_lever_temp">temperatura</string>
+    <string name="gem_says">Gemini: %1$s</string>
+    <string name="gem_roast">tostatura %1$s</string>
+    <string name="gem_tip_gemini">Gemini · %1$s</string>
+    <string name="gem_tip_community">Community · %1$s</string>
+    <string name="gem_puck">Puck: %1$s</string>
+    <string name="gem_cmp_time">Estrazione %1$s · finestra %2$s–%3$s</string>
+    <string name="gem_cmp_yield">In tazza %1$s · di solito %2$s–%3$s</string>
 </resources>

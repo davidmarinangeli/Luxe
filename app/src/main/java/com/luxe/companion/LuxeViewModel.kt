@@ -2,6 +2,16 @@ package com.luxe.companion
 
 import android.app.Application
 import android.os.SystemClock
+import androidx.compose.runtime.mutableStateMapOf
+import com.luxe.companion.data.CoachAdvice
+import com.luxe.companion.data.Taste
+import com.luxe.companion.gemini.BeanInfo
+import com.luxe.companion.gemini.Current
+import com.luxe.companion.gemini.ShotReader
+import com.luxe.companion.gemini.ShotReading
+import com.luxe.companion.gemini.ruleChange
+import com.luxe.companion.gemini.shotPrompt
+import org.json.JSONObject
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -66,6 +76,13 @@ fun geminiKey(settings: Map<String, String>): String? =
     settings[GEMINI_KEY]?.takeIf { it.isNotBlank() } ?: BuildConfig.GEMINI_KEY.takeIf { it.isNotBlank() }
 
 enum class TimerPhase { READY, RUNNING, DONE }
+
+/** Where Gemini's reading of a shot stands: pieces arriving, done, or failed (the coach stays as it is). */
+sealed interface GemState {
+    data class Reading(val partial: ShotReading) : GemState
+    data class Done(val reading: ShotReading) : GemState
+    data class Failed(val why: String) : GemState
+}
 
 /** A pump run at least this long is the main extraction; shorter ones are the pre-infusion pulse. */
 private const val MAIN_MIN_MS = 5_000L
@@ -225,6 +242,62 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
             )
         } finally {
             analysing = analysing - p.id
+        }
+    }
+
+    /* ----- Gemini's reading of a shot (coach) ----- */
+
+    /** Readings in progress or done this session, by [gemSig]; done ones are also kept in `gem.<shotId>`. */
+    val gemReads = mutableStateMapOf<String, GemState>()
+
+    /** Screenshots only: shown in place of any reading, and no call is made. */
+    var gemPreview by mutableStateOf<GemState?>(null)
+
+    /** What a reading depends on: the shot, the taste and the coach's step (another taste or step asks again). */
+    fun gemSig(shot: ShotEntity, taste: Taste, a: CoachAdvice) =
+        "${shot.id}|${taste.key}|${a.step}|${ruleChange(a)?.let { "${it.lever.key}${it.to}" }}|${a.puck?.key}"
+
+    /** The reading for [sig]: this session's, else the one kept for the shot, else null (not asked yet). */
+    fun gemFor(shotId: Long, sig: String): GemState? = gemPreview ?: gemReads[sig] ?: settings.value["gem.$shotId"]?.let { kept ->
+        runCatching { JSONObject(kept) }.getOrNull()?.takeIf { it.optString("sig") == sig }
+            ?.let { ShotReading.fromJson(it.optString("reading")) }?.let { GemState.Done(it) }
+    }
+
+    /**
+     * Ask Gemini about a shot the coach has just read: looks up the coffee once (Google Search, kept in
+     * `bean.info.<id>`), then streams the reading. Without a key, or on any failure, the coach stays as it is.
+     */
+    fun readShot(shot: ShotEntity, taste: Taste, a: CoachAdvice, force: Boolean = false) {
+        val sig = gemSig(shot, taste, a)
+        if (gemPreview != null || (!force && gemFor(shot.id, sig) != null)) return
+        val key = geminiKey(settings.value)
+        if (key == null) { gemReads[sig] = GemState.Failed("nessuna chiave Gemini"); return }
+        gemReads[sig] = GemState.Reading(ShotReading())
+        viewModelScope.launch {
+            val bean = beans.value.firstOrNull { it.id == shot.beanId }
+            var info = bean?.let { BeanInfo.fromJson(settings.value["bean.info.${it.id}"]) }
+            if (bean != null && info == null) {
+                info = withContext(Dispatchers.IO) { ShotReader.lookup(bean.name, key) }
+                info?.let { dao.put(SettingEntity("bean.info.${bean.id}", it.toJson())) }
+            }
+            val after = pucks.value.filter { it.shotId == shot.id && it.stage == "after" }.maxByOrNull { it.atMillis }
+            val earlier = shots.value.filter { it.beanId == shot.beanId && it.drinkId == shot.drinkId && it.atMillis < shot.atMillis }
+                .sortedByDescending { it.atMillis }
+            val prompt = shotPrompt(
+                shot, MachineFacts.drink(shot.drinkId), taste, a.reading, a,
+                bean?.name, bean?.let { b -> b.roastEpochDay.takeIf { it >= 0 }?.let { (java.time.LocalDate.now().toEpochDay() - it).toInt() } },
+                info, a.puck, after?.checks?.lines()?.firstOrNull { it.startsWith("!") }?.drop(1), earlier,
+            )
+            val cur = Current(shot.grindUsed, shot.strengthDots, shot.brewTemp?.let { BrewTemp.of(it) })
+            val r = withContext(Dispatchers.IO) {
+                ShotReader.read(prompt, cur, ruleChange(a), key) { p -> viewModelScope.launch { if (gemReads[sig] is GemState.Reading) gemReads[sig] = GemState.Reading(p) } }
+            }
+            if (r != null) {
+                gemReads[sig] = GemState.Done(r)
+                dao.put(SettingEntity("gem.${shot.id}", JSONObject().put("sig", sig).put("reading", r.toJson()).toString()))
+            } else {
+                gemReads[sig] = GemState.Failed(ShotReader.lastError ?: "errore")
+            }
         }
     }
 

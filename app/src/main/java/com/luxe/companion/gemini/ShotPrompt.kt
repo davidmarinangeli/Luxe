@@ -1,0 +1,91 @@
+package com.luxe.companion.gemini
+
+import com.luxe.companion.data.CoachAdvice
+import com.luxe.companion.data.CoachStep
+import com.luxe.companion.data.PuckIssue
+import com.luxe.companion.data.Reading
+import com.luxe.companion.data.Source
+import com.luxe.companion.data.Taste
+import com.luxe.companion.data.db.ShotEntity
+import com.luxe.companion.data.machine.CommunityAdvice
+import com.luxe.companion.data.machine.Drink
+import com.luxe.companion.data.machine.MachineFacts
+import com.luxe.companion.data.machine.Strength
+import java.util.Locale
+
+/** The setting the rule coach's step moves, if it moves one. */
+fun ruleChange(a: CoachAdvice): Change? = when (a.step) {
+    CoachStep.MATCH_GRIND, CoachStep.GRIND_NUDGE, CoachStep.CONFLICT -> a.grindTo?.let { Change(Lever.GRIND, it.toString()) }
+    CoachStep.STRENGTH -> a.strengthTo?.let { Change(Lever.STRENGTH, it.dots.toString()) }
+    CoachStep.TEMP -> a.tempTo?.let { Change(Lever.TEMP, it.name) }
+    else -> null
+}
+
+private fun f1(v: Double) = String.format(Locale.US, "%.1f", v)
+
+private fun stepText(a: CoachAdvice, shot: ShotEntity): String {
+    val src = if (a.source == Source.COMMUNITY) "community rule of thumb" else "manual's order of levers"
+    return when (a.step) {
+        CoachStep.KEEP -> "keep every setting (taste balanced)"
+        CoachStep.PUCK_PREP -> "change no setting; fix the puck prep first (level, tamp until the tamper meets the funnel, clean rim) ($src)"
+        CoachStep.DONE_ALL -> "every lever has been tried for this taste; no change"
+        CoachStep.MATCH_GRIND -> "grind ${shot.grindUsed} -> ${a.grindTo}, matching the machine's RECOMMENDED value ($src)"
+        CoachStep.CONFLICT -> "grind ${shot.grindUsed} -> ${a.grindTo} to match RECOMMENDED, although the taste points the other way ($src)"
+        CoachStep.GRIND_NUDGE -> "grind ${shot.grindUsed} -> ${a.grindTo}, one click (${a.reason.name.lowercase()}) ($src)"
+        CoachStep.STRENGTH -> "intensity ${"•".repeat(shot.strengthDots)} -> ${a.strengthTo?.glyph} (${a.reason.name.lowercase()}) ($src)"
+        CoachStep.TEMP -> "brew temperature _h06 ${shot.brewTemp ?: "M"} -> ${a.tempTo?.name} (${a.reason.name.lowercase()}) ($src)"
+    }
+}
+
+/**
+ * Everything Gemini is told about one shot. English for the model, the answer in Italian.
+ * [earlier]: shots of the same coffee and drink before this one, newest first.
+ */
+fun shotPrompt(
+    shot: ShotEntity, drink: Drink?, taste: Taste, r: Reading, advice: CoachAdvice,
+    beanName: String?, beanDays: Int?, beanInfo: BeanInfo?, puck: PuckIssue?, puckLine: String?, earlier: List<ShotEntity>,
+): String {
+    val st = Strength.ofDots(shot.strengthDots)
+    val ratio = st?.let { MachineFacts.ESPRESSO_RATIO[it] }
+    val lines = buildList {
+        add("Machine: Ninja Luxe Café Premier ES601EU (EU). Built-in grinder, grind 1 (finest) to 25 (coarsest); the machine shows a RECOMMENDED grind next to the one set. Intensity (STRENGTH) 1-3 dots sets the ratio of espresso to coffee (• 4:1 longer, •• 2.5:1, ••• 2:1 shorter); the machine doses the water itself. Brew temperature is hidden menu _h06: LO, M (default), HI. Each shot starts with ~1.3 s of pump, a ~9 s pause (pre-infusion), then the main run.")
+        add("Drink: ${drink?.id ?: shot.drinkId}" + (drink?.basket?.let { ", ${it.name.lowercase()} basket" } ?: "") + (drink?.doseG?.let { ", dose $it g" } ?: "") +
+            (r.targetMl?.let { ", machine preset about ${f1(it)} ml" } ?: ""))
+        add("Coffee: " + (beanName ?: "not set") + (beanDays?.let { ", $it days since roast" } ?: ", roast date not printed") +
+            (beanInfo?.facts()?.takeIf { it.isNotEmpty() }?.let { " ($it, from a web search)" } ?: ""))
+        add("Settings: grind ${shot.grindUsed}" + (shot.grindRec?.let { " (machine RECOMMENDED $it)" } ?: "") +
+            ", intensity ${st?.glyph ?: shot.strengthDots}" + (ratio?.let { " (${it}:1)" } ?: "") + ", temperature ${shot.brewTemp ?: "M"}")
+        add(
+            "Measured: total ${f1(shot.seconds)} s from START" +
+                (r.mainS?.let { ", main run ${f1(it)} s" + (if (r.timeEstimated) " (estimated: total minus 10 s)" else " (heard by the microphone)") } ?: "") +
+                (shot.firstDripSeconds?.let { ", first drip at ${f1(it)} s" } ?: "") +
+                (r.yieldG?.let { ", yield weighed ${f1(it)} g" } ?: ", yield not weighed") +
+                (r.usualG?.let { ", this machine usually pours ${f1(it)} g for this drink and intensity" } ?: ""),
+        )
+        add("Community window for the main run: ${CommunityAdvice.SHOT_MIN_S}-${CommunityAdvice.SHOT_MAX_S} s (not from the manual).")
+        add("Taste reported by the owner: ${taste.key}.")
+        add("Puck after brewing: " + (puck?.key ?: "not photographed") + (puckLine?.let { " ($it)" } ?: ""))
+        if (earlier.isNotEmpty()) {
+            add("Earlier shots of this coffee and drink, newest first: " + earlier.take(3).joinToString("; ") { e ->
+                "grind ${e.grindUsed}, intensity ${e.strengthDots} dots, temp ${e.brewTemp ?: "M"}, ${f1(e.seconds)} s total" +
+                    (e.yieldMl?.let { ", ${f1(it)} g" } ?: "") + ", taste ${e.taste ?: "not rated"}"
+            })
+        }
+        add("The app's rule coach suggests for the next shot: ${stepText(advice, shot)}.")
+    }
+    return """
+        You help one person dial in espresso on their home machine. Read the shot below and say, in Italian, why it tasted the way it did.
+
+        ${lines.joinToString("\n        ")}
+
+        Answer with the JSON schema given:
+        - agrees: true if the coach's suggestion is a sensible next step; false only if a different single change is clearly better.
+        - reading: one or two short Italian sentences (at most 140 characters) on why it tasted so, plain words, no lists.
+        - causes: 0 to 3 short Italian labels of what drove it (e.g. "33 s · oltre 25–30", "100% arabica", "puck bagnato"); warn true when it is off.
+        - change: only when agrees is false: ONE setting, lever "grind" (to: 1-25), "strength" (to: 1-3 dots) or "temp" (to: LO, M or HI). Nothing else exists on this machine.
+        - compare: optional, the main run against 25-30 s (metric "time") or the yield against the usual (metric "yield"), with value, low and high.
+        - tip: optional, one short Italian tip that is not a setting (prep, cup, milk), with source "Gemini" or "Community".
+        - puck: optional, one short Italian line about the puck when it matters.
+        Never invent measurements. Keep the Italian simple and concrete.
+    """.trimIndent()
+}

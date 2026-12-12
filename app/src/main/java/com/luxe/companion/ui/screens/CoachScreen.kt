@@ -78,6 +78,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.luxe.companion.LuxeViewModel
+import com.luxe.companion.GemState
+import com.luxe.companion.gemini.BeanInfo
+import com.luxe.companion.gemini.ruleChange
 import com.luxe.companion.R
 import com.luxe.companion.data.BrewPrefs
 import com.luxe.companion.data.Coach
@@ -165,6 +168,15 @@ fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: ()
             armed = null
         }
     }
+    // Gemini reads the shot once the evaluation is on screen; the coach's step stays, Gemini agrees or offers its own.
+    val sig = if (taste != null && advice != null) vm.gemSig(shot, taste, advice) else null
+    LaunchedEffect(evaluated, sig) { if (evaluated && taste != null && advice != null) vm.readShot(shot, taste, advice) }
+    val gem = sig?.let { vm.gemFor(shot.id, it) }
+    val gemDone = (gem as? GemState.Done)?.reading
+    val differs = gemDone?.agrees == false && gemDone.change != null
+    var useGemini by rememberSaveable(sig) { mutableStateOf(settings["gem.${shot.id}.pick"] == "gemini") }
+    val chosen = if (differs && useGemini) gemDone!!.change else null
+    val beanInfo = bean?.let { BeanInfo.fromJson(settings["bean.info.${it.id}"]) }
     val t by animateFloatAsState(if (evaluated) 1f else 0f, tween(750, easing = CubicBezierEasing(.22f, 1f, .36f, 1f)), label = "steps")
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -200,11 +212,15 @@ fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: ()
                     Modifier.weight(1f).fillMaxHeight().rise(t, 2).glass(24.dp).padding(horizontal = 20.dp, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Lab(
-                        stringResource(if (advice?.source == Source.COMMUNITY) R.string.coach_src_community else R.string.coach_src_manual),
-                        color = if (advice?.source == Source.COMMUNITY) c.acc else c.mute,
-                        maxLines = 2,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Lab(
+                            stringResource(if (advice?.source == Source.COMMUNITY) R.string.coach_src_community else R.string.coach_src_manual),
+                            Modifier.weight(1f),
+                            color = if (advice?.source == Source.COMMUNITY) c.acc else c.mute,
+                            maxLines = 2,
+                        )
+                        GemBadge(gem)
+                    }
                     AnimatedContent(
                         advice?.step to pick,
                         Modifier.weight(1f).fillMaxWidth(),
@@ -221,22 +237,26 @@ fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: ()
                                     .then(if (scroll.canScrollForward) Modifier.fadeBottom(.8f) else Modifier)
                                     .verticalScroll(scroll),
                             ) {
-                                Advice(shot, taste, advice, bean)
+                                Advice(
+                                    shot, taste, advice, bean, gem, useGemini, { useGemini = it }, beanInfo,
+                                    onRetry = { vm.readShot(shot, taste, advice, force = true) },
+                                )
                                 Gap(h = 16.dp)
                             }
                         }
                     }
                     // Only the newest shot of this coffee and drink sets the next guide: an old row reopened from the
                     // log must not overwrite what was set since.
-                    val next = if (newest && advice != null) nextSettings(advice, shot) else emptyList()
+                    val next = if (newest && advice != null) chosen?.let { changeSettings(it, shot) } ?: nextSettings(advice, shot) else emptyList()
                     if (next.isNotEmpty()) {
                         Txt(
-                            stringResource(R.string.coach_applies, shotDrinkName(shot).lowercase(Locale.ITALY), nextLabel(advice!!)),
+                            stringResource(R.string.coach_applies, shotDrinkName(shot).lowercase(Locale.ITALY), chosen?.let { changeLabel(it) } ?: nextLabel(advice!!)),
                             Modifier.fillMaxWidth().padding(bottom = 8.dp), size = 14.sp, color = c.soft, maxLines = 2,
                         )
                     }
                     Cta(stringResource(if (next.isNotEmpty()) R.string.coach_save_apply else R.string.coach_save), Modifier.fillMaxWidth()) {
                         pick?.let { vm.rate(shot, it, next) }
+                        if (differs) vm.put("gem.${shot.id}.pick", if (useGemini) "gemini" else "manual")
                         onSaved()
                     }
                 }
@@ -579,7 +599,10 @@ private fun readingSentence(taste: Taste, r: Reading, puck: PuckIssue?): String 
 }
 
 @Composable
-private fun Advice(shot: ShotEntity, taste: Taste, a: CoachAdvice, bean: BeanEntity?) {
+private fun Advice(
+    shot: ShotEntity, taste: Taste, a: CoachAdvice, bean: BeanEntity?,
+    gem: GemState?, useGemini: Boolean, onUse: (Boolean) -> Unit, beanInfo: BeanInfo?, onRetry: () -> Unit,
+) {
     val c = LocalLuxe.current
     val tasteWord = tasteLabel(taste).lowercase(Locale.ITALY)
     val strength = Strength.ofDots(shot.strengthDots)
@@ -644,11 +667,14 @@ private fun Advice(shot: ShotEntity, taste: Taste, a: CoachAdvice, bean: BeanEnt
         }
     }
 
+    val done = (gem as? GemState.Done)?.reading
+    val differs = done?.agrees == false && done.change != null
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        H(head, 28.sp)
-        // The lever, drawn: what to set on the machine.
+        H(if (differs && useGemini) changeHead(done!!.change!!, shot) else head, 28.sp)
+        // The lever, drawn: what to set on the machine. When Gemini proposes another, both, to choose from.
         Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) {
-            when (a.step) {
+            if (differs) TwoWays(shot, ruleChange(a), head, done!!.change!!, useGemini, onUse)
+            else when (a.step) {
                 // Leave the settings as they are: three things to do with the puck, in order.
                 CoachStep.PUCK_PREP -> Options(
                     listOf(
@@ -678,7 +704,10 @@ private fun Advice(shot: ShotEntity, taste: Taste, a: CoachAdvice, bean: BeanEnt
                 CoachStep.DONE_ALL -> {}
             }
         }
-        Txt(why, size = 16.sp, lineHeight = 22.sp, color = c.soft)
+        // Gemini right under the lever, so it shows without scrolling; its sentence stands in for the coach's when it
+        // agrees, or when its own step is the one chosen.
+        GeminiPart(gem, beanInfo, bean?.name, onRetry = onRetry)
+        if (done == null || (done.agrees == false && !useGemini)) Txt(why, size = 16.sp, lineHeight = 22.sp, color = c.soft)
         notes.forEach { NoteCard(it, inline = true) }
         Txt(next, size = 14.sp, lineHeight = 19.sp, color = c.mute)
     }

@@ -250,6 +250,20 @@ everything is still open.
   Components, shared with the puck screen) opens the full Ninja video on YouTube (DIwZvdYx9jo; it was the owner's
   Vimeo link https://vimeo.com/1090531954 until 2026-12-09, a 37 s Spanish promo, not a tutorial): the dock has no browser in kiosk mode, so the Pixel opens it.
   Owner chose setup over a daily-use tour (2026-12-07). Clips not yet seen on the Mi A2 Lite.
+- Gemini reads the shot (2026-12-12, owner approved G1–G4 + catalog on https://claude.ai/artifact/1iY2SK8zKJe6BPbGdMeuc7):
+  `gemini/ShotReader.kt` (+ `ShotPrompt.kt`, UI in `ui/screens/GeminiParts.kt`). The rule coach answers first and stays; once the
+  evaluation shows, `vm.readShot` looks the coffee up once with Google Search (`bean.info.<id>`: species, roast, origin, sources) and
+  streams the reading (SSE, responseSchema, pieces drawn as each closes: agrees, reading, causes ≤ 3, change ≤ 1, compare, tip, puck).
+  Gemini gets machine, drink, settings, times, yield/usual, taste, puck, coffee facts, last 3 shots and the coach's step; it agrees or
+  offers ONE change, checked against the machine (grind 1–25, intensity 1–3, temp LO/M/HI; same as the coach's = agreement; anything
+  else = failure). Disagreement shows "Coach" vs "Gemini" cards; "Salva e imposta" applies the selected one (`gem.<shotId>.pick`).
+  Done readings kept in `gem.<shotId>` (with the taste/step signature). No key / timeout / bad answer: the coach as before plus
+  "Gemini non disponibile: …" and "Riprova". Badge beside the panel label. Renders `coach_gem_{stream,agree,differ,fail}`
+  (`vm.gemPreview`). Models as for the puck (lite 25 s, then 45 s). Not yet seen against the real API.
+- Froth / recipe clips (V1, 2026-12-12): `RStep.video` (`RecipeClip`): froth guide MILK TYPE `froth_01`, START FROTH and every
+  recipe froth step `froth_02`, a recipe's espresso step `brew_06`; the left panel plays it (tap stops), words forced light, the
+  glass shrinks to a 104×118 corner inset; the jug drawing stays on the fill step. `tools/setup-video/froth_clips.py` (DIwZvdYx9jo
+  280–282.6 s and 291–295.3 s; the video cuts to the presenter in between). Hot water and filter have no footage.
 - Cloud builds: `./gradlew assembleRelease -Ptwin` makes "Luxe test" (`com.luxe.companion.test`), which installs
   next to the dock's app: a cloud build is signed with another debug key, so it cannot update the real app (the
   Mac's `~/.android/debug.keystore` signs that one). No Gemini key built in (type it on the dock), not device owner
