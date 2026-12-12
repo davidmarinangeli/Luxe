@@ -2,6 +2,26 @@ package com.luxe.companion.ui.screens
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.luxe.companion.ui.components.BackNext
+import com.luxe.companion.ui.components.CardHead
+import com.luxe.companion.ui.components.Clip
+import com.luxe.companion.ui.components.LuxeIcon
+import com.luxe.companion.ui.components.NumberDisc
+import com.luxe.companion.ui.components.RoundIcon
+import com.luxe.companion.ui.components.fadeBottom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -68,9 +88,15 @@ private const val FILTER_MONTHS = 2L
  * the first-time setup guide ([onSetup]).
  */
 @Composable
-fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}) {
+fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}, startHelp: String? = null) {
     val c = LocalLuxe.current
     val s by vm.settings.collectAsState()
+    // A job's "?" opens its page: the manual's steps, the clip when Ninja's video has one (owner, 2026-12-12).
+    var help by rememberSaveable { mutableStateOf(startHelp) }
+    help?.let { topic ->
+        CareHelp(vm, s, topic) { help = null }
+        return
+    }
     val bean by vm.activeBean.collectAsState()
     val today = LocalDate.now()
     val hd = s[CareKeys.HD]?.toIntOrNull()
@@ -93,6 +119,7 @@ fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}) {
             val fitted = s[CareKeys.FILTER]?.toLongOrNull()?.let { LocalDate.ofEpochDay(it) }
             val due = fitted?.plusMonths(FILTER_MONTHS)
             val late = due != null && today.isAfter(due)
+            val filterToday = fitted == today
             CareCard(
                 title = stringResource(R.string.care_filter),
                 how = when {
@@ -100,8 +127,10 @@ fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}) {
                     late -> stringResource(R.string.care_filter_late, roastLabel(fitted.toEpochDay()))
                     else -> stringResource(R.string.care_filter_on, roastLabel(fitted.toEpochDay()))
                 },
-                action = stringResource(R.string.care_replaced),
-                onAction = { vm.put(CareKeys.FILTER, today.toEpochDay().toString()) },
+                done = filterToday,
+                doneLabel = stringResource(R.string.care_replaced_today),
+                onDone = { toggleToday(vm, s, CareKeys.FILTER) },
+                onHelp = { help = "filter" },
             ) {
                 if (fitted != null && due != null) {
                     val total = (due.toEpochDay() - fitted.toEpochDay()).toFloat()
@@ -117,8 +146,8 @@ fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}) {
                     Tag("—", stringResource(R.string.care_st_fitted), valueColor = c.mute, height = 28.dp)
                 }
             }
-            LoggedCard(vm, s, CareKeys.CLEAN, R.string.care_clean, R.string.care_clean_how)
-            LoggedCard(vm, s, CareKeys.DESCALE, R.string.care_descale, R.string.care_descale_how)
+            LoggedCard(vm, s, CareKeys.CLEAN, R.string.care_clean, R.string.care_clean_how) { help = "clean" }
+            LoggedCard(vm, s, CareKeys.DESCALE, R.string.care_descale, R.string.care_descale_how) { help = "descale" }
             UpdateRow(s)
         }
 
@@ -126,8 +155,10 @@ fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}) {
         Column(
             Modifier.width(252.dp).fillMaxHeight().glass(24.dp).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
         ) {
-            Lab(stringResource(R.string.care_menu))
-            Txt(stringResource(R.string.care_menu_hint), Modifier.padding(top = 6.dp), size = 14.sp, color = c.mute, lineHeight = 18.sp, maxLines = 2, minSize = 12.sp)
+            CardHead(stringResource(R.string.care_menu), Modifier.height(36.dp)) {
+                RoundIcon(Icons.Help, stringResource(R.string.care_help), size = 36.dp, tint = c.acc) { help = "menu" }
+            }
+            Txt(stringResource(R.string.care_menu_hint), Modifier.padding(top = 2.dp), size = 14.sp, color = c.soft, lineHeight = 18.sp, maxLines = 2, minSize = 12.sp)
             Column(Modifier.weight(1f).padding(top = 6.dp)) {
                 fun cycle(key: String, options: List<String>, default: String) {
                     val cur = s[key] ?: default
@@ -148,21 +179,36 @@ fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}) {
     }
 }
 
-/** One care job: title and its status chip, how to do it (manual), the action on the right. */
+/** "Done today" on a dated job; a second tap the same day undoes it (the previous date is kept aside). */
+private fun toggleToday(vm: LuxeViewModel, s: Map<String, String>, key: String) {
+    val today = LocalDate.now().toEpochDay()
+    val last = s[key]?.toLongOrNull()
+    if (last == today) vm.put(key, s["$key.prev"] ?: "")
+    else {
+        last?.let { vm.put("$key.prev", it.toString()) }
+        vm.put(key, today.toString())
+    }
+}
+
+/**
+ * One care job: title and its status chip, how to do it (manual), then "?" for its page and a round check
+ * that marks it done today (amber once done; tap again to undo).
+ */
 @Composable
 private fun ColumnScope.CareCard(
     title: String,
     how: String,
-    action: String,
-    actionIcon: IconSpec = Icons.Check,
-    onAction: () -> Unit,
+    done: Boolean,
+    doneLabel: String,
+    onDone: () -> Unit,
+    onHelp: () -> Unit,
     status: @Composable RowScope.() -> Unit,
 ) {
     val c = LocalLuxe.current
     Row(
-        Modifier.weight(1f).fillMaxWidth().glass(22.dp).padding(start = 18.dp, end = 14.dp, top = 7.dp, bottom = 7.dp),
+        Modifier.weight(1f).fillMaxWidth().glass(22.dp).padding(start = 18.dp, end = 12.dp, top = 7.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -172,12 +218,28 @@ private fun ColumnScope.CareCard(
             // Shrinks a little rather than lose the second line when the card is short.
             Txt(how, Modifier.weight(1f, fill = false), size = 14.sp, color = c.soft, lineHeight = 1.25.em, maxLines = 2, minSize = 12.sp)
         }
-        Ghost(action, Modifier.width(140.dp), height = 46.dp, icon = actionIcon, onClick = onAction)
+        RoundIcon(Icons.Help, stringResource(R.string.care_help), size = 48.dp, tint = c.acc, onClick = onHelp)
+        DoneCheck(done, doneLabel, onDone)
     }
 }
 
+/** Round check: glass while to do, amber filled once done today. */
 @Composable
-private fun ColumnScope.LoggedCard(vm: LuxeViewModel, s: Map<String, String>, key: String, title: Int, how: Int) {
+private fun DoneCheck(done: Boolean, label: String, onClick: () -> Unit) {
+    val c = LocalLuxe.current
+    val fill by animateFloatAsState(if (done) 1f else 0f, tween(260), label = "done")
+    Box(
+        Modifier
+            .press(onClick = onClick)
+            .size(56.dp)
+            .then(if (done) Modifier.clip(CircleShape).background(c.fill.copy(alpha = fill)) else Modifier.glass(CircleShape))
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { LuxeIcon(Icons.Check, 24.dp, if (done) c.onFill else c.ink) }
+}
+
+@Composable
+private fun ColumnScope.LoggedCard(vm: LuxeViewModel, s: Map<String, String>, key: String, title: Int, how: Int, onHelp: () -> Unit) {
     val c = LocalLuxe.current
     val last = s[key]?.toLongOrNull()
     val today = LocalDate.now().toEpochDay()
@@ -185,16 +247,10 @@ private fun ColumnScope.LoggedCard(vm: LuxeViewModel, s: Map<String, String>, ke
     CareCard(
         title = stringResource(title),
         how = stringResource(how),
-        action = stringResource(if (doneToday) R.string.care_undo else R.string.care_log_clean),
-        actionIcon = if (doneToday) Icons.Back else Icons.Check,
-        onAction = {
-            // "Annulla" restores the previous date, kept aside when logging.
-            if (doneToday) vm.put(key, s["$key.prev"] ?: "")
-            else {
-                last?.let { vm.put("$key.prev", it.toString()) }
-                vm.put(key, today.toString())
-            }
-        },
+        done = doneToday,
+        doneLabel = stringResource(R.string.care_done_today),
+        onDone = { toggleToday(vm, s, key) },
+        onHelp = onHelp,
     ) {
         when {
             last == null -> Tag(stringResource(R.string.care_st_never), stringResource(R.string.care_st_last), valueColor = c.mute, height = 28.dp)
@@ -202,6 +258,64 @@ private fun ColumnScope.LoggedCard(vm: LuxeViewModel, s: Map<String, String>, ke
             else -> {
                 val ago = (today - last).toInt()
                 Tag(pluralStringResource(R.plurals.ed_days_ago, ago, ago), stringResource(R.string.care_st_done), height = 28.dp)
+            }
+        }
+    }
+}
+
+/**
+ * A job's page: the manual's steps, numbered, and the clip from Ninja's video where it has one (only the
+ * water filter: the "Getting started" video shows no cleaning or descaling). The main action marks the
+ * job done today, or just closes the hidden-menu page.
+ */
+@Composable
+private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, onClose: () -> Unit) {
+    val c = LocalLuxe.current
+    val due = LocalDate.now().plusMonths(FILTER_MONTHS).format(DateTimeFormatter.ofPattern("d MMMM yyyy", java.util.Locale.ITALY))
+    val (title, steps) = when (topic) {
+        "filter" -> stringResource(R.string.care_filter) to listOf(
+            stringResource(R.string.ob_filter_1), stringResource(R.string.ob_filter_2), stringResource(R.string.ob_filter_3),
+            stringResource(R.string.ob_date_1, due), stringResource(R.string.ob_date_2),
+        )
+        "clean" -> stringResource(R.string.care_clean) to listOf(R.string.care_clean_1, R.string.care_clean_2, R.string.care_clean_3, R.string.care_clean_4).map { stringResource(it) }
+        "descale" -> stringResource(R.string.care_descale) to listOf(R.string.care_descale_1, R.string.care_descale_2, R.string.care_descale_3, R.string.care_descale_4, R.string.care_descale_5).map { stringResource(it) }
+        else -> stringResource(R.string.care_menu) to listOf(R.string.care_menu_1, R.string.care_menu_2, R.string.care_menu_3, R.string.care_menu_4).map { stringResource(it) }
+    }
+    val key = when (topic) { "filter" -> CareKeys.FILTER; "clean" -> CareKeys.CLEAN; "descale" -> CareKeys.DESCALE; else -> null }
+    val hasClip = topic == "filter"
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(
+            Modifier.weight(1f).fillMaxHeight().glass(24.dp).padding(start = 22.dp, end = 18.dp, top = 16.dp, bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Lab(stringResource(R.string.care_help_from))
+            H(title, 26.sp, maxLines = 1)
+            Column(
+                Modifier.weight(1f).fadeBottom(.88f).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                steps.forEachIndexed { i, t ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        NumberDisc((i + 1).toString(), 30.dp)
+                        Txt(t, Modifier.weight(1f).padding(top = 3.dp), size = 17.sp, color = c.ink, lineHeight = 23.sp)
+                    }
+                }
+            }
+            val doneToday = key != null && s[key]?.toLongOrNull() == LocalDate.now().toEpochDay()
+            val label = when {
+                key == null -> stringResource(R.string.care_help_ok)
+                doneToday -> stringResource(R.string.care_help_ok)
+                topic == "filter" -> stringResource(R.string.care_replaced_today)
+                else -> stringResource(R.string.care_done_today)
+            }
+            BackNext(label, onBack = if (key == null) null else onClose, onNext = {
+                if (key != null && !doneToday) toggleToday(vm, s, key)
+                onClose()
+            })
+        }
+        if (hasClip) {
+            Box(Modifier.width(300.dp).fillMaxHeight().clip(RoundedCornerShape(24.dp))) {
+                Clip(R.raw.setup_06, R.drawable.setup_poster_06, 660f, 792f, playing = true, modifier = Modifier.fillMaxSize())
             }
         }
     }

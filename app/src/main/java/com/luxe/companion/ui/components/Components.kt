@@ -685,6 +685,7 @@ object Icons {
     val People = IconSpec(listOf("M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M3 20a6 6 0 0 1 12 0", "M16 5.5a3 3 0 0 1 0 5.5", "M18 14.5a5 5 0 0 1 3 4.5"), stroke = 2f)
     val Chart = IconSpec(listOf("M3 17l5-5 4 3 8-8", "M15 7h5v5"), stroke = 2f)
     val BeanSmall = IconSpec(listOf("M9 6c3 3 0 8 5 12"), stroke = 2f, bean = true)
+    val Help = IconSpec(listOf("M9.2 9.2a2.9 2.9 0 1 1 4.3 2.5c-.9.5-1.5 1.1-1.5 2.1v.6", "M12 17.6v.01"), stroke = 2.4f)
     val Check = IconSpec(listOf("M5 12.5l4.5 4.5L19 7.5"), stroke = 2.4f)
     val Plus = IconSpec(listOf("M12 5v14M5 12h14"), stroke = 2.2f)
     val Minus = IconSpec(listOf("M5 12h14"), stroke = 2.2f)
