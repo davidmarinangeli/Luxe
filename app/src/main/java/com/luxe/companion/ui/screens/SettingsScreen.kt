@@ -230,13 +230,15 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
                 ) {
                     if (clipsUrl != null) {
                         QrCode(clipsUrl!!, 112.dp)
-                        Txt(
-                            stringResource(R.string.set_clips_hint, profile.model.id, clipsUrl!!),
-                            Modifier.weight(1f),
-                            size = 12.sp,
-                            color = c.soft,
-                            lineHeight = 17.sp,
-                        )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            H(clipsUrl!!.removePrefix("http://"), 18.sp, color = c.acc, tabular = true, maxLines = 1, minSize = 14.sp)
+                            Txt(
+                                stringResource(R.string.set_clips_hint, profile.model.id, clipsUrl!!),
+                                size = 12.sp,
+                                color = c.soft,
+                                lineHeight = 17.sp,
+                            )
+                        }
                     } else {
                         Txt(stringResource(R.string.set_ai_qr_nowifi), size = 13.sp, color = c.mute)
                     }
