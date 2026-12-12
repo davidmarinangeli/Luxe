@@ -79,6 +79,7 @@ import com.luxe.companion.data.machine.DrinkKind
 import com.luxe.companion.data.machine.Froth
 import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.ui.components.Cta
+import com.luxe.companion.ui.components.BackNext
 import com.luxe.companion.ui.components.DrinkGlass
 import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
@@ -155,6 +156,14 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
     LaunchedEffect(showcase) {
         if (!showcase && wasShowing) { draining = true; delay(700); draining = false }
         wasShowing = showcase
+    }
+    // Back from the espresso's guide and timer: the step after the espresso, glass without the showcase.
+    LaunchedEffect(vm.recipeBack) {
+        if (vm.recipeBack == recipe.id) {
+            vm.recipeBack = null
+            val brewed = steps.indexOfFirst { it.guide }
+            if (brewed >= 0) { showcase = false; step = (brewed + 1).coerceAtMost(steps.lastIndex) }
+        }
     }
     fun forward() {
         if (showcase) showcase = false
@@ -566,11 +575,7 @@ private fun OpenRecipeStep(
         Txt(markAmounts(s.detail), Modifier.padding(start = 46.dp), size = 17.sp, color = c.soft, lineHeight = 24.sp)
         if (note != null) NoteCard(note, Modifier.padding(start = 46.dp), inline = true)
         if (s.guide) Ghost(stringResource(R.string.rc_guide), Modifier.padding(start = 46.dp), height = 48.dp, icon = Icons.Play, onClick = onGuide)
-        Row(Modifier.fillMaxWidth().padding(start = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (onBack != null) LinkAction(stringResource(R.string.rc_back), arrow = false, onClick = onBack)
-            Spacer(Modifier.weight(1f))
-            Cta(next, Modifier.width(206.dp), height = 48.dp, onClick = onNext)
-        }
+        BackNext(next, onBack, onNext, Modifier.padding(start = 46.dp))
     }
 }
 

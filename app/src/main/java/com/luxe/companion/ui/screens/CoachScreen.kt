@@ -225,14 +225,42 @@ fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: ()
                             }
                         }
                     }
-                    Cta(stringResource(R.string.coach_save), Modifier.fillMaxWidth()) {
-                        pick?.let { vm.rate(shot, it) }
+                    // Only the newest shot of this coffee and drink sets the next guide: an old row reopened from the
+                    // log must not overwrite what was set since.
+                    val next = if (newest && advice != null) nextSettings(advice, shot) else emptyList()
+                    if (next.isNotEmpty()) {
+                        Txt(
+                            stringResource(R.string.coach_applies, shotDrinkName(shot).lowercase(Locale.ITALY), nextLabel(advice!!)),
+                            Modifier.fillMaxWidth().padding(bottom = 8.dp), size = 14.sp, color = c.soft, maxLines = 2,
+                        )
+                    }
+                    Cta(stringResource(if (next.isNotEmpty()) R.string.coach_save_apply else R.string.coach_save), Modifier.fillMaxWidth()) {
+                        pick?.let { vm.rate(shot, it, next) }
                         onSaved()
                     }
                 }
             }
         }
     }
+}
+
+/** The settings the advice changes for the next shot of this drink (and coffee): grind, intensity or temperature. */
+private fun nextSettings(a: CoachAdvice, shot: ShotEntity): List<Pair<String, String>> {
+    val scope = shot.beanId?.toString() ?: "none"
+    return when (a.step) {
+        CoachStep.MATCH_GRIND, CoachStep.GRIND_NUDGE, CoachStep.CONFLICT ->
+            listOfNotNull(a.grindTo?.let { BrewPrefs.mineKey(scope, shot.drinkId) to it.toString() })
+        CoachStep.STRENGTH -> listOfNotNull(a.strengthTo?.let { "strength.${shot.drinkId}" to it.dots.toString() })
+        CoachStep.TEMP -> listOfNotNull(a.tempTo?.let { BrewPrefs.tempKey(scope) to it.name })
+        else -> emptyList()
+    }
+}
+
+@Composable
+private fun nextLabel(a: CoachAdvice): String = when (a.step) {
+    CoachStep.STRENGTH -> stringResource(R.string.coach_applies_strength, a.strengthTo?.glyph ?: "")
+    CoachStep.TEMP -> stringResource(R.string.coach_applies_temp, a.tempTo?.label ?: "")
+    else -> stringResource(R.string.coach_applies_grind, a.grindTo ?: 0)
 }
 
 private fun s1(v: Double) = String.format(Locale.ITALY, "%.1f", v)

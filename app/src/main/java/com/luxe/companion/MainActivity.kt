@@ -189,7 +189,10 @@ class MainActivity : ComponentActivity() {
                         composable("brew/{drinkId}") { e ->
                             val drink = MachineFacts.drink(e.arguments?.getString("drinkId"))
                             if (drink == null) LaunchedEffect(Unit) { home() }
-                            else BrewScreen(vm, drink, onStartTimer = { nav.navigate("timer") }, onPuck = { nav.navigate("puck/false") })
+                            else BrewScreen(
+                                vm, drink, onStartTimer = { nav.navigate("timer") }, onPuck = { nav.navigate("puck/false") },
+                                onRecipe = { nav.popBackStack() },
+                            )
                         }
                         composable("beans") {
                             BeansScreen(vm, onDrink = ::openDrink)
@@ -204,6 +207,10 @@ class MainActivity : ComponentActivity() {
                                 vm, setup,
                                 onPuck = { nav.navigate("puck/${vm.phase == TimerPhase.DONE}") },
                                 onTaste = { vm.shotId?.let { nav.navigate("coach/$it") } },
+                                onRecipe = {
+                                    vm.recipeBack = vm.recipeFor?.id
+                                    if (!nav.popBackStack("recipe/{id}", inclusive = false)) home()
+                                },
                             )
                             }
                         }

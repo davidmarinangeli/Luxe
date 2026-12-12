@@ -364,6 +364,9 @@ fun CtaKnob(size: Dp = 44.dp, icon: IconSpec = Icons.Arrow) {
  */
 enum class CtaStyle { Ring, Turned }
 
+/** How long a primary action stays still before its metal starts turning. */
+const val CTA_STILL_MS = 8000L
+
 val LocalCtaStyle = androidx.compose.runtime.staticCompositionLocalOf { CtaStyle.Ring }
 
 private val RING_STOPS = arrayOf(
@@ -394,14 +397,16 @@ fun Cta(
 ) {
     val c = LocalLuxe.current
     val shape = RoundedCornerShape(height / 2)
-    val turn = androidx.compose.animation.core.rememberInfiniteTransition(label = "cta")
-    val angle by turn.animateFloat(
-        0f, 360f,
-        androidx.compose.animation.core.infiniteRepeatable(
-            tween(if (style == CtaStyle.Ring) 5000 else 14000, easing = androidx.compose.animation.core.LinearEasing),
-        ),
-        label = "angle",
-    )
+    // Still at first; the metal starts turning after 8 s on screen (owner, 2026-12-12).
+    val spin = remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(style, enabled) {
+        if (!enabled) return@LaunchedEffect
+        delay(CTA_STILL_MS)
+        while (true) {
+            spin.animateTo(360f, tween(if (style == CtaStyle.Ring) 5000 else 14000, easing = androidx.compose.animation.core.LinearEasing))
+            spin.snapTo(0f)
+        }
+    }
     val turned = enabled && style == CtaStyle.Turned
     Box(
         modifier
@@ -429,7 +434,7 @@ fun Cta(
                     }
                     // The metal: a sweep gradient turning inside the pill.
                     clipPath(pill) {
-                        rotate(angle) {
+                        rotate(spin.value) {
                             val d = maxOf(size.width, size.height) * 1.2f
                             drawRect(
                                 Brush.sweepGradient(*(if (style == CtaStyle.Ring) RING_STOPS else TURNED_STOPS), center = center),
@@ -471,6 +476,36 @@ fun Cta(
             maxLines = 1, align = TextAlign.Center, minSize = 13.sp,
             shadow = if (turned) Shadow(Color.White.copy(alpha = .75f), Offset(0f, 1.5f), 0f) else null,
         )
+    }
+}
+
+/**
+ * The step guides' bottom row (brew guide, recipes): "← Indietro" as a quiet grey link, then the main action
+ * filling the rest of the row. Without a way back the action takes the whole row, so it never floats
+ * (owner, 2026-12-12).
+ */
+@Composable
+fun BackNext(next: String, onBack: (() -> Unit)?, onNext: () -> Unit, modifier: Modifier = Modifier) {
+    val c = LocalLuxe.current
+    Row(
+        modifier.fillMaxWidth().height(48.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (onBack != null) {
+            Row(
+                Modifier.press(onClick = onBack).height(44.dp).padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                LuxeIcon(Icons.Back, 16.dp, c.mute)
+                Txt(
+                    androidx.compose.ui.res.stringResource(com.luxe.companion.R.string.brew_back),
+                    size = 15.sp, weight = FontWeight.SemiBold, color = c.mute, maxLines = 1,
+                )
+            }
+        }
+        Cta(next, Modifier.weight(1f), height = 48.dp, onClick = onNext)
     }
 }
 

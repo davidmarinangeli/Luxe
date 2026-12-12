@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.sp
 import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
 import com.luxe.companion.ui.components.Cta
+import com.luxe.companion.ui.components.BackNext
 import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Icons
@@ -237,10 +238,11 @@ fun SetupScreen(
                         put(SETUP_DONE_KEY, today.toEpochDay().toString())
                         onAddBean()
                     }
-                } else if (step > 0) {
-                    Ghost(stringResource(R.string.ob_back), Modifier.width(140.dp), icon = Icons.Back) { step-- }
+                    Cta(stringResource(R.string.ob_finish), Modifier.width(200.dp)) { forward() }
+                } else {
+                    // The same back / forward row as the brew guide and the recipes.
+                    BackNext(stringResource(R.string.ob_next), if (step > 0) { { step-- } } else null, { forward() }, Modifier.height(56.dp))
                 }
-                Cta(stringResource(if (step == last) R.string.ob_finish else R.string.ob_next), Modifier.width(200.dp)) { forward() }
             }
         }
     }
@@ -317,7 +319,7 @@ private fun VideoCard() {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        QrCode(NINJA_SETUP_VIDEO, 92.dp)
+        QrCode(NINJA_SETUP_VIDEO, 76.dp)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(28.dp).clip(CircleShape).background(c.fill), contentAlignment = Alignment.Center) { LuxeIcon(Icons.Play, 13.dp, c.onFill) }

@@ -722,9 +722,9 @@
     <string name="ob_home_help">Guida alla prima configurazione</string>
 
     <string name="ob_intro_t">Configuriamo la tua Luxe</string>
-    <string name="ob_intro_b">Si fa una volta sola, prima del primo caffè: una quindicina di minuti, passo per passo come nel manuale. Tieni a portata la striscia per la durezza, il filtro dell\'acqua e una tazza da almeno 415 ml.</string>
+    <string name="ob_intro_b">Una volta sola, circa 15 minuti, come nel manuale. Tieni a portata la striscia per la durezza, il filtro dell\'acqua e una tazza da 415 ml.</string>
     <string name="ob_video_t">Video ufficiale Ninja</string>
-    <string name="ob_video_b">Inquadra il codice con il Pixel: la guida completa di Ninja (5 min) si apre su YouTube.</string>
+    <string name="ob_video_b">Inquadra il codice col Pixel: la guida di Ninja (5 min) su YouTube.</string>
 
     <string name="ob_place_t">Un piano pulito, asciutto e in bolla</string>
     <string name="ob_place_1">Lontano da fornelli e forno, mai all\'aperto.</string>
@@ -880,4 +880,10 @@
     <string name="brew_lcd_current">current · la tua</string>
     <string name="brew_lcd_rec">recommended</string>
     <string name="brew_video_close">Tocca per tornare</string>
+    <string name="coach_save_apply">Salva e imposta</string>
+    <string name="coach_applies">Il prossimo %1$s parte con %2$s.</string>
+    <string name="coach_applies_strength">intensità %1$s</string>
+    <string name="coach_applies_temp">temperatura %1$s</string>
+    <string name="coach_applies_grind">macinatura %1$d</string>
+    <string name="timer_back_recipe">Torna: %1$s</string>
 </resources>

@@ -106,7 +106,11 @@ private fun sec(v: Double) = String.format(Locale.ITALY, "%.1f", v)
 private fun ringSeconds(vm: LuxeViewModel): Double = vm.mainStartS?.let { (vm.elapsedS - it).coerceAtLeast(0.0) } ?: vm.elapsedS
 
 @Composable
-fun TimerScreen(vm: LuxeViewModel, setup: BrewSetup, onPuck: () -> Unit, onTaste: () -> Unit) {
+fun TimerScreen(
+    vm: LuxeViewModel, setup: BrewSetup, onPuck: () -> Unit, onTaste: () -> Unit,
+    /** Inside a recipe: the shot is one step of it, so the main action goes back to the recipe. */
+    onRecipe: (() -> Unit)? = null,
+) {
     val c = LocalLuxe.current
     val drink = setup.drink
     val phase = vm.phase
@@ -192,14 +196,15 @@ fun TimerScreen(vm: LuxeViewModel, setup: BrewSetup, onPuck: () -> Unit, onTaste
             if (!done) DimReason(stringResource(R.string.timer_after_shot), Modifier.padding(start = 6.dp))
             val puckOn by animateFloatAsState(if (done) 1f else 0f, tween(450, delayMillis = if (done) 150 else 0), label = "puckOn")
             val tasteOn by animateFloatAsState(if (done) 1f else 0f, tween(450, delayMillis = if (done) 450 else 0), label = "tasteOn")
+            val inRecipe = setup.recipe != null && onRecipe != null
             Ghost(
-                stringResource(R.string.check_puck),
+                stringResource(if (inRecipe) R.string.rate_taste else R.string.check_puck),
                 Modifier.fillMaxWidth().graphicsLayer {
                     alpha = .35f + .65f * puckOn
                     val k = .94f + .06f * puckOn
                     scaleX = k; scaleY = k
                 },
-                enabled = done, icon = Icons.Camera, onClick = onPuck,
+                enabled = done, icon = if (inRecipe) Icons.Check else Icons.Camera, onClick = if (inRecipe) onTaste else onPuck,
             )
             Box(
                 Modifier.fillMaxWidth().graphicsLayer {
@@ -208,8 +213,11 @@ fun TimerScreen(vm: LuxeViewModel, setup: BrewSetup, onPuck: () -> Unit, onTaste
                     scaleX = k; scaleY = k
                 },
             ) {
-                if (done) Cta(stringResource(R.string.rate_taste), Modifier.fillMaxWidth().then(Modifier.drawBehindPulseIf(true)), onClick = onTaste)
-                else Cta(stringResource(R.string.rate_taste), Modifier.fillMaxWidth(), enabled = false) {}
+                // In a recipe the milk is still to come: back to it first, the taste can wait (it is in the log).
+                val label = if (inRecipe) stringResource(R.string.timer_back_recipe, stringResource(setup.recipe!!.nameRes)) else stringResource(R.string.rate_taste)
+                val go = if (inRecipe) onRecipe!! else onTaste
+                if (done) Cta(label, Modifier.fillMaxWidth().then(Modifier.drawBehindPulseIf(true)), onClick = go)
+                else Cta(label, Modifier.fillMaxWidth(), enabled = false) {}
             }
         }
     }

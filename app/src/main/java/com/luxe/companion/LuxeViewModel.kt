@@ -139,9 +139,12 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
      * Taste rating from the coach. Balanced also stores the shot's settings as this bean's
      * known-good ones for the drink, and makes its grind "my grind".
      */
-    fun rate(shot: ShotEntity, taste: String) {
+    fun rate(shot: ShotEntity, taste: String, next: List<Pair<String, String>> = emptyList()) {
         viewModelScope.launch {
             dao.setTaste(shot.id, taste)
+            // The coach's one step becomes the next guide's setting (owner, 2026-12-12: it suggested
+            // intensity • and the next guide still showed ••).
+            if (next.isNotEmpty()) dao.putAll(next.map { (k, v) -> SettingEntity(k, v) })
             if (taste == "balanced") {
                 val scope = shot.beanId?.toString() ?: "none"
                 dao.putAll(
@@ -384,6 +387,9 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Set by the recipe screen before it opens the brew guide, so the shot is logged for the recipe. */
     var recipeFor by mutableStateOf<Drink?>(null)
+
+    /** Set when the timer sends the owner back to the recipe: it reopens on the step after the espresso. */
+    var recipeBack by mutableStateOf<String?>(null)
 
     fun startTimerFor(s: BrewSetup) {
         val r = recipeFor

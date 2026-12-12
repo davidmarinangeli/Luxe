@@ -99,6 +99,7 @@ import com.luxe.companion.data.machine.DrinkKind
 import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.data.machine.Strength
 import com.luxe.companion.ui.components.Cta
+import com.luxe.companion.ui.components.BackNext
 import com.luxe.companion.ui.components.Tag
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.border
@@ -134,7 +135,6 @@ private val OPEN_W = 290.dp
 private val TEXT_W = OPEN_W
 /** The vertical step list on the left. */
 private val STEPS_W = 118.dp
-private const val VIDEO_IDLE_MS = 5000
 /** One clip per brew step, cut from Ninja's "Getting started" video by tools/setup-video/brew_clips.py. */
 private val BREW_CLIPS = listOf(R.raw.brew_01, R.raw.brew_02, R.raw.brew_03, R.raw.brew_04, R.raw.brew_05, R.raw.brew_06)
 private val BREW_POSTERS = listOf(
@@ -156,6 +156,8 @@ fun BrewScreen(
     vm: LuxeViewModel, drink: Drink, onStartTimer: () -> Unit, onPuck: () -> Unit,
     /** Screenshot tests: open on this step, with its clip already playing. */
     startStep: Int = 1, startPlaying: Boolean = false,
+    /** Inside a recipe ("Guida e timer"): back to it from the header. */
+    onRecipe: (() -> Unit)? = null,
 ) {
     val c = LocalLuxe.current
     val settings by vm.settings.collectAsState()
@@ -166,7 +168,11 @@ fun BrewScreen(
     val mine = BrewPrefs.mine(settings, scope, drink.id) ?: rec ?: DEFAULT_GRIND
     val strength = Strength.ofDots(settings["strength.${drink.id}"]?.toIntOrNull()) ?: drink.defaultStrength
     val temp = BrewPrefs.temp(settings, scope)
-    var step by rememberSaveable { mutableIntStateOf(startStep) }
+    // Inside a recipe (owner, 2026-12-12) the guide is shorter: the recipe's own first step already fitted the
+    // basket, so it starts at grinding. Step numbers stay the machine guide's (clips, ears), [shown] is what is listed.
+    val recipe = vm.recipeFor
+    val shown = if (recipe != null) (2..6).toList() else (1..6).toList()
+    var step by rememberSaveable { mutableIntStateOf(startStep.coerceAtLeast(shown.first())) }
     var editingRec by rememberSaveable { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
 
@@ -227,35 +233,15 @@ fun BrewScreen(
         }
     }
 
-    // Video help (owner, 2026-12-10): after 5 s without a touch the step's clip plays, or at once on "?".
-    // A tap on the clip stops it, and it stays stopped on that step.
-    var touchedAt by remember { mutableLongStateOf(0L) }
-    var playing by remember(step) { mutableStateOf(startPlaying && step == startStep) }
-    var stopped by remember(step) { mutableStateOf(false) }
-    val ring = remember(step) { Animatable(0f) }
-    LaunchedEffect(step, touchedAt, playing, stopped) {
-        ring.snapTo(0f)
-        // Not on the grind step (owner chose G3, 2026-12-11): there the hands are on the dial, and the clip
-        // would cover it; "?" opens it over the whole screen.
-        if (playing || stopped || step == GRIND_STEP) return@LaunchedEffect
-        ring.animateTo(1f, tween(VIDEO_IDLE_MS, easing = LinearEasing))
-        playing = true
-    }
+    // Video help: the step's clip plays at once (owner, 2026-12-12: no 5 s wait), except on the grind step,
+    // where "?" opens it over the whole screen (G3). A tap on the clip stops it; the ring plays it again.
+    var playing by remember(step) { mutableStateOf(if (step == GRIND_STEP) startPlaying && step == startStep else true) }
     val video = StepVideo(
         clip = BREW_CLIPS[step - 1], poster = BREW_POSTERS[step - 1], playing = playing,
-        progress = { ring.value }, show = { playing = true }, stop = { playing = false; stopped = true },
+        progress = { 0f }, show = { playing = true }, stop = { playing = false },
     )
 
-    BoxWithConstraints(
-        Modifier.fillMaxSize().pointerInput(Unit) {
-            awaitPointerEventScope {
-                while (true) {
-                    awaitPointerEvent(PointerEventPass.Initial)
-                    touchedAt = SystemClock.uptimeMillis()
-                }
-            }
-        },
-    ) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
     val dialW = (maxWidth - STEPS_W - OPEN_W - 32.dp).coerceAtLeast(0.dp)
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         /* ----- the drink and its settings in one line; intensity and temperature cycle on a tap ----- */
@@ -264,6 +250,15 @@ fun BrewScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (recipe != null && onRecipe != null) {
+                Row(
+                    Modifier.press(onClick = onRecipe).height(36.dp).padding(end = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LuxeIcon(Icons.Back, 18.dp, c.acc)
+                    Txt(stringResource(recipe.nameRes), size = 16.sp, weight = FontWeight.SemiBold, color = c.acc, maxLines = 1)
+                }
+            }
             H(stringResource(drink.nameRes), 24.sp, Modifier.weight(1f), maxLines = 1, minSize = 18.sp)
             Tag(drink.basket?.let { stringResource(it.shortRes) } ?: "—")
             val dose = drink.doseG?.let { stringResource(R.string.value_g, num(it)) }
@@ -282,13 +277,15 @@ fun BrewScreen(
         }
         Row(Modifier.fillMaxWidth().weight(1f)) {
             /* ----- the steps, top to bottom like the guide itself: the open one glows ----- */
-            StepColumn(steps.map { it.first }, shortTitles, step - 1, Modifier.width(STEPS_W).fillMaxHeight()) { step = it + 1 }
+            StepColumn(shown.map { steps[it - 1].first }, shown.map { shortTitles[it - 1] }, shown.indexOf(step), Modifier.width(STEPS_W).fillMaxHeight()) {
+                step = shown[it]
+            }
             Spacer(Modifier.width(16.dp))
             val (title, detail) = steps[step - 1]
             // After tamping is when the before-brew puck photo makes sense.
             val extra = if (step == TAMP_STEP) stringResource(R.string.step_puck_photo) to { vm.startTimerFor(setup); onPuck() } else null
             OpenStep(
-                step, title, detail, Modifier.weight(1f).fillMaxHeight(), wide = !onGrindStep, video = video, extra = extra,
+                shown.indexOf(step) + 1, title, detail, Modifier.weight(1f).fillMaxHeight(), wide = !onGrindStep, video = video, extra = extra,
                 display = if (onGrindStep) { { MachineDisplay(mine, rec) } } else null,
                 ear = when (step) {
                     GRIND_STEP -> { { GrindEar(vm) } }
@@ -298,7 +295,7 @@ fun BrewScreen(
                 actions = {
                     StepActions(
                         next = stringResource(if (step == last) R.string.start_timer else R.string.brew_next),
-                        onBack = if (step > 1) { { step-- } } else null,
+                        onBack = if (step > shown.first()) { { step-- } } else null,
                         onNext = ::advance,
                     )
                 },
@@ -585,7 +582,7 @@ private fun StepText(
     }
 }
 
-/** The idle ring: fills in [VIDEO_IDLE_MS], then the clip plays; tap to play it now. */
+/** The play ring shown while the clip is stopped (or "?" on the grind step): tap to play it. */
 @Composable
 private fun IdleRing(video: StepVideo, size: Dp, modifier: Modifier, label: Boolean = false) {
     val c = LocalLuxe.current
@@ -681,25 +678,9 @@ private fun StepColumn(titles: List<String>, short: List<String>, current: Int, 
     }
 }
 
-/** Inside the open card, bottom: back as a quiet link, forward as the screen's one amber action. */
+/** Inside the open card, bottom: the shared back / forward row. */
 @Composable
-private fun StepActions(next: String, onBack: (() -> Unit)?, onNext: () -> Unit) {
-    val c = LocalLuxe.current
-    Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (onBack != null) {
-            Row(
-                Modifier.press(onClick = onBack).height(44.dp).padding(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                LuxeIcon(Icons.Back, 16.dp, c.mute)
-                Txt(stringResource(R.string.brew_back), size = 15.sp, weight = FontWeight.SemiBold, color = c.mute, maxLines = 1)
-            }
-        }
-        Spacer(Modifier.weight(1f))
-        Cta(next, Modifier.width(164.dp), height = 48.dp, onClick = onNext)
-    }
-}
+private fun StepActions(next: String, onBack: (() -> Unit)?, onNext: () -> Unit) = BackNext(next, onBack, onNext)
 
 /** A header tag whose value cycles on a tap, like the machine's button: the swap glyph says so. */
 @Composable

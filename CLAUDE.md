@@ -84,6 +84,14 @@ everything is still open.
   glass: the steps still to pour ("2 · caffè, ora", "5 · latte"). Right: the steps as a list (done ticked, open card with
   Indietro + amber action inside, upcoming numbered), scrolls with a bottom fade when it runs over; no dots. Froth guides
   keep the jug. `RecipeScreen(startStep)` for screenshots (`aulait_fill`, `brownsugar_fill`).
+- Recipe mode of the brew guide (2026-12-12, owner: "I cannot go back to the cappuccino"): a recipe's "Guida e timer" sets
+  `vm.recipeFor`; the guide then lists steps 2–6 only (the recipe's own first step fitted the basket), shows "← <recipe>" in the
+  header (pops back), and the timer's main action after the shot is "Torna: <recipe>" (taste moves to a Ghost; the puck check is
+  not offered there). Back on the recipe (`vm.recipeBack`) it opens on the step after the espresso, no showcase. Renders
+  `brew_recipe`, `timer_recipe`.
+- Coach applies its step (2026-12-12, owner: it suggested intensity • and the next guide still showed ••): for the newest shot of a
+  coffee+drink, "Salva e imposta" writes the lever to the settings the guide reads (grind → `grind.mine.<scope>.<drink>`, intensity →
+  `strength.<drink>`, temperature → `temp.<scope>`) and says so above the button; an older shot reopened from the log only saves the taste.
 - Recipes (`RecipeScreen.kt`): official card (double default, "Singolo" scales milk ×0.5); the jug
   lines are fixed at MIN 65 / MAX 235 ml (`MachineFacts.JUG_*`, owner-measured 2026-11-19): below
   MIN froth the minimum and pour only what the recipe needs, above MAX (double latte 240) stop at MAX.
@@ -174,14 +182,14 @@ everything is still open.
   the clip over the whole screen at its own ratio, a tap closes it) and main action B "Anello liquido" (`Cta`: dark core,
   2 dp liquid-metal rim, sweep gradient turning every 5 s with a warm flash, drawn silver halo; no amber fill, no knob,
   label centred; `trailing` is ignored). C "Acciaio tornito" is kept aside as `CtaStyle.Turned` (owner likes it):
-  `LocalCtaStyle` switches every Cta. Dial 176 dp on step 2.
+  `LocalCtaStyle` switches every Cta. The metal stays still for 8 s on screen, then turns (`CTA_STILL_MS`, owner 2026-12-12). Step guides (brew, recipes, setup) share `BackNext`: grey "← Indietro" link + the Cta filling the rest of the row; without a way back the Cta takes the whole row. Dial 176 dp on step 2.
 - Brew guide steps (2026-12-10): 1 basket, 2 grind, 3 tamp, 4 lock, 5 "Display su espresso|americano|cold-pressed"
   (centre dial on the ESPRESSO menu; the machine keeps the last drink, owner brewed with a leftover americano), 6 brew.
   Opens on step 1 (it opened on 2 since the first slice). Video help (owner chose proposal C on
   https://claude.ai/artifact/YGE94sWDx3t3PpithDFuGz, 2026-12-10): the grind dial shows only on step 2; on every other step
   it slides away and the step card widens (text keeps the 290 dp column, the step's clip fills the rest of the card and
-  fades in under the text, `CompositingStrategy.Offscreen` + DstIn gradient). The clip waits as a dim still with an
-  amber ring that fills in 5 s without a touch (any touch on the screen restarts it), then plays; "?"/the ring plays it
+  fades in under the text, `CompositingStrategy.Offscreen` + DstIn gradient). Since 2026-12-12 the clip plays at once (no 5 s ring; owner); earlier it waited as a dim still with an
+  amber ring that filled in 5 s; "?"/the ring plays it
   at once; a tap on the clip stops it and it stays stopped on that step. On step 2 the ring sits in the card's corner
   and the whole card turns into the clip (title + grinder ear over it, dark palette and a text shadow; after 1.8 s the
   words shrink 21→16 sp and the scrim lowers so the clip shows, owner 2026-12-10). Clips `res/raw/brew_01..06.mp4` (600×480,
