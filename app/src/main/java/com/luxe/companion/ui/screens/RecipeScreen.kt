@@ -1,6 +1,11 @@
 package com.luxe.companion.ui.screens
 
 import com.luxe.companion.ui.components.EarRow
+import androidx.annotation.DrawableRes
+import androidx.annotation.RawRes
+import androidx.compose.runtime.CompositionLocalProvider
+import com.luxe.companion.ui.components.Clip
+import com.luxe.companion.ui.theme.DarkSteel
 import android.os.SystemClock
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -106,8 +111,21 @@ import com.luxe.companion.ui.theme.DmSans
 import com.luxe.companion.ui.theme.LocalLuxe
 import kotlin.math.roundToInt
 
-/** [froth]: the START FROTH step, where the mic listens for the frother's beeps. */
-private class RStep(val title: String, val detail: String, val guide: Boolean = false, val froth: Boolean = false)
+/**
+ * [froth]: the START FROTH step, where the mic listens for the frother's beeps. [video]: the clip from Ninja's
+ * "Getting started" video the left panel plays on this step (owner chose V1, 2026-12-12).
+ */
+private class RStep(
+    val title: String, val detail: String, val guide: Boolean = false, val froth: Boolean = false,
+    val video: RecipeClip? = if (froth) RecipeClip.FROTH else null,
+)
+
+/** A step's clip: raw video, its first frame, and its size (Clip crops it to the panel). */
+private enum class RecipeClip(@RawRes val clip: Int, @DrawableRes val poster: Int, val w: Float, val h: Float) {
+    MILK_TYPE(R.raw.froth_01, R.drawable.froth_poster_01, 520f, 520f),
+    FROTH(R.raw.froth_02, R.drawable.froth_poster_02, 520f, 520f),
+    POUR(R.raw.brew_06, R.drawable.brew_poster_06, 600f, 480f),
+}
 
 /** The machine drink a recipe brews, when it brews one (the single variant is built from an espresso double). */
 private fun espressoBase(d: Drink): Drink? {
@@ -199,9 +217,32 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
     val glowAt = if (showcase || draining) -1 else pours.indices.lastOrNull { pours[it] == cur } ?: -1
 
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        /* ----- the glass, big, filling with the steps (the jug for the froth guides) ----- */
+        /* ----- the glass, big, filling with the steps (the jug for the froth guides); on a machine step the
+           panel plays that step's clip and the glass waits small in the corner ----- */
+        val video = steps.getOrNull(cur)?.video?.takeIf { !showcase && !draining }
+        var stopped by remember(cur) { mutableStateOf(false) }
+        val panelShape = RoundedCornerShape(26.dp)
+        Box(
+            Modifier.width(372.dp).fillMaxHeight().clip(panelShape).glass(panelShape)
+                .then(if (video != null) Modifier.border(1.dp, Color.White.copy(alpha = .14f), panelShape) else Modifier),
+        ) {
+        if (video != null) {
+            Clip(
+                video.clip, video.poster, video.w, video.h, playing = !stopped,
+                modifier = Modifier.matchParentSize().press { stopped = !stopped }, dim = if (stopped) .6f else 0f,
+            )
+            Box(
+                Modifier.matchParentSize().background(
+                    Brush.verticalGradient(
+                        0f to Color(0xE00E0F11), .36f to Color(0x260E0F11), .62f to Color.Transparent, 1f to Color(0xB30E0F11),
+                    ),
+                ),
+            )
+        }
+        // Over the clip the words are always light, whatever the theme.
+        CompositionLocalProvider(LocalLuxe provides if (video != null) DarkSteel else c) {
         Column(
-            Modifier.width(372.dp).fillMaxHeight().glass(26.dp)
+            Modifier.matchParentSize()
                 .then(if (showcase) Modifier.press { showcase = false } else Modifier)
                 .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -226,7 +267,21 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
                 }
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-                if (!hasGlass) {
+                if (video != null) {
+                    VideoChip(stopped, short = hasGlass, modifier = Modifier.align(Alignment.BottomStart))
+                    if (hasGlass) key(recipe.id, single) {
+                        Box(
+                            Modifier.align(Alignment.BottomEnd).size(104.dp, 118.dp)
+                                .background(Color(0xDB1C1E21), RoundedCornerShape(18.dp))
+                                .border(1.dp, Color.White.copy(alpha = .16f), RoundedCornerShape(18.dp)),
+                            contentAlignment = Alignment.BottomCenter,
+                        ) {
+                            val k = minOf(80f / spec.h, 70f / spec.outerW)
+                            val handleShift = if (spec.handle) (spec.outerW - spec.w) * k / 2f else 0f
+                            StagedGlass(spec, k, fills, glowAt, Modifier.padding(bottom = 8.dp, end = (handleShift * 2).dp))
+                        }
+                    }
+                } else if (!hasGlass) {
                     Jug(Modifier.fillMaxSize())
                 } else key(recipe.id, single) {
                     // Room above for the pour stream and steam, below for the amber floor glow.
@@ -236,6 +291,8 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
                 }
             }
             if (recipe.kind == DrinkKind.FILTER) DoseStepper(settings["filter.dose.${recipe.id}"]?.toDoubleOrNull()) { vm.put("filter.dose.${recipe.id}", it) }
+        }
+        }
         }
 
         /* ----- the steps as a numbered list: done ones small and ticked, the open one a card, the rest dimmed ----- */
@@ -284,6 +341,23 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
 }
 
 private const val SHOWCASE_MS = 5000
+
+/** Over a step's clip: where it comes from, and that a tap stops it (or starts it again); [short] beside the glass. */
+@Composable
+private fun VideoChip(stopped: Boolean, short: Boolean, modifier: Modifier = Modifier) {
+    val c = LocalLuxe.current
+    Row(
+        modifier.height(34.dp).background(Color(0xB8141518), RoundedCornerShape(17.dp))
+            .border(1.dp, Color.White.copy(alpha = .16f), RoundedCornerShape(17.dp)).padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Canvas(Modifier.size(10.dp)) {
+            if (stopped) drawPath(Path().apply { moveTo(0f, 0f); lineTo(size.width, size.height / 2); lineTo(0f, size.height); close() }, c.acc)
+            else { val w = size.width * .32f; drawRect(c.acc, Offset.Zero, Size(w, size.height)); drawRect(c.acc, Offset(size.width - w, 0f), Size(w, size.height)) }
+        }
+        Txt(stringResource(if (short) R.string.rc_video_short else if (stopped) R.string.rc_video_play else R.string.rc_video_stop), size = 14.sp, color = c.ink)
+    }
+}
 
 /**
  * Which step pours each layer of the recipe's glass (bottom-up, as in [recipeGlass]). A layer is poured at the
@@ -376,7 +450,7 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
     @Composable fun brewStep(): RStep = RStep(
         stringResource(R.string.rs_brew, baseName),
         if (grind != null) stringResource(R.string.rs_brew_detail, grind.toString()) else stringResource(R.string.rs_brew_detail_nogrind),
-        guide = true,
+        guide = true, video = RecipeClip.POUR,
     )
 
     /** Fill the jug between its MIN and MAX lines (65 / 235 ml on the owner's jug). */
@@ -553,7 +627,7 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
             }
             DrinkKind.FROTH -> listOf(
                 s(R.string.gs_froth_jug, R.string.gs_froth_jug_detail),
-                RStep(stringResource(R.string.gs_froth_type), stringResource(R.string.gs_froth_type_detail, stringResource(d.froth!!.nameRes))),
+                RStep(stringResource(R.string.gs_froth_type), stringResource(R.string.gs_froth_type_detail, stringResource(d.froth!!.nameRes)), video = RecipeClip.MILK_TYPE),
                 RStep(
                     stringResource(R.string.gs_froth_go),
                     stringResource(if (d.froth == Froth.COLD_FOAM) R.string.gs_froth_go_cold else R.string.gs_froth_go_detail),

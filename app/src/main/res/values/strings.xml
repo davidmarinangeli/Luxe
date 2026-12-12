@@ -908,4 +908,7 @@
     <string name="coach_applies_temp">temperatura %1$s</string>
     <string name="coach_applies_grind">macinatura %1$d</string>
     <string name="timer_back_recipe">Torna: %1$s</string>
+    <string name="rc_video_stop">Video Ninja · tocca per fermare</string>
+    <string name="rc_video_short">Video Ninja</string>
+    <string name="rc_video_play">Fermo · tocca per riprendere</string>
 </resources>
