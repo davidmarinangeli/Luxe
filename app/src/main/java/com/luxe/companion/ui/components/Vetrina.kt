@@ -61,6 +61,9 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import com.luxe.companion.R
 import com.luxe.companion.data.Taste
 import com.luxe.companion.data.machine.Basket
@@ -716,3 +719,40 @@ fun Modifier.fadeBottom(from: Float = .84f): Modifier = this
             blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
         )
     }
+
+/**
+ * The microphone at work, the same row everywhere (grind step, brew step, timer; owner 2026-12-12: "two
+ * different designs, why?"): a pulsing amber dot while listening, a solid one when the sound is heard,
+ * the words, and a meter of how loud that sound is over the room.
+ */
+@Composable
+fun EarRow(text: String, heard: Boolean, level: () -> Float, modifier: Modifier = Modifier) {
+    val c = LocalLuxe.current
+    var shown by androidx.compose.runtime.mutableFloatStateOf(0f)
+    LaunchedEffect(Unit) {
+        while (true) {
+            shown = level()
+            kotlinx.coroutines.delay(100)
+        }
+    }
+    val meter by animateFloatAsState(shown, tween(100), label = "level")
+    val pulse = rememberInfiniteTransition(label = "ear").animateFloat(0f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Restart), label = "p")
+    Row(
+        modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(14.dp))
+            .background(c.fill.copy(alpha = if (c.isLight) .16f else .10f)).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            Modifier.size(18.dp).drawWithContent {
+                val r = size.minDimension / 2f
+                if (!heard) drawCircle(c.fill.copy(alpha = .5f * (1f - pulse.value)), radius = r * (.45f + .55f * pulse.value))
+                drawCircle(c.fill, radius = r * .42f)
+            },
+        )
+        Txt(text, size = 14.sp, weight = FontWeight.SemiBold, color = if (heard) c.acc else c.ink, maxLines = 1, minSize = 12.sp)
+        Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(c.track)) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(meter).background(c.fill))
+        }
+    }
+}

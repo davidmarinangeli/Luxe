@@ -19,6 +19,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -346,14 +347,36 @@ fun Pill(
     }
 }
 
-/** The machine's knob as the end of the amber action: steel ring, dark core, amber glyph. */
+/**
+ * Round primary action (Community pager, the shelf): the same liquid-metal ring as [Cta] on a circle,
+ * a dark core and the glyph in ink (owner, 2026-12-12: "same style of the main CTA").
+ */
 @Composable
-fun CtaKnob(size: Dp = 44.dp, icon: IconSpec = Icons.Arrow) {
-    Box(Modifier.size(size).steel(shadowDrop = .05f), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(size * (32f / 44f)).core(), contentAlignment = Alignment.Center) {
-            LuxeIcon(icon, size * (16f / 44f), Color(0xFFE8B26A))
-        }
+fun CtaKnob(
+    size: Dp = 44.dp,
+    icon: IconSpec = Icons.Arrow,
+    style: CtaStyle = LocalCtaStyle.current,
+    /** false keeps the metal still (the shelf: nothing moves there but the drift). */
+    turning: Boolean = true,
+) {
+    val c = LocalLuxe.current
+    MetalRing(size, Modifier, style, turning) {
+        LuxeIcon(icon, size * (18f / 44f), if (style == CtaStyle.Turned) Color(0xFF202428) else c.ink)
     }
+}
+
+/** Any round control in the primary action's material (taste knobs, grind targets): metal rim, dark core. */
+@Composable
+fun MetalRing(
+    size: Dp,
+    modifier: Modifier = Modifier,
+    style: CtaStyle = LocalCtaStyle.current,
+    turning: Boolean = false,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val c = LocalLuxe.current
+    val spin = rememberCtaSpin(style, turning)
+    Box(modifier.size(size).metal(style, spin, c), contentAlignment = Alignment.Center, content = content)
 }
 
 /**
@@ -380,24 +403,9 @@ private val TURNED_STOPS = arrayOf(
     1f to Color(0xFFE9ECEF),
 )
 
-/**
- * Primary action: one per screen, bottom right, the label centred. [enabled] = false greys it out
- * (say why next to it with [DimReason]). [trailing] is accepted for old call sites and not drawn.
- */
+/** The metal's angle: still for [CTA_STILL_MS], then a turn every 5 s (Ring) or 14 s (Turned). */
 @Composable
-fun Cta(
-    label: String,
-    modifier: Modifier = Modifier,
-    height: Dp = 56.dp,
-    fontSize: TextUnit = 16.sp,
-    @Suppress("UNUSED_PARAMETER") trailing: IconSpec? = Icons.Arrow,
-    enabled: Boolean = true,
-    style: CtaStyle = LocalCtaStyle.current,
-    onClick: () -> Unit,
-) {
-    val c = LocalLuxe.current
-    val shape = RoundedCornerShape(height / 2)
-    // Still at first; the metal starts turning after 8 s on screen (owner, 2026-12-12).
+private fun rememberCtaSpin(style: CtaStyle, enabled: Boolean): androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D> {
     val spin = remember { androidx.compose.animation.core.Animatable(0f) }
     androidx.compose.runtime.LaunchedEffect(style, enabled) {
         if (!enabled) return@LaunchedEffect
@@ -407,14 +415,15 @@ fun Cta(
             spin.snapTo(0f)
         }
     }
-    val turned = enabled && style == CtaStyle.Turned
-    Box(
-        modifier
-            .press(enabled, onClick)
-            .height(height)
-            .then(
-                if (!enabled) Modifier.clip(shape).background(c.hover).border(1.dp, c.line, shape)
-                else Modifier.drawBehind {
+    return spin
+}
+
+/** The primary action's material on any pill or circle: halo, turning metal, dark core (Ring). */
+private fun Modifier.metal(
+    style: CtaStyle,
+    spin: androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>,
+    c: LuxeColors,
+): Modifier = this.drawBehind {
                     val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
                     val pill = androidx.compose.ui.graphics.Path().apply {
                         addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, size.width, size.height, r))
@@ -461,7 +470,34 @@ fun Cta(
                             androidx.compose.ui.geometry.CornerRadius(r.x - w),
                         )
                     }
-                },
+                }
+
+/**
+ * Primary action: one per screen, bottom right, the label centred. [enabled] = false greys it out
+ * (say why next to it with [DimReason]). [trailing] is accepted for old call sites and not drawn.
+ */
+@Composable
+fun Cta(
+    label: String,
+    modifier: Modifier = Modifier,
+    height: Dp = 56.dp,
+    fontSize: TextUnit = 16.sp,
+    @Suppress("UNUSED_PARAMETER") trailing: IconSpec? = Icons.Arrow,
+    enabled: Boolean = true,
+    style: CtaStyle = LocalCtaStyle.current,
+    onClick: () -> Unit,
+) {
+    val c = LocalLuxe.current
+    val shape = RoundedCornerShape(height / 2)
+    val spin = rememberCtaSpin(style, enabled)
+    val turned = enabled && style == CtaStyle.Turned
+    Box(
+        modifier
+            .press(enabled, onClick)
+            .height(height)
+            .then(
+                if (!enabled) Modifier.clip(shape).background(c.hover).border(1.dp, c.line, shape)
+                else Modifier.metal(style, spin, c),
             )
             .padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center,
@@ -488,7 +524,7 @@ fun Cta(
 fun BackNext(next: String, onBack: (() -> Unit)?, onNext: () -> Unit, modifier: Modifier = Modifier) {
     val c = LocalLuxe.current
     Row(
-        modifier.fillMaxWidth().height(48.dp),
+        modifier.fillMaxWidth().height(52.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -505,7 +541,7 @@ fun BackNext(next: String, onBack: (() -> Unit)?, onNext: () -> Unit, modifier: 
                 )
             }
         }
-        Cta(next, Modifier.weight(1f), height = 48.dp, onClick = onNext)
+        Cta(next, Modifier.weight(1f), height = 52.dp, onClick = onNext)
     }
 }
 

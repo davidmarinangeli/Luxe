@@ -98,6 +98,7 @@ import com.luxe.companion.data.machine.BrewTemp
 import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.data.machine.Strength
 import com.luxe.companion.ui.components.Cta
+import com.luxe.companion.ui.components.MetalRing
 import com.luxe.companion.ui.components.LinkAction
 import com.luxe.companion.ui.components.NoteCard
 import com.luxe.companion.ui.components.H
@@ -352,16 +353,10 @@ private fun TasteCard(t: Taste, phase: State<Float>, i: Int, on: Boolean, dim: B
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
     ) {
+        // The primary action's metal (owner, 2026-12-12); the picked one turns, the wave lights up.
         Box(Modifier.padding(bottom = 6.dp).size(72.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.matchParentSize().graphicsLayer { rotationZ = turn }.steel())
-            Box(
-                Modifier.size(54.dp).then(
-                    if (on) Modifier.drawBehind {
-                        drawCircle(Brush.radialGradient(listOf(Color(0xFFF3C88D), Color(0xFFC98F45)), Offset(size.width * .35f, size.height * .3f), size.minDimension * .75f))
-                    } else Modifier.core(),
-                ),
-                contentAlignment = Alignment.Center,
-            ) { TasteWave(t, if (on) Color(0xFF1A1408) else c.acc) }
+            MetalRing(72.dp, Modifier.graphicsLayer { rotationZ = turn }) {}
+            TasteWave(t, if (on) c.acc else c.soft)
         }
         H(tasteLabel(t), 21.sp, maxLines = 1)
         Txt(stringResource(tasteFeel(t)), size = 14.sp, color = c.soft, maxLines = 1)
@@ -708,10 +703,8 @@ private fun GrindMove(from: Int, to: Int, compact: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 16.dp else 22.dp)) {
         H(from.toString(), if (compact) 30.sp else 48.sp, color = c.mute, tabular = true)
         LuxeIcon(Icons.Arrow, if (compact) 24.dp else 30.dp, c.acc)
-        Box(Modifier.size(if (compact) 60.dp else 104.dp).steel(), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(if (compact) 46.dp else 80.dp).core(), contentAlignment = Alignment.Center) {
-                H(to.toString(), if (compact) 22.sp else 34.sp, color = Color(0xFFF1E9DE), tabular = true)
-            }
+        MetalRing(if (compact) 60.dp else 104.dp) {
+            H(to.toString(), if (compact) 22.sp else 34.sp, color = c.ink, tabular = true)
         }
     }
 }

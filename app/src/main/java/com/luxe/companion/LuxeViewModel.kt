@@ -20,6 +20,7 @@ import com.luxe.companion.data.machine.Strength
 import com.luxe.companion.data.db.PuckEntity
 import com.luxe.companion.data.db.file
 import com.luxe.companion.audio.GrindDetector
+import com.luxe.companion.audio.PumpDetector
 import com.luxe.companion.audio.PumpProbe
 import com.luxe.companion.puck.PuckCheck
 import com.luxe.companion.puck.PuckResult
@@ -320,7 +321,14 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
 
     /* ----- the microphone timer ----- */
 
-    private val probe = PumpProbe(File(app.filesDir, "audio")) { on, at -> viewModelScope.launch { onPump(on, at) } }
+    private var pumpDetector: PumpDetector? = null
+    private val probe = PumpProbe(
+        File(app.filesDir, "audio"),
+        detector = { cb -> PumpDetector(cb).also { pumpDetector = it } },
+    ) { on, at -> viewModelScope.launch { onPump(on, at) } }
+
+    /** How loud the pump's 50 Hz hum is over the room, 0..1, for the listening row's meter. */
+    fun pumpLevel(): Float = ((pumpDetector?.overFloor ?: 0.0) / 40.0).coerceIn(0.0, 1.0).toFloat()
 
     /**
      * Who holds the microphone: the brew guide's last step ("brew") and the timer screen ("timer").

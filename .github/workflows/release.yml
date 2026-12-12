@@ -67,6 +67,9 @@ jobs:
             echo "::error::Secret UPDATE_TOKEN is missing: without it the new build could not update itself again."
             exit 1
           fi
+          if [ -z "$GEMINI_KEY" ]; then
+            echo "::warning::Secret GEMINI_KEY is missing: this build has no Gemini key built in (puck verdict and shot reading need one typed on the dock)."
+          fi
           KS="$RUNNER_TEMP/dock.keystore"
           echo "$DEBUG_KEYSTORE" | base64 -d > "$KS"
           # The key's certificate fingerprint, as apksigner prints it (lowercase hex, no colons).

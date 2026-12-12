@@ -27,6 +27,10 @@ class PumpDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) : 
         private set
     private var streak = 0
 
+    /** dB of the 50 Hz hum over the room's floor in the last frame, for a live meter (read from any thread). */
+    @Volatile var overFloor = 0.0
+        private set
+
     /** Feed raw samples as they arrive from the microphone. */
     override fun feed(buf: ShortArray, n: Int) {
         for (i in 0 until n) {
@@ -46,6 +50,7 @@ class PumpDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) : 
             if (history.size > 100) history.removeFirst()
             floor = history.sorted()[history.size / 10]
         }
+        overFloor = p - floor
         val loud = p > floor + RISE_DB && p - side > TONE_DB
         streak = if (loud != on) streak + 1 else 0
         if (streak >= FRAMES) {

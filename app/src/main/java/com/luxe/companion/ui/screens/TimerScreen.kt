@@ -64,6 +64,7 @@ import com.luxe.companion.TimerPhase
 import com.luxe.companion.data.machine.CommunityAdvice
 import com.luxe.companion.data.machine.DrinkKind
 import com.luxe.companion.ui.components.Cta
+import com.luxe.companion.ui.components.EarRow
 import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Icons
@@ -170,7 +171,9 @@ fun TimerScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             ShotRing(vm, timed)
-            if (phase != TimerPhase.DONE) PumpDot(vm.pumpOn) else WindowLine(vm, timed)
+            if (phase != TimerPhase.DONE) {
+                if (vm.pumpListening) EarRow(stringResource(if (vm.pumpOn) R.string.pump_on else R.string.step_brew_listening), heard = vm.pumpOn, level = vm::pumpLevel, modifier = Modifier.width(300.dp))
+            } else WindowLine(vm, timed)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (phase == TimerPhase.RUNNING) DripButton(marked = vm.firstDripS != null) { vm.markFirstDrip() }
                 // The machine's START BREW starts the timer; by hand is only the fallback.
@@ -444,29 +447,6 @@ private fun Modifier.drawBehindPulseIf(on: Boolean): Modifier {
             size = androidx.compose.ui.geometry.Size(size.width + 2 * grow, size.height + 2 * grow),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2 + grow),
         )
-    }
-}
-
-/** Live chip: listening (a slow amber pulse) or pump heard (solid amber). */
-@Composable
-private fun PumpDot(on: Boolean) {
-    val c = LocalLuxe.current
-    val pulse = rememberInfiniteTransition(label = "ear").animateFloat(0f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Restart), label = "p")
-    Row(
-        Modifier.height(34.dp).clip(RoundedCornerShape(17.dp)).background(c.chip).border(1.dp, if (on) c.acc else c.line, RoundedCornerShape(17.dp))
-            .padding(start = 10.dp, end = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        LuxeIcon(Icons.Mic, 16.dp, if (on) c.acc else c.soft)
-        Box(
-            Modifier.size(14.dp).drawBehind {
-                val r = size.minDimension / 2f
-                if (!on) drawCircle(c.fill.copy(alpha = .45f * (1f - pulse.value)), radius = r * (.4f + .6f * pulse.value))
-                drawCircle(if (on) c.fill else c.fill.copy(alpha = .8f), radius = r * .4f)
-            },
-        )
-        Txt(stringResource(if (on) R.string.pump_on else R.string.pump_listening), size = 14.sp, weight = FontWeight.Bold, color = if (on) c.acc else c.ink)
     }
 }
 

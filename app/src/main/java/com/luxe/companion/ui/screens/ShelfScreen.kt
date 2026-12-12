@@ -42,6 +42,7 @@ import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.core
 import com.luxe.companion.ui.components.luxeBackground
 import com.luxe.companion.ui.components.steel
+import com.luxe.companion.ui.components.CtaKnob
 import com.luxe.companion.ui.theme.LocalLuxe
 import kotlinx.coroutines.delay
 import java.time.Instant
@@ -150,11 +151,7 @@ fun ShelfScreen(vm: LuxeViewModel) {
                     )
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.size(84.dp).steel(), contentAlignment = Alignment.Center) {
-                        Box(Modifier.size(64.dp).core(), contentAlignment = Alignment.Center) {
-                            LuxeIcon(Icons.Cup, 24.dp, c.acc)
-                        }
-                    }
+                    CtaKnob(76.dp, Icons.Cup, turning = false)
                     Txt(stringResource(R.string.shelf_wake), size = 14.sp, color = c.mute, weight = FontWeight.Medium)
                 }
             }

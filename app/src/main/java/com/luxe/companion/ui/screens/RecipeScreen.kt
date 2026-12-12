@@ -553,7 +553,6 @@ private fun DoseStepper(dose: Double?, onChange: (String) -> Unit) {
             H(dose?.let { num(it) + " g" } ?: stringResource(R.string.gs_dose_unknown), 22.sp, tabular = true)
             com.luxe.companion.ui.components.RoundButton("+", "+") { onChange(((dose ?: 19.5) + 0.5).toString()) }
         }
-        Txt(stringResource(R.string.gs_dose_note), size = 14.sp, color = c.mute, lineHeight = 18.sp)
     }
 }
 
@@ -565,7 +564,7 @@ private fun OpenRecipeStep(
 ) {
     val c = LocalLuxe.current
     Column(
-        modifier.fillMaxWidth().glass(22.dp).press(onClick = onNext).padding(start = 16.dp, end = 14.dp, top = 14.dp, bottom = 12.dp),
+        modifier.fillMaxWidth().glass(22.dp).press(onClick = onNext).padding(start = 20.dp, end = 22.dp, top = 18.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -574,7 +573,7 @@ private fun OpenRecipeStep(
         }
         Txt(markAmounts(s.detail), Modifier.padding(start = 46.dp), size = 17.sp, color = c.soft, lineHeight = 24.sp)
         if (note != null) NoteCard(note, Modifier.padding(start = 46.dp), inline = true)
-        if (s.guide) Ghost(stringResource(R.string.rc_guide), Modifier.padding(start = 46.dp), height = 48.dp, icon = Icons.Play, onClick = onGuide)
+        if (s.guide) Ghost(stringResource(R.string.rc_guide), Modifier.padding(start = 46.dp), icon = Icons.Play, onClick = onGuide)
         BackNext(next, onBack, onNext, Modifier.padding(start = 46.dp))
     }
 }

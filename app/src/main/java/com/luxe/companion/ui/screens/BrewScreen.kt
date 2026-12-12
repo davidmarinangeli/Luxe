@@ -100,6 +100,7 @@ import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.data.machine.Strength
 import com.luxe.companion.ui.components.Cta
 import com.luxe.companion.ui.components.BackNext
+import com.luxe.companion.ui.components.EarRow
 import com.luxe.companion.ui.components.Tag
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.border
@@ -420,76 +421,30 @@ private fun brewSteps(drink: Drink, strength: Strength, mine: Int, rec: Int?): L
     )
 }
 
-/**
- * The grind step's ear: listening, or grinding with the seconds counting, and a level meter of how
- * loud the treble is over the room. Shown only when the microphone is open.
- */
+/** The grind step's ear: listening, or grinding with the seconds counting. Shown only when the microphone is open. */
 @Composable
 private fun GrindEar(vm: LuxeViewModel) {
     if (!vm.grindListening) return
-    val c = LocalLuxe.current
-    var level by remember { mutableFloatStateOf(0f) }
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            level = vm.grindLevel()
+    LaunchedEffect(vm.grinding) {
+        while (vm.grinding) {
             now = SystemClock.elapsedRealtime()
             delay(100)
         }
     }
-    val shown by animateFloatAsState(level, tween(100), label = "level")
     val on = vm.grinding
-    // Listening: an amber pulse; grinding: a solid amber dot and the seconds counting.
-    val pulse = rememberInfiniteTransition(label = "ear").animateFloat(
-        0f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Restart), label = "p",
+    EarRow(
+        if (on) stringResource(R.string.grind_ear_on, String.format(Locale.ITALY, "%.1f", (now - vm.grindStartedAt) / 1000.0))
+        else stringResource(R.string.grind_ear_listening),
+        heard = on, level = vm::grindLevel,
     )
-    Row(
-        Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(14.dp)).background(c.fill.copy(alpha = if (c.isLight) .16f else .10f))
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Box(
-            Modifier.size(18.dp).drawBehind {
-                val r = size.minDimension / 2f
-                if (!on) drawCircle(c.fill.copy(alpha = .5f * (1f - pulse.value)), radius = r * (.45f + .55f * pulse.value))
-                drawCircle(c.fill, radius = r * .42f)
-            },
-        )
-        Txt(
-            if (on) stringResource(R.string.grind_ear_on, String.format(Locale.ITALY, "%.1f", (now - vm.grindStartedAt) / 1000.0))
-            else stringResource(R.string.grind_ear_listening),
-            size = 14.sp, weight = FontWeight.SemiBold, color = if (on) c.acc else c.ink, maxLines = 1,
-        )
-        Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(c.track)) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth(shown).background(c.fill))
-        }
-    }
 }
 
-/** The brew step's microphone: an amber pulse while the dock waits for the pump. Shown only when the mic is open. */
+/** The brew step's microphone, the same row as the grinder's. Shown only when the mic is open. */
 @Composable
 private fun PumpEar(vm: LuxeViewModel) {
     if (!vm.pumpListening) return
-    val c = LocalLuxe.current
-    val pulse = rememberInfiniteTransition(label = "pump").animateFloat(
-        0f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Restart), label = "p",
-    )
-    Row(
-        Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(14.dp)).background(c.fill.copy(alpha = if (c.isLight) .16f else .10f))
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Box(
-            Modifier.size(18.dp).drawBehind {
-                val r = size.minDimension / 2f
-                drawCircle(c.fill.copy(alpha = .5f * (1f - pulse.value)), radius = r * (.45f + .55f * pulse.value))
-                drawCircle(c.fill, radius = r * .42f)
-            },
-        )
-        Txt(stringResource(R.string.step_brew_listening), size = 14.sp, weight = FontWeight.SemiBold, color = c.ink, maxLines = 1)
-    }
+    EarRow(stringResource(R.string.step_brew_listening), heard = vm.pumpOn, level = vm::pumpLevel)
 }
 
 /**
@@ -551,8 +506,8 @@ private fun StepText(
 ) {
     val c = LocalLuxe.current
     Column(
-        modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier.padding(start = 16.dp, top = 14.dp, end = 18.dp, bottom = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(
             Modifier.padding(end = endPad),
@@ -577,7 +532,7 @@ private fun StepText(
         }
         display?.invoke()
         ear?.invoke()
-        extra?.let { (label, act) -> Ghost(label, Modifier.fillMaxWidth(), height = 48.dp, icon = Icons.Camera, onClick = act) }
+        extra?.let { (label, act) -> Ghost(label, Modifier.fillMaxWidth(), icon = Icons.Camera, onClick = act) }
         actions()
     }
 }

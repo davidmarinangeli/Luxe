@@ -151,7 +151,7 @@
     <string name="seconds_main">Estrazione · s</string>
     <string name="seconds_pre">Pre-infusione · s</string>
     <string name="timer_ready">Premi START BREW: parto da solo</string>
-    <string name="timer_now_machine">Premi sulla macchina</string>
+    <string name="timer_now_machine">Premi</string>
     <string name="timer_press">START\nBREW</string>
     <string name="timer_press_sub">Parto da solo quando sento la pompa</string>
     <string name="timer_ready_manual">Tocca Avvia quando premi START BREW</string>
@@ -192,7 +192,7 @@
     <string name="roast_unknown_short">tostatura non indicata</string>
     <string name="roast_unknown_body">Data di tostatura non indicata sul sacchetto.</string>
     <string name="beans_current">Caffè in uso</string>
-    <string name="beans_ring_of">di %1$d giorni</string>
+    <string name="beans_ring_of">/ %1$d gg</string>
     <string name="beans_fresh">Tostato il %1$s. Lo tieni buono fino a %2$d giorni dalla tostatura (il manuale consiglia entro %3$d).</string>
     <string name="beans_stale">Tostato il %1$s: oltre i tuoi %2$d giorni (il manuale ne indica %3$d). Meno crema, valuta un sacchetto nuovo.</string>
     <string name="beans_temp">Temperatura · _h06</string>

@@ -241,7 +241,7 @@ fun SetupScreen(
                     Cta(stringResource(R.string.ob_finish), Modifier.width(200.dp)) { forward() }
                 } else {
                     // The same back / forward row as the brew guide and the recipes.
-                    BackNext(stringResource(R.string.ob_next), if (step > 0) { { step-- } } else null, { forward() }, Modifier.height(56.dp))
+                    BackNext(stringResource(R.string.ob_next), if (step > 0) { { step-- } } else null, { forward() })
                 }
             }
         }
