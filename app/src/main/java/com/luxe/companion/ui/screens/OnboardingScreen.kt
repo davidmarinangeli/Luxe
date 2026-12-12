@@ -23,6 +23,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -52,6 +54,7 @@ import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.Lab
 import com.luxe.companion.ui.components.LuxeIcon
+import com.luxe.companion.ui.components.QrCode
 import com.luxe.companion.ui.components.Segmented
 import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.glass
@@ -75,7 +78,8 @@ fun OnboardingScreen(vm: LuxeViewModel, onFinished: () -> Unit) {
     val requestMic = LocalRequestMic.current
 
     var step by rememberSaveable { mutableIntStateOf(0) }
-    var apiKey by rememberSaveable { mutableStateOf(settings[GEMINI_KEY].orEmpty()) }
+    val savedKey = settings[GEMINI_KEY].orEmpty()
+    var apiKey by rememberSaveable(savedKey) { mutableStateOf(savedKey) }
     val total = 4
 
     fun finish() {
@@ -133,7 +137,7 @@ fun OnboardingScreen(vm: LuxeViewModel, onFinished: () -> Unit) {
                     },
                 )
                 2 -> StepMic(micGranted, requestMic)
-                else -> StepAi(apiKey) { apiKey = it }
+                else -> StepAi(vm, apiKey, hasKey = savedKey.isNotBlank()) { apiKey = it }
             }
         }
 
@@ -312,36 +316,63 @@ private fun StepMic(granted: Boolean, onRequest: () -> Unit) {
 }
 
 @Composable
-private fun StepAi(apiKey: String, onKey: (String) -> Unit) {
+private fun StepAi(vm: LuxeViewModel, apiKey: String, hasKey: Boolean, onKey: (String) -> Unit) {
     val c = LocalLuxe.current
     val shape = RoundedCornerShape(14.dp)
-    Column(
-        Modifier.fillMaxSize().glass(24.dp).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+    var qrUrl by remember { mutableStateOf<String?>(null) }
+    DisposableEffect(Unit) {
+        vm.startPuckServer()
+        qrUrl = vm.keyQrUrl()
+        onDispose { vm.stopPuckServer() }
+    }
+    Row(
+        Modifier.fillMaxSize().glass(24.dp).padding(20.dp),
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        H(stringResource(R.string.onb_ai_title), 24.sp)
-        Txt(stringResource(R.string.onb_ai_body), size = 15.sp, color = c.soft, lineHeight = 21.sp)
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .clip(shape)
-                .background(c.chip)
-                .border(1.dp, c.edge, shape)
-                .padding(horizontal = 16.dp),
-            contentAlignment = Alignment.CenterStart,
+        Column(
+            Modifier.width(164.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (apiKey.isEmpty()) {
-                Txt(stringResource(R.string.onb_ai_placeholder), size = 15.sp, color = c.mute)
+            if (qrUrl != null) {
+                QrCode(qrUrl!!, 132.dp)
+                Txt(stringResource(R.string.set_ai_qr_title), size = 13.sp, weight = FontWeight.SemiBold, color = c.acc)
+            } else {
+                Txt(stringResource(R.string.set_ai_qr_nowifi), size = 13.sp, color = c.mute)
             }
-            BasicTextField(
-                value = apiKey,
-                onValueChange = onKey,
-                singleLine = true,
-                textStyle = TextStyle(color = c.ink, fontSize = 15.sp, fontFamily = DmSans),
-                cursorBrush = SolidColor(c.acc),
-                modifier = Modifier.fillMaxWidth(),
-            )
+        }
+        Column(
+            Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            H(stringResource(R.string.onb_ai_title), 22.sp)
+            Txt(stringResource(R.string.onb_ai_body), size = 14.sp, color = c.soft, lineHeight = 19.sp)
+            if (hasKey) {
+                Txt(stringResource(R.string.set_ai_key_set), size = 15.sp, weight = FontWeight.Bold, color = c.acc)
+            }
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .clip(shape)
+                    .background(c.chip)
+                    .border(1.dp, c.edge, shape)
+                    .padding(horizontal = 14.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (apiKey.isEmpty()) {
+                    Txt(stringResource(R.string.onb_ai_placeholder), size = 14.sp, color = c.mute)
+                }
+                BasicTextField(
+                    value = apiKey,
+                    onValueChange = onKey,
+                    singleLine = true,
+                    textStyle = TextStyle(color = c.ink, fontSize = 14.sp, fontFamily = DmSans),
+                    cursorBrush = SolidColor(c.acc),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }

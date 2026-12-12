@@ -1013,7 +1013,12 @@
     <string name="set_ai_sec">Gemini AI (optional)</string>
     <string name="set_ai_key">Gemini API key</string>
     <string name="set_ai_key_unset">Not set · app runs 100% offline</string>
-    <string name="set_ai_key_set">Key configured</string>
+    <string name="set_ai_key_set">Key configured ✓</string>
+    <string name="set_ai_qr_title">Paste from your phone</string>
+    <string name="set_ai_qr_body">Scan with your pocket phone on the same Wi-Fi to paste your Gemini API key — no typing on the dock.</string>
+    <string name="set_ai_qr_nowifi">Connect to Wi-Fi to show the phone-paste QR.</string>
+    <string name="set_ai_qr_show">Scan QR from phone</string>
+    <string name="set_ai_qr_hide">Hide QR</string>
     <string name="set_ai_test">Test key</string>
     <string name="set_ai_testing">Testing…</string>
     <string name="set_ai_ok">Connected ✓</string>

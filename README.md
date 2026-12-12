@@ -58,7 +58,7 @@ Choose your model and region during the 30-second first-launch onboarding (or sw
    - Pick **English** or **Italiano**
    - Select your **Ninja Luxe Café model** (`ES501` / `ES601` / `ES701`) and **Region** (`50 Hz EU/UK` or `60 Hz US/CA`)
    - Optionally grant **Microphone** access for hands-free pump/grinder/beep detection
-   - Optionally paste a free **Gemini API key** from [Google AI Studio](https://aistudio.google.com/apikey) *(completely optional — everything works 100% offline without one)*
+   - Optionally add a free **Gemini API key** from [Google AI Studio](https://aistudio.google.com/apikey) by scanning the on-screen QR code from your pocket phone over local Wi-Fi *(no typing on the dock — and completely optional; everything works 100% offline without one)*
 3. Everything above can be changed later under **Care → Settings**.
 
 ---

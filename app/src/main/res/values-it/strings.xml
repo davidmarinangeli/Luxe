@@ -1013,7 +1013,12 @@
     <string name="set_ai_sec">Gemini AI (facoltativo)</string>
     <string name="set_ai_key">Chiave API Gemini</string>
     <string name="set_ai_key_unset">Non impostata · app 100% offline</string>
-    <string name="set_ai_key_set">Chiave configurata</string>
+    <string name="set_ai_key_set">Chiave configurata ✓</string>
+    <string name="set_ai_qr_title">Invia dal telefono</string>
+    <string name="set_ai_qr_body">Inquadra con il telefono sulla stessa Wi-Fi per incollare la chiave API Gemini senza scriverla sul dock.</string>
+    <string name="set_ai_qr_nowifi">Connetti al Wi-Fi per mostrare il QR di invio dal telefono.</string>
+    <string name="set_ai_qr_show">Invia via QR dal telefono</string>
+    <string name="set_ai_qr_hide">Nascondi QR</string>
     <string name="set_ai_test">Verifica</string>
     <string name="set_ai_testing">Verifico…</string>
     <string name="set_ai_ok">Connessione OK ✓</string>

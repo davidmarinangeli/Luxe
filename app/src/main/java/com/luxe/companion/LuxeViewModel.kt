@@ -209,11 +209,13 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     private val server = PuckServer(
         File(app.filesDir, "pucks"),
         langProvider = { activeLang() },
+        onKey = { key -> put(GEMINI_KEY, key) },
     ) { stage, file -> onPuckPhoto(stage, file) }
 
     fun startPuckServer() = server.start()
     fun stopPuckServer() = server.stop()
     fun puckUrl(stage: String): String? = server.newUrl(stage)
+    fun keyQrUrl(): String? = server.newKeyUrl()
 
     private fun onPuckPhoto(stage: String, file: File) {
         // An after-brew photo belongs to the shot just timed; a before-brew one is attached when the shot is saved.

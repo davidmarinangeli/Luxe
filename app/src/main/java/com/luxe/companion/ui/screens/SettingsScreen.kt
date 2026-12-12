@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -54,6 +55,7 @@ import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.Lab
 import com.luxe.companion.ui.components.LuxeIcon
 import com.luxe.companion.ui.components.Pill
+import com.luxe.companion.ui.components.QrCode
 import com.luxe.companion.ui.components.Segmented
 import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.fadeBottom
@@ -252,8 +254,20 @@ private fun AiDockTab(vm: LuxeViewModel, s: Map<String, String>, onRerunOnboardi
     var keyDraft by rememberSaveable(s[GEMINI_KEY]) { mutableStateOf(s[GEMINI_KEY].orEmpty()) }
     var testStatus by remember { mutableStateOf<String?>(null) }
     var testing by remember { mutableStateOf(false) }
+    var showQr by rememberSaveable { mutableStateOf(savedKey == null) }
+    var qrUrl by remember { mutableStateOf<String?>(null) }
     var homeEnabled by remember { mutableStateOf(Kiosk.isHomeEnabled(ctx)) }
     val okText = stringResource(R.string.set_ai_ok)
+
+    DisposableEffect(showQr) {
+        if (showQr) {
+            vm.startPuckServer()
+            qrUrl = vm.keyQrUrl()
+        } else {
+            qrUrl = null
+        }
+        onDispose { if (showQr) vm.stopPuckServer() }
+    }
 
     Column(
         Modifier.fillMaxSize().fadeBottom(.92f).verticalScroll(rememberScrollState()),
@@ -310,6 +324,28 @@ private fun AiDockTab(vm: LuxeViewModel, s: Map<String, String>, onRerunOnboardi
                         val err = withContext(Dispatchers.IO) { ShotReader.testKey(activeForTest, vm.activeLang()) }
                         testing = false
                         testStatus = err ?: okText
+                    }
+                }
+                Ghost(
+                    stringResource(if (showQr) R.string.set_ai_qr_hide else R.string.set_ai_qr_show),
+                    height = 42.dp,
+                    icon = Icons.Wifi,
+                ) { showQr = !showQr }
+            }
+            if (showQr) {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (qrUrl != null) {
+                        QrCode(qrUrl!!, 112.dp)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Txt(stringResource(R.string.set_ai_qr_title), size = 15.sp, weight = FontWeight.Bold, color = c.acc)
+                            Txt(stringResource(R.string.set_ai_qr_body), size = 13.sp, color = c.soft, lineHeight = 18.sp)
+                        }
+                    } else {
+                        Txt(stringResource(R.string.set_ai_qr_nowifi), size = 13.sp, color = c.mute)
                     }
                 }
             }

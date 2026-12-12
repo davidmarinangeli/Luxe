@@ -25,6 +25,7 @@ import kotlin.concurrent.thread
 class PuckServer(
     private val dir: File,
     private val langProvider: () -> String = { "en" },
+    private val onKey: (String) -> Unit = {},
     private val onPhoto: (stage: String, file: File) -> Unit,
 ) {
     private class Token(val stage: String, val created: Long)
@@ -63,6 +64,16 @@ class PuckServer(
         return "http://$ip:$PORT/p/$t"
     }
 
+    /** New one-time URL to paste a Gemini API key from a pocket phone over local Wi-Fi. */
+    fun newKeyUrl(): String? {
+        val ip = lanAddress() ?: return null
+        tokens.entries.removeIf { it.value.stage == STAGE_KEY }
+        val bytes = ByteArray(9).also { random.nextBytes(it) }
+        val t = bytes.joinToString("") { "%02x".format(it) }
+        tokens[t] = Token(STAGE_KEY, System.currentTimeMillis())
+        return "http://$ip:$PORT/k/$t"
+    }
+
     private fun valid(token: String): Token? {
         val t = tokens[token] ?: return null
         if (System.currentTimeMillis() - t.created > TOKEN_TTL_MS) { tokens.remove(token); return null }
@@ -97,6 +108,25 @@ class PuckServer(
                         "<body style='font:20px sans-serif;background:#16181b;color:#eee;padding:32px'>" +
                         "<h2 style='color:#e8b26a'>$okTitle</h2>$okBody</body>",
                 )
+            }
+            method == "GET" && path.startsWith("/k/") -> {
+                val token = path.removePrefix("/k/")
+                val t = valid(token)?.takeIf { it.stage == STAGE_KEY }
+                    ?: return respond(out, 410, HTML, keyPage(null))
+                respond(out, 200, HTML, keyPage(token))
+            }
+            method == "POST" && path.startsWith("/k/") -> {
+                val token = path.removePrefix("/k/")
+                val t = valid(token)?.takeIf { it.stage == STAGE_KEY }
+                    ?: return respond(out, 410, "application/json", """{"ok":false,"error":"expired"}""")
+                val length = headers["content-length"]?.toIntOrNull() ?: return respond(out, 411, "text/plain", "length required")
+                if (length <= 0 || length > 512) return respond(out, 413, "text/plain", "too large")
+                val bytes = readFully(input, length) ?: return respond(out, 400, "text/plain", "short body")
+                val key = bytes.toString(Charsets.UTF_8).trim()
+                if (key.length < 10) return respond(out, 400, "text/plain", "key too short")
+                tokens.remove(token)
+                respond(out, 200, "application/json", """{"ok":true}""")
+                onKey(key)
             }
             method == "GET" && path.startsWith("/p/") -> {
                 val token = path.removePrefix("/p/")
@@ -207,8 +237,52 @@ main{max-width:420px;padding:24px}h1{font-size:28px;line-height:1.15;margin:0 0 
 </style></head><body><main><div class=l>Luxe · dock</div><h1>$title</h1>$body</main></body></html>"""
     }
 
+    /** Companion webpage to paste a Gemini API key from a pocket phone over local Wi-Fi. */
+    private fun keyPage(token: String?): String {
+        val it = langProvider() == "it"
+        val title = if (it) "Chiave API Gemini" else "Gemini API key"
+        val expiredMsg = if (it) "Questo QR è già stato usato o è scaduto. Riapri le Impostazioni sul dock."
+        else "This QR code was already used or expired. Re-open Settings on the dock."
+        val hintMsg = if (it) "Incolla qui la tua chiave gratuita di <a href='https://aistudio.google.com/apikey' target=_blank style='color:#e8b26a'>Google AI Studio</a> e inviala al dock sulla Wi-Fi locale."
+        else "Paste your free <a href='https://aistudio.google.com/apikey' target=_blank style='color:#e8b26a'>Google AI Studio</a> API key and send it to the dock over local Wi-Fi."
+        val ph = if (it) "AIzaSy…" else "AIzaSy…"
+        val btn = if (it) "Invia al dock" else "Send to dock"
+        val sending = if (it) "Invio al dock…" else "Sending to dock…"
+        val done = if (it) "Chiave salvata sul dock ✓ Puoi chiudere questa pagina." else "Key saved on dock ✓ You can close this page."
+        val bad = if (it) "Chiave troppo corta o QR scaduto." else "Key too short or QR expired."
+        val netErr = if (it) "Non raggiungo il dock: stessa rete Wi-Fi?" else "Cannot reach dock: same Wi-Fi network?"
+        val body = if (token == null) {
+            "<p class=s>$expiredMsg</p>"
+        } else {
+            """
+<p class=s>$hintMsg</p>
+<input id=k type=text autocomplete=off autocapitalize=off spellcheck=false placeholder="$ph"
+ style="width:100%;box-sizing:border-box;margin-top:16px;padding:14px 16px;border-radius:14px;border:1px solid #3a3e44;background:#1e2226;color:#f1e9de;font:16px monospace">
+<button class=cta id=go style="width:100%;border:0;cursor:pointer">$btn</button>
+<p id=st class=s></p>
+<script>
+const k=document.getElementById('k'),st=document.getElementById('st'),go=document.getElementById('go');
+go.onclick=async()=>{const v=k.value.trim();if(v.length<10){st.textContent='$bad';return;}
+ st.textContent='$sending';
+ try{const r=await fetch('/k/$token',{method:'POST',headers:{'Content-Type':'text/plain'},body:v});
+  if(r.ok){st.textContent='$done';go.style.display='none';k.disabled=true;}
+  else st.textContent='$bad ('+r.status+')';}
+ catch(e){st.textContent='$netErr';}};
+</script>"""
+        }
+        val htmlLang = if (it) "it" else "en"
+        return """<!doctype html><html lang=$htmlLang><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Luxe · $title</title><style>
+body{margin:0;min-height:100vh;background:#15181b;color:#f1e9de;font:16px/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center}
+main{max-width:420px;width:100%;padding:24px;box-sizing:border-box}h1{font-size:28px;line-height:1.15;margin:0 0 12px;letter-spacing:-.02em}
+.l{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8d867d}.s{color:#b9b1a6}
+.cta{display:block;margin:20px 0 12px;padding:16px;border-radius:32px;background:#e8b26a;color:#1b1410;font-weight:700;text-align:center;font-size:18px}
+</style></head><body><main><div class=l>Luxe · dock</div><h1>$title</h1>$body</main></body></html>"""
+    }
+
     companion object {
         const val PORT = 8765
+        private const val STAGE_KEY = "key"
         private const val HTML = "text/html; charset=utf-8"
         private const val MAX_BYTES = 8 * 1024 * 1024
         private const val TOKEN_TTL_MS = 15 * 60_000L
