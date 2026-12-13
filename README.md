@@ -6,11 +6,9 @@ I keep a spare phone standing on top of my Luxe Café. It walks me through each 
 
 No account, no sign-up, no cloud. It runs fully offline.
 
-<!--
-  Still to add: docs/screenshots/hero_dock.jpg, a photo of the phone docked on the machine with the screen on.
-  When it exists, put it here above the home screen. Screenshots are rendered by
-  ./gradlew testDebugUnitTest -Pshots (see "Tests" below) and saved as docs/screenshots/en_*.jpg.
--->
+<p align="center">
+  <img src="docs/screenshots/hero_dock.jpg" alt="An old phone running Luxe on top of a Ninja Luxe Café" width="60%" />
+</p>
 
 <p align="center">
   <img src="docs/screenshots/en_home_dark.jpg" alt="Home screen with drink tiles and the current beans" width="100%" />
