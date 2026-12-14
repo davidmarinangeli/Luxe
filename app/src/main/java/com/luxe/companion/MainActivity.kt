@@ -59,6 +59,7 @@ import com.luxe.companion.ui.screens.CareScreen
 import com.luxe.companion.ui.screens.CoachScreen
 import com.luxe.companion.ui.screens.LogScreen
 import com.luxe.companion.ui.screens.MainScreen
+import com.luxe.companion.ui.screens.MyDrinkScreen
 import com.luxe.companion.ui.screens.OnboardingScreen
 import com.luxe.companion.ui.screens.PuckScreen
 import com.luxe.companion.ui.screens.RecipeScreen
@@ -252,6 +253,16 @@ class MainActivity : ComponentActivity() {
                                 onDrink = ::openDrink,
                                 onBeans = ::beansRoute,
                                 onSetup = { nav.navigate("setup") },
+                                onNewDrink = { nav.navigate("mydrink/new") },
+                            )
+                        }
+                        composable("mydrink/{id}") { e ->
+                            val id = e.arguments?.getString("id")?.takeIf { it != "new" }
+                            MyDrinkScreen(
+                                vm, id,
+                                onSaved = { saved -> nav.navigate("recipe/$saved") { popUpTo("main") } },
+                                onCancel = { nav.popBackStack() },
+                                onDeleted = { home() },
                             )
                         }
                         composable("brew/{drinkId}") { e ->
@@ -305,7 +316,7 @@ class MainActivity : ComponentActivity() {
                         composable("recipe/{id}") { e ->
                             val r = MachineFacts.drink(e.arguments?.getString("id"))
                             if (r == null) LaunchedEffect(Unit) { home() }
-                            else RecipeScreen(vm, r, onGuide = { b -> nav.navigate("brew/${b.id}") }, onDone = { home() })
+                            else RecipeScreen(vm, r, onGuide = { b -> nav.navigate("brew/${b.id}") }, onDone = { home() }, onEdit = { d -> nav.navigate("mydrink/${d.id}") })
                         }
                         composable("log") {
                             LogScreen(vm, onShot = { nav.navigate("coach/$it") })

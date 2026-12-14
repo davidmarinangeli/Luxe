@@ -41,6 +41,8 @@ enum class BrewTemp(val label: String) {
 
 enum class Category(@StringRes val nameRes: Int) {
     ESPRESSO(R.string.cat_espresso),
+    /** The owner's own drinks (MyDrinks), made in the editor. Always shown: it holds the way to make the first. */
+    MINE(R.string.cat_mine),
     COFFEE(R.string.cat_coffee),
     MILK(R.string.cat_milk),
     COLD(R.string.cat_cold),
@@ -75,6 +77,9 @@ class Drink(
     val froth: Froth? = null,
     val recipe: OfficialRecipe? = null,
     val community: CommunityRecipe? = null,
+    /** A name typed by the owner (MyDrinks); wins over [nameRes]. */
+    val label: String? = null,
+    val mine: MyDrink? = null,
 ) {
     /** True when the step-by-step brew guide with the grind dial applies. */
     val hasBrewGuide: Boolean
@@ -192,8 +197,10 @@ object MachineFacts {
 
     /** Lookup also finds community recipes (by id only; their content stays in CommunityAdvice). */
     fun drink(id: String?): Drink? = DRINKS.firstOrNull { it.id == id } ?: CommunityAdvice.RECIPES.firstOrNull { it.id == id }
+        ?: MyDrinks.all.firstOrNull { it.id == id }
 
     fun drinksIn(category: Category, profile: MachineProfile = MachineProfile()): List<Drink> {
+        if (category == Category.MINE) return MyDrinks.all
         val raw = if (category == Category.COMMUNITY) CommunityAdvice.RECIPES else DRINKS.filter { it.category == category }
         return raw.filter { profile.supports(it) }
     }

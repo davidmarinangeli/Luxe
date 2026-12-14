@@ -44,6 +44,7 @@ import com.luxe.companion.ui.screens.CareScreen
 import com.luxe.companion.ui.screens.CoachScreen
 import com.luxe.companion.ui.screens.LogScreen
 import com.luxe.companion.ui.screens.MainScreen
+import com.luxe.companion.ui.screens.MyDrinkScreen
 import com.luxe.companion.ui.screens.PuckScreen
 import com.luxe.companion.ui.screens.RecipeScreen
 import com.luxe.companion.ui.screens.SetupScreen
@@ -154,6 +155,13 @@ class AllScreensShots {
                             androidx.compose.runtime.key(screen) {
                                 when (screen) {
                                     "main", "main_es701" -> MainScreen(vm, {}, {}, {})
+                                    "mine_empty", "mine_home" -> MainScreen(vm, {}, {}, {}, startCategory = com.luxe.companion.data.machine.Category.MINE)
+                                    "mine_new" -> MyDrinkScreen(vm, null, {}, {}, {})
+                                    "mine_edit" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_LATTE)
+                                    "mine_edit_more" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_LATTE, scrolledDown = true)
+                                    "mine_recipe" -> RecipeScreen(vm, com.luxe.companion.data.machine.MyDrinks.toDrink(MY_LATTE), {}, {}, onEdit = {})
+                                    "mine_recipe_froth" -> RecipeScreen(vm, com.luxe.companion.data.machine.MyDrinks.toDrink(MY_LATTE), {}, {}, startStep = 4, onEdit = {})
+                                    "mine_iced" -> RecipeScreen(vm, com.luxe.companion.data.machine.MyDrinks.toDrink(MY_ICED), {}, {}, startStep = 1, onEdit = {})
                                     "brew" -> BrewScreen(vm, single, {}, {})
                                     "brew_grind" -> BrewScreen(vm, single, {}, {}, startStep = 2)
                                     "brew_grind_video" -> BrewScreen(vm, single, {}, {}, startStep = 2, startPlaying = true)
@@ -208,7 +216,7 @@ class AllScreensShots {
             rule.runOnUiThread { view.draw(Canvas(bmp)) }
             File(out, "all_${name}_${if (light) "light" else "dark"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        val screens = listOf("main", "main_es701", "brew", "brew_grind", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "care", "care_filter", "care_menu", "recipe", "community", "home_community", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf")
+        val screens = listOf("main", "main_es701", "mine_empty", "mine_new", "mine_edit", "mine_edit_more", "mine_home", "mine_recipe", "mine_recipe_froth", "mine_iced", "brew", "brew_grind", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "care", "care_filter", "care_menu", "recipe", "community", "home_community", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf")
         val only = System.getProperty("luxe.screens")?.split(",")?.map { it.trim() }
         for (l in listOf(false, true)) {
             light = l
@@ -240,6 +248,10 @@ class AllScreensShots {
                     "coach_gem_fail" -> GemState.Failed("no answer in 45 s")
                     else -> null
                 }
+                // "Mine" starts empty; from its home with drinks on, three are there.
+                if (s == "mine_home") rule.runOnUiThread {
+                    listOf(MY_SHORT, MY_ICED, MY_LATTE).forEach { com.luxe.companion.data.machine.MyDrinks.upsert(it) }
+                }
                 if (only != null && s !in only) continue
                 screen = s
                 shoot(s)
@@ -256,3 +268,15 @@ class AllScreensShots {
         set("setFirstDripS", 14.1, java.lang.Double::class.java)
     }
 }
+
+/* ----- the owner's own drinks, as a household would write them down ----- */
+private val MY_LATTE = com.luxe.companion.data.machine.MyDrink(
+    "my_c", "Vanilla oat latte", "espresso_double", 180, com.luxe.companion.data.machine.Froth.STEAMED,
+    inCup = "1 tsp vanilla syrup", finish = "A pinch of cinnamon on top",
+)
+private val MY_ICED = com.luxe.companion.data.machine.MyDrink(
+    "my_b", "Iced caramel latte", "espresso_double", 160, null, ice = true, inCup = "2 tsp caramel sauce",
+)
+private val MY_SHORT = com.luxe.companion.data.machine.MyDrink(
+    "my_a", "Saturday macchiato", "espresso_single", 40, com.luxe.companion.data.machine.Froth.THICK,
+)

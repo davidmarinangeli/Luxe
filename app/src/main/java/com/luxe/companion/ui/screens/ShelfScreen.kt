@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.Canvas
 import com.luxe.companion.ui.components.tasteColor
+import com.luxe.companion.ui.components.drinkName
 import com.luxe.companion.data.Taste
 import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
@@ -141,8 +142,8 @@ fun ShelfScreen(vm: LuxeViewModel) {
                     val grind = BrewPrefs.mine(settings, scope, usual.id) ?: BrewPrefs.rec(settings, scope, usual.id)
                     val temp = BrewPrefs.temp(settings, scope).label
                     Txt(
-                        if (grind == null) stringResource(R.string.shelf_usual_nogrind, stringResource(usual.nameRes), temp)
-                        else stringResource(R.string.shelf_usual, stringResource(usual.nameRes), grind, temp),
+                        if (grind == null) stringResource(R.string.shelf_usual_nogrind, drinkName(usual), temp)
+                        else stringResource(R.string.shelf_usual, drinkName(usual), grind, temp),
                         Modifier.padding(start = 6.dp),
                         size = 15.sp, color = c.mute, maxLines = 1, minSize = 13.sp,
                     )

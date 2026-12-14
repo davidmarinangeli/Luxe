@@ -1,6 +1,7 @@
 package com.luxe.companion.ui.screens
 
 import com.luxe.companion.ui.components.EarRow
+import com.luxe.companion.ui.components.drinkName
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
 import com.luxe.companion.ui.components.Clip
@@ -91,6 +92,8 @@ import com.luxe.companion.data.machine.Drink
 import com.luxe.companion.data.machine.DrinkKind
 import com.luxe.companion.data.machine.Froth
 import com.luxe.companion.data.machine.MachineFacts
+import com.luxe.companion.data.machine.MyDrinks
+import com.luxe.companion.data.machine.MyStep
 import com.luxe.companion.ui.components.Cta
 import com.luxe.companion.ui.components.BackNext
 import com.luxe.companion.ui.components.DrinkGlass
@@ -139,7 +142,7 @@ private fun espressoBase(d: Drink): Drink? {
 private fun baseMilk(d: Drink): Int? = d.recipe?.milkMl ?: d.community?.milkMl
 
 @Composable
-fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onDone: () -> Unit, startStep: Int = 0) {
+fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onDone: () -> Unit, startStep: Int = 0, onEdit: ((Drink) -> Unit)? = null) {
     val c = LocalLuxe.current
     val ctx = LocalContext.current
     val profile = LocalMachineProfile.current
@@ -151,7 +154,8 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
     val doubleBase = espressoBase(recipe)
     var single by rememberSaveable(recipe.id) { mutableStateOf(false) }
     // A single only where both the manual and this machine model support a single basket.
-    val hasSingle = doubleBase?.id == "espresso_double" && profile.hasSingleBasket
+    // The owner's own drinks name their basket themselves: no single/double switch there.
+    val hasSingle = doubleBase?.id == "espresso_double" && profile.hasSingleBasket && recipe.mine == null
     val base = if (single && hasSingle) MachineFacts.SINGLE_ESPRESSO else doubleBase
     val scale = if (single) .5 else 1.0
     val milk = baseMilk(recipe)?.let { (it * scale).roundToInt() }
@@ -171,8 +175,8 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
     // "Si riempie" (owner, 2026-12-11): the glass opens full, the finished drink, for 5 s or until the first
     // step is done; then it empties and fills layer by layer as the steps pour them.
     val hasGlass = recipe.kind != DrinkKind.FROTH
-    val spec = remember(recipe.id) { glassOf(recipe) }
-    val pours = remember(recipe.id, steps.size) { pourSteps(recipe, spec, steps.size) }
+    val spec = remember(recipe.id, recipe.mine) { glassOf(recipe) }
+    val pours = remember(recipe.id, recipe.mine, steps.size) { pourSteps(recipe, spec, steps.size) }
     var showcase by rememberSaveable(recipe.id) { mutableStateOf(hasGlass && startStep == 0) }
     var draining by remember { mutableStateOf(false) }
     val ring = remember(recipe.id) { Animatable(0f) }
@@ -266,7 +270,20 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
                 color = if (community && !guide) c.acc else c.mute,
                 maxLines = 1,
             )
-            H(stringResource(recipe.nameRes), 26.sp, maxLines = 2, minSize = 20.sp)
+            if (recipe.mine != null && onEdit != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    H(drinkName(recipe), 26.sp, Modifier.weight(1f), maxLines = 2, minSize = 20.sp)
+                    Row(
+                        Modifier.press { onEdit(recipe) }.height(40.dp).padding(start = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        LuxeIcon(Icons.Edit, 18.dp, c.acc)
+                        Txt(stringResource(R.string.my_edit), size = 15.sp, weight = FontWeight.SemiBold, color = c.acc, maxLines = 1)
+                    }
+                }
+            } else {
+                H(drinkName(recipe), 26.sp, maxLines = 2, minSize = 20.sp)
+            }
             if (hasGlass) {
                 Box(Modifier.fillMaxWidth().height(34.dp), contentAlignment = Alignment.CenterStart) {
                     if (showcase) ShowcaseNote(ring.value)
@@ -372,6 +389,7 @@ private fun VideoChip(stopped: Boolean, short: Boolean, modifier: Modifier = Mod
  */
 private fun pourSteps(d: Drink, spec: GlassSpec, n: Int): List<Int> {
     val last = n - 1
+    d.mine?.let { m -> return MyDrinks.pours(m).map { it.coerceIn(0, last) } }
     val map: List<Int>? = when (d.id) {
         "recipe_flat_white", "recipe_cappuccino", "recipe_latte" -> listOf(1, 4, 4)
         "recipe_cafe_au_lait" -> listOf(1, 4)
@@ -447,7 +465,7 @@ private fun ComingTags(spec: GlassSpec, pours: List<Int>, cur: Int, base: Drink?
 @Composable
 private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: String): List<RStep> {
     @Composable fun s(t: Int, dt: Int) = RStep(stringResource(t), stringResource(dt))
-    val baseName = base?.let { stringResource(it.nameRes).lowercase() } ?: ""
+    val baseName = base?.let { drinkName(it).lowercase() } ?: ""
 
     @Composable fun basketStep(): RStep = RStep(
         stringResource(R.string.rs_basket, stringResource(base!!.basket!!.nameRes).lowercase()),
@@ -479,6 +497,28 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
         if (m < MachineFacts.JUG_MIN_ML) stringResource(R.string.rs_pour_part, m) else stringResource(R.string.rs_pour_detail),
     )
 
+    d.mine?.let { m ->
+        val milkMl = m.milkMl
+        return MyDrinks.steps(m).map { k ->
+            when (k) {
+                MyStep.CUP -> RStep(
+                    stringResource(R.string.my_s_cup),
+                    listOfNotNull(m.inCup.trim().takeIf { it.isNotEmpty() }, if (m.ice) stringResource(R.string.my_s_ice) else null)
+                        .joinToString(" + ").replaceFirstChar { it.uppercase() } + ".",
+                )
+                MyStep.COLD_MILK_FIRST, MyStep.COLD_MILK -> RStep(stringResource(R.string.my_s_cold_milk, milkMl), stringResource(R.string.my_s_cold_milk_detail))
+                MyStep.BASKET -> RStep(
+                    stringResource(R.string.rs_basket, stringResource(base!!.basket!!.nameRes).lowercase()),
+                    stringResource(R.string.my_s_basket_detail, baseName),
+                )
+                MyStep.BREW -> brewStep()
+                MyStep.JUG -> jugStep(milkMl)
+                MyStep.FROTH -> frothStep(m.froth!!)
+                MyStep.POUR -> pourStep(milkMl)
+                MyStep.FINISH -> RStep(stringResource(R.string.my_s_finish), m.finish.trim().replaceFirstChar { it.uppercase() })
+            }
+        }
+    }
     return when (d.id) {
         "recipe_flat_white", "recipe_cappuccino", "recipe_latte" -> buildList {
             add(basketStep()); add(brewStep()); add(jugStep(milk!!)); add(frothStep(d.froth!!))
@@ -624,7 +664,7 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
         else -> when (d.kind) {
             DrinkKind.FILTER -> buildList {
                 add(s(R.string.rs_filter_basket, R.string.rs_filter_basket_detail))
-                add(RStep(stringResource(R.string.gs_filter_size), stringResource(R.string.gs_filter_size_detail, stringResource(d.nameRes))))
+                add(RStep(stringResource(R.string.gs_filter_size), stringResource(R.string.gs_filter_size_detail, drinkName(d))))
                 add(s(R.string.gs_filter_strength, R.string.gs_filter_strength_detail))
                 add(s(R.string.gs_filter_grind, R.string.gs_filter_grind_detail))
                 add(s(R.string.gs_filter_tamp, R.string.gs_filter_tamp_detail))
@@ -823,6 +863,7 @@ private fun layerLabel(l: Layer, base: Drink?, milk: Int?): AnnotatedString? {
         withStyle(SpanStyle(color = ink, fontWeight = FontWeight.Bold)) { append(amount) }
         append(rest)
     }
+    l.text?.let { return AnnotatedString(it) }
     l.label?.let { res ->
         // Milk-like layers named on purpose still get their amount.
         return if (l.color == Liquid.Milk && milk != null) bold(stringResource(R.string.rc_l_milk_ml, milk), stringResource(res)) else AnnotatedString(stringResource(res))
