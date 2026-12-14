@@ -158,8 +158,9 @@ fun MainScreen(vm: LuxeViewModel, onDrink: (Drink) -> Unit, onBeans: () -> Unit,
         if (firstTime) SetupBanner(onSetup)
         // Community (19 recipes and growing): a row that swipes sideways (owner chose C1, 2026-12-11).
         val drinks = MachineFacts.drinksIn(category, profile)
-        if (category == Category.COMMUNITY) {
-            CommunityRow(drinks, Modifier.fillMaxWidth().weight(1f), onDrink)
+        // The grid holds 6 tiles; a longer list (ES701 espresso: + ristretto and lungo) swipes sideways too.
+        if (category == Category.COMMUNITY || drinks.size > 6) {
+            CommunityRow(drinks, Modifier.fillMaxWidth().weight(1f), onDrink, recipes = category == Category.COMMUNITY)
         } else {
             DrinkGrid(
                 drinks, category, usual.id.takeIf { !firstTime },
@@ -301,7 +302,7 @@ private fun DrinkGrid(drinks: List<Drink>, category: Category, usualId: String?,
  * both edges fading while there is more that way, a steel knob that pages on, and a progress bar with a count.
  */
 @Composable
-private fun CommunityRow(drinks: List<Drink>, modifier: Modifier, onDrink: (Drink) -> Unit) {
+private fun CommunityRow(drinks: List<Drink>, modifier: Modifier, onDrink: (Drink) -> Unit, recipes: Boolean = true) {
     val c = LocalLuxe.current
     val gap = 12.dp
     val pad = 14.dp
@@ -385,7 +386,7 @@ private fun CommunityRow(drinks: List<Drink>, modifier: Modifier, onDrink: (Drin
                 Box(Modifier.fillMaxHeight().fillMaxWidth(progress).clip(RoundedCornerShape(2.dp)).background(c.fill))
             }
             Spacer(Modifier.width(14.dp))
-            Txt(stringResource(R.string.community_count, drinks.size), size = 14.sp, color = c.soft, maxLines = 1)
+            Txt(stringResource(if (recipes) R.string.community_count else R.string.drinks_count, drinks.size), size = 14.sp, color = c.soft, maxLines = 1)
         }
     }
 }
@@ -444,8 +445,13 @@ fun tileSpec(d: Drink): AnnotatedString {
     val out = d.outputMl[d.defaultStrength]
     return when (d.kind) {
         DrinkKind.ESPRESSO, DrinkKind.COLD_PRESSED -> buildAnnotatedString {
-            d.doseG?.let { append(stringResource(R.string.spec_arrow, num(it))) }
-            withStyle(amber) { append(stringResource(R.string.spec_ml, num(out ?: 0.0))) }
+            // Ristretto and lungo (ES701) have no preset volume in the manual: the dose alone, never "0 ml".
+            if (out == null) {
+                d.doseG?.let { append(stringResource(R.string.value_g, num(it))) }
+            } else {
+                d.doseG?.let { append(stringResource(R.string.spec_arrow, num(it))) }
+                withStyle(amber) { append(stringResource(R.string.spec_ml, num(out))) }
+            }
         }
         DrinkKind.AMERICANO -> buildAnnotatedString {
             withStyle(amber) { append(stringResource(R.string.spec_ml, num(out ?: 0.0))) }

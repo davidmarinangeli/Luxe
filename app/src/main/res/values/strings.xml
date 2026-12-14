@@ -849,6 +849,7 @@
     <string name="spec_base_cocoa">cocoa</string>
     <string name="spec_community">Community</string>
     <string name="community_count">%1$d recipes · swipe</string>
+    <string name="drinks_count">%1$d drinks · swipe</string>
     <string name="community_more">Scroll right</string>
     <string name="day_today">Today</string>
     <string name="day_yesterday">Yesterday</string>

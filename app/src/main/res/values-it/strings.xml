@@ -850,6 +850,7 @@
     <string name="spec_base_cocoa">cacao</string>
     <string name="spec_community">Community</string>
     <string name="community_count">%1$d ricette · scorri</string>
+    <string name="drinks_count">%1$d bevande · scorri</string>
     <string name="community_more">Scorri a destra</string>
     <string name="day_today">Oggi</string>
     <string name="day_yesterday">Ieri</string>

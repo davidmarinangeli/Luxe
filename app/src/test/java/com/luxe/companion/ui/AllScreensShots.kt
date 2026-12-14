@@ -132,7 +132,12 @@ class AllScreensShots {
         rule.mainClock.autoAdvance = false
         rule.setContent {
             // Mic granted, as on a set-up dock: no "Enable microphone" prompts in the renders.
-            androidx.compose.runtime.CompositionLocalProvider(com.luxe.companion.ui.theme.LocalMicGranted provides true) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.luxe.companion.ui.theme.LocalMicGranted provides true,
+                com.luxe.companion.ui.theme.LocalMachineProfile provides com.luxe.companion.data.machine.MachineProfile(
+                    if (screen == "main_es701") com.luxe.companion.data.machine.MachineModel.ES701 else com.luxe.companion.data.machine.MachineModel.ES601,
+                ),
+            ) {
             LuxeTheme(light) {
                 val c = if (light) NordicLight else DarkSteel
                 Box(Modifier.size(829.dp, 393.dp).luxeBackground(c)) {
@@ -148,7 +153,7 @@ class AllScreensShots {
                         Box(Modifier.weight(1f).fillMaxHeight().padding(start = 10.dp, top = 16.dp, end = 20.dp, bottom = 16.dp)) {
                             androidx.compose.runtime.key(screen) {
                                 when (screen) {
-                                    "main" -> MainScreen(vm, {}, {}, {})
+                                    "main", "main_es701" -> MainScreen(vm, {}, {}, {})
                                     "brew" -> BrewScreen(vm, single, {}, {})
                                     "brew_grind" -> BrewScreen(vm, single, {}, {}, startStep = 2)
                                     "brew_grind_video" -> BrewScreen(vm, single, {}, {}, startStep = 2, startPlaying = true)
@@ -203,7 +208,7 @@ class AllScreensShots {
             rule.runOnUiThread { view.draw(Canvas(bmp)) }
             File(out, "all_${name}_${if (light) "light" else "dark"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        val screens = listOf("main", "brew", "brew_grind", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "care", "care_filter", "care_menu", "recipe", "community", "home_community", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf")
+        val screens = listOf("main", "main_es701", "brew", "brew_grind", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "care", "care_filter", "care_menu", "recipe", "community", "home_community", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf")
         val only = System.getProperty("luxe.screens")?.split(",")?.map { it.trim() }
         for (l in listOf(false, true)) {
             light = l
