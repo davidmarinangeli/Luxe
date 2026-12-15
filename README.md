@@ -70,6 +70,16 @@ Everything above works without it. If you want a second opinion on your shots an
 
 With a key, the coach gets a Gemini reading next to its own advice (and you pick which change to apply), and puck photos get a verdict. Puck photos, shot details and the name of your coffee are sent to Google when you use these features. Without a key nothing leaves the phone except the update check.
 
+### Privacy and security
+
+The app asks for three permissions. Here is what each one does and when.
+
+- **Microphone (optional).** Only open on three screens: the grind step and the brew step of a guide, and the shot timer. It listens for the pump's hum and the grinder, works out the sound on the phone in real time and keeps nothing. Leave the screen and the mic closes. Turn the permission off and the timer works with the Start button. (There is a hidden developer setting that saves shot recordings to the phone for tuning the detector. It is off by default, and the files never leave the phone unless you pull them over USB.)
+- **Internet.** Used for three things only: the update check (GitHub's public releases page, every few hours and from Care), Gemini if you added a key (see above), and a small web page on your own Wi-Fi so your everyday phone can send a puck photo or paste a key. That page only runs while the puck, key or video screen is open, takes one upload per one-time link and the link expires after 15 minutes. The app does not open anything to the internet: only devices on your Wi-Fi can reach that page.
+- **Install apps.** So the app can install its own updates, which are signed with the same key as the APK you installed. Android refuses an update signed with any other key.
+
+There are no accounts, no analytics, no ads and no tracking. Your beans, shots, photos and settings live in the app's own storage on the phone. The code is all here if you want to check, and if you find a problem please [open an issue](https://github.com/davidmarinangeli/Luxe/issues).
+
 ## Supported machines
 
 | Machine | Model | What's different in the app |

@@ -446,6 +446,7 @@
     <string name="care_clean_2">Fill the water reservoir to MAX.</string>
     <string name="care_clean_3">Place the cleaning disc and 1 tablet in the double basket and lock in the portafilter.</string>
     <string name="care_clean_4">Press CLEAN to start — takes about 6 minutes.</string>
+    <string name="care_clean_tip">Community tip, not from the manual: if the grinder says the portafilter isn\'t in when it is, lift out the hopper and brush the burrs, the chute and the portafilter seat. Old grounds can block the sensor.</string>
     <string name="care_descale_1">Run when DESCALE lights up. Takes about 90 minutes.</string>
     <string name="care_descale_2">Dissolve descaler in 1.1 L water, or 500 ml white vinegar + water to the Descale line.</string>
     <string name="care_descale_3">Fit the double basket, place the jug on the platform with the wand inside, and put a 550 ml+ cup under the spout.</string>

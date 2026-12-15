@@ -146,7 +146,7 @@ class AllScreensShots {
                         val section = when (screen) {
                             "beans", "beans_bag", "beans_new", "beans_edit" -> Section.BEANS
                             "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail" -> Section.LOG
-                            "care", "care_filter", "care_menu" -> Section.CARE
+                            "care", "care_filter", "care_clean", "care_menu" -> Section.CARE
                             else -> Section.DRINKS
                         }
                         NavRail(section, emptyMap()) {}
@@ -173,6 +173,7 @@ class AllScreensShots {
                                     "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail" -> CoachScreen(vm, shotId - 1, {}, {})
                                     "care" -> CareScreen(vm)
                                     "care_filter" -> CareScreen(vm, startHelp = "filter")
+                                    "care_clean" -> CareScreen(vm, startHelp = "clean")
                                     "care_menu" -> CareScreen(vm, startHelp = "menu")
                                     "recipe" -> RecipeScreen(vm, MachineFacts.drink("recipe_flat_white")!!, {}, {})
                                     "home_community" -> MainScreen(vm, {}, {}, {}, startCategory = com.luxe.companion.data.machine.Category.COMMUNITY)
@@ -208,7 +209,7 @@ class AllScreensShots {
             rule.runOnUiThread { view.draw(Canvas(bmp)) }
             File(out, "all_${name}_${if (light) "light" else "dark"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        val screens = listOf("main", "main_es701", "brew", "brew_grind", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "care", "care_filter", "care_menu", "recipe", "community", "home_community", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf")
+        val screens = listOf("main", "main_es701", "brew", "brew_grind", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "care", "care_filter", "care_clean", "care_menu", "recipe", "community", "home_community", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf")
         val only = System.getProperty("luxe.screens")?.split(",")?.map { it.trim() }
         for (l in listOf(false, true)) {
             light = l

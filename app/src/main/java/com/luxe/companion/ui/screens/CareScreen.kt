@@ -24,6 +24,7 @@ import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalMachineProfile
 import com.luxe.companion.ui.components.LuxeIcon
 import com.luxe.companion.ui.components.NumberDisc
+import com.luxe.companion.ui.components.NoteCard
 import com.luxe.companion.ui.components.RoundIcon
 import com.luxe.companion.ui.components.fadeBottom
 import androidx.compose.foundation.layout.Arrangement
@@ -326,6 +327,13 @@ private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, o
         if (hasClip) {
             Box(Modifier.width(300.dp).fillMaxHeight().clip(RoundedCornerShape(24.dp))) {
                 Clip("setup_06", profile.model, 660f, 792f, playing = true, modifier = Modifier.fillMaxSize())
+            }
+        }
+        // Community layer, kept beside the manual's steps and labelled: the manual has no error codes
+        // (tip from the owner's Reddit thread, 2026-12-15).
+        if (topic == "clean") {
+            Column(Modifier.width(260.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                NoteCard(stringResource(R.string.care_clean_tip), size = 15.sp)
             }
         }
     }
