@@ -1178,7 +1178,7 @@
     <string name="ing_oat">Latte d\'avena</string>
     <string name="ing_almond">Latte di mandorla</string>
     <string name="ing_soy">Latte di soia</string>
-    <string name="ing_cream">Panna</string>
+    <string name="ing_cream">Panna liquida</string>
     <string name="ing_condensed">Latte condensato</string>
     <string name="ing_vanilla">Sciroppo alla vaniglia</string>
     <string name="ing_caramel">Salsa al caramello</string>
@@ -1219,7 +1219,8 @@
     <string name="unlock_have">Ce l\'ho</string>
     <string name="unlock_none">Tutte le bevande sono nel Menu.</string>
     <string name="unlock_foot">Spuntando un ingrediente lo aggiungi alla dispensa; le sue bevande entrano nel Menu.</string>
-    <string name="finished_x">%1$s finito</string>
-    <string name="finished_note">Segnato come finito nella dispensa</string>
     <string name="menu_count">%1$d che puoi preparare</string>
+    <string name="photo_basket">Portafiltro nella culla della macina</string>
+    <string name="photo_grind">Macina direttamente nel filtro</string>
+    <string name="photo_tamp">Usa la leva per pressare</string>
 </resources>

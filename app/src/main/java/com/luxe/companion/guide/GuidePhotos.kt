@@ -47,13 +47,19 @@ object GuidePhotos {
 
     fun photos(model: MachineModel): List<GuidePhoto> = when (model) {
         MachineModel.ES501 -> listOf(photo("ES501_01"))
-        MachineModel.ES601 -> listOf(photo("ES601_01"), photo("ES601_04"))
-        MachineModel.ES701 -> listOf(photo("ES701_01"))
+        MachineModel.ES601 -> listOf(photo("ES601_01"), photo("ES601_04"), photo("ES601_05"))
+        MachineModel.ES701 -> listOf(photo("ES701_01"), photo("ES701_03"), photo("ES701_06"))
     }
 
     /** Brew guide steps (1 basket, 2 grind, 3 tamp, 4 lock, 5 display, 6 brew) that have a spot on a photo. */
     fun brewSpot(model: MachineModel, step: Int): PhotoSpot? = when (model) {
         MachineModel.ES601 -> when (step) {
+            // Step 1 seats the portafilter in the grind cradle, under "grind".
+            1 -> PhotoSpot("es601_01", .290f, .600f, .060f, .46f, SpotMotion.PULSE, R.string.photo_basket)
+            // Grounds landing in the basket under the dosing funnel (opens from "?" beside the grind dial).
+            2 -> PhotoSpot("es601_05", .400f, .300f, .150f, .90f, SpotMotion.PULSE, R.string.photo_grind)
+            // The tamping lever on the left of the grind cradle.
+            3 -> PhotoSpot("es601_01", .190f, .680f, .045f, .46f, SpotMotion.PULSE, R.string.photo_tamp)
             4 -> PhotoSpot("es601_01", .500f, .356f, .062f, .46f, SpotMotion.LOCK, R.string.photo_lock)
             // The panel close-up: centre dial at 2960/1720 of 3600.
             5 -> PhotoSpot("es601_04", .822f, .478f, .072f, .56f, SpotMotion.TURN, R.string.photo_display)
@@ -61,6 +67,9 @@ object GuidePhotos {
             else -> null
         }
         MachineModel.ES701 -> when (step) {
+            1 -> PhotoSpot("es701_01", .240f, .640f, .060f, .46f, SpotMotion.PULSE, R.string.photo_basket)
+            2 -> PhotoSpot("es701_06", .470f, .520f, .070f, .80f, SpotMotion.PULSE, R.string.photo_grind)
+            3 -> PhotoSpot("es701_03", .640f, .350f, .070f, .55f, SpotMotion.PULSE, R.string.photo_tamp)
             4 -> PhotoSpot("es701_01", .506f, .352f, .062f, .46f, SpotMotion.LOCK, R.string.photo_lock)
             5 -> PhotoSpot("es701_01", .517f, .232f, .034f, .40f, SpotMotion.TURN, R.string.photo_display)
             6 -> PhotoSpot("es701_01", .517f, .232f, .034f, .40f, SpotMotion.PULSE, R.string.photo_brew)

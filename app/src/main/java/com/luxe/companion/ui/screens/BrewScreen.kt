@@ -256,6 +256,7 @@ fun BrewScreen(
     var playing by remember(step, clipAvailable) {
         mutableStateOf(clipAvailable && (if (step == GRIND_STEP) startPlaying && step == startStep else true))
     }
+    var photoOpen by remember(step) { mutableStateOf<Pair<ImageBitmap, PhotoSpot>?>(null) }
     val video = StepVideo(
         name = clipName, model = profile.model, available = clipAvailable, playing = playing && clipAvailable,
         progress = { 0f }, show = { if (clipAvailable) playing = true }, stop = { playing = false },
@@ -310,9 +311,15 @@ fun BrewScreen(
             val photoDone = vm.photos.status.collectAsState().value.done
             val photoFile = remember(profile.model, spot, photoDone) { spot?.let { vm.photos.file(profile.model, it.photo) } }
             val photoBmp = rememberPhoto(photoFile)
+            val photoPair = if (photoBmp != null && spot != null) photoBmp to spot else null
+            LaunchedEffect(photoPair != null) {
+                if (startPlaying && step == startStep && onGrindStep && !clipAvailable && photoPair != null) photoOpen = photoPair
+            }
             OpenStep(
                 shown.indexOf(step) + 1, title, detail, Modifier.weight(1f).fillMaxHeight(), wide = !onGrindStep, video = video, extra = extra,
-                photo = if (photoBmp != null && spot != null) photoBmp to spot else null,
+                photo = photoPair,
+                // Grind step without its clip: "?" opens the photo over the card and the dial instead.
+                onPhotoHelp = if (onGrindStep && !clipAvailable && photoPair != null) { { photoOpen = photoPair } } else null,
                 display = if (onGrindStep) { {
                     MachineDisplay(mine, rec, editingRec) { machine ->
                         if (machine && rec == null) vm.put(BrewPrefs.recKey(scope, drink.id), mine.toString())
@@ -374,6 +381,15 @@ fun BrewScreen(
             }
             // The grind step's clip opens over the card and the dial (owner, 2026-12-12: not the whole
             // screen), at its own shape; a tap anywhere closes it.
+            photoOpen?.takeIf { onGrindStep }?.let { (bmp, sp) ->
+                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).background(Color(0xFF0D0F11)).press { photoOpen = null }) {
+                    GuidePhotoView(bmp, sp, Modifier.fillMaxSize(), animate = !LocalInspectionMode.current)
+                    Txt(
+                        stringResource(R.string.brew_video_close), Modifier.align(Alignment.BottomStart).padding(16.dp),
+                        size = 15.sp, weight = FontWeight.SemiBold, color = Color(0xFFF2EFEA), maxLines = 1, shadow = OVER_CLIP,
+                    )
+                }
+            }
             if (onGrindStep && video.playing) {
                 Box(
                     Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).background(Color(0xFF0D0F11)).press(onClick = video.stop),
@@ -523,6 +539,7 @@ private fun OpenStep(
     n: Int, title: String, detail: String, modifier: Modifier,
     wide: Boolean, video: StepVideo,
     photo: Pair<ImageBitmap, PhotoSpot>? = null,
+    onPhotoHelp: (() -> Unit)? = null,
     extra: Pair<String, () -> Unit>? = null,
     ear: (@Composable () -> Unit)? = null,
     display: (@Composable () -> Unit)? = null,
@@ -576,8 +593,12 @@ private fun OpenStep(
                 StepText(n, title, detail, Modifier.fillMaxSize().press(onClick = onNext), extra, ear, null, actions, endPad = 0.dp)
             }
             else -> {
-                StepText(n, title, detail, Modifier.fillMaxSize().press(onClick = onNext), extra, ear, display, actions, endPad = if (video.available) 48.dp else 0.dp)
+                val help = video.available || onPhotoHelp != null
+                StepText(n, title, detail, Modifier.fillMaxSize().press(onClick = onNext), extra, ear, display, actions, endPad = if (help) 48.dp else 0.dp)
                 if (video.available) IdleRing(video, 44.dp, Modifier.align(Alignment.TopEnd).padding(10.dp))
+                else if (onPhotoHelp != null) {
+                    IdleRing(StepVideo(video.name, video.model, false, false, { 0f }, onPhotoHelp, {}), 44.dp, Modifier.align(Alignment.TopEnd).padding(10.dp))
+                }
             }
         }
     }

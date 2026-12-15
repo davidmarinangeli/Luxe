@@ -78,8 +78,9 @@ object Pantry {
     private fun n(i: Ingredient) = Need(i)
 
     /**
-     * What each recipe uses, by the (0-based) step that puts it in: the Menu reads the union, the recipe screen offers
-     * "Finished" for these on that step. Sugar and pinches of salt are taken for granted.
+     * What each recipe uses, by the (0-based) step that puts it in; the Menu reads the union. ("Finished" on the step was
+     * tried and dropped, owner 2026-12-15: you untick it in My inventory.) Sugar and pinches of salt are taken for granted.
+     * Cream = liquid cream (panna fresca), frothed cold for the foams; never whipped cream.
      */
     private val USES: Map<String, Map<Int, List<Need>>> = mapOf(
         "recipe_flat_white" to mapOf(2 to listOf(ANY_MILK)),
@@ -130,7 +131,7 @@ object Pantry {
 
     fun needs(d: Drink): List<Need> = USES[d.id]?.toSortedMap()?.values?.flatten().orEmpty()
 
-    /** The ingredients a step of [d] uses, for its "Finished" action. */
+    /** The ingredients a step of [d] puts in. */
     fun usedAt(d: Drink, step: Int): List<Need> = USES[d.id]?.get(step).orEmpty()
 
     fun kind(d: Drink): MenuKind = when {

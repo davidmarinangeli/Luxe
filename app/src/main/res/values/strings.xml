@@ -1178,7 +1178,7 @@
     <string name="ing_oat">Oat milk</string>
     <string name="ing_almond">Almond milk</string>
     <string name="ing_soy">Soy milk</string>
-    <string name="ing_cream">Cream</string>
+    <string name="ing_cream">Liquid cream</string>
     <string name="ing_condensed">Condensed milk</string>
     <string name="ing_vanilla">Vanilla syrup</string>
     <string name="ing_caramel">Caramel sauce</string>
@@ -1219,7 +1219,8 @@
     <string name="unlock_have">I have it</string>
     <string name="unlock_none">Every drink is on the Menu.</string>
     <string name="unlock_foot">Ticking an item adds it to My inventory; its drinks join the Menu.</string>
-    <string name="finished_x">%1$s finished</string>
-    <string name="finished_note">Marked as finished in My inventory</string>
     <string name="menu_count">%1$d you can make</string>
+    <string name="photo_basket">Portafilter in the grind cradle</string>
+    <string name="photo_grind">It grinds straight into the basket</string>
+    <string name="photo_tamp">Use the tamping lever</string>
 </resources>
