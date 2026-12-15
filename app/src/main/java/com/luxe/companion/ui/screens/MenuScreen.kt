@@ -121,7 +121,10 @@ private fun unlockLine(unlocks: List<Pair<Ingredient, List<Drink>>>): String? {
  * would bring some back and opens the unlock view.
  */
 @Composable
-fun MenuPanel(vm: LuxeViewModel, modifier: Modifier, onDrink: (Drink) -> Unit, onInventory: () -> Unit, onUnlock: () -> Unit) {
+fun MenuPanel(
+    vm: LuxeViewModel, modifier: Modifier, onDrink: (Drink) -> Unit, onInventory: () -> Unit, onUnlock: () -> Unit,
+    onNewDrink: () -> Unit = {},
+) {
     val c = LocalLuxe.current
     val settings by vm.settings.collectAsState()
     val all = menuDrinks()
@@ -131,11 +134,12 @@ fun MenuPanel(vm: LuxeViewModel, modifier: Modifier, onDrink: (Drink) -> Unit, o
     val sections = MenuKind.entries.map { k -> k to shown.filter { Pantry.kind(it) == k } }.filter { it.second.isNotEmpty() }
     // Columns of two tiles; each kind starts a new column so a chip can jump to it.
     val columns = sections.flatMap { (k, ds) -> ds.chunked(2).map { k to it } }
-    val startCol = sections.map { (k, _) -> columns.indexOfFirst { it.first == k } }
+    // Item 0 is the tile for a new drink of your own ("Mine" moved here from Home, 2026-12-15).
+    val startCol = sections.map { (k, _) -> 1 + columns.indexOfFirst { it.first == k } }
     val state = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val current by remember(columns) {
-        derivedStateOf { columns.getOrNull(state.firstVisibleItemIndex)?.first ?: sections.firstOrNull()?.first }
+        derivedStateOf { columns.getOrNull(state.firstVisibleItemIndex - 1)?.first ?: sections.firstOrNull()?.first }
     }
     val gap = 12.dp
     val pad = 14.dp
@@ -192,6 +196,7 @@ fun MenuPanel(vm: LuxeViewModel, modifier: Modifier, onDrink: (Drink) -> Unit, o
                 state = state,
                 horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
+                item(key = "new") { NewDrinkTile(Modifier.width(tileW * .8f).fillMaxHeight(), onNewDrink) }
                 itemsIndexed(columns, key = { _, col -> col.second.first().id }) { ci, (_, col) ->
                     Column(Modifier.width(tileW).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
                         col.forEachIndexed { k, d ->
