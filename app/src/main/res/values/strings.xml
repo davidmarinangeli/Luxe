@@ -1012,7 +1012,7 @@
     <string name="set_audio_pump">Auto-start shot timer on pump</string>
     <string name="set_audio_grind">Auto-advance when grinding stops</string>
     <string name="set_audio_beep">Frother completion beep detector</string>
-    <string name="set_audio_debug">Save WAV debug clips (advanced)</string>
+    <string name="set_audio_debug">Save WAV and sensor debug clips (advanced)</string>
     <string name="set_ai_sec">Gemini AI (optional)</string>
     <string name="set_ai_key">Gemini API key</string>
     <string name="set_ai_key_unset">Not set · app runs 100% offline</string>

@@ -1012,7 +1012,7 @@
     <string name="set_audio_pump">Timer automatico pompa</string>
     <string name="set_audio_grind">Avanzamento fine macinatura</string>
     <string name="set_audio_beep">Rilevamento bip montalatte</string>
-    <string name="set_audio_debug">Salva registrazioni WAV (debug)</string>
+    <string name="set_audio_debug">Salva registrazioni WAV e sensori (debug)</string>
     <string name="set_ai_sec">Gemini AI (facoltativo)</string>
     <string name="set_ai_key">Chiave API Gemini</string>
     <string name="set_ai_key_unset">Non impostata · app 100% offline</string>

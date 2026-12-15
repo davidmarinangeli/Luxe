@@ -215,6 +215,23 @@ everything is still open.
   granted with `adb shell pm grant` (2026-11-12). Pull with `tools/dock/pull-audio.sh`
   (→ `tools/dock/audio/`, git-ignored). Off with setting `probe.audio=off`. Purpose: tune a
   pump detector against real shots, quiet and noisy kitchen.
+- Motion probe (2026-12-15, `audio/MotionLog.kt`, owner: "the accelerometer is pretty neat"): with "Save WAV and sensor
+  debug clips" on, every kept shot/grind/froth recording also gets `<name>.motion.csv` (`t_s,s,x,y,z`: `a` accelerometer,
+  `g` gyro, `m` compass, `p` proximity, `b` battery °C once a second; all sensors at FASTEST, same zero as the WAV, 5 min
+  cap) and a `motion` block in its JSON (sensor names, minDelay, delivered Hz, clock skew, battery start/end). Plot with
+  `tools/dock/plot_motion.py <dir|recording>` (mic 50 Hz vs accel vibration vs gyro/compass, dB contrast pump vs idle).
+  Purpose: see whether the pump and grinder shake the phone clearly enough for a vibration detector. Ideas ranked in
+  https://claude.ai/artifact/Gi9wskhuQyzJJgHwyuGHJ3 (hand wave dropped by owner; BLE scale: owner buying one, Bookoo
+  Themis suggested for its open protocol). First run 2026-12-15 (twin build, 1 quiet + 1 noisy shot): BMI120 accel
+  202 Hz (gyro same, AK09918 compass 50 Hz); pump vs idle +34–35 dB on the accelerometer, as much as the mic's 50 Hz;
+  gyro +20, compass +3 (dropped); the grinder did not show (one grind only, unconfirmed). Proximity's first event is
+  stale (on-change replay), so `clockSkewMs` now comes from the accelerometer. `audio/VibrationDetector.kt`: std dev
+  of |a| per 100 ms frame in dB(mg) vs the floor (quieter tenth of 10 s), 3 frames over +15 dB AND tonal (last 200 ms:
+  mains line ≥ 10 dB over ±15 Hz; the pump's vibration is one narrow 50 Hz line, +62 dB over the median bin, while
+  handling jolts of 0.3–1 s, which fooled the level alone, are broadband). Level-only replay: edges within 0.04–0.18 s of
+  the mic on both shots. Runs live inside
+  MotionLog and marks `vibe_on`/`vibe_off` in the recording's JSON. Not wired to the timer yet; replay real files with
+  `tools/dock/vibe_edges.py` (same maths, prints edges vs the mic's) and tune before it drives anything.
 - Self-update (2026-12-09, `update/Updater.kt`, `UpdateReceiver.kt`, `.github/workflows/release.yml`,
   setup in `docs/updates.md`): "Run workflow" builds the release APK in GitHub Actions (signed with the Mac's
   debug keystore from secret `DEBUG_KEYSTORE`) and publishes release `build-<N>` with `luxe-<N>.apk`; versionCode
