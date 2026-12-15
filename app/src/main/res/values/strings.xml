@@ -1062,9 +1062,9 @@
     <string name="my_s_finish">Finish</string>
     <string name="my_new">New drink</string>
     <string name="my_new_sub">Write down how you like it</string>
-    <string name="my_empty_eyebrow">Your drinks</string>
-    <string name="my_empty_title">Make it the way you like it, every time</string>
-    <string name="my_empty_body">Pick the coffee, the milk and how it\'s frothed, add what goes in the cup and the finishing touch. Luxe turns it into steps anyone at home can follow.</string>
+    <string name="my_empty_title">Your own drinks live here</string>
+    <string name="my_empty_body">Build one layer at a time: the coffee, the milk, what goes in the glass and on top. Luxe turns it into steps anyone at home can follow.</string>
+    <string name="my_empty_cta">Create your first drink</string>
     <string name="my_spec_americano">americano</string>
     <string name="my_coffee_none">No coffee</string>
     <string name="my_coffee_espresso">Espresso</string>

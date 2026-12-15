@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -71,6 +72,8 @@ import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.data.machine.Strength
 import com.luxe.companion.ui.components.Cta
 import com.luxe.companion.ui.components.DrinkGlass
+import com.luxe.companion.ui.components.StagedGlass
+import com.luxe.companion.ui.components.recipeGlass
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.IconSpec
 import com.luxe.companion.ui.components.Icons
@@ -170,10 +173,10 @@ fun MainScreen(
         val drinks = MachineFacts.drinksIn(category, profile)
         // The grid holds 6 tiles; a longer list (ES701 espresso: + ristretto and lungo) swipes sideways too.
         if (category == Category.MINE) {
-            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (drinks.isEmpty()) MineEmpty(Modifier.fillMaxWidth().weight(1f), onNewDrink)
+            else Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 NewDrinkTile(Modifier.width(170.dp).fillMaxHeight(), onNewDrink)
                 when {
-                    drinks.isEmpty() -> MineEmpty(Modifier.weight(1f).fillMaxHeight())
                     drinks.size > 6 -> CommunityRow(drinks, Modifier.weight(1f).fillMaxHeight(), onDrink, recipes = false)
                     else -> DrinkGrid(drinks, category, null, Modifier.weight(1f).fillMaxHeight(), onDrink)
                 }
@@ -206,17 +209,28 @@ private fun NewDrinkTile(modifier: Modifier, onClick: () -> Unit) {
     }
 }
 
-/** "Mine" before the first drink: what it is for, with an example. */
+/**
+ * "Mine" before the first drink (owner, 2026-12-15: centred, the real Cta, a line that explains it): one card over
+ * the whole row with an empty glass whose bottom layer breathes, waiting to be filled.
+ */
 @Composable
-private fun MineEmpty(modifier: Modifier) {
+private fun MineEmpty(modifier: Modifier, onNewDrink: () -> Unit) {
     val c = LocalLuxe.current
     Column(
-        modifier.glass(22.dp).padding(horizontal = 26.dp, vertical = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+        modifier.glass(22.dp).padding(horizontal = 40.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Lab(stringResource(R.string.my_empty_eyebrow), color = c.acc)
-        H(stringResource(R.string.my_empty_title), 24.sp, maxLines = 2, minSize = 19.sp)
-        Txt(stringResource(R.string.my_empty_body), size = 16.sp, color = c.soft, lineHeight = 23.sp)
+        StagedGlass(recipeGlass("recipe_latte"), 1.05f, listOf(0f, 0f, 0f), glowAt = 0)
+        Spacer(Modifier.height(12.dp))
+        H(stringResource(R.string.my_empty_title), 24.sp, maxLines = 1, minSize = 19.sp, align = TextAlign.Center)
+        Spacer(Modifier.height(6.dp))
+        Txt(
+            stringResource(R.string.my_empty_body), Modifier.widthIn(max = 560.dp), size = 16.sp, color = c.soft,
+            lineHeight = 23.sp, align = TextAlign.Center, maxLines = 2, minSize = 14.sp,
+        )
+        Spacer(Modifier.height(16.dp))
+        Cta(stringResource(R.string.my_empty_cta), Modifier.width(300.dp), onClick = onNewDrink)
     }
 }
 

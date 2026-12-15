@@ -256,6 +256,9 @@ class AllScreensShots {
                     else -> null
                 }
                 // "Mine" starts empty; from its home with drinks on, three are there.
+                if (s == "mine_empty") rule.runOnUiThread {
+                    listOf(MY_SHORT, MY_ICED, MY_LATTE).forEach { com.luxe.companion.data.machine.MyDrinks.remove(it.id) }
+                }
                 if (s == "mine_home") rule.runOnUiThread {
                     listOf(MY_SHORT, MY_ICED, MY_LATTE).forEach { com.luxe.companion.data.machine.MyDrinks.upsert(it) }
                 }

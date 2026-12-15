@@ -1062,9 +1062,9 @@
     <string name="my_s_finish">Per finire</string>
     <string name="my_new">Nuova bevanda</string>
     <string name="my_new_sub">Scrivi come ti piace</string>
-    <string name="my_empty_eyebrow">Le tue bevande</string>
-    <string name="my_empty_title">Fatta come piace a te, ogni volta</string>
-    <string name="my_empty_body">Scegli il caffè, il latte e come montarlo, aggiungi cosa va prima nella tazza e il tocco finale. Luxe lo trasforma in passaggi che chiunque in casa può seguire.</string>
+    <string name="my_empty_title">Qui vivono le tue bevande</string>
+    <string name="my_empty_body">Costruiscila uno strato alla volta: il caffè, il latte, cosa va nel bicchiere e sopra. Luxe la trasforma in passaggi che chiunque in casa può seguire.</string>
+    <string name="my_empty_cta">Crea la tua prima bevanda</string>
     <string name="my_spec_americano">americano</string>
     <string name="my_coffee_none">Niente caffè</string>
     <string name="my_coffee_espresso">Espresso</string>

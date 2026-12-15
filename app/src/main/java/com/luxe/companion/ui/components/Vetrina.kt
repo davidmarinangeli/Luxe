@@ -751,7 +751,7 @@ fun TileName(text: String, size: TextUnit, lines: Int, modifier: Modifier = Modi
     val lineH = size * 1.15f
     Box(
         modifier.fillMaxWidth().heightIn(min = with(androidx.compose.ui.platform.LocalDensity.current) { (lineH * lines).toDp() }),
-        contentAlignment = Alignment.BottomStart,
+        contentAlignment = if (align == TextAlign.Center) Alignment.BottomCenter else Alignment.BottomStart,
     ) {
         androidx.compose.foundation.text.BasicText(
             text = text,
