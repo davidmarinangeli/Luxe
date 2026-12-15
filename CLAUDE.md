@@ -322,6 +322,13 @@ everything is still open.
   (timer yield card → "Ho pesato anche la dose", tare the empty portafilter, weigh after grinding) → ratio. The app
   logs its own intensity, not the machine's: the brew step calls out an intensity different from the last shot,
   and the coach's intensity tile cycles to correct a logged shot. `gemSig` carries `v2` so old readings are redone.
+  Flow evaluator (2026-12-15, owner said "let's try this theory"; doc https://claude.ai/artifact/XV9P9E13h7sro48SpsWS1K):
+  the Luxe is volumetric, so a weighed shot is judged on flow = cup g / main-run s (`Coach.flow`) against the balanced
+  NEAT shots of the coffee + drink (`flowBand`, ≥ 2, ± 0.2 g/s; recipe shots were tasted in milk and stay out), else
+  `REFERENCE_FLOW` 1.3–2.3 g/s; shown as seconds for that cup (`Reading.timeBand`, `bandKind`). Unweighed: seconds as
+  above. `CoachAdvice.confidence`: flow backing the taste = HIGH (personal) / MEDIUM; flow against it = LOW →
+  step `REPEAT` (same shot, careful prep, taste neat), once. Weighed dose > 0.5 g off nominal → note `DOSE_OFF`.
+  Timer: `Coach.expectedSeconds` over the usual cup ("Previsto per 34 g: 15–26 s").
 
 ## Read first
 

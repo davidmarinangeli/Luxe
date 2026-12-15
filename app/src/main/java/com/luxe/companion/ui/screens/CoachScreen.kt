@@ -87,6 +87,7 @@ import com.luxe.companion.data.Coach
 import com.luxe.companion.data.CoachAdvice
 import com.luxe.companion.data.CoachNote
 import com.luxe.companion.data.CoachStep
+import com.luxe.companion.data.BandKind
 import com.luxe.companion.data.Level
 import com.luxe.companion.data.PuckIssue
 import com.luxe.companion.data.db.PuckEntity
@@ -583,15 +584,16 @@ private fun readingSentence(taste: Taste, r: Reading, puck: PuckIssue?): String 
     val parts = mutableListOf<String>()
     r.mainS?.let { m ->
         val band = r.timeBand
+        val ref = r.bandKind == BandKind.REFERENCE_FLOW
         val where = if (band != null) {
             stringResource(
                 when (r.time) {
-                    Level.LOW -> R.string.coach_time_low_mine
-                    Level.HIGH -> R.string.coach_time_high_mine
-                    else -> R.string.coach_time_ok_mine
+                    Level.LOW -> if (ref) R.string.coach_time_low_ref else R.string.coach_time_low_mine
+                    Level.HIGH -> if (ref) R.string.coach_time_high_ref else R.string.coach_time_high_mine
+                    else -> if (ref) R.string.coach_time_ok_ref else R.string.coach_time_ok_mine
                 },
                 s1(band.start), s1(band.endInclusive),
-            )
+            ) + (r.flowGs?.let { " · " + stringResource(R.string.coach_flow, s1(it)) } ?: "")
         } else {
             stringResource(
                 when (r.time) {
@@ -638,6 +640,7 @@ private fun Advice(
 
     val head = when (a.step) {
         CoachStep.PUCK_PREP -> stringResource(R.string.coach_prep_head)
+        CoachStep.REPEAT -> stringResource(R.string.coach_repeat_head)
         CoachStep.MATCH_GRIND, CoachStep.GRIND_NUDGE -> stringResource(R.string.coach_head_grind, a.grindTo ?: 0, way(a.grindTo ?: 0))
         CoachStep.CONFLICT -> stringResource(R.string.coach_conflict_head)
         CoachStep.STRENGTH -> stringResource(R.string.coach_head_strength, a.strengthTo?.glyph ?: "")
@@ -650,6 +653,7 @@ private fun Advice(
             else stringResource(R.string.coach_keep_body_nobean, shotDrinkName(shot), shot.grindUsed, strength?.glyph ?: "—", temp?.label ?: "—")
         CoachStep.CONFLICT -> stringResource(R.string.coach_conflict_body, a.grindTo ?: 0, way(a.grindTo ?: 0), tasteWord)
         CoachStep.DONE_ALL -> stringResource(R.string.coach_done_body)
+        CoachStep.REPEAT -> readingSentence(taste, a.reading, a.puck) + " " + stringResource(R.string.coach_repeat_body)
         CoachStep.PUCK_PREP -> readingSentence(taste, a.reading, a.puck) + " " +
             stringResource(if (a.puck == PuckIssue.UNEVEN) R.string.coach_prep_why_uneven else R.string.coach_prep_why_channeling)
         else -> readingSentence(taste, a.reading, a.puck) + " " + when (a.reason) {
@@ -669,6 +673,7 @@ private fun Advice(
     }
     val next = when (a.step) {
         CoachStep.PUCK_PREP -> stringResource(R.string.coach_prep_next, tasteWord)
+        CoachStep.REPEAT -> stringResource(R.string.coach_repeat_next, tasteWord)
         CoachStep.MATCH_GRIND, CoachStep.GRIND_NUDGE -> stringResource(R.string.coach_next_strength, tasteWord)
         CoachStep.CONFLICT -> stringResource(R.string.coach_conflict_next, tasteWord)
         CoachStep.STRENGTH -> stringResource(R.string.coach_next_temp, tasteWord)
@@ -678,6 +683,7 @@ private fun Advice(
     }
     val notes = a.notes.take(2).map { n ->
         when (n) {
+            CoachNote.DOSE_OFF -> stringResource(R.string.coach_note_dose, num(shot.doseG ?: 0.0), num(MachineFacts.drink(shot.drinkId)?.doseG ?: 0.0))
             CoachNote.PUCK_CHANNELING -> stringResource(R.string.coach_note_puck_channeling)
             CoachNote.PUCK_UNEVEN -> stringResource(R.string.coach_note_puck_uneven)
             CoachNote.PUCK_WET -> stringResource(R.string.coach_note_puck_wet)
@@ -706,6 +712,14 @@ private fun Advice(
                         "1" to stringResource(R.string.coach_prep_1),
                         "2" to stringResource(R.string.coach_prep_2),
                         "3" to stringResource(R.string.coach_prep_3),
+                    ),
+                    current = -1, target = -1, all = true,
+                )
+                CoachStep.REPEAT -> Options(
+                    listOf(
+                        "1" to stringResource(R.string.coach_repeat_1),
+                        "2" to stringResource(R.string.coach_repeat_2),
+                        "3" to stringResource(R.string.coach_repeat_3),
                     ),
                     current = -1, target = -1, all = true,
                 )

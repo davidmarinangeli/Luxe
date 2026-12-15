@@ -495,8 +495,11 @@ private fun WindowLine(vm: LuxeViewModel, timed: Boolean) {
         Txt(
             buildAnnotatedString {
                 append(
-                    (if (band != null) stringResource(R.string.timer_window_mine, num(Math.round(lo * 2) / 2.0), num(Math.round(hi * 2) / 2.0))
-                    else stringResource(R.string.timer_window, CommunityAdvice.SHOT_MIN_S, CommunityAdvice.SHOT_MAX_S)) + " · ",
+                    when {
+                        band == null -> stringResource(R.string.timer_window, CommunityAdvice.SHOT_MIN_S, CommunityAdvice.SHOT_MAX_S)
+                        vm.timeBandPersonal -> stringResource(R.string.timer_window_mine, num(Math.round(lo * 2) / 2.0), num(Math.round(hi * 2) / 2.0))
+                        else -> stringResource(R.string.timer_window_expected, num(vm.usualYieldG ?: 0.0), num(Math.round(lo * 2) / 2.0), num(Math.round(hi * 2) / 2.0))
+                    } + " · ",
                 )
                 // A time outside the band is information, not a fault: the taste decides.
                 withStyle(SpanStyle(color = c.ink, fontWeight = FontWeight.Bold)) {

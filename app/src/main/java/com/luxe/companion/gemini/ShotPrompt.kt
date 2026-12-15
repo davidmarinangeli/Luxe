@@ -1,5 +1,6 @@
 package com.luxe.companion.gemini
 
+import com.luxe.companion.data.BandKind
 import com.luxe.companion.data.CoachAdvice
 import com.luxe.companion.data.CoachStep
 import com.luxe.companion.data.PuckIssue
@@ -31,6 +32,7 @@ private fun stepText(a: CoachAdvice, shot: ShotEntity, profile: MachineProfile):
     return when (a.step) {
         CoachStep.KEEP -> "keep every setting (taste balanced)"
         CoachStep.PUCK_PREP -> "change no setting; fix the puck prep first ($tampHint) ($src)"
+        CoachStep.REPEAT -> "change no setting yet: the flow contradicts the taste (confidence low), so repeat the same shot with careful prep ($tampHint) and taste it neat ($src)"
         CoachStep.DONE_ALL -> "every lever has been tried for this taste; no change"
         CoachStep.MATCH_GRIND -> "grind ${shot.grindUsed} -> ${a.grindTo}, matching the machine's RECOMMENDED value ($src)"
         CoachStep.CONFLICT -> "grind ${shot.grindUsed} -> ${a.grindTo} to match RECOMMENDED, although the taste points the other way ($src)"
@@ -74,14 +76,21 @@ fun shotPrompt(
                     ?: (if (r.yieldG != null) ", no usual yield yet: do not judge the yield" else "")),
         )
         if (r.mainS != null) {
+            val fb = r.flowBand
             add(
-                r.timeBand?.let { "Main run of the owner's balanced shots of this coffee and drink: ${f1(it.start)}-${f1(it.endInclusive)} s. Judge the time against this, not against generic espresso windows." }
-                    ?: "No balanced shots of this coffee yet. Community window for the main run: ${CommunityAdvice.SHOT_MIN_S}-${CommunityAdvice.SHOT_MAX_S} s (a rough reference from other machines, not from the manual; this machine often runs shorter and tastes fine).",
+                when (r.bandKind) {
+                    BandKind.PERSONAL_FLOW -> "Flow ${f1(r.flowGs ?: 0.0)} g/s of main run. The owner's balanced neat shots of this coffee and drink flowed ${f1(fb!!.start)}-${f1(fb.endInclusive)} g/s (for this cup: ${f1(r.timeLow)}-${f1(r.timeHigh)} s). This machine is volumetric, so judge the flow, not raw seconds."
+                    BandKind.REFERENCE_FLOW -> "Flow ${f1(r.flowGs ?: 0.0)} g/s of main run. No balanced shots of this coffee yet; reference flow from published guides ${f1(fb!!.start)}-${f1(fb.endInclusive)} g/s (for this cup: ${f1(r.timeLow)}-${f1(r.timeHigh)} s). This machine is volumetric, so judge the flow, not raw seconds."
+                    BandKind.PERSONAL_TIME -> "Main run of the owner's balanced shots of this coffee and drink: ${f1(r.timeLow)}-${f1(r.timeHigh)} s (cup not weighed). Judge the time against this."
+                    BandKind.COMMUNITY -> "No balanced shots of this coffee yet and the cup was not weighed. Community window for the main run: ${CommunityAdvice.SHOT_MIN_S}-${CommunityAdvice.SHOT_MAX_S} s (a rough reference from other machines, not from the manual; this machine often runs shorter and tastes fine)."
+                },
             )
+            add("The rule evaluator's confidence that the measurements back the taste: ${advice.confidence.name.lowercase()}." +
+                (if (advice.confidence == com.luxe.companion.data.Confidence.LOW) " Low: suggest a prep check or a repeat, not a setting change (agrees true)." else ""))
         } else {
             add("This drink has no time target: do not judge its time.")
         }
-        add("Taste reported by the owner: ${taste.key}.")
+        add("Taste reported by the owner: ${taste.key}" + (if (shot.recipeId != null) " (tasted inside a milk drink, ${shot.recipeId}: milk hides sourness)." else ", tasted neat."))
         add("Puck after brewing: " + (puck?.key ?: "not photographed") + (puckLine?.let { " ($it)" } ?: ""))
         if (earlier.isNotEmpty()) {
             add("Earlier shots of this coffee and drink, newest first: " + earlier.take(3).joinToString("; ") { e ->

@@ -629,7 +629,11 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         setup = if (r != null && s.recipe == null) BrewSetup(s.drink, s.grindUsed, s.grindRec, s.strength, s.brewTemp, r) else s
         resetTimer()
         usualYieldG = Coach.usualYield(shots.value, s.drink.id, s.strength.dots)
-        timeBand = Coach.timeBand(shots.value, activeBean.value?.id, s.drink.id)
+        // The seconds this cup should take: the flow band (personal, else the references) over the usual cup, else
+        // the balanced shots' seconds, else null (the community window).
+        timeBand = Coach.expectedSeconds(shots.value, activeBean.value?.id, s.drink.id, usualYieldG)
+        timeBandPersonal = Coach.flowBand(shots.value, activeBean.value?.id, s.drink.id) != null ||
+            (usualYieldG == null && Coach.timeBand(shots.value, activeBean.value?.id, s.drink.id) != null)
         // Start the stepper where the scale usually lands, so weighing takes a tap or two.
         yieldMl = usualYieldG?.let { Math.round(it * 2) / 2.0 } ?: s.targetMl ?: 0.0
         // The dose starts at the last one weighed for this drink, else the machine's nominal dose.
@@ -638,6 +642,9 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Main-run range of the owner's balanced shots of this coffee and drink; null until there are two. */
     var timeBand by mutableStateOf<ClosedFloatingPointRange<Double>?>(null)
+        private set
+    /** Whether [timeBand] comes from the owner's own balanced shots (else the references for the usual cup). */
+    var timeBandPersonal by mutableStateOf(false)
         private set
 
     /** Coffee weighed in the basket for the shot being timed (grams); counts only once [doseTouched]. */
