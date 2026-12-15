@@ -39,4 +39,18 @@ class GrindDetectorTest {
         val hum = ShortArray(8 * rate) { i -> (5000 * sin(2 * PI * 50 * i / rate) + rnd.nextInt(-60, 61)).toInt().toShort() }
         assertTrue(run(noise(3.0, 60), hum, noise(2.0, 60)).none { it.first })
     }
+
+    @Test fun aSteadyMidBandSoundIsNot() {
+        // A podcast or a voice in a loud room: steady and loud, but centred near 700 Hz, not in the burrs' treble.
+        val mid = ShortArray(6 * rate) { i -> (5000 * sin(2 * PI * 700 * i / rate) + rnd.nextInt(-60, 61)).toInt().toShort() }
+        assertTrue(run(noise(3.0, 60), mid, noise(2.0, 60)).none { it.first })
+    }
+
+    @Test fun rmsFrequencyOfATone() {
+        val f = 2500.0
+        val x = DoubleArray(rate) { 1000 * sin(2 * PI * f * it / rate) }
+        val d = (1 until rate).sumOf { (x[it] - x[it - 1]).let { v -> v * v } }
+        val e = (1 until rate).sumOf { x[it] * x[it] }
+        assertEquals(f, GrindDetector.rmsHz(d, e), 20.0)
+    }
 }
