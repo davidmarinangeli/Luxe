@@ -446,6 +446,7 @@
     <string name="care_clean_2">Riempi il serbatoio fino al massimo.</string>
     <string name="care_clean_3">Nel filtro doppio metti il disco di pulizia e 1 pastiglia, poi aggancia il portafiltro.</string>
     <string name="care_clean_4">Avvia il ciclo con CLEAN: dura circa 6 minuti.</string>
+    <string name="care_clean_tip">Consiglio della community, non dal manuale: se il macinino dice che il portafiltro non è inserito quando lo è, togli la tramoggia e spazzola macine, scivolo e sede del portafiltro. I residui possono bloccare il sensore.</string>
     <string name="care_descale_1">Quando si accende DESCALE. Dura circa 90 minuti.</string>
     <string name="care_descale_2">Sciogli il decalcificante in 1,1 L d\'acqua, oppure 500 ml di aceto bianco e acqua fino alla linea Descale.</string>
     <string name="care_descale_3">Filtro doppio nel portafiltro, lattiera sulla piattaforma con la lancia dentro, una tazza da 550 ml o più sotto.</string>
