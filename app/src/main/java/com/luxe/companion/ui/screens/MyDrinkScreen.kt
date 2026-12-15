@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -235,8 +236,8 @@ private fun LayerPage(
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             GlassPanel(d, page, Modifier.width(190.dp)) {}
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                content()
-                Spacer(Modifier.weight(1f))
+                // The layer's own content takes every bit of height the actions leave (owner, 2026-12-15).
+                Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
                 if (page == MyPage.NAME) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         LinkAction("←  " + stringResource(R.string.my_back), arrow = false) { onBack?.invoke() }
@@ -404,9 +405,10 @@ private fun ExtrasPage(d: MyDrink, top: Boolean, set: (MyDrink) -> Unit) {
             OtherTile(e, onToggle = { put(if (e == null) list + Extra(ExtraKind.OTHER) else list - e) }, onText = { t -> put(list.map { if (it.kind == ExtraKind.OTHER) it.copy(text = t) else it }) })
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    // The rows share the height down to the buttons (owner, 2026-12-15: the cards were short, space was left over).
+    Column(Modifier.fillMaxSize().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         tiles.chunked(4).forEach { row ->
-            Row(Modifier.fillMaxWidth().height(92.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth().weight(1f).heightIn(max = 150.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { it() }
                 repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
@@ -422,12 +424,12 @@ private fun RowScope.ExtraTile(k: ExtraKind, e: Extra?, onToggle: () -> Unit, on
         return
     }
     TileBox(true, Modifier.weight(1f)) {
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
-            H(name, 15.sp, Modifier.press(onClick = onToggle).padding(horizontal = 6.dp), maxLines = 1, minSize = 11.sp)
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)) {
+            H(name, 17.sp, Modifier.press(onClick = onToggle).padding(horizontal = 8.dp), maxLines = 1, minSize = 12.sp)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                RoundButton("−", stringResource(R.string.my_less_x, name), size = 36.dp) { onAmount((e.tsp - 1).coerceAtLeast(1)) }
-                H(pluralStringResource(R.plurals.my_tsp, e.tsp, e.tsp), 14.sp, Modifier.width(54.dp), maxLines = 1, minSize = 10.sp, align = TextAlign.Center)
-                RoundButton("+", stringResource(R.string.my_more_x, name), size = 36.dp) { onAmount((e.tsp + 1).coerceAtMost(12)) }
+                RoundButton("−", stringResource(R.string.my_less_x, name), size = 38.dp) { onAmount((e.tsp - 1).coerceAtLeast(1)) }
+                H(pluralStringResource(R.plurals.my_tsp, e.tsp, e.tsp), 16.sp, Modifier.width(46.dp), maxLines = 1, minSize = 11.sp, align = TextAlign.Center)
+                RoundButton("+", stringResource(R.string.my_more_x, name), size = 38.dp) { onAmount((e.tsp + 1).coerceAtMost(12)) }
             }
         }
     }
