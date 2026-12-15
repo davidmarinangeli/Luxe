@@ -29,7 +29,11 @@ import java.util.Locale
  * runs at its fastest rate. [stop] returns what each sensor is and the rate it actually delivered,
  * for the recording's JSON.
  */
-class MotionLog(private val context: Context) : SensorEventListener {
+class MotionLog(
+    private val context: Context,
+    /** Pump vibration felt by [VibrationDetector], live: on/off and the time from the recording's start (ns). */
+    private val onVibration: ((on: Boolean, sinceStartNs: Long) -> Unit)? = null,
+) : SensorEventListener {
     private val sm = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager?
     private val sensors: List<Pair<String, Sensor>> = listOfNotNull(
         sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { "a" to it },
@@ -47,8 +51,12 @@ class MotionLog(private val context: Context) : SensorEventListener {
     private val counts = mutableMapOf<String, Int>()
     private val firstNs = mutableMapOf<String, Long>()
     private val lastNs = mutableMapOf<String, Long>()
-    /** Event timestamp minus elapsedRealtimeNanos when it arrived, for the first event: checks the clock base. */
+    /**
+     * Accelerometer timestamp minus elapsedRealtimeNanos when its first reading arrived: checks the clock base.
+     * (Not proximity's: an on-change sensor first replays its last value with that old timestamp.)
+     */
     private var clockSkewNs: Long? = null
+    private var vibration: VibrationDetector? = null
     private var batteryStart: Float? = null
     private var batteryEnd: Float? = null
 
@@ -58,6 +66,7 @@ class MotionLog(private val context: Context) : SensorEventListener {
         t0Ns = t0Elapsed * 1_000_000
         maxNs = maxS * 1_000_000_000L
         counts.clear(); firstNs.clear(); lastNs.clear(); clockSkewNs = null
+        vibration = onVibration?.let { cb -> VibrationDetector { on, at -> cb(on, at - t0Ns) } }
         out = runCatching { file.bufferedWriter().apply { write("t_s,s,x,y,z\n") } }.getOrNull() ?: return
         val w = HandlerThread("motion-probe").apply { start() }
         worker = w
@@ -77,8 +86,11 @@ class MotionLog(private val context: Context) : SensorEventListener {
 
     override fun onSensorChanged(e: SensorEvent) {
         val c = codes[e.sensor.type] ?: return
-        if (clockSkewNs == null) clockSkewNs = e.timestamp - SystemClock.elapsedRealtimeNanos()
         val v = e.values
+        if (c == "a") {
+            if (clockSkewNs == null) clockSkewNs = e.timestamp - SystemClock.elapsedRealtimeNanos()
+            vibration?.feed(e.timestamp, v[0], v[1], v[2])
+        }
         if (row(c, e.timestamp, v[0], v.getOrElse(1) { 0f }, v.getOrElse(2) { 0f })) {
             counts[c] = (counts[c] ?: 0) + 1
             firstNs.getOrPut(c) { e.timestamp }

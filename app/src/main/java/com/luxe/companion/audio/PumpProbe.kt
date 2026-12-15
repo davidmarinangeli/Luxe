@@ -32,10 +32,14 @@ class PumpProbe(
     private val event: String = "pump",
     /** What listens to the audio; it reports on/off with the sample where the change began. */
     private val detector: ((on: Boolean, sample: Long) -> Unit) -> MicDetector = { PumpDetector(onChange = it) },
-    /** With a saved recording, also logs the motion sensors next to it (`.motion.csv`); see [MotionLog]. */
-    private val motion: MotionLog? = null,
+    /**
+     * With a saved recording, also logs the motion sensors next to it (`.motion.csv`); see [MotionLog].
+     * Given the probe's [vibrationMark], it marks the pump felt through the accelerometer (`vibe_on`/`vibe_off`).
+     */
+    motion: ((PumpProbe) -> MotionLog)? = null,
     private val listener: (on: Boolean, atElapsed: Long) -> Unit,
 ) {
+    private val motion: MotionLog? = motion?.invoke(this)
     private var rec: AudioRecord? = null
     private var worker: Thread? = null
     @Volatile private var running = false
@@ -102,6 +106,13 @@ class PumpProbe(
     fun mark(what: String) {
         if (!running) return
         synchronized(marks) { marks += what to samples }
+    }
+
+    /** The accelerometer felt the pump start or stop, [sinceStartNs] after the recording began. */
+    fun vibrationMark(on: Boolean, sinceStartNs: Long) {
+        if (!running) return
+        val sample = (sinceStartNs * RATE / 1_000_000_000L).coerceAtLeast(0)
+        synchronized(marks) { marks += (if (on) "vibe_on" else "vibe_off") to sample }
     }
 
     fun stop() {
