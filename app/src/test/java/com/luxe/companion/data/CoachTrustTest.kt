@@ -33,6 +33,15 @@ class CoachTrustTest {
         assertEquals(Level.LOW, r.time)
     }
 
+    @Test fun handTimedShotThatMissedTheShotIsNotJudged() {
+        // Shot 41 on 2026-12-15: started by hand, pump never heard, 64 s total. Not a time to judge.
+        val r = Coach.read(shot(41, 64.0, null, null, "bitter"), log)
+        assertNull(r.mainS)
+        assertNull(r.time)
+        // A believable hand-timed shot is still read (total minus 10 s).
+        assertEquals(20.0, Coach.read(shot(42, 30.0, null, null, "bitter"), log).mainS!!, 1e-6)
+    }
+
     @Test fun bandIsTheBalancedRangeWidened() {
         val b = Coach.timeBand(log, 3, "espresso_single")!!
         assertEquals(15.0 - Coach.BAND_MARGIN_S, b.start, 1e-6)

@@ -67,7 +67,8 @@ fun shotPrompt(
             ", intensity ${st?.glyph ?: shot.strengthDots}" + (ratio?.let { " (${it}:1)" } ?: "") + ", temperature ${shot.brewTemp ?: "M"}")
         add(
             "Measured: total ${f1(shot.seconds)} s from START" +
-                (r.mainS?.let { ", main run ${f1(it)} s" + (if (r.timeEstimated) " (estimated: total minus 10 s)" else " (heard by the microphone)") } ?: "") +
+                (r.mainS?.let { ", main run ${f1(it)} s" + (if (r.timeEstimated) " (estimated: total minus 10 s)" else " (heard by the microphone)") }
+                    ?: (if (shot.mainStartS == null && drink?.kind == com.luxe.companion.data.machine.DrinkKind.ESPRESSO) " (timed by hand and implausible: the taps missed the shot, do NOT judge the time)" else "")) +
                 (shot.firstDripSeconds?.let { ", first drip at ${f1(it)} s" } ?: "") +
                 (r.doseG?.let { ", dose weighed in the basket ${f1(it)} g" } ?: "") +
                 (r.yieldG?.let { ", yield weighed ${f1(it)} g" } ?: ", yield not weighed") +

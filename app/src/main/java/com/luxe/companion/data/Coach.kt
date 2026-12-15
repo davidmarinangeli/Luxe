@@ -151,6 +151,9 @@ class CoachAdvice(
 object Coach {
     /** The machine's own pre-infusion (1.3 s pump + ~9 s pause), measured on two shots 2026-11-12. */
     const val PRE_INFUSION_S = 10.0
+
+    /** Longest believable hand-timed main run; past it the time is not judged (shot 41, 2026-12-15: 64 s by hand, pump never heard). */
+    const val HAND_MAX_MAIN_S = 40.0
     /** Yield within ±15 % of the reference counts as on target (community). */
     private const val YIELD_TOLERANCE = .15
     /** Weighed shots of the same drink and strength needed before "the usual" exists. */
@@ -203,7 +206,8 @@ object Coach {
     fun mainRun(s: ShotEntity): Double? = when {
         MachineFacts.drink(s.drinkId)?.kind != DrinkKind.ESPRESSO -> null
         s.mainStartS != null -> s.seconds - s.mainStartS
-        else -> (s.seconds - PRE_INFUSION_S).takeIf { it > 3 }
+        // Hand-timed: a main run past HAND_MAX_MAIN_S means the taps missed the shot (a volumetric single never runs that long).
+        else -> (s.seconds - PRE_INFUSION_S).takeIf { it > 3 && it <= HAND_MAX_MAIN_S }
     }
 
     /**
