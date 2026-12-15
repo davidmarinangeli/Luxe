@@ -20,6 +20,7 @@ import com.luxe.companion.data.Level
 import com.luxe.companion.data.PuckIssue
 import com.luxe.companion.data.db.PuckEntity
 import com.luxe.companion.ui.components.BigFigure
+import com.luxe.companion.ui.components.drinkName
 import com.luxe.companion.ui.components.DayHeader
 import com.luxe.companion.ui.components.fadeBottom
 import com.luxe.companion.ui.components.DrinkGlass
@@ -212,8 +213,8 @@ fun tasteLabel(t: Taste): String = stringResource(
 
 @Composable
 fun shotDrinkName(s: ShotEntity): String {
-    val drink = MachineFacts.drink(s.drinkId)?.let { stringResource(it.nameRes) } ?: s.drinkId
-    val recipe = MachineFacts.drink(s.recipeId)?.let { stringResource(it.nameRes) }
+    val drink = MachineFacts.drink(s.drinkId)?.let { drinkName(it) } ?: s.drinkId
+    val recipe = MachineFacts.drink(s.recipeId)?.let { drinkName(it) }
     return if (recipe == null) drink else stringResource(R.string.log_for_recipe, recipe, drink)
 }
 
@@ -250,7 +251,7 @@ private fun ShotRow(s: ShotEntity, beanName: String?, puck: PuckEntity?, onClick
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            val name = recipe?.let { stringResource(it.nameRes) } ?: drink?.let { stringResource(it.nameRes) } ?: s.drinkId
+            val name = recipe?.let { drinkName(it) } ?: drink?.let { drinkName(it) } ?: s.drinkId
             H(name, 17.sp, maxLines = 2, letterSpacing = (-0.015).em)
             val locale = LocalAppLocale.current
             val t = LocalDateTime.ofInstant(Instant.ofEpochMilli(s.atMillis), ZoneId.systemDefault())
@@ -259,7 +260,7 @@ private fun ShotRow(s: ShotEntity, beanName: String?, puck: PuckEntity?, onClick
             val meta = listOfNotNull(
                 t,
                 bean,
-                recipe?.let { drink?.let { d -> stringResource(d.nameRes).lowercase(locale) } },
+                recipe?.let { drink?.let { d -> drinkName(d).lowercase(locale) } },
                 PuckIssue.of(puck?.issue)?.let { stringResource(R.string.log_puck, stringResource(puckWord(it))) },
             ).joinToString(" · ")
             Txt(meta, size = 14.sp, color = c.soft, maxLines = 2, lineHeight = 18.sp)
@@ -310,7 +311,7 @@ private fun DriftChart(vm: LuxeViewModel, modifier: Modifier) {
     val bag = bean?.let { settings[BrewPrefs.bagKey(it.id.toString())]?.toLongOrNull() }
 
     Column(modifier.glass(24.dp).padding(horizontal = 22.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        val name = drinkId?.let { MachineFacts.drink(it) }?.let { stringResource(it.nameRes) } ?: "—"
+        val name = drinkId?.let { MachineFacts.drink(it) }?.let { drinkName(it) } ?: "—"
         Row(verticalAlignment = Alignment.CenterVertically) {
             Lab(stringResource(R.string.drift_title, listOfNotNull(bean?.name, name).joinToString(" · ")), Modifier.weight(1f))
             Legend(c.acc, stringResource(R.string.drift_used), dashed = false)

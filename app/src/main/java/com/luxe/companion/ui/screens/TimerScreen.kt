@@ -64,6 +64,7 @@ import com.luxe.companion.TimerPhase
 import com.luxe.companion.data.machine.CommunityAdvice
 import com.luxe.companion.data.machine.DrinkKind
 import com.luxe.companion.ui.components.Cta
+import com.luxe.companion.ui.components.drinkName
 import com.luxe.companion.ui.components.EarRow
 import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
@@ -137,7 +138,7 @@ fun TimerScreen(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        H(stringResource(drink.nameRes), 24.sp, Modifier.weight(1f), maxLines = 1, minSize = 18.sp)
+        H(drinkName(drink), 24.sp, Modifier.weight(1f), maxLines = 1, minSize = 18.sp)
         Tag(drink.basket?.let { stringResource(it.shortRes) } ?: "—")
         val dose = drink.doseG?.let { stringResource(R.string.value_g, num(it)) }
         val out = target?.let { stringResource(R.string.value_ml, num(it)) }
@@ -239,7 +240,7 @@ fun TimerScreen(
                 },
             ) {
                 // In a recipe the milk is still to come: back to it first, the taste can wait (it is in the log).
-                val label = if (inRecipe) stringResource(R.string.timer_back_recipe, stringResource(setup.recipe!!.nameRes)) else stringResource(R.string.rate_taste)
+                val label = if (inRecipe) stringResource(R.string.timer_back_recipe, drinkName(setup.recipe!!)) else stringResource(R.string.rate_taste)
                 val go = if (inRecipe) onRecipe!! else onTaste
                 if (done) Cta(label, Modifier.fillMaxWidth().then(Modifier.drawBehindPulseIf(true)), onClick = go)
                 else Cta(label, Modifier.fillMaxWidth(), enabled = false) {}

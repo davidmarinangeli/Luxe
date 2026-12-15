@@ -21,6 +21,7 @@ import com.luxe.companion.data.machine.AppPrefs
 import com.luxe.companion.data.machine.MachineModel
 import com.luxe.companion.data.machine.MachineProfile
 import com.luxe.companion.ui.components.Clip
+import com.luxe.companion.ui.components.drinkName
 import com.luxe.companion.ui.components.ClipAssets
 import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalMachineProfile
@@ -269,10 +270,10 @@ fun BrewScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
                 ) {
                     LuxeIcon(Icons.Back, 18.dp, c.acc)
-                    Txt(stringResource(recipe.nameRes), size = 16.sp, weight = FontWeight.SemiBold, color = c.acc, maxLines = 1)
+                    Txt(drinkName(recipe), size = 16.sp, weight = FontWeight.SemiBold, color = c.acc, maxLines = 1)
                 }
             }
-            H(stringResource(drink.nameRes), 24.sp, Modifier.weight(1f), maxLines = 1, minSize = 18.sp)
+            H(drinkName(drink), 24.sp, Modifier.weight(1f), maxLines = 1, minSize = 18.sp)
             Tag(drink.basket?.let { stringResource(it.shortRes) } ?: "—")
             val dose = drink.doseG?.let { stringResource(R.string.value_g, num(it)) }
             val out = drink.outputMl[strength]?.let { stringResource(R.string.value_ml, num(it)) }

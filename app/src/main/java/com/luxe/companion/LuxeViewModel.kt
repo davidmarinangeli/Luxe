@@ -1,5 +1,7 @@
 package com.luxe.companion
 
+import com.luxe.companion.data.machine.MyDrink
+import com.luxe.companion.data.machine.MyDrinks
 import android.app.Application
 import android.os.SystemClock
 import androidx.compose.runtime.mutableStateMapOf
@@ -109,6 +111,22 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun put(name: String, value: String) {
         viewModelScope.launch { dao.put(SettingEntity(name, value)) }
+    }
+
+    /* ----- the owner's own drinks (MyDrinks): one JSON row each in the setting table ----- */
+
+    init {
+        viewModelScope.launch { settings.collect { MyDrinks.sync(it) } }
+    }
+
+    fun saveMyDrink(d: MyDrink) {
+        MyDrinks.upsert(d)
+        put(MyDrinks.key(d.id), MyDrinks.encode(d))
+    }
+
+    fun deleteMyDrink(id: String) {
+        MyDrinks.remove(id)
+        viewModelScope.launch { dao.deleteSetting(MyDrinks.key(id)) }
     }
 
     /* ----- beans ----- */

@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.luxe.companion.ui.components.CtaKnob
+import com.luxe.companion.ui.components.drinkName
 import kotlinx.coroutines.launch
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -36,6 +37,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -70,9 +72,14 @@ import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.data.machine.Strength
 import com.luxe.companion.ui.components.Cta
 import com.luxe.companion.ui.components.DrinkGlass
+import com.luxe.companion.ui.components.StagedGlass
+import com.luxe.companion.ui.components.recipeGlass
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.IconSpec
 import com.luxe.companion.ui.components.Icons
+import com.luxe.companion.ui.components.LuxeIcon
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.style.TextAlign
 import com.luxe.companion.ui.components.Lab
 import com.luxe.companion.ui.components.Pill
 import com.luxe.companion.ui.components.Tag
@@ -85,6 +92,7 @@ import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalLuxe
 import com.luxe.companion.ui.theme.LocalMachineProfile
+import com.luxe.companion.ui.theme.numberLocale
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.LocalTime
@@ -99,19 +107,24 @@ private val CategoryIcons = mapOf(
     Category.COLD to Icons.Cold,
     Category.RECIPES to Icons.Book,
     Category.COMMUNITY to Icons.People,
+    Category.MINE to Icons.Edit,
 )
 
 fun categoryIcon(c: Category): IconSpec = CategoryIcons.getValue(c)
 
 @Composable
-fun MainScreen(vm: LuxeViewModel, onDrink: (Drink) -> Unit, onBeans: () -> Unit, onSetup: () -> Unit, startCategory: Category = Category.ESPRESSO) {
+fun MainScreen(
+    vm: LuxeViewModel, onDrink: (Drink) -> Unit, onBeans: () -> Unit, onSetup: () -> Unit,
+    startCategory: Category = Category.ESPRESSO, onNewDrink: () -> Unit = {},
+) {
     val settings by vm.settings.collectAsState()
     val shots by vm.shots.collectAsState()
     val bean by vm.activeBean.collectAsState()
     val usualId by vm.usualDrinkId.collectAsState()
     val profile = LocalMachineProfile.current
     val usual = MachineFacts.drink(usualId)?.takeIf { it.hasBrewGuide && profile.supports(it) } ?: MachineFacts.defaultDrink(profile)
-    val categories = remember(profile) { Category.entries.filter { MachineFacts.drinksIn(it, profile).isNotEmpty() } }
+    // "Mine" always shows, even empty: it holds the way to write down the first drink.
+    val categories = remember(profile) { Category.entries.filter { it == Category.MINE || MachineFacts.drinksIn(it, profile).isNotEmpty() } }
     var category by rememberSaveable { mutableStateOf(startCategory) }
     if (category !in categories) category = categories.firstOrNull() ?: Category.ESPRESSO
     // Until the first shot (and while the guide was never finished) the hero card offers the setup guide.
@@ -159,7 +172,16 @@ fun MainScreen(vm: LuxeViewModel, onDrink: (Drink) -> Unit, onBeans: () -> Unit,
         // Community (19 recipes and growing): a row that swipes sideways (owner chose C1, 2026-12-11).
         val drinks = MachineFacts.drinksIn(category, profile)
         // The grid holds 6 tiles; a longer list (ES701 espresso: + ristretto and lungo) swipes sideways too.
-        if (category == Category.COMMUNITY || drinks.size > 6) {
+        if (category == Category.MINE) {
+            if (drinks.isEmpty()) MineEmpty(Modifier.fillMaxWidth().weight(1f), onNewDrink)
+            else Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                NewDrinkTile(Modifier.width(170.dp).fillMaxHeight(), onNewDrink)
+                when {
+                    drinks.size > 6 -> CommunityRow(drinks, Modifier.weight(1f).fillMaxHeight(), onDrink, recipes = false)
+                    else -> DrinkGrid(drinks, category, null, Modifier.weight(1f).fillMaxHeight(), onDrink)
+                }
+            }
+        } else if (category == Category.COMMUNITY || drinks.size > 6) {
             CommunityRow(drinks, Modifier.fillMaxWidth().weight(1f), onDrink, recipes = category == Category.COMMUNITY)
         } else {
             DrinkGrid(
@@ -167,6 +189,48 @@ fun MainScreen(vm: LuxeViewModel, onDrink: (Drink) -> Unit, onBeans: () -> Unit,
                 Modifier.fillMaxWidth().weight(1f), onDrink,
             )
         }
+    }
+}
+
+/** "Mine": the tile that opens the editor for a new drink. */
+@Composable
+private fun NewDrinkTile(modifier: Modifier, onClick: () -> Unit) {
+    val c = LocalLuxe.current
+    Column(
+        modifier.glass(22.dp).press(onClick = onClick).padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+    ) {
+        Box(Modifier.size(64.dp).clip(CircleShape).background(c.fill), contentAlignment = Alignment.Center) {
+            LuxeIcon(Icons.Plus, 30.dp, c.onFill)
+        }
+        TileName(stringResource(R.string.my_new), 19.sp, 2, align = TextAlign.Center)
+        Txt(stringResource(R.string.my_new_sub), size = 14.sp, color = c.mute, align = TextAlign.Center, lineHeight = 19.sp)
+    }
+}
+
+/**
+ * "Mine" before the first drink (owner, 2026-12-15: centred, the real Cta, a line that explains it): one card over
+ * the whole row with an empty glass whose bottom layer breathes, waiting to be filled.
+ */
+@Composable
+private fun MineEmpty(modifier: Modifier, onNewDrink: () -> Unit) {
+    val c = LocalLuxe.current
+    Column(
+        modifier.glass(22.dp).padding(horizontal = 40.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        StagedGlass(recipeGlass("recipe_latte"), 1.05f, listOf(0f, 0f, 0f), glowAt = 0)
+        Spacer(Modifier.height(12.dp))
+        H(stringResource(R.string.my_empty_title), 24.sp, maxLines = 1, minSize = 19.sp, align = TextAlign.Center)
+        Spacer(Modifier.height(6.dp))
+        Txt(
+            stringResource(R.string.my_empty_body), Modifier.widthIn(max = 560.dp), size = 16.sp, color = c.soft,
+            lineHeight = 23.sp, align = TextAlign.Center, maxLines = 2, minSize = 14.sp,
+        )
+        Spacer(Modifier.height(16.dp))
+        Cta(stringResource(R.string.my_empty_cta), Modifier.width(300.dp), onClick = onNewDrink)
     }
 }
 
@@ -261,7 +325,7 @@ private fun DrinkGrid(drinks: List<Drink>, category: Category, usualId: String?,
         val density = LocalDensity.current
         val tileW = (maxWidth - gap * 2) / 3
         val textW = with(density) { (tileW - pad * 2).roundToPx() }
-        val names = drinks.map { stringResource(it.nameRes) }
+        val names = drinks.map { drinkName(it) }
         val specs = drinks.map { tileSpec(it).text }
         val nameOne = fitOneLine(names, textW, 17.sp, 15.sp)
         val nameSize = nameOne ?: 16.sp
@@ -315,7 +379,7 @@ private fun CommunityRow(drinks: List<Drink>, modifier: Modifier, onDrink: (Drin
             // 3.4 columns in view: the fourth one, cut, shows it goes on.
             val tileW = (maxWidth - gap * 3) / 3.4f
             val textW = with(density) { (tileW - pad * 2).roundToPx() }
-            val names = drinks.map { stringResource(it.nameRes) }
+            val names = drinks.map { drinkName(it) }
             val specs = drinks.map { tileSpec(it).text }
             val nameOne = fitOneLine(names, textW, 17.sp, 15.sp)
             val nameSize = nameOne ?: 16.sp
@@ -428,7 +492,7 @@ private fun DrinkTile(
             // The drink made most often lost its hero card (2026-12-12); its tile says so instead.
             if (usual) Lab(stringResource(R.string.usual), Modifier.align(Alignment.TopStart), color = c.acc)
         }
-        TileName(stringResource(drink.nameRes), nameSize, nameLines)
+        TileName(drinkName(drink), nameSize, nameLines)
         Spacer(Modifier.height(3.dp))
         Txt(
             tileSpec(drink), size = specSize, color = c.soft, weight = FontWeight.Medium,
@@ -466,7 +530,25 @@ fun tileSpec(d: Drink): AnnotatedString {
         DrinkKind.RECIPE -> {
             val r = d.recipe
             val m = d.community
-            if (r == null && m != null) buildAnnotatedString {
+            val mine = d.mine
+            if (mine != null) buildAnnotatedString {
+                // "double · ice · 180 ml milk", "americano", "120 ml milk".
+                val b = mine.base?.let { MachineFacts.drink(it) }
+                val parts = listOfNotNull(
+                    when (b?.kind) {
+                        null -> null
+                        DrinkKind.AMERICANO -> stringResource(R.string.my_spec_americano)
+                        DrinkKind.COLD_PRESSED -> stringResource(R.string.spec_base_cold_pressed)
+                        else -> stringResource(b.basket!!.shortRes).lowercase(numberLocale)
+                    },
+                    if (mine.ice) stringResource(R.string.tag_ice) else null,
+                )
+                append(parts.joinToString(" · "))
+                if (mine.hasMilk) {
+                    if (parts.isNotEmpty()) append(" · ")
+                    withStyle(amber) { append(stringResource(R.string.spec_milk, mine.milkMl.toString())) }
+                }
+            } else if (r == null && m != null) buildAnnotatedString {
                 // "doppio · 50 ml latte", "doppio · tonica", "tè · 120 ml latte", "schiuma fredda".
                 val parts = listOfNotNull(
                     when {

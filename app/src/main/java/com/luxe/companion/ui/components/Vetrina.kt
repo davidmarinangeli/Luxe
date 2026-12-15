@@ -27,6 +27,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.luxe.companion.data.machine.ExtraKind
+import com.luxe.companion.data.machine.MyDrink
+import com.luxe.companion.data.machine.MyDrinks
+import com.luxe.companion.data.machine.MyLayer
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -70,6 +75,8 @@ import com.luxe.companion.data.Taste
 import com.luxe.companion.data.machine.Basket
 import com.luxe.companion.data.machine.Drink
 import com.luxe.companion.data.machine.DrinkKind
+import com.luxe.companion.data.machine.MachineFacts
+import com.luxe.companion.data.machine.Froth
 import com.luxe.companion.ui.theme.DmSans
 import com.luxe.companion.ui.theme.Jakarta
 import com.luxe.companion.ui.theme.LocalLuxe
@@ -114,7 +121,7 @@ object Liquid {
 enum class Vessel { CUP, MUG, TALL, TUMBLER }
 
 /** One band of liquid, bottom-up. [ice] draws cubes in it; [label] names it on the recipe screen when its colour does not. */
-class Layer(val f: Float, val color: Color, val ice: Boolean = false, val label: Int? = null)
+class Layer(val f: Float, val color: Color, val ice: Boolean = false, val label: Int? = null, val text: String? = null)
 
 /** A glass in dp at scale 1: body width and height, bottom radius, layers bottom-up. */
 class GlassSpec(
@@ -139,6 +146,10 @@ class GlassSpec(
         else -> 0f
     }
 }
+
+/** A drink's name: the one the owner typed for their own drinks, else the string resource. */
+@Composable
+fun drinkName(d: Drink): String = d.label ?: stringResource(d.nameRes)
 
 /** The glass for each drink. Sizes grow with the dose so single, double and quad read at a glance. */
 fun glassOf(d: Drink): GlassSpec = when (d.kind) {
@@ -176,7 +187,49 @@ fun glassOf(d: Drink): GlassSpec = when (d.kind) {
         "froth_cold" -> GlassSpec(Vessel.TALL, 46f, 66f, listOf(Layer(.44f, Liquid.Milk), Layer(.36f, Liquid.Foam)), hot = false)
         else -> GlassSpec(Vessel.TALL, 46f, 66f, listOf(Layer(.44f, Liquid.Milk), Layer(.36f, Liquid.Foam)))
     }
-    DrinkKind.RECIPE -> recipeGlass(d.id)
+    DrinkKind.RECIPE -> d.mine?.let { myGlass(it) } ?: recipeGlass(d.id)
+}
+
+/**
+ * The glass of one of the owner's drinks, from its parts: the vessel from ice and milk, each band's height from
+ * its volume (coffee from the machine's preset, the milk typed, a splash for what goes in the cup).
+ */
+fun myGlass(m: MyDrink): GlassSpec {
+    val base = m.base?.let { MachineFacts.drink(it) }
+    val coffeeMl = base?.outputMl?.values?.firstOrNull() ?: 40.0
+    val foamShare = when (m.froth) {
+        Froth.STEAMED -> .10; Froth.THIN -> .22; Froth.THICK -> .36; Froth.EXTRA_THICK -> .50; Froth.COLD_FOAM -> .45; null -> 0.0
+    }
+    val kinds = MyDrinks.layers(m)
+    val vol = kinds.map {
+        when (it) {
+            MyLayer.CUP -> 14.0
+            MyLayer.COFFEE -> coffeeMl
+            MyLayer.MILK -> m.milkMl * (1 - foamShare)
+            MyLayer.FOAM -> m.milkMl * foamShare * 1.6
+        }
+    }
+    val total = vol.sum().coerceAtLeast(1.0)
+    val americano = base?.kind == DrinkKind.AMERICANO
+    val layers = kinds.mapIndexed { i, k ->
+        val f = (vol[i] / total * .80).toFloat().coerceAtLeast(.07f)
+        when (k) {
+            MyLayer.CUP -> m.cup.first().let { e ->
+                if (e.kind == ExtraKind.OTHER) Layer(f, Liquid.Syrup, text = e.text) else Layer(f, Liquid.Syrup, label = e.kind.nameRes)
+            }
+            MyLayer.COFFEE -> Layer(f, if (americano) Liquid.Americano else Liquid.Coffee, ice = m.ice && !m.hasMilk)
+            MyLayer.MILK -> Layer(f, Liquid.Milk, ice = m.ice)
+            MyLayer.FOAM -> Layer(f, Liquid.Foam)
+        }
+    }
+    val hot = !m.ice && m.froth != Froth.COLD_FOAM
+    return when {
+        m.ice -> GlassSpec(Vessel.TUMBLER, 48f, 70f, layers, hot = false)
+        m.milkMl >= 150 -> GlassSpec(Vessel.TALL, 46f, 74f, layers, hot = hot)
+        m.hasMilk -> GlassSpec(Vessel.CUP, 62f, 50f, layers, hot = hot)
+        americano -> GlassSpec(Vessel.MUG, 50f, 60f, layers)
+        else -> GlassSpec(Vessel.CUP, 56f, 42f, layers)
+    }
 }
 
 /** Recipe glasses: real layers bottom-up. Also drawn big on the recipe screen. */
@@ -698,7 +751,7 @@ fun TileName(text: String, size: TextUnit, lines: Int, modifier: Modifier = Modi
     val lineH = size * 1.15f
     Box(
         modifier.fillMaxWidth().heightIn(min = with(androidx.compose.ui.platform.LocalDensity.current) { (lineH * lines).toDp() }),
-        contentAlignment = Alignment.BottomStart,
+        contentAlignment = if (align == TextAlign.Center) Alignment.BottomCenter else Alignment.BottomStart,
     ) {
         androidx.compose.foundation.text.BasicText(
             text = text,

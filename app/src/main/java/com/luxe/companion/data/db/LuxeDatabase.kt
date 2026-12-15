@@ -100,6 +100,9 @@ interface LuxeDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun putAll(settings: List<SettingEntity>)
 
+    @Query("DELETE FROM setting WHERE name = :name")
+    suspend fun deleteSetting(name: String)
+
     @Query("SELECT * FROM bean WHERE active = 1 ORDER BY id DESC LIMIT 1")
     fun activeBean(): Flow<BeanEntity?>
 
