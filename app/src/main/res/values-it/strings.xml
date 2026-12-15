@@ -1169,12 +1169,12 @@
     <string name="my_nothing_yet">Ancora niente</string>
     <string name="my_name_to_save">Dagli un nome per salvarla</string>
     <plurals name="my_x_tsp">
-        <item quantity="one">%1$d cucchiaino di %2$s</item>
-        <item quantity="other">%1$d cucchiaini di %2$s</item>
+        <item quantity="one">%1$d cc di %2$s</item>
+        <item quantity="other">%1$d cc di %2$s</item>
     </plurals>
     <plurals name="my_tsp">
-        <item quantity="one">%1$d cucch.</item>
-        <item quantity="other">%1$d cucch.</item>
+        <item quantity="one">%1$d cc</item>
+        <item quantity="other">%1$d cc</item>
     </plurals>
     <string name="my_less_x">Meno %1$s</string>
     <string name="my_more_x">Più %1$s</string>

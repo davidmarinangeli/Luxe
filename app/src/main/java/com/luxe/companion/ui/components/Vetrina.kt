@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -120,6 +121,9 @@ object Liquid {
 
 enum class Vessel { CUP, MUG, TALL, TUMBLER }
 
+/** What can sit on a drink's surface: a dome of cream first, the rest scattered over it (or over the liquid). */
+enum class Topping { CREAM, DRIZZLE, COCOA, CINNAMON, SHAVINGS, NUTS }
+
 /** One band of liquid, bottom-up. [ice] draws cubes in it; [label] names it on the recipe screen when its colour does not. */
 class Layer(val f: Float, val color: Color, val ice: Boolean = false, val label: Int? = null, val text: String? = null)
 
@@ -130,6 +134,8 @@ class GlassSpec(
     val h: Float,
     val layers: List<Layer>,
     val hot: Boolean = true,
+    /** Drawn on the surface once every layer is in (owner, 2026-12-15: show what goes on top). */
+    val toppings: List<Topping> = emptyList(),
 ) {
     val handle: Boolean get() = vessel == Vessel.CUP || vessel == Vessel.MUG
     /** Width including the handle, the size the composable takes. */
@@ -222,13 +228,25 @@ fun myGlass(m: MyDrink): GlassSpec {
             MyLayer.FOAM -> Layer(f, Liquid.Foam)
         }
     }
-    val hot = !m.ice && m.froth != Froth.COLD_FOAM
+    // Cold milk poured as it is cools the drink: no steam (owner, 2026-12-15), as with ice or cold foam.
+    val hot = !m.ice && m.froth != Froth.COLD_FOAM && !(m.hasMilk && m.froth == null)
+    val tops = m.top.mapNotNull {
+        when (it.kind) {
+            ExtraKind.WHIPPED_CREAM -> Topping.CREAM
+            ExtraKind.CARAMEL_DRIZZLE -> Topping.DRIZZLE
+            ExtraKind.COCOA -> Topping.COCOA
+            ExtraKind.CINNAMON -> Topping.CINNAMON
+            ExtraKind.CHOCOLATE_SHAVINGS -> Topping.SHAVINGS
+            ExtraKind.PISTACHIOS -> Topping.NUTS
+            else -> null
+        }
+    }
     return when {
-        m.ice -> GlassSpec(Vessel.TUMBLER, 48f, 70f, layers, hot = false)
-        m.milkMl >= 150 -> GlassSpec(Vessel.TALL, 46f, 74f, layers, hot = hot)
-        m.hasMilk -> GlassSpec(Vessel.CUP, 62f, 50f, layers, hot = hot)
-        americano -> GlassSpec(Vessel.MUG, 50f, 60f, layers)
-        else -> GlassSpec(Vessel.CUP, 56f, 42f, layers)
+        m.ice -> GlassSpec(Vessel.TUMBLER, 48f, 70f, layers, hot = false, toppings = tops)
+        m.milkMl >= 150 -> GlassSpec(Vessel.TALL, 46f, 74f, layers, hot = hot, toppings = tops)
+        m.hasMilk -> GlassSpec(Vessel.CUP, 62f, 50f, layers, hot = hot, toppings = tops)
+        americano -> GlassSpec(Vessel.MUG, 50f, 60f, layers, toppings = tops)
+        else -> GlassSpec(Vessel.CUP, 56f, 42f, layers, toppings = tops)
     }
 }
 
@@ -422,6 +440,8 @@ private fun DrawScope.glassBody(
         if (y < h) {
             // Surface line of the top layer.
             drawLine(Color.White.copy(alpha = .35f), Offset(0f, y + .75f * s), Offset(w, y + .75f * s), 1.2f * s)
+            val full = if (fills != null) fills.all { it >= .99f } else level >= .99f
+            if (full && spec.toppings.isNotEmpty()) toppings(spec.toppings, w, y, h, s)
         }
         // Volume: darker sides, lighter middle.
         drawRect(
@@ -462,6 +482,76 @@ private fun DrawScope.glassBody(
             cubicTo(w + hw, top, w + hw, bottom, w - inset - half - (if (spec.vessel == Vessel.CUP) w * .04f else 0f), bottom)
         }
         drawPath(handle, rimColor, style = Stroke(stroke * 1.1f, cap = StrokeCap.Round))
+    }
+}
+
+/** The toppings on a surface at [surface]: cream as a dome, the rest scattered along it (on the cream if any). */
+private fun DrawScope.toppings(tops: List<Topping>, w: Float, surface: Float, h: Float, s: Float) {
+    val ch = if (Topping.CREAM in tops) minOf(h * .22f, surface * .92f) else 0f
+    // Height of the top at x (0..1): the dome's flat-topped curve, or the flat surface.
+    fun at(fx: Float): Float {
+        val u = 2f * fx - 1f
+        return surface - ch * (1f - u * u * u * u)
+    }
+    if (ch > 0f) {
+        val dome = Path().apply {
+            moveTo(0f, surface + 1f * s)
+            var i = 0
+            while (i <= 24) { val fx = i / 24f; lineTo(w * fx, at(fx)); i++ }
+            lineTo(w, surface + 1f * s)
+            close()
+        }
+        drawPath(dome, Brush.verticalGradient(listOf(Color(0xFFFFFBF5), Color(0xFFEFE6D8)), startY = surface - ch, endY = surface))
+        // Piping lines so it reads as whipped cream, not foam.
+        for (k in 1..2) {
+            val inset = w * (.08f + .13f * k)
+            val yy = surface - ch * (.30f + .28f * k)
+            drawPath(
+                Path().apply { moveTo(inset, yy + ch * .22f); quadraticTo(w / 2f, yy - ch * .06f, w - inset, yy + ch * .22f) },
+                Color(0xFFD6C8B2), style = Stroke(1.1f * s, cap = StrokeCap.Round),
+            )
+        }
+    }
+    // Scattered spots: x spread by the golden ratio, depth by another sequence, the same on every draw.
+    fun spots(n: Int, from: Float, to: Float, depth: Float, seed: Float = 0f) = (0 until n).map { i ->
+        val fx = from + (to - from) * ((.13f + seed + i * .618034f) % 1f)
+        val fy = (.29f + seed + i * .414214f) % 1f
+        Offset(w * fx, at(fx) + (fy * depth - .8f) * s)
+    }
+    tops.forEach { t ->
+        when (t) {
+            Topping.CREAM -> Unit
+            Topping.DRIZZLE -> for (pass in 0..1) {
+                // Two thin threads that wander across and cross each other.
+                val path = Path()
+                val n = 28
+                for (i in 0..n) {
+                    val fx = .08f + .84f * i / n
+                    val wave = kotlin.math.sin((fx * 13f + pass * 2.1f).toDouble()).toFloat()
+                    val p = Offset(w * fx, at(fx) + (1.2f + wave * 1.6f + pass * .8f) * s)
+                    if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
+                }
+                drawPath(path, Color(0xFFB8732E).copy(alpha = .92f), style = Stroke(1.3f * s, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+            }
+            Topping.COCOA, Topping.CINNAMON -> {
+                val col = if (t == Topping.COCOA) Color(0xFF4A2A1C) else Color(0xFF9A5A2E)
+                spots(46, .06f, .94f, 4.2f).forEachIndexed { i, p ->
+                    drawCircle(col.copy(alpha = .55f + .4f * ((i * .37f) % 1f)), (.45f + .35f * ((i * .61f) % 1f)) * s, p)
+                }
+            }
+            Topping.SHAVINGS -> spots(14, .10f, .90f, 4f, .2f).forEachIndexed { i, p ->
+                val len = (2.2f + 2.4f * ((i * .53f) % 1f)) * s
+                rotate(-40f + 80f * ((i * .71f) % 1f), p) {
+                    drawRoundRect(Color(0xFF3A2014), Offset(p.x - len / 2f, p.y - .6f * s), Size(len, 1.2f * s), CornerRadius(.6f * s))
+                }
+            }
+            Topping.NUTS -> spots(12, .10f, .90f, 3.6f, .4f).forEachIndexed { i, p ->
+                val g = if (i % 3 == 0) Color(0xFF6E8F3E) else Color(0xFF9DBB64)
+                rotate(-30f + 60f * ((i * .43f) % 1f), p) {
+                    drawOval(g, Offset(p.x - 1.4f * s, p.y - .9f * s), Size(2.8f * s, 1.8f * s))
+                }
+            }
+        }
     }
 }
 

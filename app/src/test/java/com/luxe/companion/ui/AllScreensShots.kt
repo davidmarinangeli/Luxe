@@ -178,6 +178,8 @@ class AllScreensShots {
                                     "mine_milk" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_LATTE, startPage = MyPage.MILK)
                                     "mine_glass" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_ICED, startPage = MyPage.GLASS)
                                     "mine_top" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_ICED, startPage = MyPage.TOP)
+                                    "mine_top_cream" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_ICED.copy(top = listOf(com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.WHIPPED_CREAM), com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.CARAMEL_DRIZZLE))), startPage = MyPage.TOP)
+                                    "mine_milk_cold" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_LATTE.copy(froth = null, top = listOf(com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.CHOCOLATE_SHAVINGS))), startPage = MyPage.MILK)
                                     "mine_name" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_ICED.copy(name = ""), startPage = MyPage.NAME)
                                     "mine_recipe" -> RecipeScreen(vm, com.luxe.companion.data.machine.MyDrinks.toDrink(MY_LATTE), {}, {}, onEdit = {})
                                     "mine_recipe_froth" -> RecipeScreen(vm, com.luxe.companion.data.machine.MyDrinks.toDrink(MY_LATTE), {}, {}, startStep = 4, onEdit = {})
@@ -246,7 +248,7 @@ class AllScreensShots {
             rule.runOnUiThread { view.draw(Canvas(bmp)) }
             File(out, "all_${name}_${if (light) "light" else "dark"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        val screens = listOf("main", "main_es701", "mine_empty", "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_name", "mine_home", "mine_recipe", "mine_recipe_froth", "mine_iced", "brew", "brew_basket_photo", "brew_basket_photo_es701", "brew_grind", "brew_grind_photo", "brew_grind_photo_es701", "brew_tamp_photo", "brew_tamp_photo_es701", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_lock_photo", "brew_lock_photo_es701", "brew_lock_photo_es501", "brew_select_photo", "brew_select_photo_es701", "brew_select_photo_es501", "brew_pour_photo", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "care", "care_filter", "care_clean", "care_menu", "recipe", "community", "menu", "unlock", "inventory", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf")
+        val screens = listOf("main", "main_es701", "mine_empty", "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name", "mine_home", "mine_recipe", "mine_recipe_froth", "mine_iced", "brew", "brew_basket_photo", "brew_basket_photo_es701", "brew_grind", "brew_grind_photo", "brew_grind_photo_es701", "brew_tamp_photo", "brew_tamp_photo_es701", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_lock_photo", "brew_lock_photo_es701", "brew_lock_photo_es501", "brew_select_photo", "brew_select_photo_es701", "brew_select_photo_es501", "brew_pour_photo", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "care", "care_filter", "care_clean", "care_menu", "recipe", "community", "menu", "unlock", "inventory", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf")
         val only = System.getProperty("luxe.screens")?.split(",")?.map { it.trim() }
         for (l in listOf(false, true)) {
             light = l
@@ -309,7 +311,7 @@ private val MY_LATTE = com.luxe.companion.data.machine.MyDrink(
 )
 
 /** The drink editor's screens: no rail, as in the app. */
-private val MY_EDITOR = setOf("mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_name")
+private val MY_EDITOR = setOf("mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name")
 private val MY_ICED = com.luxe.companion.data.machine.MyDrink(
     "my_b", "Iced caramel latte", "espresso_double", 160, null, ice = true,
     cup = listOf(com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.CARAMEL_SAUCE, 2)), top = listOf(com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.CARAMEL_DRIZZLE), com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.OTHER, text = "a few sea salt flakes")),
