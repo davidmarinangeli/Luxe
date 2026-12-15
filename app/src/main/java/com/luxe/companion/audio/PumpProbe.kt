@@ -19,7 +19,8 @@ import kotlin.concurrent.thread
  * While the timer screen is open it records the microphone to a 16 kHz mono WAV and notes when
  * the owner taps Start, First drip and Stop, as sample positions. Those taps are the ground truth
  * the pump detector will be tuned against. A recording with no Start tap is thrown away, so only
- * real shots are kept. Files: `filesDir/audio/shot_<millis>.wav` + `.json`; pull them with adb.
+ * real shots are kept. Files: `filesDir/audio/shot_<millis>.wav` + `.json` (+ `.motion.csv` when a
+ * [MotionLog] is given); pull them with `tools/dock/pull-audio.sh`.
  */
 class PumpProbe(
     private val dir: File,
@@ -31,6 +32,8 @@ class PumpProbe(
     private val event: String = "pump",
     /** What listens to the audio; it reports on/off with the sample where the change began. */
     private val detector: ((on: Boolean, sample: Long) -> Unit) -> MicDetector = { PumpDetector(onChange = it) },
+    /** With a saved recording, also logs the motion sensors next to it (`.motion.csv`); see [MotionLog]. */
+    private val motion: MotionLog? = null,
     private val listener: (on: Boolean, atElapsed: Long) -> Unit,
 ) {
     private var rec: AudioRecord? = null
@@ -68,6 +71,7 @@ class PumpProbe(
         running = true
         r.startRecording()
         val t0 = startedAt
+        if (keep) motion?.start(motionFile(f), t0, MAX_S)
         val detector = detector { on, sample ->
             synchronized(marks) { marks += (if (on) "${event}_on" else "${event}_off") to sample }
             listener(on, t0 + sample * 1000 / RATE)
@@ -110,14 +114,20 @@ class PumpProbe(
         val f = file ?: return
         val m = synchronized(marks) { marks.toList() }
         if (!keep) return
+        val sensors = motion?.stop()
         // The grind step also keeps a recording where the grinder was heard, even with no tap.
-        if (m.none { it.first == keepMark || (event != "pump" && it.first == "${event}_on") }) { f.delete(); return }
+        if (m.none { it.first == keepMark || (event != "pump" && it.first == "${event}_on") }) {
+            f.delete(); motionFile(f).delete(); return
+        }
         val json = JSONObject()
             .put("rate", RATE)
             .put("samples", samples)
+            .put("motion", sensors)
             .put("marks", JSONArray().apply { m.forEach { (w, s) -> put(JSONObject().put("what", w).put("sample", s).put("s", s / RATE.toDouble())) } })
         File(f.path.removeSuffix(".wav") + ".json").writeText(json.toString(1))
     }
+
+    private fun motionFile(wav: File) = File(wav.path.removeSuffix(".wav") + ".motion.csv")
 
     private fun header(out: RandomAccessFile, n: Long) {
         val data = (n * 2).toInt()
