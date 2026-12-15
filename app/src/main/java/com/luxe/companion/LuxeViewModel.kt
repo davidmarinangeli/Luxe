@@ -40,6 +40,7 @@ import com.luxe.companion.audio.MotionLog
 import com.luxe.companion.audio.PumpDetector
 import com.luxe.companion.audio.PumpProbe
 import com.luxe.companion.puck.PuckCheck
+import com.luxe.companion.guide.GuidePhotoStore
 import com.luxe.companion.puck.PuckResult
 import com.luxe.companion.puck.PuckServer
 import java.io.File
@@ -128,6 +129,30 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteMyDrink(id: String) {
         MyDrinks.remove(id)
         viewModelScope.launch { dao.deleteSetting(MyDrinks.key(id)) }
+    }
+
+    /* ----- Ninja's photos for the guides (downloaded, never bundled) ----- */
+
+    val photos = GuidePhotoStore(File(app.filesDir, "photos"))
+
+    /** Onboarding calls this as soon as the machine is picked; it runs on after the screen moves on. */
+    fun syncPhotos(model: com.luxe.companion.data.machine.MachineModel = currentProfile().model) {
+        viewModelScope.launch { photos.sync(model) }
+    }
+
+    init {
+        // Until every photo of the chosen machine is on disk: try again, backing off from 1 to 30 minutes.
+        viewModelScope.launch {
+            var wait = 60_000L
+            while (true) {
+                val model = currentProfile().model
+                photos.refresh(model)
+                if (settings.value[AppPrefs.ONBOARDING_DONE] != null && photos.missing(model).isNotEmpty() && !photos.status.value.running) {
+                    wait = if (photos.sync(model)) 60_000L else (wait * 2).coerceAtMost(30 * 60_000L)
+                }
+                delay(wait)
+            }
+        }
     }
 
     /* ----- beans ----- */

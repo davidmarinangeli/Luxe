@@ -124,6 +124,10 @@ fun OnboardingScreen(vm: LuxeViewModel, onFinished: () -> Unit) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Lab(stringResource(R.string.onb_eyebrow) + " · " + stringResource(R.string.onb_step_of, step + 1, total), color = c.acc)
             }
+            // Ninja's photos for the guides start downloading once the machine is picked.
+            if (step >= 2) {
+                PhotoProgress(vm, Modifier.padding(end = 16.dp))
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (i in 0 until total) {
                     Box(
@@ -173,7 +177,7 @@ fun OnboardingScreen(vm: LuxeViewModel, onFinished: () -> Unit) {
         ) {
             when (step) {
                 0 -> Cta(stringResource(R.string.ob_next), Modifier.width(220.dp)) { step = 1 }
-                1 -> BackNext(stringResource(R.string.ob_next), onBack = { step = 0 }, onNext = { step = 2 })
+                1 -> BackNext(stringResource(R.string.ob_next), onBack = { step = 0 }, onNext = { vm.syncPhotos(profile.model); step = 2 })
                 2 -> {
                     Ghost(stringResource(R.string.ob_back), height = 48.dp, onClick = { step = 1 })
                     Spacer(Modifier.weight(1f))
@@ -714,5 +718,24 @@ private fun StepAi(vm: LuxeViewModel, apiKey: String, hasKey: Boolean, onKey: (S
                 )
             }
         }
+    }
+}
+
+/** "Guide photos 1 of 2", then "Guide photos ready"; on failure, that they will be fetched later. */
+@Composable
+fun PhotoProgress(vm: LuxeViewModel, modifier: Modifier = Modifier) {
+    val c = LocalLuxe.current
+    val st by vm.photos.status.collectAsState()
+    if (st.total == 0) return
+    val text = when {
+        st.complete -> stringResource(R.string.photos_ready)
+        st.running -> stringResource(R.string.photos_progress, st.done, st.total)
+        else -> stringResource(R.string.photos_later)
+    }
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(64.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(c.track)) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(st.done.toFloat() / st.total).clip(RoundedCornerShape(2.dp)).background(c.fill))
+        }
+        Txt(text, size = 14.sp, color = if (st.complete) c.acc else c.soft, maxLines = 1)
     }
 }

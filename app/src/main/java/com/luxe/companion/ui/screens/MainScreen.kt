@@ -116,6 +116,7 @@ fun categoryIcon(c: Category): IconSpec = CategoryIcons.getValue(c)
 fun MainScreen(
     vm: LuxeViewModel, onDrink: (Drink) -> Unit, onBeans: () -> Unit, onSetup: () -> Unit,
     startCategory: Category = Category.ESPRESSO, onNewDrink: () -> Unit = {},
+    onInventory: () -> Unit = {}, onUnlock: () -> Unit = {}, startMenu: Boolean = false,
 ) {
     val settings by vm.settings.collectAsState()
     val shots by vm.shots.collectAsState()
@@ -124,8 +125,16 @@ fun MainScreen(
     val profile = LocalMachineProfile.current
     val usual = MachineFacts.drink(usualId)?.takeIf { it.hasBrewGuide && profile.supports(it) } ?: MachineFacts.defaultDrink(profile)
     // "Mine" always shows, even empty: it holds the way to write down the first drink.
-    val categories = remember(profile) { Category.entries.filter { it == Category.MINE || MachineFacts.drinksIn(it, profile).isNotEmpty() } }
+    // Recipes and Community moved into the Menu (2026-12-15 redesign): Home keeps the machine's own drinks.
+    val categories = remember(profile) {
+        Category.entries.filter {
+            it != Category.RECIPES && it != Category.COMMUNITY &&
+                (it == Category.MINE || MachineFacts.drinksIn(it, profile).isNotEmpty())
+        }
+    }
     var category by rememberSaveable { mutableStateOf(startCategory) }
+    // The Menu (every composed drink) opens in place, under the same chip bar (owner, 2026-12-15).
+    var menu by rememberSaveable { mutableStateOf(startMenu) }
     if (category !in categories) category = categories.firstOrNull() ?: Category.ESPRESSO
     // Until the first shot (and while the guide was never finished) the hero card offers the setup guide.
     val firstTime = shots.isEmpty() && settings[SETUP_DONE_KEY] == null
@@ -161,10 +170,13 @@ fun MainScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(end = beanW + 20.dp),
             ) {
+                // The Menu (every composed drink) comes first, where it is never hidden under the coffee chip.
+                item { Pill(stringResource(R.string.menu_home), on = menu, icon = Icons.Book) { menu = true } }
                 items(categories.size) { i ->
                     val cat = categories[i]
-                    Pill(stringResource(cat.nameRes), on = cat == category, icon = categoryIcon(cat)) { category = cat }
+                    Pill(stringResource(cat.nameRes), on = !menu && cat == category, icon = categoryIcon(cat)) { category = cat; menu = false }
                 }
+
             }
             BeanChip(bean, Modifier.align(Alignment.CenterEnd).width(beanW), onBeans, toggleTheme)
         }
@@ -172,7 +184,9 @@ fun MainScreen(
         // Community (19 recipes and growing): a row that swipes sideways (owner chose C1, 2026-12-11).
         val drinks = MachineFacts.drinksIn(category, profile)
         // The grid holds 6 tiles; a longer list (ES701 espresso: + ristretto and lungo) swipes sideways too.
-        if (category == Category.MINE) {
+        if (menu) {
+            MenuPanel(vm, Modifier.fillMaxWidth().weight(1f), onDrink, onInventory, onUnlock)
+        } else if (category == Category.MINE) {
             if (drinks.isEmpty()) MineEmpty(Modifier.fillMaxWidth().weight(1f), onNewDrink)
             else Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 NewDrinkTile(Modifier.width(170.dp).fillMaxHeight(), onNewDrink)
@@ -456,7 +470,7 @@ private fun CommunityRow(drinks: List<Drink>, modifier: Modifier, onDrink: (Drin
 }
 
 @Composable
-private fun DrinkTile(
+internal fun DrinkTile(
     drink: Drink,
     index: Int,
     scale: Float,
@@ -466,6 +480,8 @@ private fun DrinkTile(
     specLines: Int,
     modifier: Modifier,
     usual: Boolean = false,
+    /** Small top-left label (the Menu shows where a recipe comes from). */
+    eyebrow: String? = null,
     onClick: () -> Unit,
 ) {
     val c = LocalLuxe.current
@@ -491,6 +507,7 @@ private fun DrinkTile(
             DrinkGlass(glassOf(drink), scale = scale, delayMs = 160L + 70L * index)
             // The drink made most often lost its hero card (2026-12-12); its tile says so instead.
             if (usual) Lab(stringResource(R.string.usual), Modifier.align(Alignment.TopStart), color = c.acc)
+            else if (eyebrow != null) Lab(eyebrow, Modifier.align(Alignment.TopStart), color = c.mute)
         }
         TileName(drinkName(drink), nameSize, nameLines)
         Spacer(Modifier.height(3.dp))

@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -192,6 +193,23 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
                 Modifier.width(240.dp),
                 fill = true,
             ) { vm.put(AppPrefs.UNITS, listOf("auto", "ml", "oz")[it]) }
+        }
+
+        /* ----- Ninja's photos for the guides: downloaded at onboarding, retried in the background ----- */
+        val photoSt by vm.photos.status.collectAsState()
+        LaunchedEffect(profile.model) { vm.photos.refresh(profile.model) }
+        Row(
+            Modifier.fillMaxWidth().glass(18.dp).padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Txt(stringResource(R.string.set_photos), size = 15.sp, weight = FontWeight.SemiBold)
+                Txt(stringResource(R.string.set_photos_sub), size = 13.sp, color = c.mute)
+                PhotoProgress(vm)
+            }
+            if (!photoSt.complete && !photoSt.running) {
+                Ghost(stringResource(R.string.set_photos_retry), height = 38.dp, icon = Icons.Wifi) { vm.syncPhotos(profile.model) }
+            }
         }
 
         /* ----- Optional persistent step video clips (pushed over Wi-Fi; survive OTA updates) ----- */
