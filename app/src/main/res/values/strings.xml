@@ -1152,4 +1152,15 @@
     </plurals>
     <string name="my_less_x">Less %1$s</string>
     <string name="my_more_x">More %1$s</string>
+    <!-- Ninja's photos in the guides -->
+    <string name="photo_lock">Insert left, turn right to lock</string>
+    <string name="photo_display">Turn until espresso lights</string>
+    <string name="photo_brew">Press to start brewing</string>
+    <string name="photo_credit">Photo: Ninja</string>
+    <string name="photos_progress">Guide photos %1$d of %2$d</string>
+    <string name="photos_ready">Guide photos ready</string>
+    <string name="photos_later">Guide photos: will download when online</string>
+    <string name="set_photos">Guide photos</string>
+    <string name="set_photos_sub">Ninja\'s official photos of your machine, downloaded from Ninja and kept on the phone.</string>
+    <string name="set_photos_retry">Download now</string>
 </resources>

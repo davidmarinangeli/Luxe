@@ -1152,4 +1152,15 @@
     </plurals>
     <string name="my_less_x">Meno %1$s</string>
     <string name="my_more_x">Più %1$s</string>
+    <!-- Foto Ninja nelle guide -->
+    <string name="photo_lock">Inserisci a sinistra, gira a destra fino a lock</string>
+    <string name="photo_display">Gira finché si accende espresso</string>
+    <string name="photo_brew">Premi per avviare l\'erogazione</string>
+    <string name="photo_credit">Foto: Ninja</string>
+    <string name="photos_progress">Foto della guida %1$d di %2$d</string>
+    <string name="photos_ready">Foto della guida pronte</string>
+    <string name="photos_later">Foto della guida: si scaricano appena c\'è rete</string>
+    <string name="set_photos">Foto della guida</string>
+    <string name="set_photos_sub">Le foto ufficiali Ninja della tua macchina, scaricate da Ninja e tenute sul telefono.</string>
+    <string name="set_photos_retry">Scarica ora</string>
 </resources>

@@ -17,6 +17,12 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.graphics.ImageBitmap
+import com.luxe.companion.guide.GuidePhotos
+import com.luxe.companion.guide.PhotoSpot
+import com.luxe.companion.ui.components.GuidePhotoView
+import com.luxe.companion.ui.components.rememberPhoto
 import com.luxe.companion.data.machine.AppPrefs
 import com.luxe.companion.data.machine.MachineModel
 import com.luxe.companion.data.machine.MachineProfile
@@ -300,8 +306,13 @@ fun BrewScreen(
             val (title, detail) = steps[step - 1]
             // After tamping is when the before-brew puck photo makes sense.
             val extra = if (step == TAMP_STEP) stringResource(R.string.step_puck_photo) to { vm.startTimerFor(setup); onPuck() } else null
+            val spot = remember(profile.model, step) { GuidePhotos.brewSpot(profile.model, step) }
+            val photoDone = vm.photos.status.collectAsState().value.done
+            val photoFile = remember(profile.model, spot, photoDone) { spot?.let { vm.photos.file(profile.model, it.photo) } }
+            val photoBmp = rememberPhoto(photoFile)
             OpenStep(
                 shown.indexOf(step) + 1, title, detail, Modifier.weight(1f).fillMaxHeight(), wide = !onGrindStep, video = video, extra = extra,
+                photo = if (photoBmp != null && spot != null) photoBmp to spot else null,
                 display = if (onGrindStep) { {
                     MachineDisplay(mine, rec, editingRec) { machine ->
                         if (machine && rec == null) vm.put(BrewPrefs.recKey(scope, drink.id), mine.toString())
@@ -511,6 +522,7 @@ private fun PumpEar(vm: LuxeViewModel) {
 private fun OpenStep(
     n: Int, title: String, detail: String, modifier: Modifier,
     wide: Boolean, video: StepVideo,
+    photo: Pair<ImageBitmap, PhotoSpot>? = null,
     extra: Pair<String, () -> Unit>? = null,
     ear: (@Composable () -> Unit)? = null,
     display: (@Composable () -> Unit)? = null,
@@ -539,6 +551,24 @@ private fun OpenStep(
                 Box(Modifier.align(Alignment.CenterEnd).width(clipW * .58f).fillMaxHeight()) {
                     if (video.playing) VideoTag(Modifier.align(Alignment.TopEnd).padding(12.dp))
                     else IdleRing(video, 56.dp, Modifier.align(Alignment.Center), label = true)
+                }
+                StepText(n, title, detail, Modifier.width(TEXT_W).fillMaxHeight().press(onClick = onNext), extra, ear, null, actions, endPad = 0.dp)
+            }
+            wide && photo != null -> {
+                // No clip for this step: Ninja's photo of this machine takes its place, the control ringed (2026-12-15).
+                val photoW = maxWidth - TEXT_W + 20.dp
+                Box(
+                    Modifier
+                        .align(Alignment.CenterEnd)
+                        .width(photoW)
+                        .fillMaxHeight()
+                        .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(Brush.horizontalGradient(0f to Color.Transparent, .32f to Color.Black), blendMode = BlendMode.DstIn)
+                        },
+                ) {
+                    GuidePhotoView(photo.first, photo.second, Modifier.fillMaxSize(), animate = !LocalInspectionMode.current)
                 }
                 StepText(n, title, detail, Modifier.width(TEXT_W).fillMaxHeight().press(onClick = onNext), extra, ear, null, actions, endPad = 0.dp)
             }
