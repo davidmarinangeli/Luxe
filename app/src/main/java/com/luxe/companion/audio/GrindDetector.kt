@@ -17,7 +17,8 @@ import kotlin.math.log10
  *
  * Tone gate (2026-12-15, 27 dock recordings): real grinds sit at a spectral centroid of 1.9–5 kHz, the phantom
  * starts (talk, a podcast, knocks in a loud room) at 0.35–1.3 kHz and only +16…+22 dB. So a start also needs the
- * frames' RMS frequency (from E[Δx²]/E[x²]: 2 − 2cos ω for a tone) at [MIN_TREBLE_HZ] or more on average.
+ * frames' RMS frequency (from E[Δx²]/E[x²]: 2 − 2cos ω for a tone) at [MIN_TREBLE_HZ] or more on average, and all
+ * [ON_FRAMES] frames over the rise, not only the last. Replayed: keeps 6/6 grinds (lowest 2131 Hz), drops 6/7 short phantoms.
  */
 class GrindDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) : MicDetector {
     private var prev = 0
@@ -68,7 +69,7 @@ class GrindDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) :
         // Wait for a second of room before judging anything.
         if (history.size < 10) return
         val steady = recent.size == ON_FRAMES && recent.max() - recent.min() < STEADY_DB &&
-            (on || tones.average() >= MIN_TREBLE_HZ)
+            (on || (tones.average() >= MIN_TREBLE_HZ && recent.all { it - floor > RISE_DB }))
         val want = if (on) overFloor > FALL_DB else overFloor > RISE_DB && steady
         streak = if (want != on) streak + 1 else 0
         if (streak >= (if (on) OFF_FRAMES else 1) && (on || steady)) {
@@ -87,7 +88,7 @@ class GrindDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) :
             return acos(c) * PumpProbe.RATE / (2 * PI)
         }
         /** Grinder burrs are treble; voices and knocks are not (see the class note). */
-        const val MIN_TREBLE_HZ = 1500.0
+        const val MIN_TREBLE_HZ = 2000.0
         private const val HOP = PumpProbe.RATE / 10
         /** The room's floor: the quieter fifth of the last 10 s heard while not grinding. */
         private const val FLOOR_FRAMES = 100
