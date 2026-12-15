@@ -150,7 +150,7 @@ fun MenuPanel(vm: LuxeViewModel, modifier: Modifier, onDrink: (Drink) -> Unit, o
                     }
                 }
             }
-            Ghost(stringResource(R.string.menu_inventory), height = 40.dp, icon = Icons.Check, onClick = onInventory)
+            Ghost(stringResource(R.string.menu_inventory), height = 40.dp, icon = Icons.ShoppingList, onClick = onInventory)
         }
         if (shown.isEmpty()) {
             UnlockCard(unlocks, Modifier.fillMaxWidth().weight(1f), onUnlock, empty = true)
