@@ -503,7 +503,7 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
             when (k) {
                 MyStep.CUP -> RStep(
                     stringResource(R.string.my_s_cup),
-                    listOfNotNull(m.inCup.trim().takeIf { it.isNotEmpty() }, if (m.ice) stringResource(R.string.my_s_ice) else null)
+                    (m.cup.map { extraText(it) } + listOfNotNull(if (m.ice) stringResource(R.string.my_s_ice) else null))
                         .joinToString(" + ").replaceFirstChar { it.uppercase() } + ".",
                 )
                 MyStep.COLD_MILK_FIRST, MyStep.COLD_MILK -> RStep(stringResource(R.string.my_s_cold_milk, milkMl), stringResource(R.string.my_s_cold_milk_detail))
@@ -513,9 +513,12 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
                 )
                 MyStep.BREW -> brewStep()
                 MyStep.JUG -> jugStep(milkMl)
-                MyStep.FROTH -> frothStep(m.froth!!)
+                MyStep.FROTH -> RStep(
+                    stringResource(R.string.rs_froth, stringResource(m.froth!!.nameRes)),
+                    stringResource(if (m.plant) R.string.my_s_froth_plant else R.string.my_s_froth_dairy), froth = true,
+                )
                 MyStep.POUR -> pourStep(milkMl)
-                MyStep.FINISH -> RStep(stringResource(R.string.my_s_finish), m.finish.trim().replaceFirstChar { it.uppercase() })
+                MyStep.FINISH -> RStep(stringResource(R.string.my_s_finish), m.top.map { extraText(it) }.joinToString(", ").replaceFirstChar { it.uppercase() } + ".")
             }
         }
     }

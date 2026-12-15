@@ -264,6 +264,12 @@ everything is still open.
   recipe froth step `froth_02`, a recipe's espresso step `brew_06`; the left panel plays it (tap stops), words forced light, the
   glass shrinks to a 104×118 corner inset; the jug drawing stays on the fill step. `tools/setup-video/froth_clips.py` (DIwZvdYx9jo
   280–282.6 s and 291–295.3 s; the video cuts to the presenter in between). Hot water and filter have no footage.
+- Custom drinks ("Mine" category, `data/machine/MyDrinks.kt`, `ui/screens/MyDrinkScreen.kt`, 2026-12-15): one JSON row per
+  drink in `setting` (`mydrink.<id>`), no schema change. Parts: coffee base, milk ml + froth (null = cold) + `plant`, ice,
+  `cup`/`top` lists of `Extra` (preset `ExtraKind` with teaspoons, or OTHER with the owner's words; first-slice "cup"/"finish"
+  text loads as OTHER). Editor layer by layer (owner chose row A of https://claude.ai/artifact/DKrjynYuowDqZncpA1HoDm): a new
+  drink walks Coffee → Milk → In the glass → On top → Name, a saved one opens on a summary of rows; rail hidden while editing.
+  Steps and glass are generated (`MyDrinks.steps/layers/pours`). Renders `mine_new,mine_edit,mine_milk,mine_glass,mine_top,mine_name`.
 - Cloud builds: `./gradlew assembleRelease -Ptwin` makes "Luxe test" (`com.luxe.companion.test`), which installs
   next to the dock's app: a cloud build is signed with another debug key, so it cannot update the real app (the
   Mac's `~/.android/debug.keystore` signs that one). No Gemini key built in (type it on the dock), not device owner

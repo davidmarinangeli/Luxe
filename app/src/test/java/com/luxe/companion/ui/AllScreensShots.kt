@@ -45,6 +45,7 @@ import com.luxe.companion.ui.screens.CoachScreen
 import com.luxe.companion.ui.screens.LogScreen
 import com.luxe.companion.ui.screens.MainScreen
 import com.luxe.companion.ui.screens.MyDrinkScreen
+import com.luxe.companion.ui.screens.MyPage
 import com.luxe.companion.ui.screens.PuckScreen
 import com.luxe.companion.ui.screens.RecipeScreen
 import com.luxe.companion.ui.screens.SetupScreen
@@ -150,15 +151,20 @@ class AllScreensShots {
                             "care", "care_filter", "care_clean", "care_menu" -> Section.CARE
                             else -> Section.DRINKS
                         }
-                        NavRail(section, emptyMap()) {}
-                        Box(Modifier.weight(1f).fillMaxHeight().padding(start = 10.dp, top = 16.dp, end = 20.dp, bottom = 16.dp)) {
+                        val editor = screen in MY_EDITOR
+                        if (!editor) NavRail(section, emptyMap()) {}
+                        Box(Modifier.weight(1f).fillMaxHeight().padding(start = if (editor) 34.dp else 10.dp, top = 16.dp, end = 20.dp, bottom = 16.dp)) {
                             androidx.compose.runtime.key(screen) {
                                 when (screen) {
                                     "main", "main_es701" -> MainScreen(vm, {}, {}, {})
                                     "mine_empty", "mine_home" -> MainScreen(vm, {}, {}, {}, startCategory = com.luxe.companion.data.machine.Category.MINE)
                                     "mine_new" -> MyDrinkScreen(vm, null, {}, {}, {})
                                     "mine_edit" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_LATTE)
-                                    "mine_edit_more" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_LATTE, scrolledDown = true)
+                                    "mine_coffee" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_LATTE, startPage = MyPage.COFFEE)
+                                    "mine_milk" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_LATTE, startPage = MyPage.MILK)
+                                    "mine_glass" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_ICED, startPage = MyPage.GLASS)
+                                    "mine_top" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_ICED, startPage = MyPage.TOP)
+                                    "mine_name" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_ICED.copy(name = ""), startPage = MyPage.NAME)
                                     "mine_recipe" -> RecipeScreen(vm, com.luxe.companion.data.machine.MyDrinks.toDrink(MY_LATTE), {}, {}, onEdit = {})
                                     "mine_recipe_froth" -> RecipeScreen(vm, com.luxe.companion.data.machine.MyDrinks.toDrink(MY_LATTE), {}, {}, startStep = 4, onEdit = {})
                                     "mine_iced" -> RecipeScreen(vm, com.luxe.companion.data.machine.MyDrinks.toDrink(MY_ICED), {}, {}, startStep = 1, onEdit = {})
@@ -217,7 +223,7 @@ class AllScreensShots {
             rule.runOnUiThread { view.draw(Canvas(bmp)) }
             File(out, "all_${name}_${if (light) "light" else "dark"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        val screens = listOf("main", "main_es701", "mine_empty", "mine_new", "mine_edit", "mine_edit_more", "mine_home", "mine_recipe", "mine_recipe_froth", "mine_iced", "brew", "brew_grind", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "care", "care_filter", "care_clean", "care_menu", "recipe", "community", "home_community", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf")
+        val screens = listOf("main", "main_es701", "mine_empty", "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_name", "mine_home", "mine_recipe", "mine_recipe_froth", "mine_iced", "brew", "brew_grind", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "care", "care_filter", "care_clean", "care_menu", "recipe", "community", "home_community", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf")
         val only = System.getProperty("luxe.screens")?.split(",")?.map { it.trim() }
         for (l in listOf(false, true)) {
             light = l
@@ -273,10 +279,14 @@ class AllScreensShots {
 /* ----- the owner's own drinks, as a household would write them down ----- */
 private val MY_LATTE = com.luxe.companion.data.machine.MyDrink(
     "my_c", "Vanilla oat latte", "espresso_double", 180, com.luxe.companion.data.machine.Froth.STEAMED,
-    inCup = "1 tsp vanilla syrup", finish = "A pinch of cinnamon on top",
+    plant = true, cup = listOf(com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.VANILLA_SYRUP, 1)), top = listOf(com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.CINNAMON)),
 )
+
+/** The drink editor's screens: no rail, as in the app. */
+private val MY_EDITOR = setOf("mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_name")
 private val MY_ICED = com.luxe.companion.data.machine.MyDrink(
-    "my_b", "Iced caramel latte", "espresso_double", 160, null, ice = true, inCup = "2 tsp caramel sauce",
+    "my_b", "Iced caramel latte", "espresso_double", 160, null, ice = true,
+    cup = listOf(com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.CARAMEL_SAUCE, 2)), top = listOf(com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.CARAMEL_DRIZZLE), com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.OTHER, text = "a few sea salt flakes")),
 )
 private val MY_SHORT = com.luxe.companion.data.machine.MyDrink(
     "my_a", "Saturday macchiato", "espresso_single", 40, com.luxe.companion.data.machine.Froth.THICK,

@@ -226,7 +226,10 @@ class MainActivity : ComponentActivity() {
                         .fillMaxSize()
                         .luxeBackground(LocalLuxe.current),
                 ) {
-                    NavRail(section, labels, onSecret = { Kiosk.leave(this@MainActivity) }) { s ->
+                    // The drink editor takes the whole screen (owner, 2026-12-15: "the space must be maximised"); the
+                    // inset keeps it clear of the notch.
+                    val editing = route.startsWith("mydrink/")
+                    if (!editing) NavRail(section, labels, onSecret = { Kiosk.leave(this@MainActivity) }) { s ->
                         home()
                         when (s) {
                             Section.DRINKS -> Unit
@@ -241,7 +244,7 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .padding(start = 10.dp, top = 16.dp, end = 20.dp, bottom = 16.dp),
+                            .padding(start = if (editing) 34.dp else 10.dp, top = 16.dp, end = 20.dp, bottom = 16.dp),
                         enterTransition = { fadeIn(tween(160)) },
                         exitTransition = { fadeOut(tween(90)) },
                         popEnterTransition = { fadeIn(tween(160)) },

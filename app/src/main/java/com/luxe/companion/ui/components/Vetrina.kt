@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import com.luxe.companion.data.machine.ExtraKind
 import com.luxe.companion.data.machine.MyDrink
 import com.luxe.companion.data.machine.MyDrinks
 import com.luxe.companion.data.machine.MyLayer
@@ -213,7 +214,9 @@ fun myGlass(m: MyDrink): GlassSpec {
     val layers = kinds.mapIndexed { i, k ->
         val f = (vol[i] / total * .80).toFloat().coerceAtLeast(.07f)
         when (k) {
-            MyLayer.CUP -> Layer(f, Liquid.Syrup, text = m.inCup.trim())
+            MyLayer.CUP -> m.cup.first().let { e ->
+                if (e.kind == ExtraKind.OTHER) Layer(f, Liquid.Syrup, text = e.text) else Layer(f, Liquid.Syrup, label = e.kind.nameRes)
+            }
             MyLayer.COFFEE -> Layer(f, if (americano) Liquid.Americano else Liquid.Coffee, ice = m.ice && !m.hasMilk)
             MyLayer.MILK -> Layer(f, Liquid.Milk, ice = m.ice)
             MyLayer.FOAM -> Layer(f, Liquid.Foam)

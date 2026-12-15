@@ -144,6 +144,7 @@ fun H(
     maxLines: Int = 2,
     minSize: TextUnit = TextUnit.Unspecified,
     shadow: Shadow? = null,
+    align: TextAlign = TextAlign.Unspecified,
 ) {
     BasicText(
         text = text,
@@ -151,6 +152,7 @@ fun H(
         style = TextStyle(
             shadow = shadow,
             color = color,
+            textAlign = align,
             fontSize = size,
             fontFamily = Jakarta,
             fontWeight = FontWeight.Bold,
@@ -608,7 +610,7 @@ fun InvButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit)
 
 /** Round glass stepper button (.rb.glass). */
 @Composable
-fun RoundButton(symbol: String, description: String, repeat: Boolean = false, onClick: () -> Unit) {
+fun RoundButton(symbol: String, description: String, repeat: Boolean = false, size: Dp = 44.dp, onClick: () -> Unit) {
     val latest by rememberUpdatedState(onClick)
     val scope = rememberCoroutineScope()
     // With [repeat], holding the button keeps stepping, faster and faster (long date ranges).
@@ -631,12 +633,12 @@ fun RoundButton(symbol: String, description: String, repeat: Boolean = false, on
     Box(
         Modifier
             .then(touch)
-            .size(44.dp)
+            .size(size)
             .glass(CircleShape)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Txt(symbol, size = 22.sp, lineHeight = 22.sp)
+        Txt(symbol, size = 22.sp * (size / 44.dp), lineHeight = 22.sp * (size / 44.dp))
     }
 }
 
