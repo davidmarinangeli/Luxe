@@ -205,7 +205,12 @@ fun BrewScreen(
         }
     }
 
-    val steps = brewSteps(drink, strength, mine, rec, profile)
+    // The app cannot see the machine's STRENGTH: when it differs from the last shot of this drink (a coach
+    // step, a tap on the tag), the brew step says so loudly (owner, 2026-12-15: shot logged ••• on a •• machine).
+    val shots by vm.shots.collectAsState()
+    val lastDots = remember(shots, drink.id) { shots.filter { it.drinkId == drink.id }.maxByOrNull { it.atMillis }?.strengthDots }
+    val lastStrength = Strength.ofDots(lastDots)?.takeIf { it != strength && drink.kind == DrinkKind.ESPRESSO }
+    val steps = brewSteps(drink, strength, mine, rec, profile, lastStrength)
     val shortTitles = listOf(
         stringResource(R.string.step_short_basket), stringResource(R.string.step_short_grind, mine),
         stringResource(R.string.step_short_tamp), stringResource(R.string.step_short_lock),
@@ -427,7 +432,7 @@ private fun menuWord(drink: Drink) = when {
 }
 
 @Composable
-private fun brewSteps(drink: Drink, strength: Strength, mine: Int, rec: Int?, profile: MachineProfile): List<Pair<String, String>> {
+private fun brewSteps(drink: Drink, strength: Strength, mine: Int, rec: Int?, profile: MachineProfile, changedFrom: Strength? = null): List<Pair<String, String>> {
     val basket = drink.basket ?: Basket.DOUBLE
     val grindDetail = if (rec == null || rec == mine) {
         stringResource(R.string.step_grind_detail, mine)
@@ -450,7 +455,11 @@ private fun brewSteps(drink: Drink, strength: Strength, mine: Int, rec: Int?, pr
         // The machine keeps the last drink chosen: a leftover americano would pour 122 ml of water.
         stringResource(R.string.step_select_title, stringResource(menuWord(drink))) to
             stringResource(R.string.step_select_detail, stringResource(menuWord(drink))),
-        stringResource(R.string.step_brew_title) to stringResource(R.string.step_brew_detail, strength.glyph),
+        if (changedFrom != null) {
+            stringResource(R.string.step_brew_title_changed, strength.glyph) to stringResource(R.string.step_brew_detail_changed, strength.glyph, changedFrom.glyph)
+        } else {
+            stringResource(R.string.step_brew_title) to stringResource(R.string.step_brew_detail, strength.glyph)
+        },
     )
 }
 

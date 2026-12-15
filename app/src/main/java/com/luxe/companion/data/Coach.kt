@@ -36,8 +36,10 @@ enum class PuckIssue(val key: String) {
 
 /**
  * What the shot measured, judged. Time is the main extraction (the ES601EU's own ~10 s
- * pre-infusion is left out: heard by the microphone, or estimated for hand-timed shots) against
- * the community 25–30 s window.
+ * pre-infusion is left out: heard by the microphone, or estimated for hand-timed shots). It is judged
+ * against the owner's own balanced shots of this coffee and drink ([timeBand]) once there are two;
+ * before that against the community 25–30 s window, a rough reference from other machines (the
+ * owner's log, 2026-12-15: 6 of 8 balanced shots ran 15–22 s, so the window alone flagged good shots).
  *
  * Yield is weighed in grams (1 g of espresso is about 1 ml, crema weighs next to nothing). The
  * machine doses its own volume, and the owner's unit pours more than the manual's preset on every
@@ -58,7 +60,19 @@ class Reading(
     val yieldPct: Double?,
     /** Null when not judged (no reference, or over the preset with no usual yet). */
     val yield: Level?,
-)
+    /** Main-run range of the owner's balanced shots of this coffee and drink, widened by [Coach.BAND_MARGIN_S]. */
+    val timeBand: ClosedFloatingPointRange<Double>? = null,
+    /** Coffee weighed in the basket after grinding, when the owner weighed it. */
+    val doseG: Double? = null,
+) {
+    /** Yield over dose (1:N), from the weighed dose, else from the drink's nominal dose. */
+    val ratio: Double? get() = yieldG?.let { y -> (doseG ?: nominalDoseG)?.takeIf { it > 0 }?.let { y / it } }
+    var nominalDoseG: Double? = null
+        internal set
+    /** The band the time was judged against: the owner's own, else the community window. */
+    val timeLow: Double get() = timeBand?.start ?: CommunityAdvice.SHOT_MIN_S.toDouble()
+    val timeHigh: Double get() = timeBand?.endInclusive ?: CommunityAdvice.SHOT_MAX_S.toDouble()
+}
 
 /** The lever to move next. The manual's order is grind (match RECOMMENDED), strength, temperature. */
 enum class CoachStep { PUCK_PREP, MATCH_GRIND, CONFLICT, GRIND_NUDGE, STRENGTH, TEMP, DONE_ALL, KEEP }
@@ -118,6 +132,29 @@ object Coach {
     const val USUAL_MIN_SHOTS = 3
     /** How many recent weighed shots the usual is the median of. */
     private const val USUAL_WINDOW = 8
+    /** Balanced shots of a coffee and drink needed before their times replace the community window. */
+    const val BAND_MIN_SHOTS = 2
+    /** Seconds added on each side of the balanced shots' range. */
+    const val BAND_MARGIN_S = 3.0
+
+    /** Main extraction of an espresso: total minus the pre-infusion (heard, or the usual ~10 s). */
+    fun mainRun(s: ShotEntity): Double? = when {
+        MachineFacts.drink(s.drinkId)?.kind != DrinkKind.ESPRESSO -> null
+        s.mainStartS != null -> s.seconds - s.mainStartS
+        else -> (s.seconds - PRE_INFUSION_S).takeIf { it > 3 }
+    }
+
+    /**
+     * The main-run times this owner tasted as balanced for [drinkId] with this coffee, before [before]:
+     * their range widened by [BAND_MARGIN_S] each side. Null with fewer than [BAND_MIN_SHOTS].
+     */
+    fun timeBand(history: List<ShotEntity>, beanId: Long?, drinkId: String, before: Long = Long.MAX_VALUE): ClosedFloatingPointRange<Double>? {
+        val ts = history
+            .filter { it.beanId == beanId && it.drinkId == drinkId && it.atMillis < before && Taste.of(it.taste) == Taste.BALANCED }
+            .mapNotNull { mainRun(it) }
+        if (ts.size < BAND_MIN_SHOTS) return null
+        return (ts.min() - BAND_MARGIN_S).coerceAtLeast(0.0)..(ts.max() + BAND_MARGIN_S)
+    }
 
     /**
      * What this machine usually pours for [drinkId] at [dots] strength: the median of the last
@@ -146,16 +183,14 @@ object Coach {
 
     /** @param history any shots (the shot itself and later ones are ignored for the usual yield). */
     fun read(s: ShotEntity, history: List<ShotEntity> = emptyList()): Reading {
-        val espresso = MachineFacts.drink(s.drinkId)?.kind == DrinkKind.ESPRESSO
-        val main = when {
-            !espresso -> null
-            s.mainStartS != null -> s.seconds - s.mainStartS
-            else -> (s.seconds - PRE_INFUSION_S).takeIf { it > 3 }
-        }
+        val main = mainRun(s)
+        val band = if (main != null) timeBand(history, s.beanId, s.drinkId, s.atMillis) else null
+        val lo = band?.start ?: CommunityAdvice.SHOT_MIN_S.toDouble()
+        val hi = band?.endInclusive ?: CommunityAdvice.SHOT_MAX_S.toDouble()
         val time = main?.let {
             when {
-                it < CommunityAdvice.SHOT_MIN_S -> Level.LOW
-                it > CommunityAdvice.SHOT_MAX_S -> Level.HIGH
+                it < lo -> Level.LOW
+                it > hi -> Level.HIGH
                 else -> Level.OK
             }
         }
@@ -170,7 +205,9 @@ object Coach {
                 else -> Level.OK
             }
         }
-        return Reading(main, espresso && s.mainStartS == null && main != null, time, s.yieldMl, t, usual, pct, y)
+        val estimated = main != null && s.mainStartS == null
+        return Reading(main, estimated, time, s.yieldMl, t, usual, pct, y, band, s.doseG)
+            .also { it.nominalDoseG = MachineFacts.drink(s.drinkId)?.doseG }
     }
 
     /**

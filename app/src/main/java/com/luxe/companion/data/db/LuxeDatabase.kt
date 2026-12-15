@@ -53,6 +53,8 @@ data class ShotEntity(
      * run is [seconds] minus this. Null when the pump was not heard (tapped by hand).
      */
     val mainStartS: Double? = null,
+    /** Coffee in the basket, weighed after grinding (tare the empty portafilter). Null when not weighed. */
+    val doseG: Double? = null,
 )
 
 /**
@@ -128,6 +130,12 @@ interface LuxeDao {
     @Query("UPDATE shot SET yieldMl = :yieldMl WHERE id = :id")
     suspend fun setYield(id: Long, yieldMl: Double)
 
+    @Query("UPDATE shot SET doseG = :doseG WHERE id = :id")
+    suspend fun setDose(id: Long, doseG: Double?)
+
+    @Query("UPDATE shot SET strengthDots = :dots WHERE id = :id")
+    suspend fun setStrength(id: Long, dots: Int)
+
     @Query("UPDATE shot SET taste = :taste WHERE id = :id")
     suspend fun setTaste(id: Long, taste: String?)
 
@@ -154,7 +162,7 @@ interface LuxeDao {
     fun shots(): Flow<List<ShotEntity>>
 }
 
-@Database(entities = [BeanEntity::class, ShotEntity::class, SettingEntity::class, PuckEntity::class], version = 5, exportSchema = false)
+@Database(entities = [BeanEntity::class, ShotEntity::class, SettingEntity::class, PuckEntity::class], version = 6, exportSchema = false)
 abstract class LuxeDatabase : RoomDatabase() {
     abstract fun dao(): LuxeDao
 
@@ -190,12 +198,18 @@ abstract class LuxeDatabase : RoomDatabase() {
             }
         }
 
+        private val V5_V6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE shot ADD COLUMN doseG REAL")
+            }
+        }
+
         @Volatile
         private var instance: LuxeDatabase? = null
 
         fun get(context: Context): LuxeDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, LuxeDatabase::class.java, "luxe.db")
-                .addMigrations(V1_V2, V2_V3, V3_V4, V4_V5)
+                .addMigrations(V1_V2, V2_V3, V3_V4, V4_V5, V5_V6)
                 .build().also { instance = it }
         }
     }

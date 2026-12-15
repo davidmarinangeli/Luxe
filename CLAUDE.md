@@ -66,7 +66,7 @@ everything is still open.
   Test: `am start … --ei shelf_s 15 --ei sleep_s 60` (until restart), `--ez shelf true`.
   Double-tap-to-wake: `/proc/tp_wakeup_gesture` exists (0 by default);
   `tools/dock/dt2w.sh` sets it to 1 at boot (installed 2026-11-12 as `/data/adb/service.d/luxe-dt2w.sh`; physical double tap not tested remotely).
-- Room is at v5 (migrations: v2 `shot.recipeId`, v3 `puck` table, v4 `shot.mainStartS`, v5 `puck.issue`). Keep adding migrations, never
+- Room is at v6 (migrations: v2 `shot.recipeId`, v3 `puck` table, v4 `shot.mainStartS`, v5 `puck.issue`, v6 `shot.doseG`). Keep adding migrations, never
   destructive fallback: the owner's log lives there.
 - Log + coach (`LogScreen.kt`, `CoachScreen.kt`, rules in `data/Coach.kt`): timer → "Valuta il
   gusto" → coach for that shot; any log row reopens it. Coach order from the manual: match
@@ -312,6 +312,16 @@ everything is still open.
   "La tua" / "Macchina" switch picks which value the crown sets; the open step is large,
   tap it to advance. Timer: drip button next to Stop, drip marker on the ring, phases
   card (first drop / flow / total); yield is optional (the machine pours a preset volume).
+
+- Trustworthy evaluation (2026-12-15, owner: "I feel like I'm always wrong"; dock log: singles pour 27–40 g, median
+  ~34 g, balanced shots run 15–22 s of main run): the taste is the verdict. A balanced shot is never amber (coach tiles,
+  log) and Gemini may not change it; Gemini's change must go the taste's way (`ShotReader.towardTaste`, else the next
+  model is asked). Time is judged against the owner's balanced shots of the same coffee + drink (`Coach.timeBand`:
+  ≥ 2, range ± 3 s; timer ring, window line, coach bar, Gemini prompt), the 25–30 s window only before that. Gemini is
+  told the manual's output is nominal and judges the yield only against the usual. Optional weighed dose per shot
+  (timer yield card → "Ho pesato anche la dose", tare the empty portafilter, weigh after grinding) → ratio. The app
+  logs its own intensity, not the machine's: the brew step calls out an intensity different from the last shot,
+  and the coach's intensity tile cycles to correct a logged shot. `gemSig` carries `v2` so old readings are redone.
 
 ## Read first
 

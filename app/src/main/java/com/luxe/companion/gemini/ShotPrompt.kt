@@ -52,12 +52,13 @@ fun shotPrompt(
     val st = Strength.ofDots(shot.strengthDots)
     val ratio = st?.let { MachineFacts.ESPRESSO_RATIO[it] }
     val outLang = if (lang == "it") "Italian" else "English"
-    val sampleCause = if (lang == "it") "\"33 s · oltre 25–30\", \"100% arabica\", \"puck bagnato\""
-    else "\"33 s · over 25–30\", \"100% arabica\", \"wet puck\""
+    val sampleCause = if (lang == "it") "\"più lento dei tuoi bilanciati\", \"100% arabica\", \"puck bagnato\""
+    else "\"slower than your balanced shots\", \"100% arabica\", \"wet puck\""
     val lines = buildList {
         add("Machine: ${profile.promptDescription}. Built-in grinder, grind 1 (finest) to 25 (coarsest); the machine shows a RECOMMENDED grind next to the one set. Intensity (STRENGTH) 1-3 dots sets the ratio of espresso to coffee (• 4:1 longer, •• 2.5:1, ••• 2:1 shorter); the machine doses the water itself. Brew temperature is hidden menu _h06: LO, M (default), HI. Each shot starts with ~1.3 s of pump, a ~9 s pause (pre-infusion), then the main run.")
-        add("Drink: ${drink?.id ?: shot.drinkId}" + (drink?.basket?.let { ", ${it.name.lowercase()} basket" } ?: "") + (drink?.doseG?.let { ", dose $it g" } ?: "") +
-            (r.targetMl?.let { ", machine preset about ${f1(it)} ml" } ?: ""))
+        add("Drink: ${drink?.id ?: shot.drinkId}" + (drink?.basket?.let { ", ${it.name.lowercase()} basket" } ?: "") +
+            (drink?.doseG?.let { ", nominal dose $it g" } ?: "") +
+            (r.targetMl?.let { ", the manual's nominal output ${f1(it)} ml (NOT a target: this machine meters its own water and real cups weigh more; never call a yield high or low against this number)" } ?: ""))
         add("Coffee: " + (beanName ?: "not set") + (beanDays?.let { ", $it days since roast" } ?: ", roast date not printed") +
             (beanInfo?.facts()?.takeIf { it.isNotEmpty() }?.let { " ($it, from a web search)" } ?: ""))
         add("Settings: grind ${shot.grindUsed}" + (shot.grindRec?.let { " (machine RECOMMENDED $it)" } ?: "") +
@@ -66,10 +67,20 @@ fun shotPrompt(
             "Measured: total ${f1(shot.seconds)} s from START" +
                 (r.mainS?.let { ", main run ${f1(it)} s" + (if (r.timeEstimated) " (estimated: total minus 10 s)" else " (heard by the microphone)") } ?: "") +
                 (shot.firstDripSeconds?.let { ", first drip at ${f1(it)} s" } ?: "") +
+                (r.doseG?.let { ", dose weighed in the basket ${f1(it)} g" } ?: "") +
                 (r.yieldG?.let { ", yield weighed ${f1(it)} g" } ?: ", yield not weighed") +
-                (r.usualG?.let { ", this machine usually pours ${f1(it)} g for this drink and intensity" } ?: ""),
+                (r.ratio?.let { ", ratio 1:${f1(it)}" + (if (r.doseG == null) " (on the nominal dose)" else "") } ?: "") +
+                (r.usualG?.let { ", this machine usually pours ${f1(it)} g for this drink and intensity (judge the yield only against this)" }
+                    ?: (if (r.yieldG != null) ", no usual yield yet: do not judge the yield" else "")),
         )
-        add("Community window for the main run: ${CommunityAdvice.SHOT_MIN_S}-${CommunityAdvice.SHOT_MAX_S} s (not from the manual).")
+        if (r.mainS != null) {
+            add(
+                r.timeBand?.let { "Main run of the owner's balanced shots of this coffee and drink: ${f1(it.start)}-${f1(it.endInclusive)} s. Judge the time against this, not against generic espresso windows." }
+                    ?: "No balanced shots of this coffee yet. Community window for the main run: ${CommunityAdvice.SHOT_MIN_S}-${CommunityAdvice.SHOT_MAX_S} s (a rough reference from other machines, not from the manual; this machine often runs shorter and tastes fine).",
+            )
+        } else {
+            add("This drink has no time target: do not judge its time.")
+        }
         add("Taste reported by the owner: ${taste.key}.")
         add("Puck after brewing: " + (puck?.key ?: "not photographed") + (puckLine?.let { " ($it)" } ?: ""))
         if (earlier.isNotEmpty()) {
@@ -85,12 +96,15 @@ fun shotPrompt(
 
         ${lines.joinToString("\n        ")}
 
+        The owner's taste is the verdict. If the taste is balanced the shot is good: agrees true, no change, and no cause marked warn because of time or yield alone.
+        Any change must go the way the taste asks: bitter -> coarser grind (higher number), more dots (shorter) or a lower temperature; sour -> finer grind (lower number), fewer dots or a higher temperature.
+
         Answer with the JSON schema given:
         - agrees: true if the coach's suggestion is a sensible next step; false only if a different single change is clearly better.
         - reading: one or two short $outLang sentences (at most 140 characters) on why it tasted so, plain words, no lists.
         - causes: 0 to 3 short $outLang labels of what drove it (e.g. $sampleCause); warn true when it is off.
         - change: only when agrees is false: ONE setting, lever "grind" (to: 1-25), "strength" (to: 1-3 dots) or "temp" (to: LO, M or HI). Nothing else exists on this machine.
-        - compare: optional, the main run against 25-30 s (metric "time") or the yield against the usual (metric "yield"), with value, low and high.
+        - compare: optional, the main run against the range given above (metric "time") or the yield against the usual (metric "yield"), with value, low and high.
         - tip: optional, one short $outLang tip that is not a setting (prep, cup, milk), with source "Gemini" or "Community".
         - puck: optional, one short $outLang line about the puck when it matters.
         Never invent measurements. Keep the $outLang simple and concrete.
