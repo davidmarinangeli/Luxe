@@ -62,4 +62,16 @@ class ShotReaderTest {
         assertEquals(listOf("mokador.it"), info.sources)
         assertEquals(info, BeanInfo.fromJson(info.toJson()))
     }
+
+    @Test fun tasteLeadsTheChange() {
+        val r = ShotReader.pieces(JSONObject(full))
+        // Balanced: no change, whatever Gemini says.
+        assertNull(ShotReader.check(r.copy(change = Change(Lever.GRIND, "10")), cur, null, com.luxe.companion.data.Taste.BALANCED))
+        // Bitter wants coarser / shorter / cooler; sour the opposite.
+        assertNull(ShotReader.check(r.copy(change = Change(Lever.GRIND, "10")), cur, null, com.luxe.companion.data.Taste.BITTER))
+        assertEquals(Change(Lever.GRIND, "13"), ShotReader.check(r.copy(change = Change(Lever.GRIND, "13")), cur, null, com.luxe.companion.data.Taste.BITTER)!!.change)
+        assertEquals(Change(Lever.TEMP, "LO"), ShotReader.check(r.copy(change = Change(Lever.TEMP, "LO")), cur, null, com.luxe.companion.data.Taste.BITTER)!!.change)
+        assertNull(ShotReader.check(r.copy(change = Change(Lever.TEMP, "LO")), cur, null, com.luxe.companion.data.Taste.SOUR))
+        assertEquals(Change(Lever.STRENGTH, "1"), ShotReader.check(r.copy(change = Change(Lever.STRENGTH, "1")), cur, null, com.luxe.companion.data.Taste.SOUR)!!.change)
+    }
 }

@@ -57,6 +57,8 @@ import kotlinx.coroutines.launch
 /** What the brew guide hands to the timer. */
 /** A beep and the noise's end within this time are one grind ending, not two. */
 private const val SAME_END_MS = 3000L
+/** "Macino…" shows once a heard grind has lasted this long past the detector's on-edge (phantom starts are 0.7–1.6 s). */
+private const val GRIND_SHOW_MS = 1000L
 
 /** The frother's three end beeps come a second apart: all three within this window. */
 private const val FROTH_END_WINDOW_MS = 3500L
@@ -323,7 +325,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** What a reading depends on: the shot, taste, coach step, machine and language. */
     fun gemSig(shot: ShotEntity, taste: Taste, a: CoachAdvice) =
-        "${shot.id}|${taste.key}|${a.step}|${ruleChange(a)?.let { "${it.lever.key}${it.to}" }}|${a.puck?.key}|${activeLang()}|${currentProfile().model.id}"
+        "${shot.id}|${taste.key}|${a.step}|${ruleChange(a)?.let { "${it.lever.key}${it.to}" }}|${a.puck?.key}|${activeLang()}|${currentProfile().model.id}|${shot.strengthDots}|${shot.doseG}|v2"
 
     /** The reading for [sig]: this session's, else the one kept for the shot, else null (not asked yet). */
     fun gemFor(shotId: Long, sig: String): GemState? = gemPreview ?: gemReads[sig] ?: settings.value["gem.$shotId"]?.let { kept ->
@@ -365,7 +367,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
             )
             val cur = Current(shot.grindUsed, shot.strengthDots, shot.brewTemp?.let { BrewTemp.of(it) })
             val r = withContext(Dispatchers.IO) {
-                ShotReader.read(prompt, cur, ruleChange(a), key, lang) { p -> viewModelScope.launch { if (gemReads[sig] is GemState.Reading) gemReads[sig] = GemState.Reading(p) } }
+                ShotReader.read(prompt, cur, ruleChange(a), key, lang, taste) { p -> viewModelScope.launch { if (gemReads[sig] is GemState.Reading) gemReads[sig] = GemState.Reading(p) } }
             }
             if (r != null) {
                 gemReads[sig] = GemState.Done(r)
@@ -397,14 +399,19 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         return listOfNotNull(
             "machine ${currentProfile().promptDescription}",
             drink?.basket?.name?.lowercase()?.let { "$it basket" },
-            drink?.doseG?.let { "dose $it g" },
+            drink?.doseG?.let { "nominal dose $it g" },
             "grind ${shot.grindUsed}" + (shot.grindRec?.let { " (machine RECOMMENDED $it, scale 1 fine – 25 coarse)" } ?: ""),
             "strength ${shot.strengthDots} dots",
             shot.brewTemp?.let { "temp $it" },
             beanAge(beans.value.firstOrNull { it.id == shot.beanId }),
             if (stage == "after") "shot: ${"%.1f".format(java.util.Locale.US, shot.seconds)} s from START (machine runs ~10 s pre-infusion with pause)" +
                 (shot.firstDripSeconds?.let { ", first drip at ${"%.1f".format(java.util.Locale.US, it)} s" } ?: "") +
-                (shot.yieldMl?.let { y -> ", weighed yield $y g" + (target?.let { t -> " (machine preset $t ml)" } ?: "") } ?: "") +
+                (shot.yieldMl?.let { y ->
+                    val usual = Coach.usualYield(shots.value, shot.drinkId, shot.strengthDots, shot.atMillis)
+                    ", weighed yield $y g" + (usual?.let { u -> " (this machine usually pours $u g; the manual's nominal ${target ?: "-"} ml is not a target, so a yield near the usual is normal)" }
+                        ?: " (the manual's nominal ${target ?: "-"} ml is not a target: this machine pours more; do not judge the yield against it)")
+                } ?: "") +
+                (shot.doseG?.let { d -> ", dose weighed $d g" } ?: "") +
                 (shot.taste?.let { ", taste $it" } ?: "") else null,
         ).joinToString(", ")
     }
@@ -456,6 +463,8 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     /** Grind step open: listen for the grinder (opt-in debug WAV saving; respects Settings audio toggles). */
     fun startGrindEar() {
         grinding = false
+        grindHeard = false
+        grindShow?.cancel()
         val s = settings.value
         if (!AppPrefs.audioGrindOn(s) && !AppPrefs.audioBeepOn(s)) { grindListening = false; return }
         grindProbe.start(keep = AppPrefs.audioProbeSaveOn(s))
@@ -466,6 +475,8 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         grindProbe.stop()
         grindDetector = null
         grindListening = false
+        grindHeard = false
+        grindShow?.cancel()
         grinding = false
     }
 
@@ -475,13 +486,21 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     /** How loud the treble is over the room, 0..1, for the step's meter. */
     fun grindLevel(): Float = ((grindDetector?.overFloor ?: 0.0) / 30.0).coerceIn(0.0, 1.0).toFloat()
 
+    /** The detector's on-edge, before "Macino…" shows: a run shorter than [GRIND_SHOW_MS] stays off screen. */
+    private var grindHeard = false
+    private var grindShow: Job? = null
+
     private fun onGrind(on: Boolean, at: Long) {
         if (on) {
-            grinding = true
+            grindHeard = true
             grindStartedAt = at
+            grindShow?.cancel()
+            grindShow = viewModelScope.launch { delay(GRIND_SHOW_MS); if (grindHeard) grinding = true }
             return
         }
-        if (!grinding) return
+        grindShow?.cancel()
+        if (!grindHeard) return
+        grindHeard = false
         grinding = false
         val s = (at - grindStartedAt) / 1000.0
         if (s >= GrindDetector.MIN_GRIND_S && at - grindEndedAt > SAME_END_MS) {
@@ -496,7 +515,9 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         val now = SystemClock.elapsedRealtime()
         if (now - grindEndedAt <= SAME_END_MS) return
         grindEndedAt = now
-        if (grinding) lastGrindS = (now - grindStartedAt) / 1000.0
+        if (grindHeard) lastGrindS = (now - grindStartedAt) / 1000.0
+        grindHeard = false
+        grindShow?.cancel()
         grinding = false
         grindProbe.mark("beep")
         grindsHeard++
@@ -651,8 +672,46 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         setup = if (r != null && s.recipe == null) BrewSetup(s.drink, s.grindUsed, s.grindRec, s.strength, s.brewTemp, r) else s
         resetTimer()
         usualYieldG = Coach.usualYield(shots.value, s.drink.id, s.strength.dots)
+        // The seconds this cup should take: the flow band (personal, else the references) over the usual cup, else
+        // the balanced shots' seconds, else null (the community window).
+        timeBand = Coach.expectedSeconds(shots.value, activeBean.value?.id, s.drink.id, usualYieldG)
+        timeBandPersonal = Coach.flowBand(shots.value, activeBean.value?.id, s.drink.id) != null ||
+            (usualYieldG == null && Coach.timeBand(shots.value, activeBean.value?.id, s.drink.id) != null)
         // Start the stepper where the scale usually lands, so weighing takes a tap or two.
         yieldMl = usualYieldG?.let { Math.round(it * 2) / 2.0 } ?: s.targetMl ?: 0.0
+        // The dose starts at the last one weighed for this drink, else the machine's nominal dose.
+        doseG = shots.value.filter { it.drinkId == s.drink.id && it.doseG != null }.maxByOrNull { it.atMillis }?.doseG ?: s.drink.doseG ?: 0.0
+    }
+
+    /** Main-run range of the owner's balanced shots of this coffee and drink; null until there are two. */
+    var timeBand by mutableStateOf<ClosedFloatingPointRange<Double>?>(null)
+        private set
+    /** Whether [timeBand] comes from the owner's own balanced shots (else the references for the usual cup). */
+    var timeBandPersonal by mutableStateOf(false)
+        private set
+
+    /** Coffee weighed in the basket for the shot being timed (grams); counts only once [doseTouched]. */
+    var doseG by mutableStateOf(0.0)
+        private set
+    var doseTouched by mutableStateOf(false)
+        private set
+
+    fun nudgeDose(delta: Double) {
+        doseG = (Math.round((doseG + delta) * 10) / 10.0).coerceAtLeast(0.0)
+        touchDose()
+    }
+
+    /** "Ho pesato anche la dose": the value shown counts as weighed. */
+    fun touchDose() {
+        doseTouched = true
+        val id = shotId ?: return
+        val d = doseG
+        viewModelScope.launch { dao.setDose(id, d) }
+    }
+
+    /** The machine was on another intensity than the app logged: correct the shot (its coach reading follows). */
+    fun setShotStrength(id: Long, dots: Int) {
+        viewModelScope.launch { dao.setStrength(id, dots) }
     }
 
     /** What this machine usually pours for the drink being timed (grams), null until a few shots are weighed. */
@@ -718,6 +777,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
             seconds = elapsedS,
             firstDripSeconds = firstDripS,
             yieldMl = if (yieldTouched) yieldMl else null,
+            doseG = if (doseTouched) doseG else null,
             recipeId = s.recipe?.id,
             mainStartS = mainStartS?.takeIf { it < elapsedS },
         )
@@ -740,6 +800,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         runStartedAt = 0L
         pulses = 0
         yieldTouched = false
+        doseTouched = false
     }
 
     fun nudgeYield(delta: Double) {

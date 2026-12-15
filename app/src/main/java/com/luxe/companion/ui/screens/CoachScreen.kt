@@ -87,6 +87,7 @@ import com.luxe.companion.data.Coach
 import com.luxe.companion.data.CoachAdvice
 import com.luxe.companion.data.CoachNote
 import com.luxe.companion.data.CoachStep
+import com.luxe.companion.data.BandKind
 import com.luxe.companion.data.Level
 import com.luxe.companion.data.PuckIssue
 import com.luxe.companion.data.db.PuckEntity
@@ -112,6 +113,8 @@ import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.core
 import com.luxe.companion.ui.components.glass
 import com.luxe.companion.ui.components.press
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.luxe.companion.ui.components.steel
 import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalLuxe
@@ -203,7 +206,7 @@ fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: ()
                         LinkAction(stringResource(R.string.coach_change), arrow = false) { evaluated = false }
                     }
                     H(stringResource(R.string.coach_summary), 20.sp, Modifier.rise(t, 1))
-                    Summary(shot, reading, t)
+                    Summary(shot, reading, t, calm = taste == Taste.BALANCED) { dots -> vm.setShotStrength(shot.id, dots) }
                     PuckTile(after, after != null && after.id in vm.analysing, Modifier.rise(t, 4)) { vm.reanalyse(it) }
                     Box(Modifier.rise(t, 5)) { DeleteLink(onDelete = { vm.deleteShot(shot); onGone() }) }
                 }
@@ -422,18 +425,21 @@ private fun tasteFeel(t: Taste) = when (t) {
 
 /** Time on the 25–30 s window, yield, grind, intensity and temperature: four tiles. */
 @Composable
-private fun Summary(shot: ShotEntity, r: Reading, t: Float) {
+private fun Summary(shot: ShotEntity, r: Reading, t: Float, calm: Boolean, setStrength: (Int) -> Unit) {
     val strength = Strength.ofDots(shot.strengthDots)
     val temp = shot.brewTemp?.let { BrewTemp.of(it) }
+    // The taste is the verdict: on a balanced shot nothing is drawn as "off", whatever time and yield say.
     Row(Modifier.rise(t, 2), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         val m = r.mainS
+        val timeOff = !calm && r.time != null && r.time != Level.OK
         Tile(
             stringResource(if (m != null) R.string.coach_tile_time else R.string.coach_tile_total),
             (if (m != null && r.timeEstimated) "~" else "") + s1(m ?: shot.seconds) + " s",
-            Modifier.weight(1f), off = r.time != null && r.time != Level.OK,
-        ) { if (m != null) WindowBar(m, r.time != Level.OK) }
-        val yOff = r.yield != null && r.yield != Level.OK
+            Modifier.weight(1f), off = timeOff,
+        ) { if (m != null) WindowBar(m, timeOff, r.timeLow, r.timeHigh) }
+        val yOff = !calm && r.yield != null && r.yield != Level.OK
         val pct = r.yieldPct?.takeIf { yOff }?.let { p -> " · " + (if (p > 0) "+" else "−") + kotlin.math.abs(p * 100).roundToInt() + " %" } ?: ""
+        val ratio = r.ratio
         Tile(
             stringResource(R.string.coach_tile_yield), r.yieldG?.let { stringResource(R.string.value_g, num(it)) } ?: "—",
             Modifier.weight(1f), off = yOff,
@@ -441,8 +447,10 @@ private fun Summary(shot: ShotEntity, r: Reading, t: Float) {
             Sub(
                 when {
                     r.yieldG == null -> stringResource(R.string.coach_tile_not_weighed)
+                    // With a weighed dose the ratio says more than any preset.
+                    r.doseG != null && ratio != null -> stringResource(R.string.coach_tile_ratio_dose, num(r.doseG), s1(ratio))
                     r.usualG != null -> stringResource(R.string.coach_tile_usual, num(r.usualG)) + pct
-                    r.targetMl != null -> stringResource(R.string.coach_tile_preset, num(r.targetMl)) + pct
+                    ratio != null -> stringResource(R.string.coach_tile_ratio, s1(ratio))
                     else -> ""
                 },
             )
@@ -452,10 +460,12 @@ private fun Summary(shot: ShotEntity, r: Reading, t: Float) {
         Tile(stringResource(R.string.coach_tile_grind), shot.grindUsed.toString(), Modifier.weight(1f)) {
             Sub(shot.grindRec?.let { stringResource(R.string.coach_tile_rec, it) } ?: "")
         }
+        // The app logs its own intensity, not the machine's: a tap corrects it (cycles • → •• → •••).
+        val fix = stringResource(R.string.coach_strength_fix)
         Tile(
             stringResource(R.string.coach_tile_strength),
             listOfNotNull(strength?.glyph, temp?.label).joinToString(" · ").ifEmpty { "—" },
-            Modifier.weight(1f),
+            Modifier.weight(1f).semantics { contentDescription = fix }.press { setStrength(shot.strengthDots % 3 + 1) },
         ) { Sub(strength?.let { stringResource(strengthRatio(it)) } ?: "") }
     }
 }
@@ -473,19 +483,19 @@ private fun Tile(label: String, value: String, modifier: Modifier, off: Boolean 
 @Composable
 private fun Sub(text: String) = Txt(text, size = 14.sp, color = LocalLuxe.current.mute, maxLines = 1)
 
-/** 15–40 s, the community 25–30 s window as a band, this shot's main run as a mark. */
+/** 10–40 s, the band the time is judged against (the owner's balanced shots, else 25–30 s), this shot's main run as a mark. */
 @Composable
-private fun WindowBar(s: Double, off: Boolean) {
+private fun WindowBar(s: Double, off: Boolean, low: Double, high: Double) {
     val c = LocalLuxe.current
     Canvas(Modifier.fillMaxWidth().height(14.dp)) {
-        val lo = 15f
-        val span = 25f
+        val lo = 10f
+        val span = 30f
         fun x(v: Float) = ((v - lo) / span).coerceIn(0f, 1f) * size.width
         val y = size.height / 2
         val h = 4.dp.toPx()
         drawRoundRect(c.track, Offset(0f, y - h / 2), Size(size.width, h), CornerRadius(h / 2))
-        val a = x(CommunityAdvice.SHOT_MIN_S.toFloat())
-        drawRoundRect(c.band, Offset(a, y - h / 2), Size(x(CommunityAdvice.SHOT_MAX_S.toFloat()) - a, h), CornerRadius(h / 2))
+        val a = x(low.toFloat())
+        drawRoundRect(c.band, Offset(a, y - h / 2), Size(x(high.toFloat()) - a, h), CornerRadius(h / 2))
         val mw = 3.dp.toPx()
         drawRoundRect(if (off) c.acc else c.ink, Offset(x(s.toFloat()) - mw / 2, 0f), Size(mw, size.height), CornerRadius(mw / 2))
     }
@@ -573,13 +583,26 @@ private fun DeleteLink(onDelete: () -> Unit) {
 private fun readingSentence(taste: Taste, r: Reading, puck: PuckIssue?): String {
     val parts = mutableListOf<String>()
     r.mainS?.let { m ->
-        val where = stringResource(
-            when (r.time) {
-                Level.LOW -> R.string.coach_time_low
-                Level.HIGH -> R.string.coach_time_high
-                else -> R.string.coach_time_ok
-            },
-        )
+        val band = r.timeBand
+        val ref = r.bandKind == BandKind.REFERENCE_FLOW
+        val where = if (band != null) {
+            stringResource(
+                when (r.time) {
+                    Level.LOW -> if (ref) R.string.coach_time_low_ref else R.string.coach_time_low_mine
+                    Level.HIGH -> if (ref) R.string.coach_time_high_ref else R.string.coach_time_high_mine
+                    else -> if (ref) R.string.coach_time_ok_ref else R.string.coach_time_ok_mine
+                },
+                s1(band.start), s1(band.endInclusive),
+            ) + (r.flowGs?.let { " · " + stringResource(R.string.coach_flow, s1(it)) } ?: "")
+        } else {
+            stringResource(
+                when (r.time) {
+                    Level.LOW -> R.string.coach_time_low
+                    Level.HIGH -> R.string.coach_time_high
+                    else -> R.string.coach_time_ok
+                },
+            )
+        }
         parts += stringResource(if (r.timeEstimated) R.string.coach_time_est else R.string.coach_time, s1(m), where)
     }
     r.yieldG?.let { y ->
@@ -617,6 +640,7 @@ private fun Advice(
 
     val head = when (a.step) {
         CoachStep.PUCK_PREP -> stringResource(R.string.coach_prep_head)
+        CoachStep.REPEAT -> stringResource(R.string.coach_repeat_head)
         CoachStep.MATCH_GRIND, CoachStep.GRIND_NUDGE -> stringResource(R.string.coach_head_grind, a.grindTo ?: 0, way(a.grindTo ?: 0))
         CoachStep.CONFLICT -> stringResource(R.string.coach_conflict_head)
         CoachStep.STRENGTH -> stringResource(R.string.coach_head_strength, a.strengthTo?.glyph ?: "")
@@ -629,6 +653,7 @@ private fun Advice(
             else stringResource(R.string.coach_keep_body_nobean, shotDrinkName(shot), shot.grindUsed, strength?.glyph ?: "—", temp?.label ?: "—")
         CoachStep.CONFLICT -> stringResource(R.string.coach_conflict_body, a.grindTo ?: 0, way(a.grindTo ?: 0), tasteWord)
         CoachStep.DONE_ALL -> stringResource(R.string.coach_done_body)
+        CoachStep.REPEAT -> readingSentence(taste, a.reading, a.puck) + " " + stringResource(R.string.coach_repeat_body)
         CoachStep.PUCK_PREP -> readingSentence(taste, a.reading, a.puck) + " " +
             stringResource(if (a.puck == PuckIssue.UNEVEN) R.string.coach_prep_why_uneven else R.string.coach_prep_why_channeling)
         else -> readingSentence(taste, a.reading, a.puck) + " " + when (a.reason) {
@@ -648,6 +673,7 @@ private fun Advice(
     }
     val next = when (a.step) {
         CoachStep.PUCK_PREP -> stringResource(R.string.coach_prep_next, tasteWord)
+        CoachStep.REPEAT -> stringResource(R.string.coach_repeat_next, tasteWord)
         CoachStep.MATCH_GRIND, CoachStep.GRIND_NUDGE -> stringResource(R.string.coach_next_strength, tasteWord)
         CoachStep.CONFLICT -> stringResource(R.string.coach_conflict_next, tasteWord)
         CoachStep.STRENGTH -> stringResource(R.string.coach_next_temp, tasteWord)
@@ -657,6 +683,7 @@ private fun Advice(
     }
     val notes = a.notes.take(2).map { n ->
         when (n) {
+            CoachNote.DOSE_OFF -> stringResource(R.string.coach_note_dose, num(shot.doseG ?: 0.0), num(MachineFacts.drink(shot.drinkId)?.doseG ?: 0.0))
             CoachNote.PUCK_CHANNELING -> stringResource(R.string.coach_note_puck_channeling)
             CoachNote.PUCK_UNEVEN -> stringResource(R.string.coach_note_puck_uneven)
             CoachNote.PUCK_WET -> stringResource(R.string.coach_note_puck_wet)
@@ -685,6 +712,14 @@ private fun Advice(
                         "1" to stringResource(R.string.coach_prep_1),
                         "2" to stringResource(R.string.coach_prep_2),
                         "3" to stringResource(R.string.coach_prep_3),
+                    ),
+                    current = -1, target = -1, all = true,
+                )
+                CoachStep.REPEAT -> Options(
+                    listOf(
+                        "1" to stringResource(R.string.coach_repeat_1),
+                        "2" to stringResource(R.string.coach_repeat_2),
+                        "3" to stringResource(R.string.coach_repeat_3),
                     ),
                     current = -1, target = -1, all = true,
                 )
