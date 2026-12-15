@@ -115,7 +115,7 @@ fun categoryIcon(c: Category): IconSpec = CategoryIcons.getValue(c)
 @Composable
 fun MainScreen(
     vm: LuxeViewModel, onDrink: (Drink) -> Unit, onBeans: () -> Unit, onSetup: () -> Unit,
-    startCategory: Category = Category.ESPRESSO, onNewDrink: () -> Unit = {},
+    startCategory: Category = Category.ESPRESSO, onNewDrink: () -> Unit = {}, onMenu: () -> Unit = {},
 ) {
     val settings by vm.settings.collectAsState()
     val shots by vm.shots.collectAsState()
@@ -124,7 +124,13 @@ fun MainScreen(
     val profile = LocalMachineProfile.current
     val usual = MachineFacts.drink(usualId)?.takeIf { it.hasBrewGuide && profile.supports(it) } ?: MachineFacts.defaultDrink(profile)
     // "Mine" always shows, even empty: it holds the way to write down the first drink.
-    val categories = remember(profile) { Category.entries.filter { it == Category.MINE || MachineFacts.drinksIn(it, profile).isNotEmpty() } }
+    // Recipes and Community moved into the Menu (2026-12-15 redesign): Home keeps the machine's own drinks.
+    val categories = remember(profile) {
+        Category.entries.filter {
+            it != Category.RECIPES && it != Category.COMMUNITY &&
+                (it == Category.MINE || MachineFacts.drinksIn(it, profile).isNotEmpty())
+        }
+    }
     var category by rememberSaveable { mutableStateOf(startCategory) }
     if (category !in categories) category = categories.firstOrNull() ?: Category.ESPRESSO
     // Until the first shot (and while the guide was never finished) the hero card offers the setup guide.
@@ -161,10 +167,13 @@ fun MainScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(end = beanW + 20.dp),
             ) {
+                // The Menu (every composed drink) comes first, where it is never hidden under the coffee chip.
+                item { Pill(stringResource(R.string.menu_home), on = false, icon = Icons.Book, onClick = onMenu) }
                 items(categories.size) { i ->
                     val cat = categories[i]
                     Pill(stringResource(cat.nameRes), on = cat == category, icon = categoryIcon(cat)) { category = cat }
                 }
+
             }
             BeanChip(bean, Modifier.align(Alignment.CenterEnd).width(beanW), onBeans, toggleTheme)
         }

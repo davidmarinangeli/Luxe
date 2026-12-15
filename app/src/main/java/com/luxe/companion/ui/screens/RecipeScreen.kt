@@ -96,6 +96,8 @@ import com.luxe.companion.data.machine.MyDrinks
 import com.luxe.companion.data.machine.MyStep
 import com.luxe.companion.ui.components.Cta
 import com.luxe.companion.ui.components.BackNext
+import com.luxe.companion.ui.components.LinkAction
+import com.luxe.companion.data.Pantry
 import com.luxe.companion.ui.components.DrinkGlass
 import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
@@ -168,6 +170,8 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
     val steps = recipeSteps(recipe, base, milk, grind, temp)
     val guide = recipe.kind != DrinkKind.RECIPE
     var step by rememberSaveable(recipe.id, single) { mutableIntStateOf(startStep) }
+    val pantrySettings by vm.settings.collectAsState()
+    val have = remember(pantrySettings) { Pantry.have(pantrySettings) }
     val cur = step.coerceIn(0, steps.lastIndex)
 
     val usuallySingle = hasSingle && !single && usualId == MachineFacts.SINGLE_ESPRESSO.id
@@ -354,6 +358,9 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
                                 onGuide = { base?.let { vm.recipeFor = recipe; onGuide(it) } },
                                 onNext = ::forward,
                                 ear = if (s.froth) { { FrothEar(vm) } } else null,
+                                finished = Pantry.usedAt(recipe, i).flatMap { it.alts.filter { a -> a in have } }.distinct().map { ing ->
+                                    stringResource(R.string.finished_x, stringResource(ing.nameRes)) to { vm.put(ing.key, "0") }
+                                },
                             )
                             else -> UpcomingStep(i + 1, s.title) { if (showcase) showcase = false; step = i }
                         }
@@ -718,6 +725,7 @@ private fun OpenRecipeStep(
     n: Int, s: RStep, note: String?, modifier: Modifier, next: String,
     onBack: (() -> Unit)?, onGuide: () -> Unit, onNext: () -> Unit,
     ear: (@Composable () -> Unit)? = null,
+    finished: List<Pair<String, () -> Unit>> = emptyList(),
 ) {
     val c = LocalLuxe.current
     Column(
@@ -732,6 +740,10 @@ private fun OpenRecipeStep(
         if (note != null) NoteCard(note, Modifier.padding(start = 46.dp), inline = true)
         if (s.guide) Ghost(stringResource(R.string.rc_guide), Modifier.padding(start = 46.dp), icon = Icons.Play, onClick = onGuide)
         if (ear != null) Box(Modifier.padding(start = 46.dp)) { ear() }
+        // "Finito" (owner, 2026-12-15): the step that uses the last of something unticks it in My inventory.
+        if (finished.isNotEmpty()) Row(Modifier.padding(start = 40.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            for ((label, act) in finished.take(3)) LinkAction(label, arrow = false, onClick = act)
+        }
         BackNext(next, onBack, onNext, Modifier.padding(start = 46.dp))
     }
 }
