@@ -7,8 +7,9 @@
 Prints the edges it finds next to the mic detector's pump_on/pump_off and the owner's taps, with the
 difference in seconds, so its thresholds can be tuned before it drives the timer. Same maths as the
 Kotlin class: spread (std dev) of the magnitude within each 100 ms frame in dB(milli-g), floor = quieter
-tenth of the last 10 s while off, 3 frames over/under floor + RISE_DB to switch.
-Pass --rise 12 to try another threshold. Needs only the standard library.
+tenth of the last 10 s while off; a frame counts only if it is RISE_DB over the floor AND the last 200 ms
+carry a line at the mains frequency TONE_DB over its neighbours ±15 Hz; 3 frames in a row switch.
+Pass --rise 12 / --tone 6 / --mains 60 to try other values, --no-tone to see what the level alone does. Needs only the standard library.
 """
 import csv
 import json
@@ -21,15 +22,38 @@ HOP = 0.1
 FRAMES = 3
 FLOOR_FRAMES = 100
 MIN_FLOOR_FRAMES = 10
+WIN = 0.2
+SIDE = 15.0
 
 
-def detect(rows, rise):
+def tonal(recent, mains, tone_db):
+    if len(recent) < 8:
+        return False
+    t0 = recent[0][0]
+    span = max(recent[-1][0] - t0, 1e-9)
+    mean = sum(m for _, m in recent) / len(recent)
+
+    def power(f):
+        re = im = 0.0
+        for t, m in recent:
+            w = (0.5 - 0.5 * math.cos(2 * math.pi * (t - t0) / span)) * (m - mean)
+            ph = 2 * math.pi * f * (t - t0)
+            re += w * math.cos(ph)
+            im -= w * math.sin(ph)
+        return re * re + im * im
+
+    side = (power(mains - SIDE) + power(mains + SIDE)) / 2
+    return 10 * math.log10((power(mains) + 1e-12) / (side + 1e-12)) > tone_db
+
+
+def detect(rows, rise, tone_db=10.0, mains=50.0):
     """rows: (t_s, x, y, z) accelerometer readings in time order. Returns [(on, t_s)]."""
     edges = []
     start = None
     s1 = s2 = 0.0
     count = 0
     history, floor, on, streak = [], float("nan"), False, 0
+    recent = []
     for t, x, y, z in rows:
         m = math.sqrt(x * x + y * y + z * z) - G
         if start is None:
@@ -44,7 +68,7 @@ def detect(rows, rise):
                     if len(history) > FLOOR_FRAMES:
                         history.pop(0)
                     floor = sorted(history)[len(history) // 10]
-                loud = len(history) >= MIN_FLOOR_FRAMES and db > floor + rise
+                loud = len(history) >= MIN_FLOOR_FRAMES and db > floor + rise and (tone_db is None or tonal(recent, mains, tone_db))
                 streak = streak + 1 if loud != on else 0
                 if streak >= FRAMES:
                     on, streak = loud, 0
@@ -53,6 +77,9 @@ def detect(rows, rise):
         s1 += m
         s2 += m * m
         count += 1
+        recent.append((t, m))
+        while t - recent[0][0] > WIN:
+            recent.pop(0)
     return edges
 
 
@@ -69,9 +96,9 @@ def load(base):
     return rows, marks
 
 
-def report(base, rise):
+def report(base, rise, tone_db, mains):
     rows, marks = load(base)
-    edges = detect(rows, rise)
+    edges = detect(rows, rise, tone_db, mains)
     print(f"\n{base.name}  ({len(rows)} accel readings)")
     mic = [(m["what"].endswith("_on"), m["s"]) for m in marks if m["what"] in ("pump_on", "pump_off")]
     for m in marks:
@@ -102,12 +129,17 @@ def bases(arg):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    rise = 15.0
-    if "--rise" in args:
-        i = args.index("--rise")
-        rise = float(args[i + 1])
-        del args[i : i + 2]
+    opts = {"--rise": 15.0, "--tone": 10.0, "--mains": 50.0}
+    for k in list(opts):
+        if k in args:
+            i = args.index(k)
+            opts[k] = float(args[i + 1])
+            del args[i : i + 2]
+    tone_db = opts["--tone"]
+    if "--no-tone" in args:
+        args.remove("--no-tone")
+        tone_db = None
     if not args:
         sys.exit(__doc__)
     for b in bases(args[0]):
-        report(b, rise)
+        report(b, opts["--rise"], tone_db, opts["--mains"])

@@ -33,6 +33,8 @@ class MotionLog(
     private val context: Context,
     /** Pump vibration felt by [VibrationDetector], live: on/off and the time from the recording's start (ns). */
     private val onVibration: ((on: Boolean, sinceStartNs: Long) -> Unit)? = null,
+    /** The pump buzzes at the mains frequency (50 Hz EU/UK, 60 Hz US/CA); read at each start. */
+    private val mainsHz: () -> Double = { PumpDetector.DEFAULT_MAINS_HZ },
 ) : SensorEventListener {
     private val sm = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager?
     private val sensors: List<Pair<String, Sensor>> = listOfNotNull(
@@ -66,7 +68,7 @@ class MotionLog(
         t0Ns = t0Elapsed * 1_000_000
         maxNs = maxS * 1_000_000_000L
         counts.clear(); firstNs.clear(); lastNs.clear(); clockSkewNs = null
-        vibration = onVibration?.let { cb -> VibrationDetector { on, at -> cb(on, at - t0Ns) } }
+        vibration = onVibration?.let { cb -> VibrationDetector(mainsHz()) { on, at -> cb(on, at - t0Ns) } }
         out = runCatching { file.bufferedWriter().apply { write("t_s,s,x,y,z\n") } }.getOrNull() ?: return
         val w = HandlerThread("motion-probe").apply { start() }
         worker = w

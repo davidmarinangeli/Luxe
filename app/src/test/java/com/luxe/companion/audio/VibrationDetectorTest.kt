@@ -47,6 +47,24 @@ class VibrationDetectorTest {
         assertTrue(run(30.0, { false }, bump = { if (it in 15.0..15.15) 2.0 * sin(2 * PI * 30 * it) else 0.0 }).none { it.first })
     }
 
+    @Test fun handlingTheMachineIsNot() {
+        // Locking the portafilter: a second of strong broadband shaking (fooled the level-only detector).
+        assertTrue(run(30.0, { false }, bump = { if (it in 15.0..16.0) 0.8 * rnd.nextDouble(-1.0, 1.0) else 0.0 }).none { it.first })
+    }
+
+    @Test fun aSixtyHertzPumpNeedsTheUsMains() {
+        val e = mutableListOf<Boolean>()
+        val d = VibrationDetector(mainsHz = 60.0) { on, _ -> e += on }
+        var i = 0
+        while (i / hz < 30) {
+            val t = i / hz
+            val v = .01 * rnd.nextDouble(-1.0, 1.0) + (if (t > 10) .5 * sin(2 * PI * 60 * t) else 0.0)
+            d.feed((t * 1e9).toLong(), 0f, (9.81 + v).toFloat(), 0f)
+            i++
+        }
+        assertEquals(listOf(true), e)
+    }
+
     @Test fun aWeakBuzzUnderTheThresholdIsNot() {
         // ~6 dB over the floor: a fridge compressor through the counter, not the pump.
         assertTrue(run(30.0, { it > 10 }, buzz = 0.02).none { it.first })

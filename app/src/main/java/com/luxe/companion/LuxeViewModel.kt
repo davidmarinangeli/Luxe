@@ -399,7 +399,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
 
     private var grindDetector: GrindDetector? = null
     private val grindProbe = PumpProbe(
-        File(app.filesDir, "audio"), prefix = "grind", keepMark = "next", event = "grind", motion = { p -> MotionLog(app, p::vibrationMark) },
+        File(app.filesDir, "audio"), prefix = "grind", keepMark = "next", event = "grind", motion = { p -> MotionLog(app, p::vibrationMark) { currentProfile().mainsHz } },
         detector = { cb ->
             // The grinder's noise, and its beep at the end of the dose (owner's recording, 2026-12-12): either ends the step.
             val noise = GrindDetector(cb).also { grindDetector = it }
@@ -482,7 +482,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     private var frothDetector: BeepDetector? = null
     private val frothBeeps = ArrayDeque<Long>()
     private val frothProbe = PumpProbe(
-        File(app.filesDir, "audio"), prefix = "froth", keepMark = "next", event = "beep", motion = { p -> MotionLog(app, p::vibrationMark) },
+        File(app.filesDir, "audio"), prefix = "froth", keepMark = "next", event = "beep", motion = { p -> MotionLog(app, p::vibrationMark) { currentProfile().mainsHz } },
         detector = { cb -> BeepDetector { a, b -> cb(true, a); cb(false, b) }.also { frothDetector = it } },
     ) { on, at -> if (on) viewModelScope.launch { onFrothBeep(at) } }
 
@@ -541,7 +541,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     private var pumpDetector: PumpDetector? = null
     private val probe = PumpProbe(
         File(app.filesDir, "audio"),
-        motion = { p -> MotionLog(app, p::vibrationMark) },
+        motion = { p -> MotionLog(app, p::vibrationMark) { currentProfile().mainsHz } },
         detector = { cb ->
             PumpDetector(mainsHz = currentProfile().mainsHz, onChange = cb).also { pumpDetector = it }
         },
