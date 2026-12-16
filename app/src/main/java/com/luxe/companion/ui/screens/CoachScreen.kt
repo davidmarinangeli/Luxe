@@ -214,6 +214,7 @@ fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: ()
                             analysing = after != null && after.id in vm.analysing, t = t,
                             saveLabel = stringResource(if (next.isNotEmpty()) R.string.coach_save_apply else R.string.coach_save),
                             onChange = { evaluated = false }, onDetails = { details = true }, onSave = save,
+                            setStrength = { dots -> vm.setShotStrength(shot.id, dots) }, reanalyse = { vm.reanalyse(it) },
                         )
                     }
                 }
@@ -232,19 +233,31 @@ private fun Verdict(
     shot: ShotEntity, label: String, r: Reading, taste: Taste?, a: CoachAdvice?, bean: BeanEntity?,
     gem: GemState?, useGemini: Boolean, onUse: (Boolean) -> Unit, puck: PuckEntity?, analysing: Boolean, t: Float,
     saveLabel: String, onChange: () -> Unit, onDetails: () -> Unit, onSave: () -> Unit,
+    setStrength: (Int) -> Unit, reanalyse: (PuckEntity) -> Unit,
 ) {
     val c = LocalLuxe.current
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(Modifier.width(340.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // The left keeps the shot's numbers (owner, 2026-12-16: the column felt empty without them); it scrolls under a
+        // fade when the puck does not fit.
+        val left = rememberScrollState()
+        Column(
+            Modifier.width(340.dp).fillMaxHeight()
+                .then(if (left.canScrollForward) Modifier.fadeBottom(.88f) else Modifier)
+                .verticalScroll(left),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             Row(Modifier.rise(t, 0), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Txt(label, Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, color = c.soft, lineHeight = 18.sp, maxLines = 2)
                 taste?.let { ShotTaste(it) }
                 LinkAction(stringResource(R.string.coach_change), arrow = false, onClick = onChange)
             }
             Measure(r, calm = taste == Taste.BALANCED, modifier = Modifier.rise(t, 1))
-            Txt(facts(shot, r), Modifier.rise(t, 2).padding(start = 4.dp), size = 14.sp, color = c.mute, maxLines = 2, lineHeight = 19.sp)
-            // The puck only when a photo was taken: it can change the step.
-            if (puck != null) PuckTile(puck, analysing, Modifier.rise(t, 3)) {}
+            if (taste != null) {
+                Summary(shot, r, t, calm = taste == Taste.BALANCED, setStrength = setStrength)
+                PuckTile(puck, analysing, Modifier.rise(t, 3), reanalyse)
+            } else {
+                Txt(facts(shot, r), Modifier.rise(t, 2).padding(start = 4.dp), size = 14.sp, color = c.mute, maxLines = 2, lineHeight = 19.sp)
+            }
         }
         Column(
             Modifier.weight(1f).fillMaxHeight().rise(t, 2).glass(24.dp).padding(horizontal = 20.dp, vertical = 16.dp),
@@ -453,7 +466,7 @@ private fun Details(
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(Modifier.width(340.dp).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                LinkAction(stringResource(R.string.coach_back), arrow = false, onClick = onBack)
+                BackButton(onBack)
                 Txt(label, Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, color = c.soft, maxLines = 2, lineHeight = 18.sp)
             }
             Summary(shot, r, 1f, calm = taste == Taste.BALANCED) { dots -> vm.setShotStrength(shot.id, dots) }

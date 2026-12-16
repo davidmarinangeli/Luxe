@@ -146,7 +146,7 @@ fun MenuPanel(
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth().height(40.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(sections.size) { i ->
                     val (k, ds) = sections[i]
                     KindChip(stringResource(k.nameRes), ds.size, k == current) {
@@ -154,10 +154,12 @@ fun MenuPanel(
                     }
                 }
             }
-            Ghost(stringResource(R.string.menu_inventory), height = 40.dp, icon = Icons.ShoppingList, onClick = onInventory)
         }
         if (shown.isEmpty()) {
-            UnlockCard(unlocks, Modifier.fillMaxWidth().weight(1f), onUnlock, empty = true)
+            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                PantryCard(have.size, unlocks, Modifier.weight(1f).fillMaxHeight(), onInventory, onUnlock, empty = true)
+                NewDrinkTile(Modifier.width(220.dp).fillMaxHeight(), onNewDrink)
+            }
             return@Column
         }
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
@@ -196,6 +198,7 @@ fun MenuPanel(
                 state = state,
                 horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
+                item(key = "pantry") { PantryCard(have.size, unlocks, Modifier.width(tileW * 1.4f).fillMaxHeight(), onInventory, onUnlock) }
                 item(key = "new") { NewDrinkTile(Modifier.width(tileW * .8f).fillMaxHeight(), onNewDrink) }
                 itemsIndexed(columns, key = { _, col -> col.second.first().id }) { ci, (_, col) ->
                     Column(Modifier.width(tileW).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
@@ -207,9 +210,6 @@ fun MenuPanel(
                         }
                         if (col.size == 1) Spacer(Modifier.weight(1f))
                     }
-                }
-                if (unlocks.isNotEmpty()) item(key = "unlock") {
-                    UnlockCard(unlocks, Modifier.width(tileW * 1.3f).fillMaxHeight(), onUnlock)
                 }
             }
         }
@@ -235,20 +235,31 @@ private fun KindChip(label: String, count: Int, on: Boolean, onClick: () -> Unit
     }
 }
 
-/** The Menu's last card: what one more ingredient would bring back, and the way to the unlock view. */
+/**
+ * My inventory and One item away in one card, first in the Menu (owner, 2026-12-16: "they talk about the same thing").
+ * How many items are ticked, what one more would bring back, and both ways in.
+ */
 @Composable
-private fun UnlockCard(unlocks: List<Pair<Ingredient, List<Drink>>>, modifier: Modifier, onUnlock: () -> Unit, empty: Boolean = false) {
+private fun PantryCard(
+    ticked: Int, unlocks: List<Pair<Ingredient, List<Drink>>>, modifier: Modifier,
+    onInventory: () -> Unit, onUnlock: () -> Unit, empty: Boolean = false,
+) {
     val c = LocalLuxe.current
-    Column(
-        modifier.press(onClick = onUnlock).glass(24.dp).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Lab(stringResource(R.string.unlock_title), color = c.acc)
-        Txt(
-            if (empty) stringResource(R.string.menu_empty) else unlockLine(unlocks).orEmpty(),
-            Modifier.weight(1f), size = 17.sp, weight = FontWeight.SemiBold, color = c.ink, lineHeight = 23.sp, minSize = 14.sp,
-        )
-        LinkAction(stringResource(R.string.menu_unlock), onClick = onUnlock)
+    Column(modifier.glass(24.dp).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Lab(stringResource(R.string.menu_inventory), Modifier.weight(1f), color = c.acc)
+            Txt(stringResource(R.string.inv_count, ticked), size = 14.sp, color = c.mute, maxLines = 1, minSize = 12.sp)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            val line = unlockLine(unlocks)
+            if (!empty && line != null) Txt(stringResource(R.string.unlock_title), size = 14.sp, color = c.mute, maxLines = 1)
+            Txt(
+                if (empty) stringResource(R.string.menu_empty) else line ?: stringResource(R.string.unlock_none),
+                size = 17.sp, weight = FontWeight.SemiBold, color = c.ink, lineHeight = 23.sp, minSize = 14.sp,
+            )
+        }
+        Ghost(stringResource(R.string.inv_edit), height = 48.dp, icon = Icons.ShoppingList, onClick = onInventory)
+        if (unlocks.isNotEmpty()) LinkAction(stringResource(R.string.menu_unlock), onClick = onUnlock)
     }
 }
 
@@ -436,7 +447,7 @@ private fun NoteEditor(title: String, start: String, onSave: (String) -> Unit, o
 
 /** Round glass "back" button at the start of a sub-screen's header. */
 @Composable
-private fun BackButton(onBack: () -> Unit) {
+internal fun BackButton(onBack: () -> Unit) {
     val c = LocalLuxe.current
     val desc = stringResource(R.string.rc_back)
     Box(

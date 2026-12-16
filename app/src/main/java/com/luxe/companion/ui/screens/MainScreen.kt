@@ -177,8 +177,12 @@ fun MainScreen(
         val cats = rememberLazyListState()
         val back = cats.canScrollBackward
         val more = cats.canScrollForward
+        // The way back to the counter is a round back button beside the chips, not a chip (owner, 2026-12-16: it read
+        // like one more kind of drink).
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        BackButton { counter = true; menu = false }
         LazyRow(
-            Modifier.fillMaxWidth().height(52.dp)
+            Modifier.weight(1f).height(52.dp)
                 .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawContent()
@@ -195,12 +199,12 @@ fun MainScreen(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            item { Pill(stringResource(R.string.usual), on = false, icon = Icons.Back) { counter = true; menu = false } }
             items(categories.size) { i ->
                 val cat = categories[i]
                 Pill(stringResource(cat.nameRes), on = !menu && cat == category, icon = categoryIcon(cat)) { category = cat; menu = false }
             }
             item { Pill(stringResource(R.string.menu_count_chip, menuCount), on = menu, icon = Icons.Book) { menu = true } }
+        }
         }
         val drinks = MachineFacts.drinksIn(category, profile)
         // The grid holds 6 tiles; a longer list (ES701 espresso: + ristretto and lungo) swipes sideways.

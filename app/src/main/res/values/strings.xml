@@ -1236,6 +1236,8 @@
     <string name="menu_title">Menu</string>
     <string name="menu_home">Menu</string>
     <string name="menu_inventory">My inventory</string>
+    <string name="inv_count">%1$d items ticked</string>
+    <string name="inv_edit">Edit inventory</string>
     <string name="menu_more_with">%1$d more with %2$s</string>
     <string name="menu_with">%1$d with %2$s</string>
     <string name="menu_unlock">See what unlocks</string>

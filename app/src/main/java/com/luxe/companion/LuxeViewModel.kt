@@ -59,6 +59,8 @@ import kotlinx.coroutines.launch
 private const val SAME_END_MS = 3000L
 /** "Macino…" shows once a heard grind has lasted this long past the detector's on-edge (phantom starts are 0.7–1.6 s). */
 private const val GRIND_SHOW_MS = 1000L
+/** A grinder beep heard sooner than this after the grinder started is the START GRIND press, not the end. */
+private const val BEEP_MIN_RUN_MS = 3000L
 
 /** The frother's three end beeps come a second apart: all three within this window. */
 private const val FROTH_END_WINDOW_MS = 3500L
@@ -541,10 +543,18 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** The grinder beeps as the dose ends: the step moves on even if the noise was not heard. */
+    /**
+     * The grinder beeps as the dose ends, but also when START GRIND is pressed (owner, 2026-12-16: the step jumped to
+     * Tamp as grinding began). With the grinder ear on, a beep only counts once the grinder has been heard running for
+     * [BEEP_MIN_RUN_MS]; with the beep alone it still moves the step on.
+     */
     private fun onGrindBeep() {
         val now = SystemClock.elapsedRealtime()
         if (now - grindEndedAt <= SAME_END_MS) return
+        if (AppPrefs.audioGrindOn(settings.value) && (!grindHeard || now - grindStartedAt < BEEP_MIN_RUN_MS)) {
+            grindProbe.mark("beep_early")
+            return
+        }
         grindEndedAt = now
         if (grindHeard) lastGrindS = (now - grindStartedAt) / 1000.0
         grindHeard = false
