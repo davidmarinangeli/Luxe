@@ -946,3 +946,17 @@ button.step-ear { align-self: flex-start; }
   .step-card.grind > :last-child { margin-top: auto; }
   .step-card.grind .step-ear ~ .backnext { margin-top: 0; }
 }
+/* Install chip on Home (install.ts) */
+.install-chip { display: inline-flex; align-items: center; gap: 6px; color: var(--acc); }
+.install-chip svg { transform: rotate(90deg); }
+.install-help { max-width: 420px; margin: auto; display: flex; flex-direction: column; gap: 12px; padding: 20px; }
+.install-chip b, .install-bar b { color: var(--acc); font-weight: 700; }
+.install-bar { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 16px; border-radius: 18px; color: var(--soft); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.install-bar svg, .install-chip svg { color: var(--acc); }
+.install-bar svg { transform: rotate(90deg); flex: none; }
+/* Narrow phones: the coffee chip takes its own row under the greeting instead of being squeezed. */
+@media (max-width: 519px) {
+  .home .top { flex-wrap: wrap; row-gap: 10px; }
+  .home .top .title { flex: 1 1 auto; }
+  .home .top .bean-chip { order: 3; margin-left: 0; max-width: none; flex: 1 1 100%; }
+}

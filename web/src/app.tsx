@@ -8,6 +8,8 @@ import { Home } from './screens/home';
 import { Brew, Recipe } from './screens/brew';
 import { Timer } from './screens/timer';
 import { PuckCheck } from './screens/puck';
+import { ios, standalone, useInstall } from './install';
+import { InstallChip } from './screens/install';
 import { GEMINI_KEY } from './puck';
 import { AI_SHOT, testKey } from './shotreader';
 import { prefetchPhotos } from './guide';
@@ -47,6 +49,7 @@ export function App() {
   const code = M.models.find((m) => m.id === model)?.code ?? 'ES601';
   const top = (
     <div class="top-actions">
+      <InstallChip where="top" />
       <button class="round-ic glass" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="theme">
         <Icon name={theme === 'dark' ? 'Drop' : 'Cup'} size={18} />
       </button>
@@ -81,8 +84,6 @@ export function App() {
   );
 }
 
-const standalone = () => matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
-const ios = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 /** First run: the machine. Later (the machine chip on Home): language, machine, region, backup, install. */
 function Setup(props: { model: string; region: string; lang: Lang; onLang: (l: Lang) => void; onRegion: (r: string) => void; onPick: (m: string) => void; onDone?: () => void }) {
@@ -94,7 +95,7 @@ function Setup(props: { model: string; region: string; lang: Lang; onLang: (l: L
     a.click();
   };
   const restore = (f?: File) => { if (f) f.text().then((txt) => { const n = restoreJson(txt); setMsg(n == null ? t('web_import_bad') : t('web_imported', n)); }); };
-  const prompt = (window as any).luxeInstall;
+  const inst = useInstall();
   return (
     <main class="page setup">
       <div class="lab">{props.onDone ? t('web_settings') : t('onb_eyebrow')}</div>
@@ -125,7 +126,7 @@ function Setup(props: { model: string; region: string; lang: Lang; onLang: (l: L
             <section class="glass card">
               <Lab>{t('web_install')}</Lab>
               <p class="soft">{ios() ? t('web_install_ios') : t('web_install_android')}</p>
-              {prompt ? <Ghost icon="Arrow" label={t('web_install_go')} onClick={() => prompt.prompt()} /> : null}
+              {inst.can ? <Ghost icon="Arrow" label={t('web_install_go')} onClick={() => void inst.install()} /> : null}
             </section>
           ) : null}
           <AudioCard />
