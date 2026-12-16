@@ -254,7 +254,7 @@ em { font-style: normal; color: var(--acc); font-weight: 600; }
 .tr-breathe { fill: none; stroke: var(--fill); stroke-width: 2; animation: trBreathe .9s ease-in-out infinite alternate; }
 @keyframes trBreathe { from { opacity: 0; } to { opacity: .55; } }
 .tring-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--ink); text-align: center; padding-top: 6px; pointer-events: none; }
-.tring-face .sub { max-width: 160px; font-size: 14px; line-height: 18px; color: var(--soft); }
+.tring-face .sub { max-width: 140px; font-size: 14px; line-height: 18px; color: var(--soft); }
 .press { color: var(--acc); font-size: 36px; display: flex; flex-direction: column; line-height: 1.08; }
 .huge { font-size: 64px; letter-spacing: -.04em; font-variant-numeric: tabular-nums; line-height: 1.05; }
 .window { display: flex; align-items: center; gap: 8px; justify-content: center; flex-wrap: wrap; min-height: 34px; margin: 0; }
@@ -770,3 +770,22 @@ em { font-style: normal; color: var(--acc); font-weight: 600; }
   .sum-rows { flex: 1; }
   .summary .sum-rows { gap: 8px; }
 }
+
+/* EarRow: the microphone's row under the ring (and in guide cards). */
+.ear-row { display: flex; align-items: center; gap: 10px; height: 40px; width: min(300px, 100%); padding: 0 12px; border-radius: 14px; background: color-mix(in srgb, var(--fill) 10%, transparent); }
+.light .ear-row { background: color-mix(in srgb, var(--fill) 16%, transparent); }
+.ear-dot { position: relative; width: 18px; height: 18px; flex: none; }
+.ear-dot::before, .ear-dot::after { content: ''; position: absolute; inset: 0; margin: auto; border-radius: 50%; background: var(--fill); }
+.ear-dot::after { width: 42%; height: 42%; }
+.ear-dot::before { width: 100%; height: 100%; opacity: 0; animation: ear-pulse 1.4s linear infinite; }
+.ear-row.heard .ear-dot::before { animation: none; }
+@keyframes ear-pulse { from { transform: scale(.45); opacity: .5; } to { transform: scale(1); opacity: 0; } }
+.ear-text { font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.ear-row.heard .ear-text { color: var(--acc); }
+.ear-meter { flex: 1; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.ear-meter i { display: block; height: 100%; background: var(--fill); transition: width .1s linear; }
+.under-ring { min-height: 34px; display: flex; align-items: center; justify-content: center; width: 100%; }
+.under-ring .ghost-btn { height: 34px; min-height: 34px; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.setting-row > span { font-size: 16px; color: var(--ink); }
+.setting-row .segmented { width: 148px; flex: none; }

@@ -1264,6 +1264,7 @@
    "integratedTamper": false,
    "jugMinMl": 65,
    "jugMaxMl": 235,
+   "mainsHz": 50,
    "froths": [
     "thin",
     "thick"
@@ -1301,6 +1302,7 @@
    "integratedTamper": false,
    "jugMinMl": 65,
    "jugMaxMl": 235,
+   "mainsHz": 60,
    "froths": [
     "thin",
     "thick"
@@ -1355,6 +1357,7 @@
    "integratedTamper": false,
    "jugMinMl": 65,
    "jugMaxMl": 235,
+   "mainsHz": 50,
    "froths": [
     "steamed",
     "thin",
@@ -1407,6 +1410,7 @@
    "integratedTamper": false,
    "jugMinMl": 65,
    "jugMaxMl": 235,
+   "mainsHz": 60,
    "froths": [
     "steamed",
     "thin",
@@ -1470,6 +1474,7 @@
    "integratedTamper": true,
    "jugMinMl": 65,
    "jugMaxMl": 355,
+   "mainsHz": 50,
    "froths": [
     "steamed",
     "thin",
@@ -1534,6 +1539,7 @@
    "integratedTamper": true,
    "jugMinMl": 65,
    "jugMaxMl": 355,
+   "mainsHz": 60,
    "froths": [
     "steamed",
     "thin",

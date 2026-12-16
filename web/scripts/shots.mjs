@@ -12,7 +12,7 @@ try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(
 const out = process.argv[2] ?? 'shots';
 const only = process.argv[3]?.split(',');
 mkdirSync(out, { recursive: true });
-const server = spawn('npx', ['vite', 'preview', '--port', '4178', '--strictPort'], { stdio: 'pipe' });
+const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', '4178', '--strictPort'], { stdio: 'pipe' });
 await new Promise((r) => server.stdout.on('data', (d) => String(d).includes('4178') && r()));
 const url = 'http://localhost:4178/Luxe/';
 

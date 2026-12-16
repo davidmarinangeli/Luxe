@@ -14,7 +14,7 @@ export interface Drink {
   label?: string; mine?: import('./mine').MyDrink;
 }
 export interface Ingredient { id: string; name: string; shelf: string; default: boolean }
-export interface Profile { drinks: string[]; singleBasket: boolean; integratedTamper: boolean; jugMinMl: number; jugMaxMl: number; froths: string[] }
+export interface Profile { drinks: string[]; singleBasket: boolean; integratedTamper: boolean; jugMinMl: number; jugMaxMl: number; mainsHz: number; froths: string[] }
 export interface Model { id: string; code: string; name: string; short: string; summary: string }
 
 export const M = data as unknown as {

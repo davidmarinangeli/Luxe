@@ -70,6 +70,7 @@ class WebDataExport {
                 put("integratedTamper", p.hasIntegratedTamper)
                 put("jugMinMl", p.jugMinMl)
                 put("jugMaxMl", p.jugMaxMl)
+                put("mainsHz", p.mainsHz)
                 put("froths", JSONArray(Froth.entries.filter { it in p.frothPresets }.map { it.name.lowercase() }))
             })
         }

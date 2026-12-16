@@ -1,15 +1,20 @@
 // Shot timer (TimerScreen on the phone): phases on the left, the steel ring in the middle, yield and the way to the
-// taste on the right. The web has no pump ear: Start is a tap, so it takes the place of "Start manually" as the Cta.
-import { useEffect, useMemo, useState } from 'preact/hooks';
+// taste on the right. With the microphone allowed it listens for the pump like the dock (ear.ts): the first pulse
+// starts it, the run after the pre-infusion pause is the extraction, and the end of that run stops it. Without the
+// mic, Start is a tap, so it takes the place of "Start manually" as the Cta.
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t, num } from '../i18n';
 import { drinkById, M, type Drink, drinkName } from '../machine';
 import { PRE_INFUSION_S, expectedSeconds, timeBand, usualYield, target, type Shot } from '../coach';
 import { activeBean, addMade, addShot, get, mineKey, num0, recKey, shots, tempKey, updateShot, DEFAULT_GRIND } from '../store';
-import { Cta, Ghost, Icon, Lab } from '../ui';
+import { Cta, EarRow, Ghost, Icon, Lab } from '../ui';
+import { Ear, type EarState } from '../ear';
 import { s1, type Go } from '../nav';
 import { BrewTags, Header } from './brew';
 
 const RING_S = 40; // the ring's full turn, as RING_SECONDS on the phone
+/** A pump run at least this long is the main extraction, shorter ones are the pre-infusion pulse (MAIN_MIN_MS). */
+const MAIN_MIN_MS = 5000;
 type Phase = 'ready' | 'running' | 'done';
 
 /** Half-second rounding of the window edges, as the phone writes them. */
@@ -20,7 +25,7 @@ const half = (v: number) => num(Math.round(v * 2) / 2);
  * second labels (band edges in amber), the progress arc (half amber before the first drop, full after) with a glowing
  * head, the first-drop marker, and a breathing ring until the shot is done.
  */
-function Ring({ phase, s, drip, band, estimate, hint }: { phase: Phase; s: number; drip: number | null; band: [number, number] | null; estimate: boolean; hint: string }) {
+function Ring({ phase, s, drip, band, estimate, hint, main, heard, listening }: { phase: Phase; s: number; drip: number | null; band: [number, number] | null; estimate: boolean; hint: string; main: number | null; heard: boolean; listening: boolean }) {
   const r = 150, rr = r - 19, fr = r - 25, w = 12;
   const C = 2 * Math.PI * rr;
   const frac = (v: number) => Math.max(0, Math.min(1, v / RING_S));
@@ -30,9 +35,12 @@ function Ring({ phase, s, drip, band, estimate, hint }: { phase: Phase; s: numbe
   const labels = phase === 'ready' ? [] : band
     ? [...[0, 10, 20, 30].filter((v) => Math.abs(v - lo) >= 4 && Math.abs(v - hi) >= 4), Math.round(lo), Math.round(hi)]
     : [0, 10, 20, 30];
-  const shown = estimate ? s - PRE_INFUSION_S : s;
-  const head = at(s, rr);
-  const dripAt = drip != null && drip > 0 ? at(drip, rr) : null;
+  // Once the ear has heard the main run, the ring is about the extraction (ringSeconds on the phone), first drop included.
+  const rs = main != null ? Math.max(0, s - main) : s;
+  const dr = drip != null ? drip - (main ?? 0) : null;
+  const shown = main != null ? rs : estimate ? s - PRE_INFUSION_S : s;
+  const head = at(rs, rr);
+  const dripAt = dr != null && dr > 0 ? at(dr, rr) : null;
   return (
     <div class="tring">
       <svg viewBox={`${-r} ${-r} ${2 * r} ${2 * r}`} class="tring-svg" aria-hidden="true">
@@ -48,14 +56,14 @@ function Ring({ phase, s, drip, band, estimate, hint }: { phase: Phase; s: numbe
           <line class={v % 5 ? 'tr-tick' : 'tr-tick major'} x1={0} x2={0} y1={-fr + 4} y2={-fr + 4 + (v % 5 ? 3 : 7)} transform={`rotate(${(v / RING_S) * 360})`} />
         ))}
         {labels.map((v) => { const [x, y] = at(v, fr - 25); return <text x={x} y={y} class={band && (v === Math.round(lo) || v === Math.round(hi)) ? 'tr-lab edge' : 'tr-lab'}>{v}</text>; })}
-        {s > 0 ? (
-          dripAt == null ? <circle r={rr} class="tr-arc pre" stroke-width={w} transform="rotate(-90)" {...arc(0, s)} />
+        {rs > 0 ? (
+          dripAt == null ? <circle r={rr} class="tr-arc pre" stroke-width={w} transform="rotate(-90)" {...arc(0, rs)} />
             : <>
-              <circle r={rr} class="tr-arc pre flat" stroke-width={w} transform="rotate(-90)" {...arc(0, drip!)} />
-              <circle r={rr} class="tr-arc" stroke-width={w} transform="rotate(-90)" {...arc(drip!, s)} />
+              <circle r={rr} class="tr-arc pre flat" stroke-width={w} transform="rotate(-90)" {...arc(0, dr!)} />
+              <circle r={rr} class="tr-arc" stroke-width={w} transform="rotate(-90)" {...arc(dr!, rs)} />
             </>
         ) : null}
-        {phase === 'running' && s > 0 ? <><circle cx={head[0]} cy={head[1]} r={13} class="tr-head-glow" /><circle cx={head[0]} cy={head[1]} r={7} class="tr-head" /></> : null}
+        {phase === 'running' && rs > 0 ? <><circle cx={head[0]} cy={head[1]} r={13} class="tr-head-glow" /><circle cx={head[0]} cy={head[1]} r={7} class="tr-head" /></> : null}
         {dripAt ? (
           <g class="tr-drip" transform={`translate(${dripAt[0]} ${dripAt[1]})`}>
             <circle r={9} class="bg" /><circle r={9} class="rim" />
@@ -69,13 +77,13 @@ function Ring({ phase, s, drip, band, estimate, hint }: { phase: Phase; s: numbe
           <>
             <Lab>{t('timer_now_machine')}</Lab>
             <span class="h press">{t('timer_press').split('\n').map((l) => <span>{l}</span>)}</span>
-            <span class="caption sub">{t('web_press_sub')}</span>
+            <span class="caption sub">{listening ? t('timer_press_sub') : t('web_press_sub')}</span>
           </>
         ) : (
           <>
-            <Lab>{t(estimate ? 'seconds_est' : 'seconds')}</Lab>
+            <Lab>{t(main != null ? 'seconds_main' : estimate ? 'seconds_est' : heard && phase === 'running' ? 'seconds_pre' : 'seconds')}</Lab>
             <span class="h huge">{s1(shown)}</span>
-            <span class="caption sub">{estimate ? t('timer_total_est') : hint}</span>
+            {phase === 'done' && main != null ? null : <span class="caption sub">{estimate ? t('timer_total_est') : hint}</span>}
           </>
         )}
       </div>
@@ -92,12 +100,53 @@ function DripButton({ marked, onClick }: { marked: boolean; onClick: () => void 
   );
 }
 
-export function Timer({ d, from, go }: { d: Drink; from?: string; go: Go }) {
+export function Timer({ d, from, go, mainsHz }: { d: Drink; from?: string; go: Go; mainsHz: number }) {
   const [startAt, setStartAt] = useState<number | null>(null);
   const [dripAt, setDripAt] = useState<number | null>(null);
   const [stopAt, setStopAt] = useState<number | null>(null);
   const [shot, setShot] = useState<Shot | null>(null);
+  const [mainStartS, setMainStartS] = useState<number | null>(null);
+  const [heard, setHeard] = useState(false);
+  const [pumpOn, setPumpOn] = useState(false);
+  const [ear, setEarState] = useState<EarState>('off');
   const [, tick] = useState(0);
+  // The pump's state machine runs on refs: its events come from the audio thread, outside a render.
+  const live = useRef({ startAt: null as number | null, stopped: false, runAt: 0, pulses: 0, main: null as number | null, pumpOn: false });
+  const stopRef = useRef<(at: number) => void>(() => {});
+  const earRef = useRef<Ear | null>(null);
+  const micOn = get('audio.pump') !== 'off' && Ear.supported();
+  const begin = (at: number) => {
+    Object.assign(live.current, { startAt: at, stopped: false, runAt: 0, pulses: 0, main: null });
+    setStartAt(at);
+  };
+  const onPump = (on: boolean, at: number) => {
+    const L = live.current;
+    L.pumpOn = on; setPumpOn(on);
+    if (on) {
+      if (L.startAt == null) { begin(at); setHeard(true); }
+      if (L.startAt != null && !L.stopped) {
+        L.runAt = Math.max(at, L.startAt);
+        // The run after the pre-infusion pause is the main extraction.
+        if (L.pulses > 0 && L.main == null) { L.main = (L.runAt - L.startAt) / 1000; setMainStartS(L.main); }
+      }
+      return;
+    }
+    if (L.startAt == null || L.stopped || L.runAt === 0) return;
+    if (at - L.runAt >= MAIN_MIN_MS) {
+      if (L.main == null) { L.main = (L.runAt - L.startAt) / 1000; setMainStartS(L.main); }
+      stopRef.current(at);
+    } else { L.pulses++; L.runAt = 0; }
+  };
+  const listen = () => {
+    if (!earRef.current) earRef.current = new Ear(mainsHz, (on, at) => onPump(on, at), setEarState);
+    void earRef.current.start();
+  };
+  // Listen at once where the browser already allows the mic; else "Enable microphone" asks with a tap.
+  useEffect(() => {
+    if (micOn) void Ear.granted().then((g) => { if (g) listen(); });
+    return () => earRef.current?.stop();
+  }, []);
+  const listening = ear === 'listening';
   useEffect(() => {
     if (startAt == null || stopAt != null) return;
     const id = setInterval(() => tick((n) => n + 1), 100);
@@ -116,30 +165,44 @@ export function Timer({ d, from, go }: { d: Drink; from?: string; go: Go }) {
   const mine = timed ? timeBand(history, beanId, d.id) : null;
   const band: [number, number] = expected ?? mine ?? [M.community.shotMinS, M.community.shotMaxS];
   // Timed by hand: the extraction is the total less the machine's pre-infusion, as the coach reads it.
-  const estimate = phase === 'done' && timed && s - PRE_INFUSION_S > 3;
-  const main = estimate ? s - PRE_INFUSION_S : null;
+  const estimate = phase === 'done' && timed && mainStartS == null && s - PRE_INFUSION_S > 3;
+  const main = mainStartS != null ? Math.max(0, s - mainStartS) : estimate ? s - PRE_INFUSION_S : null;
+  const pre = mainStartS ?? (estimate ? PRE_INFUSION_S : null);
   const fromD = drinkById(from);
+  const earLevel = useMemo(() => () => earRef.current?.level() ?? 0, []);
 
-  const stop = () => {
-    const at = performance.now();
+  const stop = (at = performance.now()) => {
+    const L = live.current;
+    if (L.startAt == null || L.stopped) return;
+    L.stopped = true;
+    // Stopped by hand during a long pump run: that run was the main extraction.
+    if (L.main == null && L.pumpOn && L.runAt > 0 && at - L.runAt >= MAIN_MIN_MS) { L.main = (L.runAt - L.startAt) / 1000; setMainStartS(L.main); }
     setStopAt(at);
-    const sec = (at - startAt!) / 1000;
+    const startAt = L.startAt;
+    const sec = (at - startAt) / 1000;
+    const drip = dripAt != null ? (dripAt - startAt) / 1000 : null;
     const saved = addShot({
       atMillis: Date.now(), drinkId: d.id, beanId, grindUsed: grind, grindRec: num0(recKey(d.id)),
       strengthDots: dots, brewTemp: d.tempControl === false ? null : get(tempKey()) ?? 'M',
       seconds: Math.round(sec * 10) / 10, firstDripSeconds: drip != null ? Math.round(drip * 10) / 10 : null,
-      yieldMl: null, taste: null, recipeId: from ?? null, mainStartS: null, doseG: null,
+      yieldMl: null, taste: null, recipeId: from ?? null, mainStartS: L.main != null ? Math.round(L.main * 10) / 10 : null, doseG: null,
     });
     if (from) addMade(from);
     setShot(saved);
   };
-  const reset = () => { setStartAt(null); setDripAt(null); setStopAt(null); setShot(null); };
+  stopRef.current = stop;
+  const reset = () => {
+    Object.assign(live.current, { startAt: null, stopped: false, runAt: 0, pulses: 0, main: null });
+    setStartAt(null); setDripAt(null); setStopAt(null); setShot(null); setMainStartS(null); setHeard(false);
+  };
 
   const windowLine = !timed ? t('no_time_target')
     : expected && usual != null ? t('timer_window_expected', num(usual), half(band[0]), half(band[1]))
       : mine ? t('timer_window_mine', half(band[0]), half(band[1])) : t('timer_window', band[0], band[1]);
   const verdict = main == null ? '' : main < band[0] ? t('timer_window_under') : main > band[1] ? t('timer_window_over') : t('timer_window_in');
-  const hint = phase === 'running' ? (dripAt == null && timed ? t('timer_wait_drip') : t('timer_wait_stop')) : t('timer_stopped');
+  const hint = phase === 'running'
+    ? heard && mainStartS == null ? t('timer_pre') : heard || pumpOn ? t('timer_main') : dripAt == null && timed ? t('timer_wait_drip') : t('timer_wait_stop')
+    : heard ? t('timer_heard_stop') : t('timer_stopped');
   const row = (label: string, v: string | null, accent = false) => <div class="phase"><span>{label}</span><b class={accent ? 'acc' : ''}>{v ?? '—'}</b></div>;
   const done = phase === 'done';
   const next = fromD
@@ -153,24 +216,35 @@ export function Timer({ d, from, go }: { d: Drink; from?: string; go: Go }) {
         <div class="timer-left">
           <section class="glass card phases">
             <Lab>{t('phases')}</Lab>
-            {row(t('phase_pre'), main != null ? `${s1(PRE_INFUSION_S)} s` : null)}
+            {row(t('phase_pre'), pre != null ? `${s1(pre)} s` : null)}
             {row(t('phase_main'), main != null ? `${s1(main)} s` : null, main != null)}
             {row(t('phase_drip'), drip != null ? `${s1(drip)} s` : null)}
             {row(t('phase_total'), phase === 'ready' ? null : `${s1(s)} s`)}
           </section>
           <div class="timer-hands">
-            {phase === 'ready' ? <Cta wide icon="Play" label={t('timer_start')} onClick={() => setStartAt(performance.now())} /> : null}
-            {phase === 'running' ? <><DripButton marked={dripAt != null} onClick={() => setDripAt(performance.now())} /><Cta wide label={t('timer_stop')} onClick={stop} /></> : null}
+            {phase === 'ready' ? listening
+              ? <Ghost wide icon="Play" label={t('timer_manual_start')} onClick={() => begin(performance.now())} />
+              : <Cta wide icon="Play" label={t('timer_start')} onClick={() => begin(performance.now())} /> : null}
+            {phase === 'running' ? <><DripButton marked={dripAt != null} onClick={() => setDripAt(performance.now())} /><Cta wide label={t('timer_stop')} onClick={() => stop()} /></> : null}
             {done ? <Ghost wide icon="Refresh" label={t('timer_new')} onClick={reset} /> : null}
           </div>
         </div>
         <div class="timer-ring">
-          <Ring phase={phase} s={s} drip={drip} band={timed ? band : null} estimate={estimate} hint={hint} />
-          <p class="caption center window">{timed ? <i class="swatch" /> : null}{windowLine}{done && verdict ? <> · <b>{verdict}</b></> : null}</p>
+          <Ring phase={phase} s={s} drip={drip} band={timed ? band : null} estimate={estimate} hint={hint} main={mainStartS} heard={heard} listening={listening} />
+          {!done && listening ? (
+            <div class="under-ring"><EarRow text={t(pumpOn ? 'pump_on' : 'step_brew_listening')} heard={pumpOn} level={earLevel} /></div>
+          ) : !done && micOn && ear !== 'unsupported' ? (
+            <div class="under-ring">
+              {ear === 'blocked' ? <p class="caption center window">{t('web_mic_blocked')}</p>
+                : <Ghost icon="Mic" label={t('mic_enable_short')} onClick={listen} disabled={ear === 'asking'} />}
+            </div>
+          ) : (
+            <p class="caption center window">{timed ? <i class="swatch" /> : null}{windowLine}{done && verdict ? <> · <b>{verdict}</b></> : null}</p>
+          )}
         </div>
         <div class="timer-right">
           {phase === 'ready'
-            ? <section class="glass card ready"><Lab>{t('timer_now')}</Lab><p>{t('web_ready_note')}</p></section>
+            ? <section class="glass card ready"><Lab>{t('timer_now')}</Lab><p>{listening ? t('timer_ready_note') : t('web_ready_note')}</p></section>
             : <YieldCard shot={shot} usual={usual} preset={target({ drinkId: d.id, strengthDots: dots } as Shot)} onShot={setShot} />}
           {!done ? <span class="dim-reason">{t('timer_after_shot')}</span> : null}
           <div class={`timer-next ${done ? 'on' : ''}`}>

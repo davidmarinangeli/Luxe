@@ -62,7 +62,7 @@ export function App() {
       {route.name === 'home' && <Home p={p} cat={route.cat} go={go} top={top} />}
       {route.name === 'brew' && d && <Brew key={d.id} d={d} p={p} from={route.from} step={route.step} go={go} />}
       {route.name === 'recipe' && d && <Recipe key={d.id} d={d} p={p} start={route.step ?? 0} go={go} />}
-      {route.name === 'timer' && d && <Timer d={d} from={route.from} go={go} />}
+      {route.name === 'timer' && d && <Timer d={d} from={route.from} go={go} mainsHz={p.mainsHz} />}
       {route.name === 'coach' && <Coach key={route.shot} id={route.shot} startDetails={route.details} go={go} />}
       {route.name === 'log' && <Log go={go} />}
       {route.name === 'care' && <Care key={route.topic} topic={route.topic} go={go} />}
@@ -121,6 +121,7 @@ function Setup(props: { model: string; region: string; lang: Lang; onLang: (l: L
               {prompt ? <Ghost icon="Arrow" label={t('web_install_go')} onClick={() => prompt.prompt()} /> : null}
             </section>
           ) : null}
+          <AudioCard />
           <section class="glass card">
             <Lab>{t('web_backup')}</Lab>
             <p class="soft">{t('web_backup_body')}</p>
@@ -136,5 +137,22 @@ function Setup(props: { model: string; region: string; lang: Lang; onLang: (l: L
         </>
       ) : null}
     </main>
+  );
+}
+
+/** Audio sensing (Settings on the phone): only the pump ear exists on the web so far. */
+function AudioCard() {
+  const [pump, setPump] = useSetting('audio.pump', 'on');
+  return (
+    <section class="glass card">
+      <Lab>{t('set_audio_sec')}</Lab>
+      <div class="setting-row">
+        <span>{t('set_audio_pump')}</span>
+        <div class="segmented fill">
+          {['off', 'on'].map((v) => <button class={(pump === 'off' ? 'off' : 'on') === v ? 'on' : ''} onClick={() => setPump(v)}>{t(`set_${v}`)}</button>)}
+        </div>
+      </div>
+      <p class="caption">{t('web_mic_note')}</p>
+    </section>
   );
 }

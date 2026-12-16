@@ -43,6 +43,7 @@ export const Icons = {
   Dial: { p: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M12 3v3.5'], s: 2.2 },
   Edit: { p: ['M4 20h4L19 9l-4-4L4 16z', 'M13.5 6.5l4 4'], s: 2 },
   Clock: { p: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 7v5l3 2'], s: 2 },
+  Mic: { p: ['M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z', 'M5.5 11a6.5 6.5 0 0 0 13 0', 'M12 17.5V21'], s: 2 },
   Thermo: { p: ['M10 4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0z', 'M12 10v6'], s: 2 },
   Help: { p: ['M9.2 9.2a2.9 2.9 0 1 1 4.3 2.5c-.9.5-1.5 1.1-1.5 2.1v.6', 'M12 17.6v.01'], s: 2.4 },
   ShoppingList: { p: ['M9 3.5h6v3H9z', 'M15 5h3v16H6V5h3', 'M9 11h.01M12 11h4M9 15h.01M12 15h4'], s: 1.9 },
@@ -313,4 +314,23 @@ export function RoundButton({ label, sign, onClick, repeat }: { label: string; s
   // After a hold the release is not one more step.
   const click = () => { if (held.current) { held.current = false; return; } onClick(); };
   return <button class="rb glass" aria-label={label} onClick={click} onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}>{sign}</button>;
+}
+
+/**
+ * EarRow (Vetrina.kt): what the microphone is listening for, a dot that pulses until it hears it (then amber words),
+ * and a live level meter read every 100 ms.
+ */
+export function EarRow({ text, heard, level }: { text: string; heard: boolean; level: () => number }) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setV(level()), 100);
+    return () => clearInterval(id);
+  }, [level]);
+  return (
+    <div class={`ear-row ${heard ? 'heard' : ''}`} role="status">
+      <span class="ear-dot" aria-hidden="true" />
+      <span class="ear-text">{text}</span>
+      <span class="ear-meter" aria-hidden="true"><i style={{ width: `${Math.round(v * 100)}%` }} /></span>
+    </div>
+  );
 }
