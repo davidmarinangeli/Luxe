@@ -14,9 +14,9 @@
     <string name="greet_afternoon">Good afternoon</string>
     <string name="greet_evening">Good evening</string>
     <string name="cat_espresso">Espresso</string>
-    <string name="cat_coffee">Filter</string>
+    <string name="cat_coffee">Filter &amp; water</string>
     <string name="cat_milk">Milk</string>
-    <string name="cat_cold">Cold</string>
+    <string name="cat_cold">Iced</string>
     <string name="cat_recipes">Recipes</string>
     <string name="bean_none">No coffee set</string>
     <string name="bean_none_sub">Add your beans</string>
@@ -1249,4 +1249,12 @@
     <string name="photo_basket">Portafilter in the grind cradle</string>
     <string name="photo_grind">It grinds straight into the basket</string>
     <string name="photo_tamp">Use the tamping lever</string>
+    <string name="usual_head">Your usual · last 30 days</string>
+    <string name="usual_try">To try</string>
+    <string name="usual_count">%1$d×</string>
+    <string name="usual_meta_today">%1$d× · today %2$s</string>
+    <string name="usual_meta_yesterday">%1$d× · yesterday</string>
+    <string name="usual_meta_days">%1$d× · %2$d days ago</string>
+    <string name="explore">Explore</string>
+    <string name="menu_count_chip">Menu · %1$d</string>
 </resources>

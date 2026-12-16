@@ -327,7 +327,7 @@ class MainActivity : ComponentActivity() {
                         composable("recipe/{id}") { e ->
                             val r = MachineFacts.drink(e.arguments?.getString("id"))
                             if (r == null) LaunchedEffect(Unit) { home() }
-                            else RecipeScreen(vm, r, onGuide = { b -> nav.navigate("brew/${b.id}") }, onDone = { home() }, onEdit = { d -> nav.navigate("mydrink/${d.id}") })
+                            else RecipeScreen(vm, r, onGuide = { b -> nav.navigate("brew/${b.id}") }, onDone = { vm.markMade(r.id); home() }, onEdit = { d -> nav.navigate("mydrink/${d.id}") })
                         }
                         composable("log") {
                             LogScreen(vm, onShot = { nav.navigate("coach/$it") })
