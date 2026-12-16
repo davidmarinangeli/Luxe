@@ -38,6 +38,16 @@ export const Icons = {
   Swap: { p: ['M4 8h14l-4-4', 'M20 16H6l4 4'], s: 2 },
   Chart: { p: ['M3 17l5-5 4 3 8-8', 'M15 7h5v5'], s: 2 },
   Drip: { p: ['M12 4s4 4.5 4 8a4 4 0 0 1-8 0c0-3.5 4-8 4-8z'], s: 2 },
+  Plus: { p: ['M12 5v14M5 12h14'], s: 2.2 },
+  Minus: { p: ['M5 12h14'], s: 2.2 },
+  Dial: { p: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M12 3v3.5'], s: 2.2 },
+  Edit: { p: ['M4 20h4L19 9l-4-4L4 16z', 'M13.5 6.5l4 4'], s: 2 },
+  Clock: { p: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 7v5l3 2'], s: 2 },
+  Thermo: { p: ['M10 4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0z', 'M12 10v6'], s: 2 },
+  Help: { p: ['M9.2 9.2a2.9 2.9 0 1 1 4.3 2.5c-.9.5-1.5 1.1-1.5 2.1v.6', 'M12 17.6v.01'], s: 2.4 },
+  ShoppingList: { p: ['M9 3.5h6v3H9z', 'M15 5h3v16H6V5h3', 'M9 11h.01M12 11h4M9 15h.01M12 15h4'], s: 1.9 },
+  Water: { p: ['M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z'], s: 2 },
+  Leaf: { p: ['M5 19c0-9 6-14 15-14 0 9-5 15-14 15', 'M5 19l7-7'], s: 2 },
 };
 export type IconName = keyof typeof Icons;
 
@@ -263,4 +273,44 @@ export function LcdDigits({ text, height, lit = '#E3ECF7', dim }: { text: string
       })}
     </svg>
   );
+}
+
+/** Freshness ring (FreshRing): the share of the accepted window already used, amber on the track (roast colour when stale). */
+export function FreshRing({ fraction, size = 32, stale }: { fraction: number; size?: number; stale?: boolean }) {
+  const w = size * 0.14, r = size / 2 - w / 2, c = 2 * Math.PI * r;
+  const f = Math.max(0, Math.min(1, fraction));
+  return (
+    <svg class="fresh-ring" width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--track)" stroke-width={w} />
+      {f > 0 ? <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={stale ? 'var(--bitter)' : 'var(--fill)'} stroke-width={w} stroke-linecap="round"
+        stroke-dasharray={`${c * f} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} /> : null}
+    </svg>
+  );
+}
+
+/** Segmented choice (Segmented): pills in a track, the picked one filled. */
+export function Segmented({ items, at, onPick, fill }: { items: string[]; at: number; onPick: (i: number) => void; fill?: boolean }) {
+  return (
+    <div class={`segmented ${fill ? 'fill' : ''}`}>
+      {items.map((x, i) => <button class={i === at ? 'on' : ''} onClick={() => onPick(i)}>{x}</button>)}
+    </div>
+  );
+}
+
+/** Round steel button with a sign (RoundButton); [repeat] keeps stepping while held, like the roast date's −/+. */
+export function RoundButton({ label, sign, onClick, repeat }: { label: string; sign: string; onClick: () => void; repeat?: boolean }) {
+  const timer = useRef<number | null>(null);
+  const held = useRef(false);
+  const stop = () => { if (timer.current != null) { clearTimeout(timer.current); timer.current = null; } };
+  const start = () => {
+    if (!repeat) return;
+    held.current = false;
+    let delay = 420;
+    const tick = () => { held.current = true; onClick(); delay = Math.max(60, delay * 0.75); timer.current = setTimeout(tick, delay) as unknown as number; };
+    timer.current = setTimeout(tick, delay) as unknown as number;
+  };
+  useEffect(() => stop, []);
+  // After a hold the release is not one more step.
+  const click = () => { if (held.current) { held.current = false; return; } onClick(); };
+  return <button class="rb steel" aria-label={label} onClick={click} onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}>{sign}</button>;
 }

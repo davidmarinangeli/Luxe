@@ -2,9 +2,9 @@
 // The rules are coach.ts (a port of Coach.kt). Gemini is not on the web: the coach's own reason is the why line.
 import { useEffect, useState } from 'preact/hooks';
 import { t, num } from '../i18n';
-import { drinkById } from '../machine';
+import { M, drinkById } from '../machine';
 import { advise, read, type CoachAdvice, type Reading, type Shot, type Taste } from '../coach';
-import { deleteShot, mineKey, recKey, set, shots, tempKey, updateShot, useStore, num0 } from '../store';
+import { BEAN_OK_DAYS, beanDay, beans, deleteShot, goodKey, mineKey, recKey, scopeOf, set, settlingDone, shots, tempKey, updateShot, useStore, num0 } from '../store';
 import { Bar, Cta, FromTo, Icon, Lab, LinkAction, TasteKnob } from '../ui';
 import { glyph, s1, whenLabel, type Go } from '../nav';
 
@@ -67,7 +67,7 @@ function notes(s: Shot, taste: Taste, a: CoachAdvice): string[] {
       case 'MIXED': return t(taste === 'sour' ? 'coach_note_mixed_sour' : 'coach_note_mixed_bitter');
       case 'OVER_YIELD': return t('coach_note_over', num(a.reading.usualG ?? 0));
       case 'UNDER_YIELD': return a.reading.usualG != null ? t('coach_note_under_usual', num(a.reading.usualG)) : t('coach_note_under');
-      case 'STALE': return '';
+      case 'STALE': { const b = beans().find((x) => x.id === s.beanId); return t('coach_note_stale', (b && beanDay(b)) ?? 0, BEAN_OK_DAYS, M.beanFreshDays); }
       case 'SETTLING': return t('coach_settling', a.settlingDone ?? 0, 3);
       case 'TIME_ESTIMATED': return t('coach_note_estimated');
     }
@@ -76,9 +76,9 @@ function notes(s: Shot, taste: Taste, a: CoachAdvice): string[] {
 /** The settings the advice changes for the next shot (grind, intensity or temperature), same keys as the phone. */
 function nextSettings(a: CoachAdvice, s: Shot): [string, string][] {
   switch (a.step) {
-    case 'MATCH_GRIND': case 'GRIND_NUDGE': case 'CONFLICT': return a.grindTo != null ? [[mineKey(s.drinkId), String(a.grindTo)]] : [];
+    case 'MATCH_GRIND': case 'GRIND_NUDGE': case 'CONFLICT': return a.grindTo != null ? [[mineKey(s.drinkId, scopeOf(s.beanId)), String(a.grindTo)]] : [];
     case 'STRENGTH': return a.strengthTo != null ? [[`strength.${s.drinkId}`, String(a.strengthTo)]] : [];
-    case 'TEMP': return a.tempTo ? [[tempKey, a.tempTo]] : [];
+    case 'TEMP': return a.tempTo ? [[tempKey(scopeOf(s.beanId)), a.tempTo]] : [];
     default: return [];
   }
 }
@@ -147,9 +147,11 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
   if (!shot) return <main class="page"><p class="soft">{t('log_empty')}</p></main>;
   const earlier = all.filter((s) => s.beanId === shot.beanId && s.drinkId === shot.drinkId && s.atMillis < shot.atMillis).sort((a, b) => b.atMillis - a.atMillis);
   const newest = !all.some((s) => s.beanId === shot.beanId && s.drinkId === shot.drinkId && s.atMillis > shot.atMillis);
-  const recNow = newest ? num0(recKey(shot.drinkId)) : null;
+  const recNow = newest ? num0(recKey(shot.drinkId, scopeOf(shot.beanId))) : null;
   const d = drinkById(shot.drinkId);
-  const advice = pick ? advise(shot, pick, earlier, null, null, d?.kind, recNow, all) : null;
+  const bean = beans().find((b) => b.id === shot.beanId) ?? null;
+  const settling = bean ? settlingDone(bean, (id) => drinkById(id)?.kind === 'espresso') : null;
+  const advice = pick ? advise(shot, pick, earlier, settling, bean ? beanDay(bean) : null, d?.kind, recNow, all) : null;
   const reading = read(shot, all);
   const just = Date.now() - shot.atMillis < 10 * 60_000;
   const label = t('coach_when', shotName(shot), just ? t('coach_just_now') : whenLabel(shot.atMillis));
@@ -177,7 +179,12 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
   const save = () => {
     if (pick) updateShot(shot.id, { taste: pick });
     next.forEach(([k, v]) => set(k, v));
-    if (pick === 'balanced') set(`good.none.${shot.drinkId}`, String(shot.grindUsed));
+    // Balanced: this coffee's known-good settings for the drink, and its grind becomes "my grind" (rate() on the phone).
+    if (pick === 'balanced') {
+      const sc = scopeOf(shot.beanId);
+      set(goodKey(shot.drinkId, sc), `${shot.grindUsed}|${shot.strengthDots}|${shot.brewTemp ?? ''}`);
+      set(mineKey(shot.drinkId, sc), String(shot.grindUsed));
+    }
     go({ name: 'log' }, true);
   };
   const lv = advice ? lever(advice, shot) : null;

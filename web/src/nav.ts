@@ -9,7 +9,9 @@ export type Route =
   | { name: 'recipe'; id: string; step?: number }
   | { name: 'timer'; id: string; from?: string }
   | { name: 'coach'; shot: number; details?: boolean }
-  | { name: 'log' };
+  | { name: 'log' }
+  | { name: 'beans'; edit?: 'new' | 'bag' | 'edit' | 'switch'; id?: number }
+  | { name: 'care' };
 export type Go = (r: Route, replace?: boolean) => void;
 
 export const glyph = (dots: number) => '•'.repeat(Math.max(0, dots));

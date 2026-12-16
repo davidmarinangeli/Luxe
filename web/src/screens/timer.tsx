@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { t, num } from '../i18n';
 import { drinkById, M, type Drink } from '../machine';
 import { PRE_INFUSION_S, expectedSeconds, timeBand, usualYield, target, type Shot } from '../coach';
-import { addMade, addShot, get, mineKey, num0, recKey, shots, tempKey, updateShot, DEFAULT_GRIND } from '../store';
+import { activeBean, addMade, addShot, get, mineKey, num0, recKey, shots, tempKey, updateShot, DEFAULT_GRIND } from '../store';
 import { Cta, Ghost, Icon, Lab } from '../ui';
 import { s1, type Go } from '../nav';
 import { BrewTags, Header } from './brew';
@@ -110,9 +110,10 @@ export function Timer({ d, from, go }: { d: Drink; from?: string; go: Go }) {
   const dots = Number(get(`strength.${d.id}`) ?? d.defaultStrength);
   const grind = num0(mineKey(d.id)) ?? num0(recKey(d.id)) ?? DEFAULT_GRIND;
   const history = useMemo(() => shots(), [shot?.id]);
+  const beanId = activeBean()?.id ?? null;
   const usual = usualYield(history, d.id, dots);
-  const expected = timed ? expectedSeconds(history, null, d.id, usual) : null;
-  const mine = timed ? timeBand(history, null, d.id) : null;
+  const expected = timed ? expectedSeconds(history, beanId, d.id, usual) : null;
+  const mine = timed ? timeBand(history, beanId, d.id) : null;
   const band: [number, number] = expected ?? mine ?? [M.community.shotMinS, M.community.shotMaxS];
   // Timed by hand: the extraction is the total less the machine's pre-infusion, as the coach reads it.
   const estimate = phase === 'done' && timed && s - PRE_INFUSION_S > 3;
@@ -124,8 +125,8 @@ export function Timer({ d, from, go }: { d: Drink; from?: string; go: Go }) {
     setStopAt(at);
     const sec = (at - startAt!) / 1000;
     const saved = addShot({
-      atMillis: Date.now(), drinkId: d.id, beanId: null, grindUsed: grind, grindRec: num0(recKey(d.id)),
-      strengthDots: dots, brewTemp: d.tempControl === false ? null : get(tempKey) ?? 'M',
+      atMillis: Date.now(), drinkId: d.id, beanId, grindUsed: grind, grindRec: num0(recKey(d.id)),
+      strengthDots: dots, brewTemp: d.tempControl === false ? null : get(tempKey()) ?? 'M',
       seconds: Math.round(sec * 10) / 10, firstDripSeconds: drip != null ? Math.round(drip * 10) / 10 : null,
       yieldMl: null, taste: null, recipeId: from ?? null, mainStartS: null, doseG: null,
     });

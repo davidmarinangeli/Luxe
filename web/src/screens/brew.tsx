@@ -29,7 +29,7 @@ export function Header({ title, back, onBack, children }: { title: string; back?
 /** Basket, dose → output, intensity ⇄, temp ⇄: the header tags of the brew guide and the timer. */
 export function BrewTags({ d, cycle = true, grind }: { d: Drink; cycle?: boolean; grind?: number }) {
   const [strS, setStr] = useSetting(`strength.${d.id}`, String(d.defaultStrength));
-  const [temp, setTemp] = useSetting(tempKey, 'M');
+  const [temp, setTemp] = useSetting(tempKey(), 'M');
   const opts = strengthsOf(d);
   const out = outOf(d, Number(strS));
   const next = <T,>(xs: T[], v: T) => xs[(xs.indexOf(v) + 1) % xs.length];
@@ -117,7 +117,7 @@ export function Recipe({ d, p, start, go }: { d: Drink; p: Profile; start: numbe
   const m0 = baseMilk(d);
   const milk = m0 != null && isSingle ? Math.round(m0 / 2) : m0;
   const grind = base ? num0(mineKey(base.id)) ?? num0(recKey(base.id)) : null;
-  const steps: Step[] = recipeSteps(d, base, milk, grind, get(tempKey) ?? 'M', p);
+  const steps: Step[] = recipeSteps(d, base, milk, grind, get(tempKey()) ?? 'M', p);
   // -1: back from the brew guide's timer: open the step after the espresso, no showcase.
   const back = start < 0;
   const [open, setOpen] = useState(back ? Math.min(steps.length - 1, steps.findIndex((s) => s.guide) + 1) : start);

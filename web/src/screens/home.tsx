@@ -6,6 +6,7 @@ import { DrinkGlass, glassOf } from '../glass';
 import { picks, type Pick } from '../store';
 import { Chip, Icon, Lab, type IconName } from '../ui';
 import { basketShort, daysAgo, greeting, hm, outOf, type Go } from '../nav';
+import { BeanChip } from './beans';
 
 /** "9 g → 22.5 ml", "double · 150 ml milk": the output in amber, like the tiles on the phone. */
 export function Spec({ d }: { d: Drink }) {
@@ -57,6 +58,7 @@ export function Home({ p, cat, go, top }: { p: Profile; cat?: string; go: Go; to
       <main class="page home">
         <header class="top">
           <h1 class="h title">{greeting()}</h1>
+          <BeanChip go={go} />
           {top}
         </header>
         <Lab>{t('usual_head')}</Lab>

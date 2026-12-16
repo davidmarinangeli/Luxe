@@ -20,6 +20,7 @@ export const M = data as unknown as {
   drinks: Drink[];
   profiles: Record<string, Profile>;
   community: { shotMinS: number; shotMaxS: number };
+  beanFreshDays: number;
 };
 
 export const drinkById = (id?: string | null) => M.drinks.find((d) => d.id === id);

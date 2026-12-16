@@ -19,11 +19,66 @@ export function useSetting(k: string, fallback: string): [string, (v: string) =>
   return [get(k) ?? fallback, (n: string) => set(k, n)];
 }
 
-/** No beans on the web yet: everything belongs to scope "none", like the phone app before the first bean. */
-export const SCOPE = 'none';
-export const mineKey = (drink: string) => `grind.mine.${SCOPE}.${drink}`;
-export const recKey = (drink: string) => `grind.rec.${SCOPE}.${drink}`;
-export const tempKey = `temp.${SCOPE}`;
+// ----- Coffee beans (BeanEntity + BrewPrefs): grind and _h06 belong to the coffee in the hopper -----
+/** One coffee: `roastEpochDay` is days since 1970-01-01, -1 when the bag gives no roast date. */
+export interface Bean { id: number; name: string; roastEpochDay: number; active: boolean }
+export const ROAST_UNKNOWN = -1;
+/** David's window (BrewPrefs.BEAN_OK_DAYS): beans count as good up to 90 days from roast; the manual says 20. */
+export const BEAN_OK_DAYS = 90;
+export const SETTLING_SHOTS = 3;
+export function beans(): Bean[] {
+  try { return JSON.parse(get('beans') ?? '[]') as Bean[]; } catch { return []; }
+}
+const saveBeans = (list: Bean[]) => set('beans', JSON.stringify(list));
+export const activeBean = () => beans().find((b) => b.active) ?? null;
+/** The settings scope: the active coffee's id, "none" before the first coffee (as on the phone). */
+export const scopeOf = (beanId: number | null | undefined) => (beanId == null ? 'none' : String(beanId));
+export const scope = () => scopeOf(activeBean()?.id);
+export const mineKey = (drink: string, sc = scope()) => `grind.mine.${sc}.${drink}`;
+export const recKey = (drink: string, sc = scope()) => `grind.rec.${sc}.${drink}`;
+export const tempKey = (sc = scope()) => `temp.${sc}`;
+export const bagKey = (sc: string) => `bag.${sc}`;
+export const goodKey = (drink: string, sc: string) => `good.${sc}.${drink}`;
+export const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000);
+/** Days since roast, null when the bag gives no date. */
+export const beanDay = (b: Bean) => (b.roastEpochDay < 0 ? null : Math.max(0, today() - b.roastEpochDay));
+
+const activate = (list: Bean[], id: number) => list.map((b) => ({ ...b, active: b.id === id }));
+/** A new coffee becomes the one in use. The first one is the coffee already dialled in: it takes over the grind set before. */
+export function addBean(name: string, roastEpochDay: number, temp: string, drinkIds: string[]) {
+  const list = beans();
+  const id = list.reduce((m, b) => Math.max(m, b.id), 0) + 1;
+  const sc = String(id);
+  set(tempKey(sc), temp);
+  if (list.length) set(bagKey(sc), String(Date.now()));
+  else drinkIds.forEach((d) => {
+    const m = get(mineKey(d, 'none')), r = get(recKey(d, 'none'));
+    if (m != null) set(mineKey(d, sc), m);
+    if (r != null) set(recKey(d, sc), r);
+  });
+  saveBeans(activate([...list, { id, name: name.trim(), roastEpochDay, active: false }], id));
+}
+/** Same coffee, fresh bag: new roast date, the settling count starts again. */
+export function newBag(b: Bean, roastEpochDay: number) {
+  set(bagKey(String(b.id)), String(Date.now()));
+  saveBeans(activate(beans().map((x) => (x.id === b.id ? { ...x, roastEpochDay } : x)), b.id));
+}
+export function editBean(b: Bean, name: string, roastEpochDay: number) {
+  saveBeans(beans().map((x) => (x.id === b.id ? { ...x, name: name.trim(), roastEpochDay } : x)));
+}
+/** Back to a coffee already in the list (hopper emptied and refilled). */
+export function switchTo(b: Bean) {
+  set(bagKey(String(b.id)), String(Date.now()));
+  saveBeans(activate(beans(), b.id));
+}
+export function deleteBean(b: Bean) { saveBeans(beans().filter((x) => x.id !== b.id)); }
+/** Espresso shots since the current bag went in; null without a bag date (the first coffee needs no settling). */
+export function settlingDone(b: Bean, isEspresso: (drinkId: string) => boolean): number | null {
+  const since = Number(get(bagKey(String(b.id))));
+  if (!since) return null;
+  return shots().filter((s) => s.beanId === b.id && s.atMillis >= since && isEspresso(s.drinkId)).length;
+}
+
 export const DEFAULT_GRIND = 13;
 export const num0 = (k: string) => { const v = get(k); return v == null ? null : Number(v); };
 

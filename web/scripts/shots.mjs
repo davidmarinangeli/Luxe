@@ -18,12 +18,18 @@ const url = 'http://localhost:4178/Luxe/';
 
 const H = 3_600_000, D = 24 * H, now = Date.now();
 const shot = (id, ago, drinkId, seconds, yieldMl, grindUsed, taste, extra = {}) => ({
-  id, atMillis: now - ago, drinkId, beanId: null, grindUsed, grindRec: 12, strengthDots: 2, brewTemp: 'M',
+  id, atMillis: now - ago, drinkId, beanId: 1, grindUsed, grindRec: 12, strengthDots: 2, brewTemp: 'M',
   seconds, firstDripSeconds: 14.1, yieldMl, taste, recipeId: null, mainStartS: null, doseG: null, ...extra,
 });
 const seed = {
   'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': 'en',
-  'grind.mine.none.espresso_single': '13', 'grind.rec.none.espresso_single': '12',
+  'grind.mine.1.espresso_single': '13', 'grind.rec.1.espresso_single': '12', 'grind.rec.1.espresso_double': '12',
+  'grind.mine.1.americano_single': '14', 'grind.rec.1.americano_double': '13', 'temp.1': 'LO',
+  beans: JSON.stringify([
+    { id: 1, name: 'Mokador 100% Arabica', roastEpochDay: Math.floor(now / 86_400_000) - 24, active: true },
+    { id: 2, name: 'Lavazza Super Crema', roastEpochDay: -1, active: false },
+    { id: 3, name: 'Gardelli Ethiopia', roastEpochDay: Math.floor(now / 86_400_000) - 120, active: false },
+  ]),
   shots: JSON.stringify([
     shot(1, 2 * D + 2 * H, 'espresso_single', 29.4, 30, 12, 'balanced'),
     shot(2, 2 * D, 'espresso_single', 31.0, 31, 12, 'balanced'),
@@ -49,6 +55,10 @@ const screens = {
   coach_bitter: { name: 'coach', shot: 6 },
   coach_details: { name: 'coach', shot: 6, details: true },
   log: { name: 'log' },
+  beans: { name: 'beans' },
+  beans_edit: { name: 'beans', edit: 'edit', id: 1 },
+  beans_new: { name: 'beans', edit: 'new' },
+  beans_switch: { name: 'beans', edit: 'switch', id: 2 },
   settings: { name: 'setup' },
 };
 const sizes = { phone: { width: 393, height: 852 }, dock: { width: 829, height: 393 } };
