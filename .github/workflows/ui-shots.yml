@@ -1,0 +1,131 @@
+# Screens on every pull request: renders every screen on the JVM (Robolectric, the same tests as
+# `./gradlew testDebugUnitTest -Pshots`) for the PR and for its base, then comments on the PR with
+# before/after images of only the screens that changed. The images live on the `ci-shots` branch
+# (pr-<N>/<sha>/), the full set of PR renders is the run's `screens` artifact.
+# The unit tests run in the same pass: a failing test fails this check.
+name: Screens
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  pull_request_target:
+    types: [closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: shots-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Render this PR
+        id: head
+        run: |
+          cp tools/ci/shot_diff.py "$RUNNER_TEMP/shot_diff.py"
+          set +e
+          ./gradlew --no-daemon testDebugUnitTest -Pshots --continue
+          echo "tests=$?" >> "$GITHUB_OUTPUT"
+          mkdir -p "$RUNNER_TEMP/head" && cp app/build/shots/*.png "$RUNNER_TEMP/head/" 2>/dev/null
+          ls "$RUNNER_TEMP/head" | wc -l
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: ${{ runner.temp }}/head/*.png
+          retention-days: 14
+
+      - name: Render the base
+        run: |
+          git checkout -q --force "${{ github.event.pull_request.base.sha }}"
+          rm -rf app/build/shots
+          ./gradlew --no-daemon testDebugUnitTest -Pshots --continue || true
+          mkdir -p "$RUNNER_TEMP/base" && cp app/build/shots/*.png "$RUNNER_TEMP/base/" 2>/dev/null || true
+          ls "$RUNNER_TEMP/base" | wc -l
+
+      - name: Compare
+        env:
+          PREFIX: https://raw.githubusercontent.com/${{ github.repository }}/ci-shots/pr-${{ github.event.pull_request.number }}/${{ github.event.pull_request.head.sha }}
+        run: |
+          pip install -q pillow
+          python3 "$RUNNER_TEMP/shot_diff.py" "$RUNNER_TEMP/base" "$RUNNER_TEMP/head" "$RUNNER_TEMP/out" "$PREFIX"
+          if [ "${{ steps.head.outputs.tests }}" != "0" ]; then
+            printf '\n**Unit tests failed** on this PR: see the [run](%s).\n' \
+              "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" >> "$RUNNER_TEMP/out/comment.md"
+          fi
+
+      - name: Store the images on ci-shots
+        env:
+          DIR: pr-${{ github.event.pull_request.number }}/${{ github.event.pull_request.head.sha }}
+        run: |
+          if ! ls "$RUNNER_TEMP"/out/*.jpg >/dev/null 2>&1; then echo "Nothing changed"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          W="$RUNNER_TEMP/ci-shots"
+          if git ls-remote --exit-code --heads origin ci-shots >/dev/null; then
+            git fetch -q origin ci-shots && git worktree add -q "$W" FETCH_HEAD
+          else
+            git worktree add -q --detach "$W" && (cd "$W" && git checkout -q --orphan ci-shots && git rm -rfq . )
+          fi
+          cd "$W"
+          mkdir -p "$DIR" && cp "$RUNNER_TEMP"/out/*.jpg "$DIR/"
+          git add "$DIR" && git commit -qm "Screens for $DIR"
+          for i in 1 2 3 4; do
+            git push -q origin HEAD:refs/heads/ci-shots && break
+            git fetch -q origin ci-shots && git rebase -q FETCH_HEAD || exit 1
+            sleep $((i * 3))
+          done
+
+      - name: Comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          REPO="${{ github.repository }}"
+          ID=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" --jq '[.[] | select(.body | startswith("<!-- luxe-shots -->"))][0].id // empty')
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$ID" -F body=@"$RUNNER_TEMP/out/comment.md" >/dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR/comments" -F body=@"$RUNNER_TEMP/out/comment.md" >/dev/null
+          fi
+
+      - name: Fail on failing tests
+        if: steps.head.outputs.tests != '0'
+        run: exit 1
+
+  # A closed PR's images are no longer needed on ci-shots (they stay in its history).
+  prune:
+    if: github.event_name == 'pull_request_target' && github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ci-shots
+        continue-on-error: true
+      - name: Remove pr-${{ github.event.pull_request.number }}
+        run: |
+          [ -d "pr-${{ github.event.pull_request.number }}" ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -rq "pr-${{ github.event.pull_request.number }}"
+          git commit -qm "Drop screens of closed PR #${{ github.event.pull_request.number }}"
+          git push -q origin HEAD:refs/heads/ci-shots

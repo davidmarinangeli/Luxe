@@ -59,9 +59,14 @@ object UpdateKeys {
  * 4 hours and on demand, downloads a newer build and installs it with PackageInstaller: as device
  * owner the install needs no confirmation. Android then restarts the app (it is the home app).
  * Automatic installs wait for the shelf (nobody using the dock, no shot running).
+ *
+ * "Luxe beta" (BuildConfig.CHANNEL == "beta", .github/workflows/beta.yml) follows the `beta-*`
+ * pre-releases instead, checks every 30 minutes and on start, and hands a downloaded build to the
+ * installer as soon as no shot is running: on a normal phone Android asks for one tap.
  */
 object Updater {
-    const val EVERY_MS = 4 * 60 * 60_000L
+    val BETA = BuildConfig.CHANNEL == "beta"
+    val EVERY_MS = if (BETA) 30 * 60_000L else 4 * 60 * 60_000L
     private const val RETRY_MS = 15 * 60_000L
     private const val API = "https://api.github.com"
     private val ASSET = Regex("""luxe-(\d+)\.apk""")
@@ -81,7 +86,7 @@ object Updater {
      * Called every few seconds while the app is on screen. Checks when due; installs a ready
      * update only when [quiet] (shelf showing, no shot running).
      */
-    fun tick(ctx: Context, quiet: Boolean) {
+    fun tick(ctx: Context, quiet: Boolean, shotRunning: Boolean = false) {
         if (!configured || job?.isActive == true) return
         val now = System.currentTimeMillis()
         val s = _state.value
@@ -90,7 +95,8 @@ object Updater {
                 // First tick after start: pick up where the last run left off.
                 val st = settings(ctx)
                 failedCode = st[UpdateKeys.FAILED]?.toIntOrNull() ?: -1
-                nextCheckAt = (st[UpdateKeys.CHECKED]?.toLongOrNull() ?: 0L) + EVERY_MS
+                // The beta looks at once: it is opened to try what was just pushed.
+                nextCheckAt = if (BETA) 0L else (st[UpdateKeys.CHECKED]?.toLongOrNull() ?: 0L) + EVERY_MS
                 st[UpdateKeys.PENDING]?.toIntOrNull()?.let { pending ->
                     if (pending <= BuildConfig.VERSION_CODE) {
                         put(ctx, UpdateKeys.DONE, "${BuildConfig.VERSION_CODE}:${System.currentTimeMillis()}")
@@ -99,6 +105,7 @@ object Updater {
                 }
             }
             s is UpdateState.Ready && quiet && com.luxe.companion.kiosk.Kiosk.isOwner(ctx) && s.release.code != failedCode -> install(ctx, s)
+            s is UpdateState.Ready && BETA && !shotRunning && s.release.code != failedCode -> install(ctx, s)
             now >= nextCheckAt -> check(ctx)
         }
     }
@@ -185,7 +192,43 @@ object Updater {
     /* ----- GitHub ----- */
 
     /** The latest release with a `luxe-N.apk` asset, or null when there is no release yet. */
-    private suspend fun latest(ctx: Context): Release? {
+    private suspend fun latest(ctx: Context): Release? = if (BETA) latestBeta() else latestRelease(ctx)
+
+    /** The newest `beta-*` pre-release (by version code) among the last 30 releases. */
+    private fun latestBeta(): Release? {
+        val c = open("$API/repos/${BuildConfig.UPDATE_REPO}/releases?per_page=30", "application/vnd.github+json")
+        try {
+            if (c.responseCode != 200) throw HttpError(c.responseCode)
+            val list = org.json.JSONArray(c.inputStream.bufferedReader().use { it.readText() })
+            var best: Release? = null
+            for (i in 0 until list.length()) {
+                val json = list.getJSONObject(i)
+                if (!json.optBoolean("prerelease") || !json.optString("tag_name").startsWith("beta-")) continue
+                parse(json)?.let { r -> if (best == null || r.code > best!!.code) best = r }
+            }
+            return best
+        } finally {
+            c.disconnect()
+        }
+    }
+
+    private fun parse(json: JSONObject): Release? {
+        val assets = json.optJSONArray("assets") ?: return null
+        for (i in 0 until assets.length()) {
+            val a = assets.getJSONObject(i)
+            val code = ASSET.matchEntire(a.optString("name"))?.groupValues?.get(1)?.toIntOrNull() ?: continue
+            return Release(
+                code = code,
+                name = json.optString("name").ifBlank { json.optString("tag_name") },
+                notes = json.optString("body"),
+                assetUrl = a.getString("url"),
+                size = a.optLong("size"),
+            )
+        }
+        return null
+    }
+
+    private suspend fun latestRelease(ctx: Context): Release? {
         val c = open("$API/repos/${BuildConfig.UPDATE_REPO}/releases/latest", "application/vnd.github+json")
         try {
             c.getHeaderField("github-authentication-token-expiration")?.let { put(ctx, UpdateKeys.TOKEN_EXP, it.take(10)) }
@@ -200,20 +243,7 @@ object Updater {
                 }
                 else -> throw HttpError(c.responseCode)
             }
-            val json = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
-            val assets = json.optJSONArray("assets") ?: return null
-            for (i in 0 until assets.length()) {
-                val a = assets.getJSONObject(i)
-                val code = ASSET.matchEntire(a.optString("name"))?.groupValues?.get(1)?.toIntOrNull() ?: continue
-                return Release(
-                    code = code,
-                    name = json.optString("name").ifBlank { json.optString("tag_name") },
-                    notes = json.optString("body"),
-                    assetUrl = a.getString("url"),
-                    size = a.optLong("size"),
-                )
-            }
-            return null
+            return parse(JSONObject(c.inputStream.bufferedReader().use { it.readText() }))
         } finally {
             c.disconnect()
         }

@@ -294,6 +294,14 @@ everything is still open.
   next to the dock's app: a cloud build is signed with another debug key, so it cannot update the real app (the
   Mac's `~/.android/debug.keystore` signs that one). No Gemini key built in (type it on the dock), not device owner
   (no kiosk), RECORD_AUDIO needs `pm grant`.
+- Beta channel (2026-12-16, owner chose GitHub pre-releases; `docs/beta.md`): `-Pbeta` builds "Luxe beta"
+  (`com.luxe.companion.beta`, `BuildConfig.CHANNEL = "beta"`, `BETA_LABEL` "PR #n · sha"). `.github/workflows/beta.yml`
+  builds it on every PR push, signs with `DEBUG_KEYSTORE`, publishes pre-release `beta-<run*10+attempt>` and keeps the
+  newest 8. Its updater lists `beta-*` pre-releases (the dock's `releases/latest` never sees them), checks on start and
+  every 30 min, and hands a download to the installer as soon as no shot runs (one tap on a normal phone). Settings →
+  AI & Dock → "Load demo data" (beta only) runs `data/DemoData.kt`, the same data `AllScreensShots` renders on.
+  `.github/workflows/ui-shots.yml` renders every screen for PR and base, comments before|after of the changed ones
+  (images on branch `ci-shots`, `tools/ci/shot_diff.py`), and fails on failing unit tests.
 - Screen map + design-system audit (2026-12-12): every render dark/light with notes on https://claude.ai/artifact/1GSvPXvghL3Kr9qrf24Cc7, audit in `docs/design-system.md` (no type/radius/spacing tokens in code yet; Care has three button heights; BackNext 48 vs 56).
 - Design review 2026-12-09 (owner: tiles basic, chips/CTAs basic, text too small, log items small; "do it again from
   the ground up"): `AllScreensShots` renders every screen inside the rail with a lived-in DB (`app/build/shots/all_*.png`;

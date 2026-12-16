@@ -1071,6 +1071,8 @@
     <string name="set_dock_owner">Device Owner status</string>
     <string name="set_dock_owner_yes">Active (kiosk)</string>
     <string name="set_dock_owner_no">Standard phone</string>
+    <string name="set_demo">Load demo data</string>
+    <string name="set_demo_done">Demo data loaded</string>
     <string name="set_onb_rerun">Re-open welcome setup</string>
     <string name="set_on">On</string>
     <string name="set_off">Off</string>

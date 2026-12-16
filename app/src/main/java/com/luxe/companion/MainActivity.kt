@@ -125,7 +125,7 @@ class MainActivity : ComponentActivity() {
                 while (true) {
                     checkIdle()
                     // Update check every 4 h; silent auto-install only when Device Owner and on the shelf.
-                    Updater.tick(this@MainActivity, quiet = shelf && vm.phase != TimerPhase.RUNNING)
+                    Updater.tick(this@MainActivity, quiet = shelf && vm.phase != TimerPhase.RUNNING, shotRunning = vm.phase == TimerPhase.RUNNING)
                     val wait = shelfAfterOverride ?: (AppPrefs.shelfMinutes(vm.settings.value) * 60_000L)
                     delay(if (wait < 60_000) 1_000 else 5_000)
                 }

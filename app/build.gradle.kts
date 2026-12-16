@@ -25,7 +25,7 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = luxeVersionCode
-        versionName = "0.1.$luxeVersionCode"
+        versionName = if (project.hasProperty("beta")) "beta.$luxeVersionCode" else "0.1.$luxeVersionCode"
         // Gemini key for puck check & shot reader, optional in local.properties (git-ignored): gemini.key=...
         val local = Properties().apply {
             rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
@@ -36,12 +36,21 @@ android {
         buildConfigField("String", "UPDATE_TOKEN", "\"${local.getProperty("github.token", "").trim()}\"")
         // -Ptwin: a separate "Luxe test" app (com.luxe.companion.test) for a build signed with another
         // debug key (a cloud build): it installs next to the dock's app and leaves it and its data alone.
-        if (project.hasProperty("twin")) {
+        // -Pbeta: "Luxe beta" (com.luxe.companion.beta), built from pull requests by
+        // .github/workflows/beta.yml for the owner's own phone. Its updater follows the beta-* pre-releases;
+        // the dock's app never sees them (it reads releases/latest, which skips pre-releases).
+        if (project.hasProperty("beta")) {
+            applicationIdSuffix = ".beta"
+            manifestPlaceholders["appLabel"] = "Luxe beta"
+        } else if (project.hasProperty("twin")) {
             applicationIdSuffix = ".test"
             manifestPlaceholders["appLabel"] = "Luxe test"
         } else {
             manifestPlaceholders["appLabel"] = "@string/app_name"
         }
+        buildConfigField("String", "CHANNEL", "\"${if (project.hasProperty("beta")) "beta" else "release"}\"")
+        // Beta builds: the pull request they came from, shown in Care ("PR #12 · abc1234").
+        buildConfigField("String", "BETA_LABEL", "\"${(findProperty("luxeBetaLabel") as String?).orEmpty().replace("\"", "")}\"")
     }
 
     // -Pluxe.keystore=/path/to/debug.keystore signs with that file (CI: the Mac's debug keystore from the

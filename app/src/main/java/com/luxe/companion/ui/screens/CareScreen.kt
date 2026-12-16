@@ -397,7 +397,7 @@ private fun UpdateRow(s: Map<String, String>) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Txt(stringResource(R.string.upd_title, BuildConfig.VERSION_NAME), size = 14.sp, weight = FontWeight.Bold, maxLines = 1)
+            Txt(stringResource(R.string.upd_title, BuildConfig.VERSION_NAME + BuildConfig.BETA_LABEL.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()), size = 14.sp, weight = FontWeight.Bold, maxLines = 1)
             Txt(line, size = 14.sp, color = if (warn) c.acc else c.mute, maxLines = 1, minSize = 11.sp)
         }
         val ready = (state as? UpdateState.Ready) ?: (state as? UpdateState.Failed)?.ready

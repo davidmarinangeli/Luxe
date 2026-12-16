@@ -1071,6 +1071,8 @@
     <string name="set_dock_owner">Stato Device Owner</string>
     <string name="set_dock_owner_yes">Attivo (kiosk)</string>
     <string name="set_dock_owner_no">Telefono normale</string>
+    <string name="set_demo">Carica dati di esempio</string>
+    <string name="set_demo_done">Dati di esempio caricati</string>
     <string name="set_onb_rerun">Riapri configurazione iniziale</string>
     <string name="set_on">Sì</string>
     <string name="set_off">No</string>

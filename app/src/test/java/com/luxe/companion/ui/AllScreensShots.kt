@@ -87,50 +87,7 @@ class AllScreensShots {
         assumeTrue(out != null)
         out!!.mkdirs()
         val app = ApplicationProvider.getApplicationContext<Application>()
-        val photo = File(app.filesDir, "puck_all.jpg")
-        Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888).also { b ->
-            val cv = Canvas(b)
-            cv.drawColor(Color.rgb(60, 60, 62))
-            cv.drawCircle(200f, 200f, 170f, Paint().apply { color = Color.rgb(74, 52, 38) })
-            photo.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 90, it) }
-        }
-        val dao = LuxeDatabase.get(app).dao()
-        val day = 86_400_000L
-        val now = System.currentTimeMillis()
-        val shotId = runBlocking {
-            dao.insertBean(BeanEntity(name = "Lavazza Tierra", roastEpochDay = LocalDate.now().minusDays(60).toEpochDay(), active = false))
-            val bean = dao.insertBean(BeanEntity(name = "Mokador 100% Arabica", roastEpochDay = LocalDate.now().minusDays(24).toEpochDay(), active = true))
-            val tastes = listOf("sour", "sour", "balanced", "bitter", "balanced", "balanced", null)
-            var last = 0L
-            tastes.forEachIndexed { i, t ->
-                last = dao.insertShot(
-                    ShotEntity(
-                        atMillis = now - (tastes.size - i) * day / 2, drinkId = if (i % 3 == 2) "espresso_double" else "espresso_single",
-                        beanId = bean, grindUsed = 14 - i / 2, grindRec = 12, strengthDots = 2, brewTemp = "M",
-                        seconds = 33.0 + i * 1.7, firstDripSeconds = 13.5, yieldMl = 26.0 + i, taste = t, mainStartS = 10.4,
-                    ),
-                )
-            }
-            dao.insertPuck(
-                PuckEntity(
-                    atMillis = now, shotId = last, stage = "after", path = photo.path,
-                    verdict = "Compact puck", checks = "+Dry surface\n!Dirty rim at 3 o'clock", source = "gemini", issue = "ok",
-                ),
-            )
-            listOf("espresso_single" to (13 to 12), "espresso_double" to (11 to 10), "americano_single" to (null to 14)).forEach { (d, g) ->
-                g.first?.let { dao.put(SettingEntity("grind.mine.$bean.$d", it.toString())) }
-                dao.put(SettingEntity("grind.rec.$bean.$d", g.second.toString()))
-            }
-            val today = LocalDate.now().toEpochDay()
-            dao.put(SettingEntity("care.filter", (today - 40).toString()))
-            dao.put(SettingEntity("care.clean", (today - 12).toString()))
-            dao.put(SettingEntity("care.hd", "3"))
-            // A kitchen: oat milk and a few sauces in, vanilla syrup not (the Menu's unlock line names it).
-            listOf("oat", "caramel", "chocolate", "honey", "cinnamon", "cocoa", "cream", "tonic").forEach { dao.put(SettingEntity("inv.$it", "1")) }
-            dao.put(SettingEntity("inv.oat.note", "Oatly Barista"))
-            dao.put(SettingEntity("inv.chocolate.note", "Lindt 70%"))
-            last
-        }
+        val shotId = runBlocking { com.luxe.companion.data.DemoData.seed(app) }
         System.getenv("LUXE_PHOTOS")?.let { src ->
             File(src).listFiles()?.forEach { f ->
                 val model = f.name.substringBefore('_')

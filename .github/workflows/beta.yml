@@ -1,0 +1,139 @@
+# "Luxe beta" for the owner's own phone: every push to a pull request builds a separate app
+# (com.luxe.companion.beta, label "Luxe beta") and publishes it as a PRE-release tagged beta-<N>.
+#
+# - The dock never sees these: its updater reads releases/latest, which GitHub never points at a
+#   pre-release, and the package name differs anyway.
+# - Luxe beta's own updater (BuildConfig.CHANNEL = "beta") lists the beta-* pre-releases, takes the
+#   newest, and asks Android to install it (one tap on a normal phone). See docs/beta.md.
+# - Signed with the same DEBUG_KEYSTORE as the release, so each beta updates the previous one.
+# - No Gemini key and no GitHub token are built in: the repository is public, so the APK is too.
+#   Type a Gemini key in Settings on the phone.
+# - Only the newest KEEP beta releases are kept.
+name: Beta
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: beta-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  KEEP: 8
+
+jobs:
+  beta:
+    # Fork PRs get no secrets (and must not publish): only branches of this repository.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Version and label
+        id: version
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          # Monotonic across all betas: this workflow's run number, plus the attempt for re-runs.
+          CODE=$(( ${{ github.run_number }} * 10 + ${{ github.run_attempt }} ))
+          SHA=$(git rev-parse --short HEAD)
+          if [ -n "$PR" ]; then LABEL="PR #$PR · $SHA"; else LABEL="$BRANCH · $SHA"; fi
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "label=$LABEL" >> "$GITHUB_OUTPUT"
+
+      - name: Signing key
+        id: keys
+        env:
+          DEBUG_KEYSTORE: ${{ secrets.DEBUG_KEYSTORE }}
+        run: |
+          if [ -z "$DEBUG_KEYSTORE" ]; then
+            echo "::error::Secret DEBUG_KEYSTORE is missing (the same one the Release workflow uses)."
+            exit 1
+          fi
+          KS="$RUNNER_TEMP/beta.keystore"
+          echo "$DEBUG_KEYSTORE" | base64 -d > "$KS"
+          echo "keystore=$KS" >> "$GITHUB_OUTPUT"
+          printf 'github.repo=%s\n' "${{ github.repository }}" > local.properties
+
+      - name: Build
+        run: |
+          ./gradlew --no-daemon assembleRelease -Pbeta \
+            -PluxeVersionCode=${{ steps.version.outputs.code }} \
+            -PluxeBetaLabel="${{ steps.version.outputs.label }}" \
+            -Pluxe.keystore="${{ steps.keys.outputs.keystore }}"
+
+      - name: Publish pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CODE: ${{ steps.version.outputs.code }}
+          LABEL: ${{ steps.version.outputs.label }}
+          PR: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk "luxe-$CODE.apk"
+          {
+            if [ -n "$PR" ]; then echo "Beta of [#$PR $PR_TITLE]($PR_URL)."; echo; fi
+            echo "Install on your own phone only: package com.luxe.companion.beta (\"Luxe beta\"), next to anything else."
+            echo
+            echo "Commits:"
+            if [ -n "$BASE" ]; then git fetch -q --depth=50 origin "$BASE" 2>/dev/null || true; git log --format='- %s' "$BASE..HEAD" 2>/dev/null | head -30; else git log -n 10 --format='- %s'; fi
+          } > notes.md
+          TITLE="Luxe beta $CODE · $LABEL"
+          [ -n "$PR_TITLE" ] && TITLE="$TITLE · $PR_TITLE"
+          gh release create "beta-$CODE" "luxe-$CODE.apk" \
+            --repo "${{ github.repository }}" \
+            --target "$(git rev-parse HEAD)" \
+            --prerelease \
+            --title "${TITLE:0:120}" \
+            --notes-file notes.md
+
+      - name: Comment on the PR
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CODE: ${{ steps.version.outputs.code }}
+          SHA: ${{ steps.version.outputs.sha }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          REPO="${{ github.repository }}"
+          BODY=$(printf '<!-- luxe-beta -->\n**Luxe beta %s** (`%s`) is out: [beta-%s](https://github.com/%s/releases/tag/beta-%s). Open Luxe beta on your phone and it offers the update.' \
+            "$CODE" "$SHA" "$CODE" "$REPO" "$CODE")
+          ID=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" --jq '[.[] | select(.body | startswith("<!-- luxe-beta -->"))][0].id // empty')
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$ID" -f body="$BODY" >/dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR/comments" -f body="$BODY" >/dev/null
+          fi
+
+      - name: Keep the newest betas only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --repo "${{ github.repository }}" --limit 100 --json tagName,isPrerelease,createdAt \
+            --jq '[.[] | select(.isPrerelease and (.tagName | startswith("beta-")))] | sort_by(.createdAt) | reverse | .[env.KEEP | tonumber:] | .[].tagName' \
+            | while read -r TAG; do
+                gh release delete "$TAG" --repo "${{ github.repository }}" --cleanup-tag --yes || true
+              done
+
+      - name: Clean up keys
+        if: always()
+        run: rm -f "$RUNNER_TEMP/beta.keystore" local.properties

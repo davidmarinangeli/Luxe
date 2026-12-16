@@ -473,7 +473,15 @@ private fun AiDockTab(vm: LuxeViewModel, s: Map<String, String>, onRerunOnboardi
                 color = if (owner) c.acc else c.mute,
             )
         }
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
+            // Luxe beta only: a lived-in kitchen on a fresh install, once.
+            if (com.luxe.companion.update.Updater.BETA) {
+                val seeded = s[com.luxe.companion.data.DemoData.SEEDED] != null
+                Ghost(
+                    stringResource(if (seeded) R.string.set_demo_done else R.string.set_demo), height = 42.dp, icon = Icons.Refresh,
+                    enabled = !seeded,
+                ) { scope.launch { com.luxe.companion.data.DemoData.seed(ctx.applicationContext) } }
+            }
             Ghost(stringResource(R.string.set_onb_rerun), height = 42.dp, icon = Icons.Refresh, onClick = onRerunOnboarding)
         }
         Spacer(Modifier.height(12.dp))
