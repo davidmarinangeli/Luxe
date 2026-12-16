@@ -7,6 +7,7 @@ import type { Go, Route } from './nav';
 import { Home } from './screens/home';
 import { Brew, Recipe } from './screens/brew';
 import { Timer } from './screens/timer';
+import { PuckCheck } from './screens/puck';
 import { Coach } from './screens/coach';
 import { Log } from './screens/log';
 import { Beans } from './screens/beans';
@@ -47,7 +48,7 @@ export function App() {
       <button class="chip" onClick={() => go({ name: 'setup' })}>{code}</button>
     </div>
   );
-  const tab = route.name === 'log' || route.name === 'coach' ? 'log' : route.name === 'beans' ? 'beans' : route.name === 'care' ? 'care' : 'drinks';
+  const tab = route.name === 'log' || route.name === 'coach' || (route.name === 'puck' && route.shot != null) ? 'log' : route.name === 'beans' ? 'beans' : route.name === 'care' ? 'care' : 'drinks';
   const showTabs = route.name === 'home' || route.name === 'log' || (route.name === 'beans' && !route.edit) || (route.name === 'care' && !route.topic);
   const d = 'id' in route && typeof route.id === 'string' ? drinkById(route.id) : undefined;
 
@@ -63,6 +64,7 @@ export function App() {
       {route.name === 'brew' && d && <Brew key={d.id} d={d} p={p} from={route.from} step={route.step} go={go} />}
       {route.name === 'recipe' && d && <Recipe key={d.id} d={d} p={p} start={route.step ?? 0} go={go} />}
       {route.name === 'timer' && d && <Timer d={d} from={route.from} go={go} mainsHz={p.mainsHz} />}
+      {route.name === 'puck' && <PuckCheck key={`${route.shot}-${route.id}`} shot={route.shot} id={route.id} go={go} />}
       {route.name === 'coach' && <Coach key={route.shot} id={route.shot} startDetails={route.details} go={go} />}
       {route.name === 'log' && <Log go={go} />}
       {route.name === 'care' && <Care key={route.topic} topic={route.topic} go={go} />}

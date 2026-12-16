@@ -9,6 +9,7 @@ import { PRE_INFUSION_S, expectedSeconds, timeBand, usualYield, target, type Sho
 import { activeBean, addMade, addShot, get, mineKey, num0, recKey, shots, tempKey, updateShot, DEFAULT_GRIND } from '../store';
 import { Cta, EarRow, Ghost, Icon, Lab } from '../ui';
 import { Ear, type EarState } from '../ear';
+import { linkBefore } from '../puck';
 import { s1, type Go } from '../nav';
 import { BrewTags, Header } from './brew';
 
@@ -188,6 +189,7 @@ export function Timer({ d, from, go, mainsHz }: { d: Drink; from?: string; go: G
       yieldMl: null, taste: null, recipeId: from ?? null, mainStartS: L.main != null ? Math.round(L.main * 10) / 10 : null, doseG: null,
     });
     if (from) addMade(from);
+    linkBefore(saved.id);
     setShot(saved);
   };
   stopRef.current = stop;
@@ -247,6 +249,7 @@ export function Timer({ d, from, go, mainsHz }: { d: Drink; from?: string; go: G
             ? <section class="glass card ready"><Lab>{t('timer_now')}</Lab><p>{listening ? t('timer_ready_note') : t('web_ready_note')}</p></section>
             : <YieldCard shot={shot} usual={usual} preset={target({ drinkId: d.id, strengthDots: dots } as Shot)} onShot={setShot} />}
           {!done ? <span class="dim-reason">{t('timer_after_shot')}</span> : null}
+          {!fromD ? <div class={`timer-puck ${done ? 'on' : ''}`}><Ghost wide icon="Camera" label={t('check_puck')} onClick={done ? () => go({ name: 'puck', shot: shot!.id }) : undefined} disabled={!done} /></div> : null}
           <div class={`timer-next ${done ? 'on' : ''}`}>
             <Cta wide label={next.label} onClick={done ? next.go : undefined} disabled={!done} />
           </div>

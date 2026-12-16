@@ -86,6 +86,8 @@ export function Brew({ d, p, from, step = 0, go }: { d: Drink; p: Profile; from?
               {dock ? <div class="grow" /> : dialArea}
             </>
           ) : <p class="detail"><Rich text={s.detail} /></p>}
+          {/* After tamping is when the before-brew puck photo makes sense. */}
+          {s.tamp ? <button class="link-action extra" onClick={() => go({ name: 'puck', id: d.id })}><Icon name="Camera" size={18} /><span>{t('step_puck_photo')}</span></button> : null}
           <BackNext backLabel={t('brew_back')} onBack={open > 0 ? () => setOpen(open - 1) : undefined}
             next={last ? t('start_timer') : t('brew_next')}
             onNext={() => (last ? go({ name: 'timer', id: d.id, from }) : setOpen(open + 1))} />

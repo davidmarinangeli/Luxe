@@ -3,7 +3,7 @@ import { t, num } from './i18n';
 import { drinkById, type Drink, type Profile, M, drinkName } from './machine';
 import { cap, extraText, steps as mySteps } from './mine';
 
-export interface Step { title: string; detail: string; guide?: boolean; froth?: boolean; grind?: boolean }
+export interface Step { title: string; detail: string; guide?: boolean; froth?: boolean; grind?: boolean; tamp?: boolean }
 
 const nameOf = (d: Drink) => drinkName(d);
 const frothName = (f: string) => t(M.froths[f]);
@@ -23,7 +23,7 @@ export function brewSteps(d: Drink, strength: number, mine: number, rec: number 
   return [
     { title: t('step_basket_title', t(M.baskets[basket].name)), detail: t(p.integratedTamper ? 'step_basket_detail_pro' : 'step_basket_detail') },
     { title: t('step_grind_title', mine), detail: rec == null || rec === mine ? t('step_grind_detail', mine) : t('step_grind_detail_own', mine, rec), grind: true },
-    { title: t('step_tamp_title'), detail: t(p.integratedTamper ? 'step_tamp_detail_pro' : basket === 'luxe' ? 'step_tamp_detail_quad' : 'step_tamp_detail') },
+    { title: t('step_tamp_title'), detail: t(p.integratedTamper ? 'step_tamp_detail_pro' : basket === 'luxe' ? 'step_tamp_detail_quad' : 'step_tamp_detail'), tamp: true },
     { title: t('step_lock_title'), detail: t('step_lock_detail') },
     { title: t('step_select_title', menuWord(d)), detail: t('step_select_detail', menuWord(d)) },
     { title: t('step_brew_title'), detail: t('step_brew_detail', glyph) },

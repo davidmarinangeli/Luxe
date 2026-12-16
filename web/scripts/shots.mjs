@@ -62,6 +62,7 @@ const screens = {
   mine_recipe: { name: 'recipe', id: 'my_c', step: 0 },
   inventory: { name: 'inventory' },
   brew: { name: 'brew', id: 'espresso_single' },
+  brew_tamp: { name: 'brew', id: 'espresso_single', step: 2 },
   brew_grind: { name: 'brew', id: 'espresso_single', step: 1 },
   recipe: { name: 'recipe', id: 'recipe_flat_white', step: 0 },
   aulait_fill: { name: 'recipe', id: 'recipe_cafe_au_lait', step: 3 },

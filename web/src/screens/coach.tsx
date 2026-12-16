@@ -1,9 +1,11 @@
 // Taste → the coach's one next step (CoachScreen on the phone): "How did it taste?" alone, then the verdict.
-// The rules are coach.ts (a port of Coach.kt). Gemini is not on the web: the coach's own reason is the why line.
+// The rules are coach.ts (a port of Coach.kt). The after-brew puck photo (puck.ts) feeds the rules as on the phone.
 import { useEffect, useState } from 'preact/hooks';
 import { t, num } from '../i18n';
 import { M, drinkById, drinkName } from '../machine';
-import { advise, read, type CoachAdvice, type Reading, type Shot, type Taste } from '../coach';
+import { advise, read, type CoachAdvice, type PuckIssue, type Reading, type Shot, type Taste } from '../coach';
+import { afterPuck, analyse, shotContext, type Puck } from '../puck';
+import { usePhoto } from './puck';
 import { BEAN_OK_DAYS, beanDay, beans, deleteShot, goodKey, mineKey, recKey, scopeOf, set, settlingDone, shots, tempKey, updateShot, useStore, num0 } from '../store';
 import { Bar, Cta, FromTo, Icon, Lab, LinkAction, TasteKnob } from '../ui';
 import { glyph, s1, whenLabel, type Go } from '../nav';
@@ -151,7 +153,9 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
   const d = drinkById(shot.drinkId);
   const bean = beans().find((b) => b.id === shot.beanId) ?? null;
   const settling = bean ? settlingDone(bean, (id) => drinkById(id)?.kind === 'espresso') : null;
-  const advice = pick ? advise(shot, pick, earlier, settling, bean ? beanDay(bean) : null, d?.kind, recNow, all) : null;
+  const puck = afterPuck(shot.id);
+  const issue = (puck?.issue ?? null) as PuckIssue | null;
+  const advice = pick ? advise(shot, pick, earlier, settling, bean ? beanDay(bean) : null, d?.kind, recNow, all, issue) : null;
   const reading = read(shot, all);
   const just = Date.now() - shot.atMillis < 10 * 60_000;
   const label = t('coach_when', shotName(shot), just ? t('coach_just_now') : whenLabel(shot.atMillis));
@@ -203,13 +207,14 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
               <div class="glass tile-s"><Lab>{t('coach_tile_grind')}</Lab><span class="h tv">{shot.grindUsed}</span><span class="caption">{shot.grindRec != null ? t('coach_tile_rec', shot.grindRec) : ' '}</span></div>
               <div class="glass tile-s"><Lab>{t('coach_tile_strength')}</Lab><span class="h tv">{glyph(shot.strengthDots)} · {shot.brewTemp ?? '—'}</span><span class="caption">{t(`coach_ratio_${shot.strengthDots}`)}</span></div>
             </div>
+            <PuckTile p={puck} onRetry={(p) => analyse(p, shotContext(p.stage, shot, all))} onAdd={() => go({ name: 'puck', shot: shot.id })} />
             <button class={`link-action del ${delArmed ? 'armed' : ''}`} onClick={() => { if (delArmed) { deleteShot(shot.id); go({ name: 'log' }, true); } else setDelArmed(true); }}>
               <Icon name="Trash" size={16} /><span>{t(delArmed ? 'coach_delete_confirm' : 'coach_delete')}</span>
             </button>
           </section>
           <section class="glass coach-right">
             <Lab>{t(advice.source === 'COMMUNITY' ? 'coach_src_community' : 'coach_src_manual')}</Lab>
-            <p class="soft">{readingSentence(pick, r)}</p>
+            <p class="soft">{readingSentence(pick, r, issue)}</p>
             {notes(shot, pick, advice).map((n) => <p class="note-card"><span class="bang">!</span>{n}</p>)}
             <p class="caption">{nextText(pick, advice)}</p>
           </section>
@@ -249,7 +254,7 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
   );
 }
 
-function readingSentence(taste: Taste, r: Reading) {
+function readingSentence(taste: Taste, r: Reading, puck: PuckIssue | null) {
   const parts: string[] = [];
   if (r.mainS != null) {
     const band = r.timeBand;
@@ -263,6 +268,31 @@ function readingSentence(taste: Taste, r: Reading) {
     parts.push(r.usualG != null && r.yield === 'OK' ? t('coach_yield_usual_ok', num(y)) : r.usualG != null ? t('coach_yield_vs_usual', num(y), num(r.usualG))
       : r.targetMl != null && r.yield === 'LOW' ? t('coach_yield_vs', num(y), num(r.targetMl)) : t('coach_yield_plain', num(y)));
   }
+  if (puck && puck !== 'unclear') parts.push(t(`coach_sentence_puck_${puck}`));
   const head = tasteLabel(taste);
   return parts.length ? `${head}: ${parts.join(', ')}.` : `${head}.`;
+}
+
+/**
+ * The after-brew puck (PuckTile on the phone): the photo in a steel ring, its class (amber when off), Gemini's first
+ * warning, and "Re-analyse" when a photo has no class yet. Without a photo it offers to take one.
+ */
+function PuckTile({ p, onRetry, onAdd }: { p: Puck | null; onRetry: (p: Puck) => Promise<unknown>; onAdd: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const url = usePhoto(p?.photo);
+  const issue = p?.issue ?? null;
+  const off = issue === 'channeling' || issue === 'uneven' || issue === 'wet';
+  const title = !p ? t('coach_chip_no_puck')
+    : busy || p.verdict == null ? t('coach_chip_puck_busy')
+      : issue ? t('coach_chip_puck', t(`coach_puck_${issue}`))
+        : p.verdict.trim().toLowerCase().startsWith('puck') ? p.verdict.trim() : t('coach_chip_puck', p.verdict);
+  const warning = busy ? null : p?.checks?.split('\n').find((l) => l.startsWith('!'))?.slice(1).trim() ?? null;
+  const canRetry = !busy && p != null && p.issue == null && p.verdict != null;
+  return (
+    <div class={`glass puck-tile ${off ? 'off' : ''}`} onClick={!p ? onAdd : undefined} role={!p ? 'button' : undefined}>
+      <span class="steel pt-ring"><span class="pt-photo">{url ? <img src={url} alt="" /> : !p ? <Icon name="Camera" size={18} /> : null}</span></span>
+      <span class="pt-words"><b class={!p ? 'mute' : ''}>{title}</b>{warning ? <span class="caption">{warning}</span> : null}</span>
+      {canRetry ? <button class="link-action" onClick={() => { setBusy(true); void onRetry(p!).finally(() => setBusy(false)); }}>{t('coach_puck_retry')}</button> : null}
+    </div>
+  );
 }
