@@ -81,7 +81,7 @@ for (const [size, viewport] of [['dock', { width: 829, height: 393 }], ['phone',
       await page.waitForTimeout(300);
       check(`${size}: whole reading in the details`, await page.getByText('Gemini: Slow run and a heavy finish: over-extracted.').isVisible() && await page.getByText('Warm the cup first.', { exact: false }).isVisible(), 'reading + tip');
       await page.screenshot({ path: `${out}/${size}_gem_details_dark.png` });
-      await page.getByText('Back', { exact: false }).first().click();
+      await page.locator('.back-btn').first().click();
       await page.getByRole('button', { name: 'Save & apply' }).click();
       await page.waitForTimeout(300);
       const kept = await page.evaluate(() => ({ temp: localStorage.getItem('temp.1'), pick: localStorage.getItem('gem.9.pick'), gem: localStorage.getItem('gem.9'), info: localStorage.getItem('bean.info.1') }));

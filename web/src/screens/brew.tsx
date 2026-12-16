@@ -1,5 +1,6 @@
 // Brew guide (layout F on the phone) and the recipe screen ("Si riempie": the glass fills as the steps pour).
 import { StepEar } from './ears';
+import { geminiKey } from '../puck';
 import { useEffect, useState } from 'preact/hooks';
 import { t, tp, num } from '../i18n';
 import { M, drinkById, type Drink, type Profile, drinkName } from '../machine';
@@ -59,6 +60,8 @@ export function Brew({ d, p, from, step = 0, go }: { d: Drink; p: Profile; from?
   const short = SHORT.slice(skip).map((k) => t(k, mine));
   const [open, setOpen] = useState(step);
   const [editRec, setEditRec] = useState(false);
+  // The open step lives in the history entry too, so coming back from the puck check (or any screen) reopens it.
+  useEffect(() => { if (history.state?.name === 'brew') history.replaceState({ ...history.state, step: open }, ''); }, [open]);
   const [over, setOver] = useState<{ clip?: ClipRef; photo?: ReturnType<typeof brewSpot> } | null>(null);
   const fromD = drinkById(from);
   const s = steps[open];
@@ -99,7 +102,7 @@ export function Brew({ d, p, from, step = 0, go }: { d: Drink; p: Profile; from?
           {/* The grinder's ear: a full grind (or its end beep) heard moves on to tamping, as on the phone. */}
           {s.grind ? <StepEar kind="grind" active={!last} onDone={() => setOpen((o) => (steps[o]?.grind ? o + 1 : o))} /> : null}
           {/* After tamping is when the before-brew puck photo makes sense. */}
-          {s.tamp ? <button class="link-action extra" onClick={() => go({ name: 'puck', id: d.id })}><Icon name="Camera" size={18} /><span>{t('step_puck_photo')}</span></button> : null}
+          {s.tamp && geminiKey() ? <button class="link-action extra" onClick={() => go({ name: 'puck', id: d.id })}><Icon name="Camera" size={18} /><span>{t('step_puck_photo')}</span></button> : null}
           <BackNext backLabel={t('brew_back')} onBack={open > 0 ? () => setOpen(open - 1) : undefined}
             next={last ? t('start_timer') : t('brew_next')}
             onNext={() => (last ? go({ name: 'timer', id: d.id, from }) : setOpen(open + 1))} />
@@ -140,6 +143,7 @@ export function Recipe({ d, p, start, go }: { d: Drink; p: Profile; start: numbe
   const back = start < 0;
   const [open, setOpen] = useState(back ? Math.min(steps.length - 1, steps.findIndex((s) => s.guide) + 1) : start);
   const [showcase, setShowcase] = useState(!back && start === 0);
+  useEffect(() => { if (history.state?.name === 'recipe' && open > 0) history.replaceState({ ...history.state, step: open }, ''); }, [open]);
   const [left, setLeft] = useState(SHOWCASE_MS / 1000);
   useEffect(() => {
     if (!showcase) return;

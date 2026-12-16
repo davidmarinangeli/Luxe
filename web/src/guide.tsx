@@ -61,12 +61,12 @@ export function ClipOverlay({ clip, onClose }: { clip: ClipRef; onClose: () => v
   }, [clip.video, clip.from, clip.to]);
   return (
     <div class="clip-over" onClick={onClose} role="dialog" aria-label={t('brew_video_label')}>
-      <div class="clip-box">
+      {/* Taps on the video stay with YouTube (an ad's Skip, David 2026-12-16); outside it or ✕ closes the clip. */}
+      <div class="clip-box" onClick={(e) => e.stopPropagation()}>
         <iframe ref={frame} src={src} title={t('brew_video_label')} allow="autoplay; encrypted-media" />
-        {/* The frame would swallow the tap: a clear layer over it closes the clip, as on the phone. */}
-        <span class="clip-shield" />
       </div>
-      <span class="caption clip-note">{t('brew_video_back')} · {t('web_clip_source')}</span>
+      <button class="round-ic glass clip-close" onClick={onClose} aria-label={t('web_close')}><Icon name="Close" size={20} /></button>
+      <span class="caption clip-note">{t('web_clip_close')} · {t('web_clip_source')}</span>
     </div>
   );
 }

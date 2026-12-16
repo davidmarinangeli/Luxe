@@ -13,6 +13,11 @@ import { EarRow, Icon } from '../ui';
 const SAME_END_MS = 3000;
 /** A run shorter than this never shows "Grinding…". */
 const GRIND_SHOW_MS = 1000;
+/**
+ * A run shorter than this is not a dose. The phone uses GrindDetector.MIN_GRIND_S (2 s); a browser on a phone in the
+ * hand hears talk and handling closer up (David's test, 2026-12-16), so the web asks for a longer run.
+ */
+const MIN_RUN_MS = 3000;
 /** The frother's three end beeps fall within this many ms. */
 const FROTH_END_WINDOW_MS = 3500;
 
@@ -49,11 +54,14 @@ function useStepEar(kind: EarKind, active: boolean, onDone: () => void) {
           if (!heard) return;
           heard = false;
           setBusySince(null);
-          if ((now - startedAt) / 1000 >= GrindDetector.MIN_GRIND_S && now - endedAt > SAME_END_MS) { endedAt = now; finish(); }
+          if (now - startedAt >= MIN_RUN_MS && now - endedAt > SAME_END_MS) { endedAt = now; finish(); }
         }) : null;
         const beep = on('audio.beep') ? new BeepDetector(() => {
           const now = performance.now();
           if (now - endedAt <= SAME_END_MS) return;
+          // The machine also beeps when START GRIND is pressed: a beep ends the step only after the grinder has been
+          // heard running for a full dose (David, 2026-12-16: it jumped to Tamp as grinding began).
+          if (grind && (!heard || now - startedAt < MIN_RUN_MS)) return;
           endedAt = now; heard = false;
           if (show) clearTimeout(show);
           setBusySince(null);
