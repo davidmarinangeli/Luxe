@@ -6,7 +6,7 @@ import { baseMilk, brewSteps, espressoBase, recipeSteps, type Step } from '../st
 import { DrinkGlass, glassOf, type GlassSpec } from '../glass';
 import { DEFAULT_GRIND, get, mineKey, num0, recKey, set, tempKey, useSetting } from '../store';
 import { TEMPS } from '../coach';
-import { BackNext, Dial, Ghost, Icon, Lab, MachineDisplay, NumberDisc, StepRail, Tag } from '../ui';
+import { BackNext, Dial, Ghost, Icon, Lab, MachineDisplay, NumberDisc, StepRail, Tag, useDock } from '../ui';
 import { basketShort, glyph, outOf, strengthsOf, type Go } from '../nav';
 
 /** "**18 g**" in strings.xml → bold, as on the phone. */
@@ -27,7 +27,7 @@ export function Header({ title, back, onBack, children }: { title: string; back?
 }
 
 /** Basket, dose → output, intensity ⇄, temp ⇄: the header tags of the brew guide and the timer. */
-export function BrewTags({ d, cycle = true }: { d: Drink; cycle?: boolean }) {
+export function BrewTags({ d, cycle = true, grind }: { d: Drink; cycle?: boolean; grind?: number }) {
   const [strS, setStr] = useSetting(`strength.${d.id}`, String(d.defaultStrength));
   const [temp, setTemp] = useSetting(tempKey, 'M');
   const opts = strengthsOf(d);
@@ -37,8 +37,9 @@ export function BrewTags({ d, cycle = true }: { d: Drink; cycle?: boolean }) {
     <>
       <Tag>{basketShort(d)}</Tag>
       {d.doseG ? <Tag>{num(d.doseG)} g{out ? ` → ${num(out)} ml` : ''}</Tag> : null}
-      {opts.length > 1 || cycle ? <Tag amber cycle={cycle && opts.length > 1} onClick={cycle && opts.length > 1 ? () => setStr(String(next(opts, Number(strS)))) : undefined}>{glyph(Number(strS))}</Tag> : null}
-      {d.kind !== 'cold_pressed' ? <Tag cycle={cycle} onClick={cycle ? () => setTemp(next(TEMPS, temp)) : undefined}><span class="dim">{t('brew_temp_tag')}</span> <b>{temp}</b></Tag> : null}
+      {grind != null ? <Tag><span class="dim">{t('tag_grind')}</span> <b>{grind}</b></Tag> : null}
+      <Tag amber cycle={cycle && opts.length > 1} onClick={cycle && opts.length > 1 ? () => setStr(String(next(opts, Number(strS)))) : undefined}>{glyph(Number(strS))}</Tag>
+      {d.tempControl !== false ? <Tag cycle={cycle} onClick={cycle ? () => setTemp(next(TEMPS, temp)) : undefined}><span class="dim">{t('brew_temp_tag')}</span> <b>{temp}</b></Tag> : null}
     </>
   );
 }
@@ -59,12 +60,21 @@ export function Brew({ d, p, from, step = 0, go }: { d: Drink; p: Profile; from?
   const s = steps[open];
   const last = open === steps.length - 1;
   const dial = (v: number) => (editRec ? set(recKey(d.id), String(v)) : setMine(String(v)));
+  const dock = useDock();
   const hint = editRec ? t('hint_rec_editing') : rec == null ? t('hint_rec_unknown') : rec === mine ? t('hint_same')
     : mine > rec ? tp('hint_coarser_than', mine - rec) : tp('hint_finer_than', rec - mine);
+  const dialArea = (
+    <div class="dial-area">
+      <Dial value={editRec ? rec ?? mine : mine} min={M.grind.finest} max={M.grind.coarsest} onChange={dial} sub={editRec ? t('dial_rec') : t('dial_mine')}
+        rec={rec} mine={mine} accent={editRec} />
+      <Lab>{t('dial_label')}</Lab>
+      <p class="caption center">{hint}</p>
+    </div>
+  );
   return (
     <main class="page brew">
       <Header title={t(d.name)} back={fromD ? t(fromD.name) : ''}><BrewTags d={d} /></Header>
-      <div class="brew-body">
+      <div class={`brew-body ${s.grind && dock ? 'grind' : ''}`}>
         <StepRail short={short} current={open} onPick={(i) => { setOpen(i); setEditRec(false); }} />
         <section class={`glass step-card ${s.grind ? 'grind' : ''}`} key={open}>
           <div class="step-head"><NumberDisc n={open + 1 + skip} open /><h2 class="h step-title">{s.title}</h2></div>
@@ -72,17 +82,15 @@ export function Brew({ d, p, from, step = 0, go }: { d: Drink; p: Profile; from?
             <>
               <MachineDisplay mine={mine} rec={rec} editRec={editRec} onPick={setEditRec}
                 labels={{ size: t('brew_lcd_size'), cur: t('brew_lcd_current'), rec: t('brew_lcd_rec') }} />
-              <div class="dial-area">
-                <Dial value={editRec ? rec ?? mine : mine} min={M.grind.finest} max={M.grind.coarsest} onChange={dial} sub={editRec ? t('dial_rec') : t('dial_mine')} />
-                <Lab>{t('dial_label')}</Lab>
-                <p class="caption center">{hint}</p>
-              </div>
+              {dock ? <div class="grow" /> : dialArea}
             </>
           ) : <p class="detail"><Rich text={s.detail} /></p>}
           <BackNext backLabel={t('brew_back')} onBack={open > 0 ? () => setOpen(open - 1) : undefined}
             next={last ? t('start_timer') : t('brew_next')}
             onNext={() => (last ? go({ name: 'timer', id: d.id, from }) : setOpen(open + 1))} />
         </section>
+        {/* The grind crown sits beside the card on the dock, as on the phone app; inside it on a phone. */}
+        {s.grind && dock ? dialArea : null}
       </div>
     </main>
   );

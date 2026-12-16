@@ -43,6 +43,7 @@ const screens = {
   recipe: { name: 'recipe', id: 'recipe_flat_white', step: 0 },
   aulait_fill: { name: 'recipe', id: 'recipe_cafe_au_lait', step: 3 },
   timer: { name: 'timer', id: 'espresso_single' },
+  timer_run: { name: 'timer', id: 'espresso_single' },
   timer_done: { name: 'timer', id: 'espresso_single' },
   coach_ask: { name: 'coach', shot: 7 },
   coach_bitter: { name: 'coach', shot: 6 },
@@ -55,15 +56,21 @@ const sizes = { phone: { width: 393, height: 852 }, dock: { width: 829, height: 
 const browser = await chromium.launch();
 for (const [size, viewport] of Object.entries(sizes)) for (const theme of ['dark', 'light']) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, locale: 'en-GB', colorScheme: theme });
-  await ctx.addInitScript((s) => { if (!localStorage.getItem('seeded')) { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); localStorage.setItem('seeded', '1'); } }, { ...seed, theme });
+  // Every screen starts from the same seeded log (a timed shot on one page must not show up in the next one's log).
+  await ctx.addInitScript((s) => { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); sessionStorage.setItem('seeded', '1'); } }, { ...seed, theme });
   for (const [name, route] of Object.entries(screens)) {
     if (only && !only.includes(name)) continue;
     const page = await ctx.newPage();
+    // The timer runs on a fake clock: a whole shot (first drop at 14.1 s, stop at 32.2 s) in no time.
+    if (name.startsWith('timer_')) await page.clock.install();
     await page.goto(url + '#' + encodeURIComponent(JSON.stringify(route)));
-    if (name === 'timer_done') {
+    if (name.startsWith('timer_')) {
       await page.getByRole('button', { name: 'Start', exact: true }).click();
-      await page.waitForTimeout(2400);
-      await page.getByRole('button', { name: 'Stop', exact: true }).click();
+      await page.clock.runFor(14_100);
+      await page.getByRole('button', { name: 'First drip', exact: true }).click();
+      await page.clock.runFor(name === 'timer_done' ? 18_100 : 9_000);
+      if (name === 'timer_done') await page.getByRole('button', { name: 'Stop', exact: true }).click();
+      await page.clock.runFor(200);
     }
     await page.waitForTimeout(1200);
     await page.screenshot({ path: `${out}/${size}_${name}_${theme}.png` });

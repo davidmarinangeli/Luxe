@@ -41,5 +41,6 @@ export function greeting(h = new Date().getHours()) {
 export const basketShort = (d: Drink) => t(M.baskets[d.basket ?? 'double'].short);
 export const outOf = (d: Drink, dots = d.defaultStrength) => d.outputMl?.[String(dots)] ?? null;
 /** The strengths a drink offers: the manual's outputs per dot, else all three. */
-export const strengthsOf = (d: Drink) => (d.outputMl && Object.keys(d.outputMl).length ? Object.keys(d.outputMl).map(Number).sort() : [1, 2, 3]);
+/** Every drink cycles the machine's three intensities (SettingTag on the phone); the output is known only where the manual gives it. */
+export const strengthsOf = (_d: Drink) => [1, 2, 3];
 export const fmtNum = num;

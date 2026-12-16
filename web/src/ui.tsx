@@ -2,6 +2,19 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 
+/** True on the dock's landscape layout (the same media query as styles.css), live as the window turns. */
+const DOCK = '(min-width: 820px) and (orientation: landscape)';
+export function useDock(): boolean {
+  const [on, setOn] = useState(() => matchMedia(DOCK).matches);
+  useEffect(() => {
+    const m = matchMedia(DOCK);
+    const f = () => setOn(m.matches);
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, []);
+  return on;
+}
+
 /** Icons.* from Components.kt: 24×24 stroke paths. */
 export const Icons = {
   Cup: { p: ['M5 8h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z', 'M16 9h1.5a2.5 2.5 0 0 1 0 5H16', 'M4 21h13'], s: 1.6 },
@@ -131,34 +144,60 @@ export function MachineDisplay({ mine, rec, labels, editRec, onPick }: { mine: n
   );
 }
 
-/** The grind crown: drag around it like the machine's side dial, one haptic tick per click (where the phone allows). */
-export function Dial({ value, min, max, onChange, sub }: { value: number; min: number; max: number; onChange: (v: number) => void; sub: string }) {
+/**
+ * The grind crown (GrindDial): steel bezel, a face with one tick per click (the machine's RECOMMENDED in amber, 1 and
+ * every 5th longer), a ridged steel knob with its pointer that follows the finger and springs to the click, and a cap
+ * with the value. Drag around it like the machine's side dial; one haptic tick per click where the phone allows.
+ */
+export function Dial({ value, min, max, onChange, sub, rec, mine, accent }: {
+  value: number; min: number; max: number; onChange: (v: number) => void; sub: string;
+  /** The machine's RECOMMENDED (amber tick) and "my grind" (marked while the crown sets the machine value). */
+  rec?: number | null; mine?: number; accent?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
-  const span = 270;
-  const ang = (v: number) => -135 + ((v - min) / (max - min)) * span;
-  const drag = useRef<{ a: number; v: number } | null>(null);
+  const step = 270 / (max - min);
+  const ang = (v: number) => -135 + (v - min) * step;
+  const drag = useRef<{ last: number; turned: number; from: number } | null>(null);
+  const [free, setFree] = useState<number | null>(null); // the knob's angle under the finger
   const angleAt = (e: PointerEvent) => {
     const r = ref.current!.getBoundingClientRect();
-    return (Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180) / Math.PI;
+    return (Math.atan2(e.clientX - (r.left + r.width / 2), -(e.clientY - (r.top + r.height / 2))) * 180) / Math.PI;
   };
-  const onDown = (e: PointerEvent) => { (e.target as Element).setPointerCapture(e.pointerId); drag.current = { a: angleAt(e), v: value }; };
+  const onDown = (e: PointerEvent) => {
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    drag.current = { last: angleAt(e), turned: 0, from: value };
+    setFree(ang(value));
+  };
   const onMove = (e: PointerEvent) => {
-    if (!drag.current) return;
-    let d = angleAt(e) - drag.current.a;
+    const g = drag.current;
+    if (!g) return;
+    const a = angleAt(e);
+    let d = a - g.last;
     if (d > 180) d -= 360; if (d < -180) d += 360;
-    const nv = Math.max(min, Math.min(max, drag.current.v + Math.round(d / (span / (max - min)))));
-    if (nv !== value) { onChange(nv); navigator.vibrate?.(6); }
+    g.last = a;
+    g.turned += d;
+    const raw = Math.max(min, Math.min(max, g.from + g.turned / step));
+    setFree(ang(raw));
+    const v = Math.round(raw);
+    if (v !== value) { onChange(v); navigator.vibrate?.(6); }
   };
-  const ticks = Array.from({ length: max - min + 1 }, (_, i) => i + min);
+  const end = () => { drag.current = null; setFree(null); };
+  const c = 107, top = c - 17;
   return (
-    <div class="dial-wrap" ref={ref} onPointerDown={onDown as any} onPointerMove={onMove as any} onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)}>
-      <div class="dial-bezel steel">
-        {ticks.map((t) => (
-          <i class={`tick ${t === value ? 'on' : ''} ${t % 5 === 0 ? 'major' : ''}`} style={{ transform: `rotate(${ang(t)}deg)` }} />
-        ))}
-        <div class="dial-knob steel" style={{ transform: `rotate(${ang(value)}deg)` }}><i class="mark" /></div>
-        <div class="dial-core"><span class="h dial-n">{value}</span><span class="caption">{sub}</span></div>
-      </div>
+    <div class={`dial-wrap ${free != null ? 'turning' : ''}`} ref={ref} onPointerDown={onDown as any} onPointerMove={onMove as any} onPointerUp={end} onPointerCancel={end}>
+      <svg viewBox="0 0 214 214" class="dial-face" aria-hidden="true">
+        <defs><radialGradient id="dl-face" cx="50%" cy="28%" r="88%"><stop offset="0" class="face-a" /><stop offset=".72" class="face-b" /><stop offset="1" class="face-b" /></radialGradient></defs>
+        <circle cx={c} cy={c} r={c - 10} fill="url(#dl-face)" />
+        <circle cx={c} cy={c} r={c - 11} class="tr-face-edge" />
+        {Array.from({ length: max - min + 1 }, (_, i) => i + min).map((v) => {
+          const isRec = v === rec, isMine = !!accent && v === mine, major = v === 1 || v % 5 === 0;
+          const h = isRec || isMine ? 14 : major ? 9 : 5;
+          return <line x1={c} x2={c} y1={c - top} y2={c - top + h} transform={`rotate(${ang(v)} ${c} ${c})`}
+            class={`dl-tick ${isRec ? 'rec' : isMine ? 'mine' : major ? 'major' : ''}`} />;
+        })}
+      </svg>
+      <div class="dial-knob steel" style={{ transform: `rotate(${free ?? ang(value)}deg)` }}><i class="mark" /></div>
+      <div class="dial-cap"><span class="h dial-n">{value}</span><span class={`dial-sub ${accent ? 'acc' : ''}`}>{sub}</span></div>
     </div>
   );
 }

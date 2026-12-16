@@ -7,7 +7,9 @@
     "dev": "npm run strings && vite",
     "build": "npm run strings && tsc && vite build",
     "preview": "vite preview",
-    "shots": "node scripts/shots.mjs"
+    "shots": "node scripts/shots.mjs",
+    "companion": "npm run strings && tsc && vite build -c vite.companion.config.ts",
+    "companion-shots": "node scripts/companion-shots.mjs"
   },
   "license": "MIT",
   "devDependencies": {
