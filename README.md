@@ -7,6 +7,16 @@ I keep a spare phone standing on top of my Luxe Café. It walks me through each 
 No account, no sign-up, no cloud. It runs fully offline.
 
 <p align="center">
+  <img src="docs/media/espresso.gif" alt="Pulling a single espresso: the guide walks through basket, grind, tamp, lock and display, the timer starts on the pump, then the taste question and the coach's next step" width="100%" />
+  <br /><sub>A single espresso, from the guide to the timer to the coach's next step (sped up).</sub>
+</p>
+
+<p align="center">
+  <img src="docs/media/new-drink.gif" alt="Ticking what's in the kitchen, browsing the menu, building a new drink layer by layer and following its recipe" width="100%" />
+  <br /><sub>My inventory, then a new drink built layer by layer and brewed from its recipe (sped up).</sub>
+</p>
+
+<p align="center">
   <img src="docs/screenshots/hero_dock.jpg" alt="An old phone running Luxe on top of a Ninja Luxe Café" width="60%" />
 </p>
 
