@@ -1249,4 +1249,26 @@
     <string name="photo_basket">Portafilter in the grind cradle</string>
     <string name="photo_grind">It grinds straight into the basket</string>
     <string name="photo_tamp">Use the tamping lever</string>
+    <string name="coach_next">Next shot</string>
+    <string name="coach_details">Details</string>
+    <string name="coach_back">Back</string>
+    <string name="coach_eyebrow_flow">Flow</string>
+    <string name="coach_eyebrow_time">Extraction</string>
+    <string name="coach_axis_slow">slower</string>
+    <string name="coach_axis_fast">faster</string>
+    <string name="coach_m_flow_fast">%1$s g/s, faster than your balanced shots (%2$s–%3$s)</string>
+    <string name="coach_m_flow_slow">%1$s g/s, slower than your balanced shots (%2$s–%3$s)</string>
+    <string name="coach_m_flow_ok">%1$s g/s, in your balanced range (%2$s–%3$s)</string>
+    <string name="coach_m_flow_fast_ref">%1$s g/s, faster than the usual range (%2$s–%3$s)</string>
+    <string name="coach_m_flow_slow_ref">%1$s g/s, slower than the usual range (%2$s–%3$s)</string>
+    <string name="coach_m_flow_ok_ref">%1$s g/s, in the usual range (%2$s–%3$s)</string>
+    <string name="coach_m_none">No time to compare for this shot.</string>
+    <string name="coach_facts_grind">grind %1$d</string>
+    <string name="coach_repeat_short">Taste and flow point opposite ways, so one shot can\'t tell what to change. Prep carefully and taste it neat.</string>
+    <string name="gem_would">Gemini would change %1$s: %2$s → %3$s</string>
+    <string name="gem_chosen">Using Gemini\'s idea</string>
+    <string name="gem_use">Use it</string>
+    <string name="gem_use_coach">Use the coach\'s</string>
+    <string name="gem_section">Gemini\'s reading</string>
+    <string name="coach_m_flow_calm">%1$s g/s. It tasted balanced, so it counts toward your own range.</string>
 </resources>

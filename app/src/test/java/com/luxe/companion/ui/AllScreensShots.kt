@@ -161,7 +161,7 @@ class AllScreensShots {
                     else Row {
                         val section = when (screen) {
                             "beans", "beans_bag", "beans_new", "beans_edit" -> Section.BEANS
-                            "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail" -> Section.LOG
+                            "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details" -> Section.LOG
                             "care", "care_filter", "care_clean", "care_menu" -> Section.CARE
                             else -> Section.DRINKS
                         }
@@ -208,6 +208,8 @@ class AllScreensShots {
                                     "coach_ask" -> CoachScreen(vm, shotId, {}, {})
                                     "coach" -> CoachScreen(vm, shotId - 1, {}, {})
                                     "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail" -> CoachScreen(vm, shotId - 1, {}, {})
+                                    "coach_bitter", "coach_bitter_differ" -> CoachScreen(vm, shotId - 3, {}, {})
+                                    "coach_details" -> CoachScreen(vm, shotId - 3, {}, {}, startDetails = true)
                                     "care" -> CareScreen(vm)
                                     "care_filter" -> CareScreen(vm, startHelp = "filter")
                                     "care_clean" -> CareScreen(vm, startHelp = "clean")
@@ -248,7 +250,7 @@ class AllScreensShots {
             rule.runOnUiThread { view.draw(Canvas(bmp)) }
             File(out, "all_${name}_${if (light) "light" else "dark"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        val screens = listOf("main", "main_es701", "mine_empty", "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name", "mine_home", "mine_recipe", "mine_recipe_froth", "mine_iced", "brew", "brew_basket_photo", "brew_basket_photo_es701", "brew_grind", "brew_grind_photo", "brew_grind_photo_es701", "brew_tamp_photo", "brew_tamp_photo_es701", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_lock_photo", "brew_lock_photo_es701", "brew_lock_photo_es501", "brew_select_photo", "brew_select_photo_es701", "brew_select_photo_es501", "brew_pour_photo", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "care", "care_filter", "care_clean", "care_menu", "recipe", "community", "menu", "unlock", "inventory", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf")
+        val screens = listOf("main", "main_es701", "mine_empty", "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name", "mine_home", "mine_recipe", "mine_recipe_froth", "mine_iced", "brew", "brew_basket_photo", "brew_basket_photo_es701", "brew_grind", "brew_grind_photo", "brew_grind_photo_es701", "brew_tamp_photo", "brew_tamp_photo_es701", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_lock_photo", "brew_lock_photo_es701", "brew_lock_photo_es501", "brew_select_photo", "brew_select_photo_es701", "brew_select_photo_es501", "brew_pour_photo", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details", "care", "care_filter", "care_clean", "care_menu", "recipe", "community", "menu", "unlock", "inventory", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf")
         val only = System.getProperty("luxe.screens")?.split(",")?.map { it.trim() }
         for (l in listOf(false, true)) {
             light = l
@@ -278,6 +280,16 @@ class AllScreensShots {
                         ),
                     )
                     "coach_gem_fail" -> GemState.Failed("no answer in 45 s")
+                    "coach_bitter", "coach_details" -> GemState.Done(
+                        ShotReading(
+                            agrees = true, reading = "Bitter and slow with a long cup: the tail of the shot is over-extracting.",
+                            causes = listOf(Cause("slow flow", true), Cause("long ratio", true)),
+                            tip = Tip("Warm the cup first so the shot holds its temperature.", community = false),
+                        ),
+                    )
+                    "coach_bitter_differ" -> GemState.Done(
+                        ShotReading(agrees = false, change = Change(Lever.GRIND, "15"), reading = "Slow and bitter: a coarser grind lets it run faster."),
+                    )
                     else -> null
                 }
                 // "Mine" starts empty; from its home with drinks on, three are there.

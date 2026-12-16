@@ -349,6 +349,13 @@ everything is still open.
   above. `CoachAdvice.confidence`: flow backing the taste = HIGH (personal) / MEDIUM; flow against it = LOW →
   step `REPEAT` (same shot, careful prep, taste neat), once. Weighed dose > 0.5 g off nominal → note `DOSE_OFF`.
   Timer: `Coach.expectedSeconds` over the usual cup ("Previsto per 34 g: 15–26 s").
+  Calmer evaluation (2026-12-16, owner chose "keep Gemini visible" on https://claude.ai/artifact/G9mNSFvtfKFQDy1GQDS9af):
+  the coach's step 2 is `Verdict`: left one number (`Measure`: flow on a 1–3 g/s bar vs the band, or main-run seconds
+  when unweighed; a balanced shot reads "counts toward your range") + one facts line; right "Next shot" + `GemBadge`,
+  the head, only the lever that moves (`FromTo`, or the 3 prep/repeat steps), one why line (Gemini's sentence when it
+  agrees, else the coach's short reason), Gemini's other idea in one amber line with "Use it", then "Details" + Cta.
+  `Details` holds the 4 tiles, puck, delete, the coach's full reading, notes, next hint and Gemini's whole reading
+  (causes, tip, retry). Renders `coach_bitter`, `coach_bitter_differ`, `coach_details`.
 
 ## Read first
 

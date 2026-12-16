@@ -1249,4 +1249,26 @@
     <string name="photo_basket">Portafiltro nella culla della macina</string>
     <string name="photo_grind">Macina direttamente nel filtro</string>
     <string name="photo_tamp">Usa la leva per pressare</string>
+    <string name="coach_next">Prossimo shot</string>
+    <string name="coach_details">Dettagli</string>
+    <string name="coach_back">Indietro</string>
+    <string name="coach_eyebrow_flow">Flusso</string>
+    <string name="coach_eyebrow_time">Estrazione</string>
+    <string name="coach_axis_slow">più lento</string>
+    <string name="coach_axis_fast">più veloce</string>
+    <string name="coach_m_flow_fast">%1$s g/s, più veloce dei tuoi bilanciati (%2$s–%3$s)</string>
+    <string name="coach_m_flow_slow">%1$s g/s, più lento dei tuoi bilanciati (%2$s–%3$s)</string>
+    <string name="coach_m_flow_ok">%1$s g/s, come i tuoi bilanciati (%2$s–%3$s)</string>
+    <string name="coach_m_flow_fast_ref">%1$s g/s, più veloce della fascia tipica (%2$s–%3$s)</string>
+    <string name="coach_m_flow_slow_ref">%1$s g/s, più lento della fascia tipica (%2$s–%3$s)</string>
+    <string name="coach_m_flow_ok_ref">%1$s g/s, nella fascia tipica (%2$s–%3$s)</string>
+    <string name="coach_m_none">Nessun tempo da confrontare per questo shot.</string>
+    <string name="coach_facts_grind">macinatura %1$d</string>
+    <string name="coach_repeat_short">Gusto e flusso dicono il contrario, quindi un solo shot non basta per sapere cosa cambiare. Prepara con cura e assaggialo liscio.</string>
+    <string name="gem_would">Gemini cambierebbe %1$s: %2$s → %3$s</string>
+    <string name="gem_chosen">Stai usando l\'idea di Gemini</string>
+    <string name="gem_use">Usala</string>
+    <string name="gem_use_coach">Usa quella del coach</string>
+    <string name="gem_section">La lettura di Gemini</string>
+    <string name="coach_m_flow_calm">%1$s g/s. Era bilanciato, quindi conta per la tua fascia.</string>
 </resources>
