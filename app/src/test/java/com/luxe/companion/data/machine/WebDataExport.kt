@@ -7,6 +7,7 @@ import com.luxe.companion.data.MenuKind
 import com.luxe.companion.data.Pantry
 import com.luxe.companion.data.RecipeSource
 import com.luxe.companion.data.Shelf
+import com.luxe.companion.guide.GuidePhotos
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -27,6 +28,7 @@ import java.io.File
 class WebDataExport {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private fun key(res: Int?) = res?.let { ctx.resources.getResourceEntryName(it) }
+    private fun r3(f: Float) = Math.round(f * 1000.0) / 1000.0
 
     private fun drink(d: Drink) = JSONObject().apply {
         put("id", d.id)
@@ -102,6 +104,23 @@ class WebDataExport {
             put("sources", JSONObject().apply { RecipeSource.entries.forEach { put(it.name.lowercase(), key(it.nameRes)) } })
             put("drinks", JSONArray(all.map { drink(it) }))
             put("profiles", profiles)
+            // Ninja's photos per machine (hotlinked from Ninja's image server by the web, never copied) and the control each
+            // brew step (1 basket … 6 brew) points at.
+            put("guidePhotos", JSONObject().apply {
+                MachineModel.entries.forEach { m ->
+                    put(m.id, JSONObject().apply {
+                        put("photos", JSONObject().apply { GuidePhotos.photos(m).forEach { put(it.name, it.url) } })
+                        put("spots", JSONObject().apply {
+                            (1..6).forEach { step ->
+                                GuidePhotos.brewSpot(m, step)?.let { p ->
+                                    put(step.toString(), JSONObject().put("photo", p.photo).put("fx", r3(p.fx)).put("fy", r3(p.fy)).put("r", r3(p.r))
+                                        .put("win", r3(p.win)).put("motion", p.motion.name.lowercase()).put("label", key(p.label)))
+                                }
+                            }
+                        })
+                    })
+                }
+            })
         }.toString(1) + "\n"
     }
 

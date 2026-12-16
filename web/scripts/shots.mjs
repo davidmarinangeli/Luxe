@@ -13,6 +13,7 @@ const out = process.argv[2] ?? 'shots';
 const only = process.argv[3]?.split(',');
 mkdirSync(out, { recursive: true });
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', '4178', '--strictPort'], { stdio: 'pipe' });
+process.on('exit', () => server.kill()); // a failed check must not leave the preview running
 await new Promise((r) => server.stdout.on('data', (d) => String(d).includes('4178') && r()));
 const url = 'http://localhost:4178/Luxe/';
 
@@ -63,6 +64,10 @@ const screens = {
   inventory: { name: 'inventory' },
   brew: { name: 'brew', id: 'espresso_single' },
   brew_tamp: { name: 'brew', id: 'espresso_single', step: 2 },
+  brew_basket: { name: 'brew', id: 'espresso_single', step: 0 },
+  brew_grind: { name: 'brew', id: 'espresso_single', step: 1 },
+  brew_lock: { name: 'brew', id: 'espresso_single', step: 3 },
+  brew_select: { name: 'brew', id: 'espresso_single', step: 4 },
   brew_grind: { name: 'brew', id: 'espresso_single', step: 1 },
   recipe: { name: 'recipe', id: 'recipe_flat_white', step: 0 },
   aulait_fill: { name: 'recipe', id: 'recipe_cafe_au_lait', step: 3 },
@@ -102,7 +107,7 @@ for (const [size, viewport] of Object.entries(sizes)) for (const theme of ['dark
       if (name === 'timer_done') await page.getByRole('button', { name: 'Stop', exact: true }).click();
       await page.clock.runFor(200);
     }
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(name.startsWith('brew_') ? 3000 : 1200);
     await page.screenshot({ path: `${out}/${size}_${name}_${theme}.png` });
     if (process.env.SHOTS_LOG) console.log(size, name, theme);
     await page.close();

@@ -856,3 +856,48 @@ em { font-style: normal; color: var(--acc); font-weight: 600; }
 .pt-words b.mute { color: var(--mute); }
 .pt-words .caption { line-height: 1.2; }
 .step-card .link-action.extra { align-self: flex-start; padding: 4px 0; font-size: 15px; margin-top: auto; }
+.link-action.extra + .backnext { margin-top: 0; }
+
+/* ---------- Guide photo (GuidePhotoView) and clip overlay ---------- */
+.gphoto { position: relative; overflow: hidden; }
+.gp-layer { position: absolute; left: 0; top: 0; transform-origin: 0 0; transform: var(--a); animation: gpDrift 7s ease-in-out infinite alternate; }
+@keyframes gpDrift { from { transform: var(--a); } to { transform: var(--b); } }
+.gp-layer img { display: block; width: 100%; height: 100%; }
+.gp-marks { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.gp-dim { fill: rgba(0,0,0,.28); }
+.gp-ring { fill: none; stroke: var(--acc); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: gpDraw .9s .3s cubic-bezier(.4,0,.2,1) forwards; }
+@keyframes gpDraw { to { stroke-dashoffset: 0; } }
+.gp-ping { fill: none; stroke: var(--acc); opacity: 0; transform-box: fill-box; transform-origin: center; animation: gpPing 1.8s 1.2s linear infinite; }
+@keyframes gpPing { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(1.6); } }
+.gp-turn path, .gp-lock path { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+.gp-turn { opacity: 0; animation: gpShow .01s 1.2s forwards, gpRock 1.3s 1.2s ease-in-out infinite alternate; }
+@keyframes gpShow { to { opacity: 1; } }
+@keyframes gpRock { from { transform: rotate(-28deg); } to { transform: rotate(28deg); } }
+.gp-lock { opacity: 0; animation: gpShow .01s 1.2s forwards; }
+.gp-lock .from { fill: var(--acc); }
+.gp-lock .swing { stroke-dasharray: 100; stroke-dashoffset: 100; animation: gpSwing 2.4s 1.2s cubic-bezier(.4,0,.2,1) infinite; }
+@keyframes gpSwing { 60%, 100% { stroke-dashoffset: 0; } }
+.gp-lock .head { opacity: 0; animation: gpHead 2.4s 1.2s infinite; }
+@keyframes gpHead { 0%, 59% { opacity: 0; } 60%, 100% { opacity: 1; } }
+.gp-label { position: absolute; right: 14px; padding: 8px 14px; border-radius: 999px; background: rgba(17,19,21,.9); border: 1px solid color-mix(in srgb, var(--acc) 60%, transparent);
+  color: #F2EFEA; font-size: 14px; font-weight: 700; white-space: nowrap; opacity: 0; animation: gpLabel .5s 1.2s cubic-bezier(.4,0,.2,1) forwards; }
+@keyframes gpLabel { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.gp-credit { position: absolute; right: 12px; bottom: 6px; font-size: 11px; color: rgba(255,255,255,.6); }
+@media (prefers-reduced-motion: reduce) { .gp-layer, .gp-ping, .gp-turn, .gp-lock .swing { animation: none; } .gp-ring { animation-duration: .01s; } }
+.step-card { position: relative; }
+.step-card.photo { overflow: hidden; }
+.step-card.photo > .gphoto { order: -1; height: 210px; flex-shrink: 0; margin: -18px -18px 0; -webkit-mask: linear-gradient(to bottom, #000 72%, transparent); mask: linear-gradient(to bottom, #000 72%, transparent); }
+.clip-btn { position: absolute; top: 14px; right: 14px; z-index: 3; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); }
+.clip-over { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.88); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; animation: fadeIn .2s both; }
+@keyframes fadeIn { from { opacity: 0; } }
+.clip-box { position: relative; width: min(92vw, 150dvh); aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: #000; }
+.clip-box.photo { aspect-ratio: 4 / 3; width: min(92vw, 110dvh); }
+.clip-box.photo .gphoto { width: 100%; height: 100%; }
+.clip-box iframe { width: 100%; height: 100%; border: 0; }
+.clip-shield { position: absolute; inset: 0; }
+.clip-note { color: rgba(255,255,255,.7); text-align: center; }
+@media (min-width: 820px) and (orientation: landscape) {
+  .step-card.photo > .gphoto { position: absolute; top: 0; right: 0; bottom: 0; left: 250px; height: auto; margin: 0;
+    -webkit-mask: linear-gradient(to right, transparent, #000 30%); mask: linear-gradient(to right, transparent, #000 30%); }
+  .step-card.photo > :not(.gphoto):not(.clip-btn) { position: relative; z-index: 1; max-width: 290px; }
+}

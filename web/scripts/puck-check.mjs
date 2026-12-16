@@ -12,6 +12,7 @@ try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(
 const out = process.argv[2] ?? 'shots/puck';
 mkdirSync(out, { recursive: true });
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', '4181', '--strictPort'], { stdio: 'pipe' });
+process.on('exit', () => server.kill()); // a failed check must not leave the preview running
 await new Promise((r) => server.stdout.on('data', (d) => String(d).includes('4181') && r()));
 const url = 'http://localhost:4181/Luxe/';
 const now = Date.now();

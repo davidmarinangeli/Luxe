@@ -35,6 +35,7 @@ const wav = join(tmpdir(), 'luxe-ear-check.wav');
 writeFileSync(wav, pcm);
 
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', '4179', '--strictPort'], { stdio: 'pipe' });
+process.on('exit', () => server.kill()); // a failed check must not leave the preview running
 await new Promise((r) => server.stdout.on('data', (d) => String(d).includes('4179') && r()));
 const url = 'http://localhost:4179/Luxe/';
 const browser = await chromium.launch({

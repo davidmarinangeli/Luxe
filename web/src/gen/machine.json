@@ -1548,5 +1548,167 @@
     "cold_foam"
    ]
   }
+ },
+ "guidePhotos": {
+  "es501": {
+   "photos": {
+    "es501_01": "https:\/\/assets.sharkninja.com\/image\/upload\/f_jpg,q_auto,w_1600\/SharkNinja-NA\/ES501_01.jpg"
+   },
+   "spots": {
+    "4": {
+     "photo": "es501_01",
+     "fx": 0.5,
+     "fy": 0.366,
+     "r": 0.06,
+     "win": 0.46,
+     "motion": "lock",
+     "label": "photo_lock"
+    },
+    "5": {
+     "photo": "es501_01",
+     "fx": 0.498,
+     "fy": 0.267,
+     "r": 0.032,
+     "win": 0.34,
+     "motion": "turn",
+     "label": "photo_display"
+    },
+    "6": {
+     "photo": "es501_01",
+     "fx": 0.498,
+     "fy": 0.267,
+     "r": 0.032,
+     "win": 0.34,
+     "motion": "pulse",
+     "label": "photo_brew"
+    }
+   }
+  },
+  "es601": {
+   "photos": {
+    "es601_01": "https:\/\/assets.sharkninja.com\/image\/upload\/f_jpg,q_auto,w_1600\/SharkNinja-NA\/ES601_01.jpg",
+    "es601_04": "https:\/\/assets.sharkninja.com\/image\/upload\/f_jpg,q_auto,w_1600\/SharkNinja-NA\/ES601_04.jpg",
+    "es601_05": "https:\/\/assets.sharkninja.com\/image\/upload\/f_jpg,q_auto,w_1600\/SharkNinja-NA\/ES601_05.jpg"
+   },
+   "spots": {
+    "1": {
+     "photo": "es601_01",
+     "fx": 0.29,
+     "fy": 0.6,
+     "r": 0.06,
+     "win": 0.46,
+     "motion": "pulse",
+     "label": "photo_basket"
+    },
+    "2": {
+     "photo": "es601_05",
+     "fx": 0.4,
+     "fy": 0.3,
+     "r": 0.15,
+     "win": 0.9,
+     "motion": "pulse",
+     "label": "photo_grind"
+    },
+    "3": {
+     "photo": "es601_01",
+     "fx": 0.19,
+     "fy": 0.68,
+     "r": 0.045,
+     "win": 0.46,
+     "motion": "pulse",
+     "label": "photo_tamp"
+    },
+    "4": {
+     "photo": "es601_01",
+     "fx": 0.5,
+     "fy": 0.356,
+     "r": 0.062,
+     "win": 0.46,
+     "motion": "lock",
+     "label": "photo_lock"
+    },
+    "5": {
+     "photo": "es601_04",
+     "fx": 0.822,
+     "fy": 0.478,
+     "r": 0.072,
+     "win": 0.56,
+     "motion": "turn",
+     "label": "photo_display"
+    },
+    "6": {
+     "photo": "es601_04",
+     "fx": 0.822,
+     "fy": 0.478,
+     "r": 0.072,
+     "win": 0.56,
+     "motion": "pulse",
+     "label": "photo_brew"
+    }
+   }
+  },
+  "es701": {
+   "photos": {
+    "es701_01": "https:\/\/assets.sharkninja.com\/image\/upload\/f_jpg,q_auto,w_1600\/SharkNinja-NA\/ES701_01.jpg",
+    "es701_03": "https:\/\/assets.sharkninja.com\/image\/upload\/f_jpg,q_auto,w_1600\/SharkNinja-NA\/ES701_03.jpg",
+    "es701_06": "https:\/\/assets.sharkninja.com\/image\/upload\/f_jpg,q_auto,w_1600\/SharkNinja-NA\/ES701_06.jpg"
+   },
+   "spots": {
+    "1": {
+     "photo": "es701_01",
+     "fx": 0.24,
+     "fy": 0.64,
+     "r": 0.06,
+     "win": 0.46,
+     "motion": "pulse",
+     "label": "photo_basket"
+    },
+    "2": {
+     "photo": "es701_06",
+     "fx": 0.47,
+     "fy": 0.52,
+     "r": 0.07,
+     "win": 0.8,
+     "motion": "pulse",
+     "label": "photo_grind"
+    },
+    "3": {
+     "photo": "es701_03",
+     "fx": 0.64,
+     "fy": 0.35,
+     "r": 0.07,
+     "win": 0.55,
+     "motion": "pulse",
+     "label": "photo_tamp"
+    },
+    "4": {
+     "photo": "es701_01",
+     "fx": 0.506,
+     "fy": 0.352,
+     "r": 0.062,
+     "win": 0.46,
+     "motion": "lock",
+     "label": "photo_lock"
+    },
+    "5": {
+     "photo": "es701_01",
+     "fx": 0.517,
+     "fy": 0.232,
+     "r": 0.034,
+     "win": 0.4,
+     "motion": "turn",
+     "label": "photo_display"
+    },
+    "6": {
+     "photo": "es701_01",
+     "fx": 0.517,
+     "fy": 0.232,
+     "r": 0.034,
+     "win": 0.4,
+     "motion": "pulse",
+     "label": "photo_brew"
+    }
+   }
+  }
  }
 }

@@ -8,6 +8,7 @@ import { Home } from './screens/home';
 import { Brew, Recipe } from './screens/brew';
 import { Timer } from './screens/timer';
 import { PuckCheck } from './screens/puck';
+import { prefetchPhotos } from './guide';
 import { Coach } from './screens/coach';
 import { Log } from './screens/log';
 import { Beans } from './screens/beans';
@@ -38,6 +39,8 @@ export function App() {
   }, []);
   useEffect(() => { document.documentElement.className = theme; }, [theme]);
   const switchLang = (l: Lang) => { setLang(l); setL(l); };
+  // Ninja's photos for this machine, fetched as soon as it is picked so the guide never waits (the phone's onboarding).
+  useEffect(() => { if (model) prefetchPhotos(model); }, [model]);
   const p = profileOf(model || 'es601', region);
   const code = M.models.find((m) => m.id === model)?.code ?? 'ES601';
   const top = (

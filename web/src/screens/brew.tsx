@@ -8,6 +8,7 @@ import { pours as myPours } from '../mine';
 import { DEFAULT_GRIND, get, mineKey, num0, recKey, set, tempKey, useSetting } from '../store';
 import { TEMPS } from '../coach';
 import { BackNext, Dial, Ghost, Icon, Lab, LinkAction, MachineDisplay, NumberDisc, StepRail, Tag, useDock } from '../ui';
+import { brewClip, brewSpot, ClipButton, ClipOverlay, GuidePhoto, type ClipRef } from '../guide';
 import { basketShort, glyph, outOf, strengthsOf, type Go } from '../nav';
 
 /** "**18 g**" in strings.xml → bold, as on the phone. */
@@ -57,9 +58,14 @@ export function Brew({ d, p, from, step = 0, go }: { d: Drink; p: Profile; from?
   const short = SHORT.slice(skip).map((k) => t(k, mine));
   const [open, setOpen] = useState(step);
   const [editRec, setEditRec] = useState(false);
+  const [over, setOver] = useState<{ clip?: ClipRef; photo?: ReturnType<typeof brewSpot> } | null>(null);
   const fromD = drinkById(from);
   const s = steps[open];
   const last = open === steps.length - 1;
+  const model = get('machine.model') || 'es601';
+  const stepNo = open + 1 + skip;
+  const spot = brewSpot(model, stepNo);
+  const clip = brewClip(model, stepNo);
   const dial = (v: number) => (editRec ? set(recKey(d.id), String(v)) : setMine(String(v)));
   const dock = useDock();
   const hint = editRec ? t('hint_rec_editing') : rec == null ? t('hint_rec_unknown') : rec === mine ? t('hint_same')
@@ -77,7 +83,10 @@ export function Brew({ d, p, from, step = 0, go }: { d: Drink; p: Profile; from?
       <Header title={drinkName(d)} back={fromD ? drinkName(fromD) : ''}><BrewTags d={d} /></Header>
       <div class={`brew-body ${s.grind && dock ? 'grind' : ''}`}>
         <StepRail short={short} current={open} onPick={(i) => { setOpen(i); setEditRec(false); }} />
-        <section class={`glass step-card ${s.grind ? 'grind' : ''}`} key={open}>
+        <section class={`glass step-card ${s.grind ? 'grind' : ''} ${spot && !s.grind ? 'photo' : ''}`} key={open}>
+          {/* Ninja's photo of this machine takes the clip's place in the card; the grind step opens it from "?". */}
+          {spot && !s.grind ? <GuidePhoto spot={spot} url={spot.url} /> : null}
+          {clip || (s.grind && spot) ? <ClipButton onClick={() => setOver(clip ? { clip } : { photo: spot })} /> : null}
           <div class="step-head"><NumberDisc n={open + 1 + skip} open /><h2 class="h step-title">{s.title}</h2></div>
           {s.grind ? (
             <>
@@ -95,6 +104,8 @@ export function Brew({ d, p, from, step = 0, go }: { d: Drink; p: Profile; from?
         {/* The grind crown sits beside the card on the dock, as on the phone app; inside it on a phone. */}
         {s.grind && dock ? dialArea : null}
       </div>
+      {over?.clip ? <ClipOverlay clip={over.clip} onClose={() => setOver(null)} /> : null}
+      {over?.photo ? <div class="clip-over" onClick={() => setOver(null)}><div class="clip-box photo"><GuidePhoto spot={over.photo} url={over.photo.url} /></div></div> : null}
     </main>
   );
 }
