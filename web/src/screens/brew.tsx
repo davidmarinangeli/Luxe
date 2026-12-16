@@ -6,7 +6,7 @@ import { M, drinkById, type Drink, type Profile, drinkName } from '../machine';
 import { baseMilk, brewSteps, espressoBase, recipeSteps, type Step } from '../steps';
 import { DrinkGlass, glassOf, type GlassSpec } from '../glass';
 import { pours as myPours } from '../mine';
-import { DEFAULT_GRIND, get, mineKey, num0, recKey, set, tempKey, useSetting } from '../store';
+import { addMade, DEFAULT_GRIND, get, mineKey, num0, recKey, set, tempKey, useSetting } from '../store';
 import { TEMPS } from '../coach';
 import { BackNext, Dial, Ghost, Icon, Lab, LinkAction, MachineDisplay, NumberDisc, StepRail, Tag, useDock } from '../ui';
 import { brewClip, brewSpot, ClipButton, ClipOverlay, GuidePhoto, type ClipRef } from '../guide';
@@ -186,7 +186,7 @@ export function Recipe({ d, p, start, go }: { d: Drink; p: Profile; start: numbe
                 {st.froth ? <StepEar kind="froth" active onDone={() => setOpen((o) => (o === i && !last ? o + 1 : o))} /> : null}
                 {st.guide && base ? <Ghost icon="Play" label={t('rc_guide')} onClick={() => go({ name: 'brew', id: base.id, from: d.id })} /> : null}
                 <BackNext backLabel={t('rc_back')} onBack={i > 0 ? () => go2(i - 1) : undefined}
-                  next={last ? t('rc_done') : t('rc_next')} onNext={() => (last ? history.back() : go2(i + 1))} />
+                  next={last ? t('rc_done') : t('rc_next')} onNext={() => { if (last) { addMade(d.id); go({ name: 'home' }, true); } else go2(i + 1); }} />
               </li>
             ) : (
               <li class={`rstep ${i < open ? 'done' : ''}`} onClick={() => go2(i)}><NumberDisc n={i < open ? '✓' : i + 1} /><span>{st.title}</span></li>
