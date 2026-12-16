@@ -539,3 +539,50 @@ em { font-style: normal; color: var(--acc); font-weight: 600; }
   .editor { flex: 1; min-width: 0; }
   .side-panel { width: 318px; flex-shrink: 0; padding: 18px 16px 14px 18px; }
 }
+
+/* ---------- Care (CareScreen) ---------- */
+.care-body { display: flex; flex-direction: column; gap: 14px; }
+.care-jobs { display: flex; flex-direction: column; gap: 8px; }
+.care-head { display: flex; flex-direction: column; gap: 4px; }
+.care-card { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 18px; border-radius: 22px; }
+.care-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.care-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.care-title h2 { font-size: 18px; margin: 0; }
+.care-title .tag { min-height: 28px; font-size: 14px; padding: 0 10px; }
+.care-text p { margin: 0; font-size: 14px; line-height: 1.25; }
+.row.tight { gap: 6px; flex-wrap: nowrap; }
+.round-ic.help { width: 48px; height: 48px; color: var(--acc); flex-shrink: 0; }
+.card-head .round-ic.help { width: 36px; height: 36px; }
+.done-check { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; padding: 0; flex-shrink: 0; color: var(--ink); transition: background .26s; }
+.done-check.on { background: var(--fill); color: var(--on-fill); border: 0; }
+.hidden-menu { gap: 4px; padding: 16px 16px 4px; }
+.hidden-menu > .caption { margin: 2px 0 4px; font-size: 13px; line-height: 17px; }
+.hidden-menu .menu-rows { min-height: 0; }
+@media not ((min-width: 820px) and (orientation: landscape)) { .menu-row { min-height: 44px; } }
+.menu-rows { display: flex; flex-direction: column; flex: 1; }
+.menu-row { flex: 1; min-height: 0; display: flex; align-items: center; gap: 8px; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 0; text-align: left; }
+.menu-row:last-child { border-bottom: 0; }
+.menu-row:disabled { opacity: 1; cursor: default; }
+.menu-row .code { font-size: 14px; font-weight: 600; color: var(--mute); }
+.menu-row .name { flex: 1; font-size: 14px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-row b { font-size: 16px; }
+.menu-row.fixed b { color: var(--mute); }
+.care-help-body { display: flex; flex-direction: column; gap: 14px; }
+.help-steps { gap: 12px; padding: 16px 18px 14px 22px; }
+.steps-scroll { display: flex; flex-direction: column; gap: 12px; }
+.machine-step.big { font-size: 17px; line-height: 23px; }
+.machine-step.big .disc { width: 30px; height: 30px; }
+@media (min-width: 820px) and (orientation: landscape) {
+  .page.care, .page.care-help { height: 100dvh; overflow: hidden; }
+  .care-body { flex-direction: row; flex: 1; min-height: 0; }
+  .care-jobs { flex: 1; min-width: 0; }
+  .care-head { flex-direction: row; align-items: center; gap: 14px; min-height: 44px; }
+  .care-head .caption { flex: 1; }
+  .care-card { flex: 1; min-height: 0; }
+  .hidden-menu { width: 252px; flex-shrink: 0; min-height: 0; }
+  .care-head .ghost-btn { min-height: 44px; }
+  .care-help-body { flex-direction: row; flex: 1; min-height: 0; }
+  .help-steps { flex: 1; min-width: 0; }
+  .steps-scroll { flex: 1; min-height: 0; overflow: auto; -webkit-mask: linear-gradient(#000 85%, transparent); mask: linear-gradient(#000 85%, transparent); }
+  .care-tip { width: 260px; flex-shrink: 0; overflow: auto; }
+}

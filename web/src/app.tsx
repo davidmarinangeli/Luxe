@@ -10,6 +10,7 @@ import { Timer } from './screens/timer';
 import { Coach } from './screens/coach';
 import { Log } from './screens/log';
 import { Beans } from './screens/beans';
+import { Care } from './screens/care';
 
 export function App() {
   const [model, setModel] = useSetting('machine.model', '');
@@ -45,12 +46,12 @@ export function App() {
     </div>
   );
   const tab = route.name === 'log' || route.name === 'coach' ? 'log' : route.name === 'beans' ? 'beans' : route.name === 'care' ? 'care' : 'drinks';
-  const showTabs = route.name === 'home' || route.name === 'log' || (route.name === 'beans' && !route.edit) || route.name === 'care';
+  const showTabs = route.name === 'home' || route.name === 'log' || (route.name === 'beans' && !route.edit) || (route.name === 'care' && !route.topic);
   const d = 'id' in route && typeof route.id === 'string' ? drinkById(route.id) : undefined;
 
   return (
     <div class={`app ${showTabs ? 'with-tabs' : ''}`} key={lang}>
-      {route.name !== 'setup' ? <TabBar tab={tab} onTab={(k) => go(k === 'log' || k === 'beans' || k === 'care' ? { name: k } : { name: 'home' }, true)} labels={{ drinks: t('nav_drinks'), beans: t('nav_beans'), log: t('nav_log') }} /> : null}
+      {route.name !== 'setup' ? <TabBar tab={tab} onTab={(k) => go(k === 'log' || k === 'beans' || k === 'care' ? { name: k } : { name: 'home' }, true)} labels={{ drinks: t('nav_drinks'), beans: t('nav_beans'), log: t('nav_log'), care: t('nav_care') }} /> : null}
       {route.name === 'setup' && (
         <Setup model={model} region={region} lang={lang} onLang={switchLang} onRegion={setRegion}
           onPick={(m) => { const first = !model; setModel(m); if (first) go({ name: 'home' }, true); }}
@@ -62,6 +63,7 @@ export function App() {
       {route.name === 'timer' && d && <Timer d={d} from={route.from} go={go} />}
       {route.name === 'coach' && <Coach key={route.shot} id={route.shot} startDetails={route.details} go={go} />}
       {route.name === 'log' && <Log go={go} />}
+      {route.name === 'care' && <Care key={route.topic} topic={route.topic} go={go} />}
       {route.name === 'beans' && <Beans key={`${route.edit}-${route.id}`} p={p} edit={route.edit} id={route.id} go={go} />}
     </div>
   );

@@ -11,7 +11,7 @@ export type Route =
   | { name: 'coach'; shot: number; details?: boolean }
   | { name: 'log' }
   | { name: 'beans'; edit?: 'new' | 'bag' | 'edit' | 'switch'; id?: number }
-  | { name: 'care' };
+  | { name: 'care'; topic?: 'filter' | 'clean' | 'descale' | 'menu' };
 export type Go = (r: Route, replace?: boolean) => void;
 
 export const glyph = (dots: number) => '•'.repeat(Math.max(0, dots));

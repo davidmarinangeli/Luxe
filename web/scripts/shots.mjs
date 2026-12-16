@@ -23,6 +23,7 @@ const shot = (id, ago, drinkId, seconds, yieldMl, grindUsed, taste, extra = {}) 
 });
 const seed = {
   'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': 'en',
+  'care.filter': String(Math.floor(now / 86_400_000) - 40), 'care.clean': String(Math.floor(now / 86_400_000) - 12), 'care.hd': '3',
   'grind.mine.1.espresso_single': '13', 'grind.rec.1.espresso_single': '12', 'grind.rec.1.espresso_double': '12',
   'grind.mine.1.americano_single': '14', 'grind.rec.1.americano_double': '13', 'temp.1': 'LO',
   beans: JSON.stringify([
@@ -56,6 +57,8 @@ const screens = {
   coach_details: { name: 'coach', shot: 6, details: true },
   log: { name: 'log' },
   beans: { name: 'beans' },
+  care: { name: 'care' },
+  care_clean: { name: 'care', topic: 'clean' },
   beans_edit: { name: 'beans', edit: 'edit', id: 1 },
   beans_new: { name: 'beans', edit: 'new' },
   beans_switch: { name: 'beans', edit: 'switch', id: 2 },
