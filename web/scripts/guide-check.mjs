@@ -28,8 +28,11 @@ for (const [n, [photo, from, to]] of Object.entries(expect)) {
   await page.getByLabel('Show step clip').click();
   const frame = await page.locator('.clip-over iframe').getAttribute('src');
   check(`step ${n} clip`, frame.startsWith('https://www.youtube-nocookie.com/embed/DIwZvdYx9jo?') && frame.includes(`start=${from}&end=${to}`) && frame.includes('mute=1'), frame.split('?')[1].slice(0, 30));
-  await page.locator('.clip-over').click();
-  check(`step ${n} clip closes`, (await page.locator('.clip-over').count()) === 0, 'tap closes');
+  // A tap on the video itself (YouTube's Skip ad) must not close it; only the close button or a tap outside does.
+  await page.locator('.clip-box').click({ position: { x: 20, y: 20 } });
+  check(`step ${n} tap on clip keeps it`, (await page.locator('.clip-over').count()) === 1, 'still open');
+  await page.locator('.clip-close').click();
+  check(`step ${n} clip closes`, (await page.locator('.clip-over').count()) === 0, 'close button');
   await page.close();
 }
 await ctx.addInitScript(() => localStorage.setItem('machine.model', 'es701'));

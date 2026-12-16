@@ -2,6 +2,7 @@
 // taste on the right. With the microphone allowed it listens for the pump like the dock (ear.ts): the first pulse
 // starts it, the run after the pre-infusion pause is the extraction, and the end of that run stops it. Without the
 // mic, Start is a tap, so it takes the place of "Start manually" as the Cta.
+import { geminiKey } from '../puck';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t, num } from '../i18n';
 import { drinkById, M, type Drink, drinkName } from '../machine';
@@ -115,6 +116,7 @@ export function Timer({ d, from, go, mainsHz }: { d: Drink; from?: string; go: G
   const live = useRef({ startAt: null as number | null, stopped: false, runAt: 0, pulses: 0, main: null as number | null, pumpOn: false });
   const stopRef = useRef<(at: number) => void>(() => {});
   const earRef = useRef<Ear | null>(null);
+  const hasKey = geminiKey() != null;
   const micOn = get('audio.pump') !== 'off' && Ear.supported();
   const begin = (at: number) => {
     Object.assign(live.current, { startAt: at, stopped: false, runAt: 0, pulses: 0, main: null });
@@ -249,7 +251,9 @@ export function Timer({ d, from, go, mainsHz }: { d: Drink; from?: string; go: G
             ? <section class="glass card ready"><Lab>{t('timer_now')}</Lab><p>{listening ? t('timer_ready_note') : t('web_ready_note')}</p></section>
             : <YieldCard shot={shot} usual={usual} preset={target({ drinkId: d.id, strengthDots: dots } as Shot)} onShot={setShot} />}
           {!done ? <span class="dim-reason">{t('timer_after_shot')}</span> : null}
-          {!fromD ? <div class={`timer-puck ${done ? 'on' : ''}`}><Ghost wide icon="Camera" label={t('check_puck')} onClick={done ? () => go({ name: 'puck', shot: shot!.id }) : undefined} disabled={!done} /></div> : null}
+          {/* Without a Gemini key the puck check only judges light and focus: dimmed, with the way to add one. */}
+          {!fromD ? <div class={`timer-puck ${done && hasKey ? 'on' : ''}`}><Ghost wide icon="Camera" label={t('check_puck')} onClick={done && hasKey ? () => go({ name: 'puck', shot: shot!.id }) : undefined} disabled={!done || !hasKey} /></div> : null}
+          {!fromD && !hasKey ? <button class="pk-need" onClick={() => go({ name: 'setup' })}>{t('web_pk_needs_key_short')}</button> : null}
           <div class={`timer-next ${done ? 'on' : ''}`}>
             <Cta wide label={next.label} onClick={done ? next.go : undefined} disabled={!done} />
           </div>

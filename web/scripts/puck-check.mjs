@@ -58,7 +58,8 @@ for (const [size, viewport] of [['dock', { width: 829, height: 393 }], ['phone',
   check(`${size}: no Gemini call without a key`, asked == null, asked ? 'called' : 'not called');
   await page.screenshot({ path: `${out}/${size}_puck_device_dark.png` });
   // 2. With a key: Gemini's class is saved.
-  await page.getByText('Add Gemini key').click();
+  // With no key the field starts open; older layouts showed a button first.
+  if (await page.getByText('Add Gemini key').isVisible()) await page.getByText('Add Gemini key').click();
   await page.getByPlaceholder('Paste API key').fill('test-key-123');
   await page.getByText('Save', { exact: true }).click();
   await page.locator('input[type=file]').setInputFiles({ name: 'puck.jpg', mimeType: 'image/jpeg', buffer: jpeg });
