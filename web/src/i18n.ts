@@ -1,8 +1,9 @@
 import en from './gen/strings.en.json';
 import it from './gen/strings.it.json';
+import { WEB_STRINGS } from './web-strings';
 
 export type Lang = 'en' | 'it';
-const tables: Record<Lang, Record<string, string>> = { en, it };
+const tables: Record<Lang, Record<string, string>> = { en: { ...en, ...WEB_STRINGS.en }, it: { ...it, ...WEB_STRINGS.it } };
 
 export function detectLang(): Lang {
   const saved = localStorage.getItem('app.lang');
@@ -30,4 +31,10 @@ export function t(key: string, ...args: (string | number)[]): string {
 /** 9 → "9", 22.5 → "22.5" (or "22,5" in Italian). */
 export function num(n: number): string {
   return n.toLocaleString(lang === 'it' ? 'it-IT' : 'en-GB', { maximumFractionDigits: 1 });
+}
+
+/** Plurals from strings.xml (`key#one` / `key#other`). */
+export function tp(key: string, n: number, ...args: (string | number)[]): string {
+  const k = `${key}#${n === 1 ? 'one' : 'other'}`;
+  return t(k, ...(args.length ? args : [n]));
 }

@@ -1,0 +1,31 @@
+// Strings only the web app needs (backup, install). Everything else comes from the phone app's strings.xml.
+export const WEB_STRINGS: Record<'en' | 'it', Record<string, string>> = {
+  en: {
+    web_settings: 'Settings',
+    web_backup: 'Backup',
+    web_backup_body: 'Everything stays in this browser: no account, nothing uploaded. Safari can clear it after 7 days unless Luxe is on your Home Screen, so keep a backup.',
+    web_export: 'Save a backup',
+    web_import: 'Restore a backup',
+    web_imported: 'Restored %1$d shots and your settings.',
+    web_import_bad: 'That file is not a Luxe backup.',
+    web_install: 'Add to Home Screen',
+    web_install_ios: 'In Safari: Share → Add to Home Screen. Luxe then opens full screen, works offline and keeps its data.',
+    web_install_android: 'Install Luxe from the browser menu: it opens full screen and works offline.',
+    web_install_go: 'Install',
+    web_done: 'Done',
+  },
+  it: {
+    web_settings: 'Impostazioni',
+    web_backup: 'Backup',
+    web_backup_body: 'Tutto resta in questo browser: nessun account, niente caricato online. Safari può cancellarlo dopo 7 giorni se Luxe non è sulla schermata Home, quindi tieni un backup.',
+    web_export: 'Salva un backup',
+    web_import: 'Ripristina un backup',
+    web_imported: 'Ripristinati %1$d shot e le impostazioni.',
+    web_import_bad: 'Questo file non è un backup di Luxe.',
+    web_install: 'Aggiungi alla schermata Home',
+    web_install_ios: 'In Safari: Condividi → Aggiungi alla schermata Home. Luxe si apre a schermo intero, funziona offline e conserva i dati.',
+    web_install_android: 'Installa Luxe dal menu del browser: si apre a schermo intero e funziona offline.',
+    web_install_go: 'Installa',
+    web_done: 'Fatto',
+  },
+};

@@ -1,0 +1,261 @@
+// Taste → the coach's one next step (CoachScreen on the phone): "How did it taste?" alone, then the verdict.
+// The rules are coach.ts (a port of Coach.kt). Gemini is not on the web: the coach's own reason is the why line.
+import { useEffect, useState } from 'preact/hooks';
+import { t, num } from '../i18n';
+import { drinkById } from '../machine';
+import { advise, read, type CoachAdvice, type Reading, type Shot, type Taste } from '../coach';
+import { deleteShot, mineKey, recKey, set, shots, tempKey, updateShot, useStore, num0 } from '../store';
+import { Bar, Cta, FromTo, Icon, Lab, LinkAction, TasteKnob } from '../ui';
+import { glyph, s1, whenLabel, type Go } from '../nav';
+
+const TASTES: Taste[] = ['sour', 'balanced', 'bitter'];
+const tasteLabel = (x: string) => t(`taste_${x}`);
+const way = (to: number, from: number) => t(to > from ? 'coach_way_coarser' : 'coach_way_finer');
+export const shotName = (s: Shot) => {
+  const d = drinkById(s.drinkId);
+  const r = drinkById(s.recipeId);
+  return r && d ? t('log_for_recipe', t(r.name), t(d.name)) : d ? t(d.name) : s.drinkId;
+};
+
+function stepHead(s: Shot, a: CoachAdvice) {
+  switch (a.step) {
+    case 'PUCK_PREP': return t('coach_prep_head');
+    case 'REPEAT': return t('coach_repeat_head');
+    case 'MATCH_GRIND': case 'GRIND_NUDGE': return t('coach_head_grind', a.grindTo ?? 0, way(a.grindTo ?? 0, s.grindUsed));
+    case 'CONFLICT': return t('coach_conflict_head');
+    case 'STRENGTH': return t('coach_head_strength', glyph(a.strengthTo ?? 0));
+    case 'TEMP': return t('coach_head_temp', a.tempTo ?? '');
+    case 'DONE_ALL': return t('coach_done_head');
+    case 'KEEP': return t('coach_keep_head');
+  }
+}
+function shortWhy(s: Shot, taste: Taste, a: CoachAdvice) {
+  switch (a.step) {
+    case 'KEEP': return t('coach_keep_body_nobean', shotName(s), s.grindUsed, glyph(s.strengthDots) || '—', s.brewTemp ?? '—');
+    case 'CONFLICT': return t('coach_conflict_body', a.grindTo ?? 0, way(a.grindTo ?? 0, s.grindUsed), tasteLabel(taste).toLowerCase());
+    case 'DONE_ALL': return t('coach_done_body');
+    case 'REPEAT': return t('coach_repeat_short');
+    case 'PUCK_PREP': return t(a.puck === 'uneven' ? 'coach_prep_why_uneven' : 'coach_prep_why_channeling');
+  }
+  switch (a.reason) {
+    case 'MACHINE_AGREES': return t('coach_why_machine', a.grindTo ?? 0);
+    case 'TIME_AND_TASTE': return t('coach_why_time_taste');
+    case 'PUCK_AND_TASTE': return t('coach_why_puck_taste');
+    case 'BITTER_SHORTER': return t('coach_why_bitter_shorter');
+    case 'SOUR_LONGER': return t('coach_why_sour_longer');
+    case 'SOUR_TOO_MUCH': return t('coach_why_sour_too_much');
+    case 'OTHER_SIDE_TRIED': return t('coach_why_tried', a.triedGrind ?? 0, tasteLabel(taste === 'sour' ? 'bitter' : 'sour').toLowerCase(), s.grindUsed);
+    case 'TEMP_FOR_TASTE': return t(taste === 'sour' ? 'coach_why_temp_up' : 'coach_why_temp_down');
+    default: return t('coach_why_levers_done');
+  }
+}
+function nextText(taste: Taste, a: CoachAdvice) {
+  const w = tasteLabel(taste).toLowerCase();
+  return ({
+    PUCK_PREP: t('coach_prep_next', w), REPEAT: t('coach_repeat_next', w), MATCH_GRIND: t('coach_next_strength', w), GRIND_NUDGE: t('coach_next_strength', w),
+    CONFLICT: t('coach_conflict_next', w), STRENGTH: t('coach_next_temp', w), TEMP: t('coach_next_grind', w), DONE_ALL: t('coach_done_next'), KEEP: t('coach_keep_next'),
+  } as Record<string, string>)[a.step];
+}
+function notes(s: Shot, taste: Taste, a: CoachAdvice): string[] {
+  return a.notes.map((n) => {
+    switch (n) {
+      case 'DOSE_OFF': return t('coach_note_dose', num(s.doseG ?? 0), num(drinkById(s.drinkId)?.doseG ?? 0));
+      case 'PUCK_CHANNELING': return t('coach_note_puck_channeling');
+      case 'PUCK_UNEVEN': return t('coach_note_puck_uneven');
+      case 'PUCK_WET': return t('coach_note_puck_wet');
+      case 'PUCK_WET_SOUR': return t('coach_note_puck_wet_sour');
+      case 'MIXED': return t(taste === 'sour' ? 'coach_note_mixed_sour' : 'coach_note_mixed_bitter');
+      case 'OVER_YIELD': return t('coach_note_over', num(a.reading.usualG ?? 0));
+      case 'UNDER_YIELD': return a.reading.usualG != null ? t('coach_note_under_usual', num(a.reading.usualG)) : t('coach_note_under');
+      case 'STALE': return '';
+      case 'SETTLING': return t('coach_settling', a.settlingDone ?? 0, 3);
+      case 'TIME_ESTIMATED': return t('coach_note_estimated');
+    }
+  }).filter(Boolean);
+}
+/** The settings the advice changes for the next shot (grind, intensity or temperature), same keys as the phone. */
+function nextSettings(a: CoachAdvice, s: Shot): [string, string][] {
+  switch (a.step) {
+    case 'MATCH_GRIND': case 'GRIND_NUDGE': case 'CONFLICT': return a.grindTo != null ? [[mineKey(s.drinkId), String(a.grindTo)]] : [];
+    case 'STRENGTH': return a.strengthTo != null ? [[`strength.${s.drinkId}`, String(a.strengthTo)]] : [];
+    case 'TEMP': return a.tempTo ? [[tempKey, a.tempTo]] : [];
+    default: return [];
+  }
+}
+function lever(a: CoachAdvice, s: Shot): [string, string, string] | null {
+  if (a.grindTo != null && ['MATCH_GRIND', 'GRIND_NUDGE', 'CONFLICT'].includes(a.step)) return [String(s.grindUsed), String(a.grindTo), t('gem_lever_grind')];
+  if (a.step === 'STRENGTH' && a.strengthTo != null) return [glyph(s.strengthDots), glyph(a.strengthTo), t('gem_lever_strength')];
+  if (a.step === 'TEMP' && a.tempTo) return [s.brewTemp ?? 'M', a.tempTo, t('gem_lever_temp')];
+  return null;
+}
+
+/** "9 g → 39 g · 1:4.3 · 23 s · grind 14 · •• M". */
+function facts(s: Shot, r: Reading) {
+  const cup = r.yieldG != null ? t('value_g', num(r.yieldG)) : null;
+  const parts = [
+    r.doseG != null && cup ? `${t('value_g', num(r.doseG))} → ${cup}` : cup ?? t('coach_tile_not_weighed'),
+    r.ratio != null ? `1:${s1(r.ratio)}` : '',
+    r.mainS != null ? `${r.timeEstimated ? '~' : ''}${s1(r.mainS)} s` : '',
+    t('coach_facts_grind', s.grindUsed),
+    [glyph(s.strengthDots), s.brewTemp ?? ''].join(' ').trim(),
+  ];
+  return parts.filter(Boolean).join(' · ');
+}
+
+function Measure({ r, calm }: { r: Reading; calm: boolean }) {
+  const off = !calm && r.time != null && r.time !== 'OK';
+  const fl = r.flowGs, band = r.flowBand, m = r.mainS;
+  let body: preact.ComponentChildren;
+  if (fl != null && band) {
+    const mine = r.bandKind === 'PERSONAL_FLOW';
+    const k = calm ? 'coach_m_flow_calm' : r.time === 'LOW' ? (mine ? 'coach_m_flow_fast' : 'coach_m_flow_fast_ref') : r.time === 'HIGH' ? (mine ? 'coach_m_flow_slow' : 'coach_m_flow_slow_ref') : (mine ? 'coach_m_flow_ok' : 'coach_m_flow_ok_ref');
+    body = <>
+      <Bar v={fl} off={off} low={band[0]} high={band[1]} from={1} to={3} />
+      <div class="axis"><span>{t('coach_axis_slow')}</span><span>{t('coach_axis_fast')}</span></div>
+      <p class="measure-text">{t(k, s1(fl), s1(band[0]), s1(band[1]))}</p>
+    </>;
+  } else if (m != null) {
+    const where = r.timeBand
+      ? t(r.time === 'LOW' ? 'coach_time_low_mine' : r.time === 'HIGH' ? 'coach_time_high_mine' : 'coach_time_ok_mine', s1(r.timeLow), s1(r.timeHigh))
+      : t(r.time === 'LOW' ? 'coach_time_low' : r.time === 'HIGH' ? 'coach_time_high' : 'coach_time_ok');
+    body = <>
+      <Bar v={m} off={off} low={r.timeLow} high={r.timeHigh} from={10} to={40} />
+      <p class="measure-text">{t(r.timeEstimated ? 'coach_time_est' : 'coach_time', s1(m), where)}</p>
+    </>;
+  } else body = <p class="measure-text soft">{t('coach_m_none')}</p>;
+  return <section class="glass card measure"><Lab>{t(fl != null ? 'coach_eyebrow_flow' : 'coach_eyebrow_time')}</Lab>{body}</section>;
+}
+
+export function TasteChip({ taste }: { taste: string }) {
+  return <span class={`taste-chip ${taste}`}><i />{tasteLabel(taste)}</span>;
+}
+
+export function Coach({ id, startDetails, go }: { id: number; startDetails?: boolean; go: Go }) {
+  useStore();
+  const all = shots();
+  const shot = all.find((s) => s.id === id);
+  const [pick, setPick] = useState<Taste | null>((shot?.taste as Taste) ?? null);
+  const [evaluated, setEvaluated] = useState(!!shot?.taste);
+  const [armed, setArmed] = useState<Taste | null>(null);
+  const [details, setDetails] = useState(!!startDetails);
+  const [delArmed, setDelArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const h = setTimeout(() => { setEvaluated(true); setArmed(null); }, 800);
+    return () => clearTimeout(h);
+  }, [armed]);
+  if (!shot) return <main class="page"><p class="soft">{t('log_empty')}</p></main>;
+  const earlier = all.filter((s) => s.beanId === shot.beanId && s.drinkId === shot.drinkId && s.atMillis < shot.atMillis).sort((a, b) => b.atMillis - a.atMillis);
+  const newest = !all.some((s) => s.beanId === shot.beanId && s.drinkId === shot.drinkId && s.atMillis > shot.atMillis);
+  const recNow = newest ? num0(recKey(shot.drinkId)) : null;
+  const d = drinkById(shot.drinkId);
+  const advice = pick ? advise(shot, pick, earlier, null, null, d?.kind, recNow, all) : null;
+  const reading = read(shot, all);
+  const just = Date.now() - shot.atMillis < 10 * 60_000;
+  const label = t('coach_when', shotName(shot), just ? t('coach_just_now') : whenLabel(shot.atMillis));
+
+  if (!evaluated) {
+    const sub = [label, reading.mainS != null ? `${s1(reading.mainS)} s` : '', reading.yieldG != null ? t('value_g', num(reading.yieldG)) : ''].filter(Boolean).join(' · ');
+    return (
+      <main class="page ask">
+        <p class="soft center ask-label">{sub}</p>
+        <h1 class="h display center">{t('coach_ask_short')}</h1>
+        <div class="tastes">
+          {TASTES.map((x) => (
+            <button class={`glass taste-card ${pick === x ? 'on' : ''} ${armed && armed !== x ? 'dim' : ''}`} onClick={() => { if (!armed) { setPick(x); setArmed(x); } }}>
+              <TasteKnob taste={x} />
+              <span class="h head">{tasteLabel(x)}</span>
+              <span class="caption">{t(`coach_feel_${x}`)}</span>
+            </button>
+          ))}
+        </div>
+      </main>
+    );
+  }
+
+  const next = newest && advice ? nextSettings(advice, shot) : [];
+  const save = () => {
+    if (pick) updateShot(shot.id, { taste: pick });
+    next.forEach(([k, v]) => set(k, v));
+    if (pick === 'balanced') set(`good.none.${shot.drinkId}`, String(shot.grindUsed));
+    go({ name: 'log' }, true);
+  };
+  const lv = advice ? lever(advice, shot) : null;
+  const items = advice?.step === 'PUCK_PREP' ? ['coach_prep_1', 'coach_prep_2', 'coach_prep_3'] : advice?.step === 'REPEAT' ? ['coach_repeat_1', 'coach_repeat_2', 'coach_repeat_3'] : null;
+
+  if (details && advice && pick) {
+    const r = reading;
+    return (
+      <main class="page coach">
+        <div class="coach-body">
+          <section class="coach-left">
+            <div class="row"><LinkAction label={t('coach_back')} onClick={() => setDetails(false)} /><span class="soft label">{label}</span></div>
+            <div class="tiles">
+              <div class="glass tile-s"><Lab>{t('coach_tile_time')}</Lab><span class={`h tv ${r.time && r.time !== 'OK' && pick !== 'balanced' ? 'off' : ''}`}>{r.mainS != null ? `${s1(r.mainS)} s` : '—'}</span><span class="caption">{t('coach_tile_total')} {s1(shot.seconds)} s</span></div>
+              <div class="glass tile-s"><Lab>{t('coach_tile_yield')}</Lab><span class="h tv">{r.yieldG != null ? t('value_g', num(r.yieldG)) : '—'}</span><span class="caption">{r.ratio != null ? t('coach_tile_ratio', s1(r.ratio)) : r.usualG != null ? t('coach_tile_usual', num(r.usualG)) : r.targetMl != null ? t('coach_tile_preset', num(r.targetMl)) : t('coach_tile_not_weighed')}</span></div>
+              <div class="glass tile-s"><Lab>{t('coach_tile_grind')}</Lab><span class="h tv">{shot.grindUsed}</span><span class="caption">{shot.grindRec != null ? t('coach_tile_rec', shot.grindRec) : ' '}</span></div>
+              <div class="glass tile-s"><Lab>{t('coach_tile_strength')}</Lab><span class="h tv">{glyph(shot.strengthDots)} · {shot.brewTemp ?? '—'}</span><span class="caption">{t(`coach_ratio_${shot.strengthDots}`)}</span></div>
+            </div>
+            <button class={`link-action del ${delArmed ? 'armed' : ''}`} onClick={() => { if (delArmed) { deleteShot(shot.id); go({ name: 'log' }, true); } else setDelArmed(true); }}>
+              <Icon name="Trash" size={16} /><span>{t(delArmed ? 'coach_delete_confirm' : 'coach_delete')}</span>
+            </button>
+          </section>
+          <section class="glass coach-right">
+            <Lab>{t(advice.source === 'COMMUNITY' ? 'coach_src_community' : 'coach_src_manual')}</Lab>
+            <p class="soft">{readingSentence(pick, r)}</p>
+            {notes(shot, pick, advice).map((n) => <p class="note-card"><span class="bang">!</span>{n}</p>)}
+            <p class="caption">{nextText(pick, advice)}</p>
+          </section>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main class="page coach">
+      <div class="coach-body">
+        <section class="coach-left">
+          <div class="row"><span class="soft label">{label}</span>{pick ? <TasteChip taste={pick} /> : null}<LinkAction label={t('coach_change')} onClick={() => setEvaluated(false)} /></div>
+          <Measure r={reading} calm={pick === 'balanced'} />
+          <p class="caption facts">{facts(shot, reading)}</p>
+        </section>
+        <section class="glass coach-right rise">
+          <Lab>{t('coach_next')}</Lab>
+          <div class="scroll">
+          {advice && pick ? (
+            <>
+              <h2 class="h verdict">{stepHead(shot, advice)}</h2>
+              {lv ? <FromTo from={lv[0]} to={lv[1]} word={lv[2]} /> : null}
+              {items ? <div class="opts">{items.map((k, i) => <div class="opt"><b>{i + 1}</b><span>{t(k)}</span></div>)}</div> : null}
+              <p class="soft why">{shortWhy(shot, pick, advice)}</p>
+              {next.length ? <p class="caption">{t('coach_applies', t(drinkById(shot.drinkId)!.name).toLowerCase(), advice.step === 'STRENGTH' ? t('coach_applies_strength', glyph(advice.strengthTo ?? 0)) : advice.step === 'TEMP' ? t('coach_applies_temp', advice.tempTo ?? '') : t('coach_applies_grind', advice.grindTo ?? 0))}</p> : null}
+            </>
+          ) : <p class="soft">{t('coach_pick')}</p>}
+          </div>
+          <div class="backnext">
+            <LinkAction label={t('coach_details')} onClick={() => setDetails(true)} />
+            <Cta wide label={t(next.length ? 'coach_save_apply' : 'coach_save')} onClick={save} />
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+function readingSentence(taste: Taste, r: Reading) {
+  const parts: string[] = [];
+  if (r.mainS != null) {
+    const band = r.timeBand;
+    const ref = r.bandKind === 'REFERENCE_FLOW';
+    const lvl = r.time === 'LOW' ? 'low' : r.time === 'HIGH' ? 'high' : 'ok';
+    const where = band ? t(`coach_time_${lvl}_${ref ? 'ref' : 'mine'}`, s1(band[0]), s1(band[1])) + (r.flowGs != null ? ' · ' + t('coach_flow', s1(r.flowGs)) : '') : t(`coach_time_${lvl}`);
+    parts.push(t(r.timeEstimated ? 'coach_time_est' : 'coach_time', s1(r.mainS), where));
+  }
+  if (r.yieldG != null) {
+    const y = r.yieldG;
+    parts.push(r.usualG != null && r.yield === 'OK' ? t('coach_yield_usual_ok', num(y)) : r.usualG != null ? t('coach_yield_vs_usual', num(y), num(r.usualG))
+      : r.targetMl != null && r.yield === 'LOW' ? t('coach_yield_vs', num(y), num(r.targetMl)) : t('coach_yield_plain', num(y)));
+  }
+  const head = tasteLabel(taste);
+  return parts.length ? `${head}: ${parts.join(', ')}.` : `${head}.`;
+}

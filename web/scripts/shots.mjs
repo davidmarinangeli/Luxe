@@ -1,5 +1,6 @@
-// Screenshots of the real web build on a phone-sized page: `npm run build && npm run shots [-- out/dir]`.
-// Starts `vite preview`, drives the app with Playwright and writes PNGs (dark and light).
+// Screenshots of the real web build: `npm run build && npm run shots [-- out/dir]`.
+// Starts `vite preview`, seeds a lived-in log (like AllScreensShots on the phone), opens each screen by its hash
+// route and writes PNGs: dark and light, portrait phone (393×852) and the dock's landscape (829×393).
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -9,43 +10,68 @@ let chromium;
 try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(`${process.env.NODE_PATH ?? ''}/playwright`)); }
 
 const out = process.argv[2] ?? 'shots';
+const only = process.argv[3]?.split(',');
 mkdirSync(out, { recursive: true });
 const server = spawn('npx', ['vite', 'preview', '--port', '4178', '--strictPort'], { stdio: 'pipe' });
 await new Promise((r) => server.stdout.on('data', (d) => String(d).includes('4178') && r()));
 const url = 'http://localhost:4178/Luxe/';
 
+const H = 3_600_000, D = 24 * H, now = Date.now();
+const shot = (id, ago, drinkId, seconds, yieldMl, grindUsed, taste, extra = {}) => ({
+  id, atMillis: now - ago, drinkId, beanId: null, grindUsed, grindRec: 12, strengthDots: 2, brewTemp: 'M',
+  seconds, firstDripSeconds: 14.1, yieldMl, taste, recipeId: null, mainStartS: null, doseG: null, ...extra,
+});
+const seed = {
+  'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': 'en',
+  'grind.mine.none.espresso_single': '13', 'grind.rec.none.espresso_single': '12',
+  shots: JSON.stringify([
+    shot(1, 2 * D + 2 * H, 'espresso_single', 29.4, 30, 12, 'balanced'),
+    shot(2, 2 * D, 'espresso_single', 31.0, 31, 12, 'balanced'),
+    shot(3, D + 4 * H, 'espresso_double', 31.1, 31, 12, 'balanced'),
+    shot(4, D, 'espresso_single', 30.2, 30, 12, 'balanced'),
+    shot(5, 5 * H, 'espresso_double', 30.5, 44, 12, 'balanced', { recipeId: 'recipe_cappuccino' }),
+    shot(6, 2 * H, 'espresso_single', 37.7, 29, 13, 'bitter'),
+    shot(7, 5 * 60_000, 'espresso_single', 32.8, 32, 13, null),
+  ]),
+  made: `froth_thick@${now - 3 * H};recipe_cortado@${now - 4 * H}`,
+};
+const screens = {
+  home: { name: 'home' },
+  menu: { name: 'home', cat: 'menu' },
+  brew: { name: 'brew', id: 'espresso_single' },
+  brew_grind: { name: 'brew', id: 'espresso_single', step: 1 },
+  recipe: { name: 'recipe', id: 'recipe_flat_white', step: 0 },
+  aulait_fill: { name: 'recipe', id: 'recipe_cafe_au_lait', step: 3 },
+  timer: { name: 'timer', id: 'espresso_single' },
+  timer_done: { name: 'timer', id: 'espresso_single' },
+  coach_ask: { name: 'coach', shot: 7 },
+  coach_bitter: { name: 'coach', shot: 6 },
+  coach_details: { name: 'coach', shot: 6, details: true },
+  log: { name: 'log' },
+  settings: { name: 'setup' },
+};
+const sizes = { phone: { width: 393, height: 852 }, dock: { width: 829, height: 393 } };
+
 const browser = await chromium.launch();
-for (const theme of ['dark', 'light']) {
-  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, locale: 'en-GB', colorScheme: theme });
-  const page = await ctx.newPage();
-  const shot = async (name) => { await page.waitForTimeout(700); await page.screenshot({ path: `${out}/${name}_${theme}.png` }); };
-  await page.goto(url);
-  await shot('setup');
-  await page.getByText('ES601').click();
-  await shot('home');
-  await page.getByRole('button', { name: 'Espresso (single)' }).first().click().catch(() => page.locator('.tile').first().click());
-  await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByLabel('coarser').click();
-  await shot('brew_grind');
-  await page.goBack();
-  await page.getByRole('button', { name: 'Recipes' }).click();
-  await page.locator('.tile', { hasText: 'Cappuccino' }).click();
-  await page.getByRole('button', { name: 'Next' }).click();
-  await shot('recipe');
-  await page.goBack();
-  await page.getByRole('button', { name: 'Community' }).click();
-  await shot('community');
-  await page.getByRole('button', { name: 'Espresso', exact: true }).click();
-  await page.locator('.tile').first().click();
-  for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click(); // last step → timer
-  await page.getByRole('button', { name: 'Start', exact: true }).click(); // timer runs
-  await page.waitForTimeout(2600);
-  await page.getByRole('button', { name: 'Stop' }).click();
-  await shot('timer');
+for (const [size, viewport] of Object.entries(sizes)) for (const theme of ['dark', 'light']) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, locale: 'en-GB', colorScheme: theme });
+  await ctx.addInitScript((s) => { if (!localStorage.getItem('seeded')) { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); localStorage.setItem('seeded', '1'); } }, { ...seed, theme });
+  for (const [name, route] of Object.entries(screens)) {
+    if (only && !only.includes(name)) continue;
+    const page = await ctx.newPage();
+    await page.goto(url + '#' + encodeURIComponent(JSON.stringify(route)));
+    if (name === 'timer_done') {
+      await page.getByRole('button', { name: 'Start', exact: true }).click();
+      await page.waitForTimeout(2400);
+      await page.getByRole('button', { name: 'Stop', exact: true }).click();
+    }
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: `${out}/${size}_${name}_${theme}.png` });
+    await page.close();
+  }
   await ctx.close();
 }
 await browser.close();
 server.kill();
-process.exit(0);
 console.log(`shots in ${out}/`);
+process.exit(0);
