@@ -33,6 +33,8 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
+      # Coach and pump detector against cases written by the phone's own Kotlin code (WebParityExport).
+      - run: npm test
       - run: npm run build
       # The companion page (what the pocket phone opens from the dock's QR codes) ships inside the APK:
       # its committed build must match the sources.

@@ -1,7 +1,7 @@
 {
   "name": "luxe-web",
   "version": "1.0.0",
-  "description": "Luxe web app (PWA) for the Ninja Luxe Café",
+  "description": "Luxe web app (PWA) for the Ninja Luxe Caf\u00e9",
   "scripts": {
     "strings": "node scripts/strings.mjs",
     "dev": "npm run strings && vite",
@@ -9,13 +9,15 @@
     "preview": "vite preview",
     "shots": "node scripts/shots.mjs",
     "companion": "npm run strings && tsc && vite build -c vite.companion.config.ts",
-    "companion-shots": "node scripts/companion-shots.mjs"
+    "companion-shots": "node scripts/companion-shots.mjs",
+    "test": "npm run strings && vitest run"
   },
   "license": "MIT",
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
     "typescript": "^7.0.2",
-    "vite": "^6.4.6"
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7"
   },
   "dependencies": {
     "preact": "^11.3.0"
