@@ -1,7 +1,7 @@
 // One item away (UnlockScreen) and My inventory (InventoryScreen) of the phone app.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n';
-import { M, type Profile } from '../machine';
+import { M, type Profile, drinkName } from '../machine';
 import { have, ingName, menuDrinks, note, saveNote, tick, unlocks } from '../pantry';
 import { BEAN_OK_DAYS, activeBean, beanDay, useStore } from '../store';
 import { FreshRing, Ghost, Icon, Lab, LinkAction } from '../ui';
@@ -29,7 +29,7 @@ export function Unlock({ p, go }: { p: Profile; go: Go }) {
         {u.map(([ing, ds]) => (
           <div class="glass unlock-row" key={ing.id}>
             <span class="plus-disc">+{ds.length}</span>
-            <div class="unlock-text"><b class="h">{ingName(ing)}</b><span>{ds.map((d) => t(d.name)).join(' · ')}</span></div>
+            <div class="unlock-text"><b class="h">{ingName(ing)}</b><span>{ds.map((d) => drinkName(d)).join(' · ')}</span></div>
             <Ghost icon="Check" label={t('unlock_have')} onClick={() => tick(ing.id, true)} />
           </div>
         ))}

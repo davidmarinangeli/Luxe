@@ -13,7 +13,8 @@ export type Route =
   | { name: 'beans'; edit?: 'new' | 'bag' | 'edit' | 'switch'; id?: number }
   | { name: 'care'; topic?: 'filter' | 'clean' | 'descale' | 'menu' }
   | { name: 'inventory' }
-  | { name: 'unlock' };
+  | { name: 'unlock' }
+  | { name: 'mine'; id?: string; page?: number };
 export type Go = (r: Route, replace?: boolean) => void;
 
 export const glyph = (dots: number) => '•'.repeat(Math.max(0, dots));

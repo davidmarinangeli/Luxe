@@ -5,6 +5,7 @@
 import { t } from './i18n';
 import { M, drinksIn, type Drink, type Ingredient, type Profile } from './machine';
 import { get, set } from './store';
+import { myDrinks, toDrink } from './mine';
 
 export const invKey = (id: string) => `inv.${id}`;
 export const noteKey = (id: string) => `inv.${id}.note`;
@@ -25,8 +26,10 @@ export function saveNote(id: string, text: string) {
 /** Needs of [d] not met by what is in the kitchen. */
 export const missing = (d: Drink, h: Set<string>) => (d.needs ?? []).filter((n) => !n.some((a) => h.has(a)));
 
-/** Every composed drink the machine can make: the manual's recipes, then the community's. */
-export const menuDrinks = (p: Profile) => [...drinksIn('recipes', p), ...drinksIn('community', p)];
+/** Every composed drink the machine can make: the owner's own, the manual's recipes, then the community's. */
+export const menuDrinks = (p: Profile) => [
+  ...myDrinks().filter((m) => !m.base || p.drinks.includes(m.base)).map(toDrink), ...drinksIn('recipes', p), ...drinksIn('community', p),
+];
 
 /**
  * Each single item that would bring hidden drinks onto the Menu, with those drinks, most first. Only drinks one item

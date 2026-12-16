@@ -70,6 +70,7 @@ class WebDataExport {
                 put("integratedTamper", p.hasIntegratedTamper)
                 put("jugMinMl", p.jugMinMl)
                 put("jugMaxMl", p.jugMaxMl)
+                put("froths", JSONArray(Froth.entries.filter { it in p.frothPresets }.map { it.name.lowercase() }))
             })
         }
         val models = JSONArray(MachineModel.entries.map {
@@ -93,6 +94,10 @@ class WebDataExport {
             }))
             put("shelves", JSONObject().apply { Shelf.entries.forEach { put(it.name.lowercase(), key(it.nameRes)) } })
             put("menuKinds", JSONObject().apply { MenuKind.entries.forEach { put(it.name.lowercase(), key(it.nameRes)) } })
+            put("myBases", JSONArray(MyDrinks.BASES))
+            put("extras", JSONArray(ExtraKind.entries.map {
+                JSONObject().put("k", it.name).put("name", key(it.nameRes)).put("tsp", it.defaultTsp).put("inCup", it.inCup).put("onTop", it.onTop)
+            }))
             put("sources", JSONObject().apply { RecipeSource.entries.forEach { put(it.name.lowercase(), key(it.nameRes)) } })
             put("drinks", JSONArray(all.map { drink(it) }))
             put("profiles", profiles)

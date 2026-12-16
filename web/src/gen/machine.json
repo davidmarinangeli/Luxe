@@ -218,6 +218,108 @@
   "short": "mk_short",
   "no_coffee": "mk_no_coffee"
  },
+ "myBases": [
+  "espresso_single",
+  "espresso_double",
+  "espresso_quad",
+  "americano_single",
+  "americano_double",
+  "cold_pressed_double",
+  "cold_pressed_quad"
+ ],
+ "extras": [
+  {
+   "k": "VANILLA_SYRUP",
+   "name": "my_x_vanilla_syrup",
+   "tsp": 2,
+   "inCup": true,
+   "onTop": false
+  },
+  {
+   "k": "CARAMEL_SYRUP",
+   "name": "my_x_caramel_syrup",
+   "tsp": 2,
+   "inCup": true,
+   "onTop": false
+  },
+  {
+   "k": "CARAMEL_SAUCE",
+   "name": "my_x_caramel_sauce",
+   "tsp": 2,
+   "inCup": true,
+   "onTop": false
+  },
+  {
+   "k": "CHOCOLATE",
+   "name": "my_x_chocolate",
+   "tsp": 2,
+   "inCup": true,
+   "onTop": false
+  },
+  {
+   "k": "HAZELNUT_SYRUP",
+   "name": "my_x_hazelnut_syrup",
+   "tsp": 2,
+   "inCup": true,
+   "onTop": false
+  },
+  {
+   "k": "HONEY",
+   "name": "my_x_honey",
+   "tsp": 1,
+   "inCup": true,
+   "onTop": false
+  },
+  {
+   "k": "CARAMEL_DRIZZLE",
+   "name": "my_x_caramel_drizzle",
+   "tsp": 0,
+   "inCup": false,
+   "onTop": true
+  },
+  {
+   "k": "COCOA",
+   "name": "my_x_cocoa",
+   "tsp": 0,
+   "inCup": false,
+   "onTop": true
+  },
+  {
+   "k": "CINNAMON",
+   "name": "my_x_cinnamon",
+   "tsp": 0,
+   "inCup": false,
+   "onTop": true
+  },
+  {
+   "k": "WHIPPED_CREAM",
+   "name": "my_x_whipped_cream",
+   "tsp": 0,
+   "inCup": false,
+   "onTop": true
+  },
+  {
+   "k": "CHOCOLATE_SHAVINGS",
+   "name": "my_x_chocolate_shavings",
+   "tsp": 0,
+   "inCup": false,
+   "onTop": true
+  },
+  {
+   "k": "PISTACHIOS",
+   "name": "my_x_pistachios",
+   "tsp": 0,
+   "inCup": false,
+   "onTop": true
+  },
+  {
+   "k": "OTHER",
+   "name": "my_x_other",
+   "tsp": 0,
+   "inCup": true,
+   "onTop": true
+  }
+ ],
  "sources": {
   "mine": "src_mine",
   "manual": "src_manual",
@@ -1161,7 +1263,11 @@
    "singleBasket": false,
    "integratedTamper": false,
    "jugMinMl": 65,
-   "jugMaxMl": 235
+   "jugMaxMl": 235,
+   "froths": [
+    "thin",
+    "thick"
+   ]
   },
   "es501-us": {
    "drinks": [
@@ -1194,7 +1300,11 @@
    "singleBasket": false,
    "integratedTamper": false,
    "jugMinMl": 65,
-   "jugMaxMl": 235
+   "jugMaxMl": 235,
+   "froths": [
+    "thin",
+    "thick"
+   ]
   },
   "es601-eu": {
    "drinks": [
@@ -1244,7 +1354,13 @@
    "singleBasket": true,
    "integratedTamper": false,
    "jugMinMl": 65,
-   "jugMaxMl": 235
+   "jugMaxMl": 235,
+   "froths": [
+    "steamed",
+    "thin",
+    "thick",
+    "cold_foam"
+   ]
   },
   "es601-us": {
    "drinks": [
@@ -1290,7 +1406,13 @@
    "singleBasket": false,
    "integratedTamper": false,
    "jugMinMl": 65,
-   "jugMaxMl": 235
+   "jugMaxMl": 235,
+   "froths": [
+    "steamed",
+    "thin",
+    "thick",
+    "cold_foam"
+   ]
   },
   "es701-eu": {
    "drinks": [
@@ -1347,7 +1469,14 @@
    "singleBasket": true,
    "integratedTamper": true,
    "jugMinMl": 65,
-   "jugMaxMl": 355
+   "jugMaxMl": 355,
+   "froths": [
+    "steamed",
+    "thin",
+    "thick",
+    "extra_thick",
+    "cold_foam"
+   ]
   },
   "es701-us": {
    "drinks": [
@@ -1404,7 +1533,14 @@
    "singleBasket": true,
    "integratedTamper": true,
    "jugMinMl": 65,
-   "jugMaxMl": 355
+   "jugMaxMl": 355,
+   "froths": [
+    "steamed",
+    "thin",
+    "thick",
+    "extra_thick",
+    "cold_foam"
+   ]
   }
  }
 }

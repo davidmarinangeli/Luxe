@@ -2,7 +2,7 @@
 // The rules are coach.ts (a port of Coach.kt). Gemini is not on the web: the coach's own reason is the why line.
 import { useEffect, useState } from 'preact/hooks';
 import { t, num } from '../i18n';
-import { M, drinkById } from '../machine';
+import { M, drinkById, drinkName } from '../machine';
 import { advise, read, type CoachAdvice, type Reading, type Shot, type Taste } from '../coach';
 import { BEAN_OK_DAYS, beanDay, beans, deleteShot, goodKey, mineKey, recKey, scopeOf, set, settlingDone, shots, tempKey, updateShot, useStore, num0 } from '../store';
 import { Bar, Cta, FromTo, Icon, Lab, LinkAction, TasteKnob } from '../ui';
@@ -14,7 +14,7 @@ const way = (to: number, from: number) => t(to > from ? 'coach_way_coarser' : 'c
 export const shotName = (s: Shot) => {
   const d = drinkById(s.drinkId);
   const r = drinkById(s.recipeId);
-  return r && d ? t('log_for_recipe', t(r.name), t(d.name)) : d ? t(d.name) : s.drinkId;
+  return r && d ? t('log_for_recipe', drinkName(r), drinkName(d)) : d ? drinkName(d) : s.drinkId;
 };
 
 function stepHead(s: Shot, a: CoachAdvice) {
@@ -235,7 +235,7 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
               {lv ? <FromTo from={lv[0]} to={lv[1]} word={lv[2]} /> : null}
               {items ? <div class="opts">{items.map((k, i) => <div class="opt"><b>{i + 1}</b><span>{t(k)}</span></div>)}</div> : null}
               <p class="soft why">{shortWhy(shot, pick, advice)}</p>
-              {next.length ? <p class="caption">{t('coach_applies', t(drinkById(shot.drinkId)!.name).toLowerCase(), advice.step === 'STRENGTH' ? t('coach_applies_strength', glyph(advice.strengthTo ?? 0)) : advice.step === 'TEMP' ? t('coach_applies_temp', advice.tempTo ?? '') : t('coach_applies_grind', advice.grindTo ?? 0))}</p> : null}
+              {next.length ? <p class="caption">{t('coach_applies', drinkName(drinkById(shot.drinkId)!).toLowerCase(), advice.step === 'STRENGTH' ? t('coach_applies_strength', glyph(advice.strengthTo ?? 0)) : advice.step === 'TEMP' ? t('coach_applies_temp', advice.tempTo ?? '') : t('coach_applies_grind', advice.grindTo ?? 0))}</p> : null}
             </>
           ) : <p class="soft">{t('coach_pick')}</p>}
           </div>

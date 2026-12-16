@@ -1,6 +1,6 @@
 // Home "Counter" (MainScreen on the phone): greeting, your usual five, Explore; a category opens as a chip bar + tiles.
 import { t, num } from '../i18n';
-import { M, drinksIn, hasBrewGuide, type Drink, type Profile } from '../machine';
+import { M, drinksIn, hasBrewGuide, type Drink, type Profile, drinkName } from '../machine';
 import { baseMilk } from '../steps';
 import { DrinkGlass, glassOf } from '../glass';
 import { picks, type Pick } from '../store';
@@ -32,7 +32,7 @@ export function DrinkTile({ d, onClick, meta, eyebrow, i = 0, hero, scale }: { d
       {eyebrow ? <span class="lab tile-eyebrow">{eyebrow}</span> : null}
       <span class="tile-glass"><DrinkGlass spec={glassOf(d)} scale={scale ?? (hero ? 1.25 : 1)} /></span>
       <span class="tile-text">
-        <span class="h name">{t(d.name)}</span>
+        <span class="h name">{drinkName(d)}</span>
         <span class="spec"><Spec d={d} /></span>
         {meta ? <span class="caption meta">{meta}</span> : null}
       </span>
@@ -189,6 +189,14 @@ function Menu({ p, go, chips }: { p: Profile; go: Go; chips: ComponentChildren }
     .filter((g) => g.items.length);
   const [current, setCurrent] = useState(groups[0]?.key);
   const [jump, setJump] = useState<{ key: string; n: number }>();
+  // A drink of your own starts here ("Mine" moved into the Menu, 2026-12-15).
+  const newTile = (
+    <button class="glass new-tile" onClick={() => go({ name: 'mine' })}>
+      <span class="plus"><Icon name="Plus" size={30} /></span>
+      <b class="h">{t('my_new')}</b>
+      <span class="caption">{t('my_new_sub')}</span>
+    </button>
+  );
   const card = (empty: boolean) => (
     <button class={`glass unlock-card ${empty ? 'empty' : ''}`} onClick={() => go({ name: 'unlock' })}>
       <span class="lab amber">{t('unlock_title')}</span>
@@ -211,8 +219,8 @@ function Menu({ p, go, chips }: { p: Profile; go: Go; chips: ComponentChildren }
       </div>
       {shown.length ? (
         <Columns groups={groups} go={go} eyebrow={(d) => t(M.sources[d.source ?? 'community'])} onKind={setCurrent} jump={jump}
-          tail={u.length ? card(false) : null} />
-      ) : card(true)}
+          lead={newTile} tail={u.length ? card(false) : null} />
+      ) : <div class="hrow">{newTile}{card(true)}</div>}
     </main>
   );
 }

@@ -2,7 +2,7 @@
 // taste on the right. The web has no pump ear: Start is a tap, so it takes the place of "Start manually" as the Cta.
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { t, num } from '../i18n';
-import { drinkById, M, type Drink } from '../machine';
+import { drinkById, M, type Drink, drinkName } from '../machine';
 import { PRE_INFUSION_S, expectedSeconds, timeBand, usualYield, target, type Shot } from '../coach';
 import { activeBean, addMade, addShot, get, mineKey, num0, recKey, shots, tempKey, updateShot, DEFAULT_GRIND } from '../store';
 import { Cta, Ghost, Icon, Lab } from '../ui';
@@ -143,12 +143,12 @@ export function Timer({ d, from, go }: { d: Drink; from?: string; go: Go }) {
   const row = (label: string, v: string | null, accent = false) => <div class="phase"><span>{label}</span><b class={accent ? 'acc' : ''}>{v ?? '—'}</b></div>;
   const done = phase === 'done';
   const next = fromD
-    ? { label: t('timer_back_recipe', t(fromD.name)), go: () => go({ name: 'recipe', id: fromD.id, step: -1 }, true) }
+    ? { label: t('timer_back_recipe', drinkName(fromD)), go: () => go({ name: 'recipe', id: fromD.id, step: -1 }, true) }
     : { label: t('rate_taste'), go: () => go({ name: 'coach', shot: shot!.id }, true) };
 
   return (
     <main class="page timer">
-      <Header title={t(d.name)} back=""><BrewTags d={d} cycle={false} grind={d.kind === 'espresso' || d.kind === 'cold_pressed' ? grind : undefined} /></Header>
+      <Header title={drinkName(d)} back=""><BrewTags d={d} cycle={false} grind={d.kind === 'espresso' || d.kind === 'cold_pressed' ? grind : undefined} /></Header>
       <div class={`timer-body ${phase}`}>
         <div class="timer-left">
           <section class="glass card phases">
@@ -206,9 +206,9 @@ function YieldCard({ shot, usual, preset, onShot }: { shot: Shot | null; usual: 
         : Math.abs(diff) < 0.01 ? t('yield_on_target', num(ref)) : t('yield_diff', signed, num(ref));
   const stepper = (v: string, unit: string, less: string, more: string, k: number, set: (k: number) => void, big = true) => (
     <div class="stepper">
-      <button class="rb steel" aria-label={less} onClick={() => set(-k)}>−</button>
+      <button class="rb glass" aria-label={less} onClick={() => set(-k)}>−</button>
       <span class={`h ${big ? 'big' : 'mid'}`}>{v}<small> {unit}</small></span>
-      <button class="rb steel" aria-label={more} onClick={() => set(k)}>+</button>
+      <button class="rb glass" aria-label={more} onClick={() => set(k)}>+</button>
     </div>
   );
   return (

@@ -312,5 +312,5 @@ export function RoundButton({ label, sign, onClick, repeat }: { label: string; s
   useEffect(() => stop, []);
   // After a hold the release is not one more step.
   const click = () => { if (held.current) { held.current = false; return; } onClick(); };
-  return <button class="rb steel" aria-label={label} onClick={click} onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}>{sign}</button>;
+  return <button class="rb glass" aria-label={label} onClick={click} onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}>{sign}</button>;
 }

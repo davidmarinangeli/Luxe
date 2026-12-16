@@ -12,6 +12,7 @@ import { Log } from './screens/log';
 import { Beans } from './screens/beans';
 import { Care } from './screens/care';
 import { Inventory, Unlock } from './screens/pantry';
+import { MyDrinkEditor } from './screens/mydrink';
 
 export function App() {
   const [model, setModel] = useSetting('machine.model', '');
@@ -67,6 +68,7 @@ export function App() {
       {route.name === 'care' && <Care key={route.topic} topic={route.topic} go={go} />}
       {route.name === 'inventory' && <Inventory go={go} />}
       {route.name === 'unlock' && <Unlock p={p} go={go} />}
+      {route.name === 'mine' && <MyDrinkEditor key={`${route.id}-${route.page}`} p={p} id={route.id} page={route.page} go={go} />}
       {route.name === 'beans' && <Beans key={`${route.edit}-${route.id}`} p={p} edit={route.edit} id={route.id} go={go} />}
     </div>
   );

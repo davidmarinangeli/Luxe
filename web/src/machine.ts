@@ -1,4 +1,5 @@
 import data from './gen/machine.json';
+import { t } from './i18n';
 
 /** Written from the Android app's MachineFacts / CommunityAdvice / MachineProfile (WebDataExport). */
 export interface Drink {
@@ -9,9 +10,11 @@ export interface Drink {
   community?: { base?: string; milkMl?: number; tag?: string; source?: string; url?: string };
   /** The Menu (Pantry on the phone): kind of drink, where it comes from, what it needs (each need: any of these). */
   menuKind?: string; source?: string; needs?: string[][];
+  /** The owner's own drinks (mine.ts): their name as typed, and their parts. */
+  label?: string; mine?: import('./mine').MyDrink;
 }
 export interface Ingredient { id: string; name: string; shelf: string; default: boolean }
-export interface Profile { drinks: string[]; singleBasket: boolean; integratedTamper: boolean; jugMinMl: number; jugMaxMl: number }
+export interface Profile { drinks: string[]; singleBasket: boolean; integratedTamper: boolean; jugMinMl: number; jugMaxMl: number; froths: string[] }
 export interface Model { id: string; code: string; name: string; short: string; summary: string }
 
 export const M = data as unknown as {
@@ -25,12 +28,18 @@ export const M = data as unknown as {
   community: { shotMinS: number; shotMaxS: number };
   beanFreshDays: number;
   ingredients: Ingredient[];
+  myBases: string[];
   shelves: Record<string, string>;
   menuKinds: Record<string, string>;
   sources: Record<string, string>;
 };
 
-export const drinkById = (id?: string | null) => M.drinks.find((d) => d.id === id);
+// Drinks that live in the store (the owner's own, mine.ts), registered at start so every screen finds them by id.
+let extra: () => Drink[] = () => [];
+export const registerDrinks = (f: () => Drink[]) => { extra = f; };
+export const drinkById = (id?: string | null) => M.drinks.find((d) => d.id === id) ?? (id?.startsWith('my_') ? extra().find((d) => d.id === id) : undefined);
+/** A drink's name: the owner's own words for their drinks, else the string. */
+export const drinkName = (d: Drink) => d.label || t(d.name);
 export const profileOf = (model: string, region: string): Profile => M.profiles[`${model}-${region}`] ?? M.profiles['es601-eu'];
 
 /** Categories in the phone app's order, without "Mine" (custom drinks come later on the web). */

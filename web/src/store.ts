@@ -5,6 +5,7 @@ import { drinkById, type Drink, type Profile } from './machine';
 
 export const get = (k: string) => localStorage.getItem(k);
 export const set = (k: string, v: string) => { localStorage.setItem(k, v); emit(); };
+export const del = (k: string) => { localStorage.removeItem(k); emit(); };
 
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());

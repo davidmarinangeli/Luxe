@@ -42,6 +42,9 @@ const seed = {
   ]),
   // A kitchen like AllScreensShots: oat milk and a few sauces in, vanilla syrup not (the Menu's unlock line names it).
   ...Object.fromEntries(['oat', 'caramel', 'chocolate', 'honey', 'cinnamon', 'cocoa', 'cream', 'tonic'].map((i) => [`inv.${i}`, '1'])),
+  // Two drinks of the owner's own (MY_LATTE / MY_ICED in AllScreensShots).
+  'mydrink.my_c': JSON.stringify({ name: 'Vanilla oat latte', base: 'espresso_double', milk: 180, froth: 'STEAMED', ice: false, plant: true, cupx: [{ k: 'VANILLA_SYRUP', t: 1, x: '' }], topx: [{ k: 'CINNAMON', t: 0, x: '' }] }),
+  'mydrink.my_b': JSON.stringify({ name: 'Iced caramel latte', base: 'espresso_double', milk: 160, ice: true, plant: false, cupx: [{ k: 'CARAMEL_SAUCE', t: 2, x: '' }], topx: [{ k: 'CARAMEL_DRIZZLE', t: 0, x: '' }, { k: 'WHIPPED_CREAM', t: 0, x: '' }] }),
   'inv.oat.note': 'Oatly Barista', 'inv.chocolate.note': 'Lindt 70%',
   made: `froth_thick@${now - 3 * H};recipe_cortado@${now - 4 * H}`,
 };
@@ -50,6 +53,13 @@ const screens = {
   menu: { name: 'home', cat: 'menu' },
   home_iced: { name: 'home', cat: 'cold' },
   unlock: { name: 'unlock' },
+  mine_new: { name: 'mine' },
+  mine_edit: { name: 'mine', id: 'my_c' },
+  mine_milk: { name: 'mine', id: 'my_c', page: 1 },
+  mine_glass: { name: 'mine', id: 'my_b', page: 2 },
+  mine_top: { name: 'mine', id: 'my_b', page: 3 },
+  mine_name: { name: 'mine', page: 4 },
+  mine_recipe: { name: 'recipe', id: 'my_c', step: 0 },
   inventory: { name: 'inventory' },
   brew: { name: 'brew', id: 'espresso_single' },
   brew_grind: { name: 'brew', id: 'espresso_single', step: 1 },

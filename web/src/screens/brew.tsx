@@ -1,12 +1,13 @@
 // Brew guide (layout F on the phone) and the recipe screen ("Si riempie": the glass fills as the steps pour).
 import { useEffect, useState } from 'preact/hooks';
 import { t, tp, num } from '../i18n';
-import { M, drinkById, type Drink, type Profile } from '../machine';
+import { M, drinkById, type Drink, type Profile, drinkName } from '../machine';
 import { baseMilk, brewSteps, espressoBase, recipeSteps, type Step } from '../steps';
 import { DrinkGlass, glassOf, type GlassSpec } from '../glass';
+import { pours as myPours } from '../mine';
 import { DEFAULT_GRIND, get, mineKey, num0, recKey, set, tempKey, useSetting } from '../store';
 import { TEMPS } from '../coach';
-import { BackNext, Dial, Ghost, Icon, Lab, MachineDisplay, NumberDisc, StepRail, Tag, useDock } from '../ui';
+import { BackNext, Dial, Ghost, Icon, Lab, LinkAction, MachineDisplay, NumberDisc, StepRail, Tag, useDock } from '../ui';
 import { basketShort, glyph, outOf, strengthsOf, type Go } from '../nav';
 
 /** "**18 g**" in strings.xml → bold, as on the phone. */
@@ -73,7 +74,7 @@ export function Brew({ d, p, from, step = 0, go }: { d: Drink; p: Profile; from?
   );
   return (
     <main class="page brew">
-      <Header title={t(d.name)} back={fromD ? t(fromD.name) : ''}><BrewTags d={d} /></Header>
+      <Header title={drinkName(d)} back={fromD ? drinkName(fromD) : ''}><BrewTags d={d} /></Header>
       <div class={`brew-body ${s.grind && dock ? 'grind' : ''}`}>
         <StepRail short={short} current={open} onPick={(i) => { setOpen(i); setEditRec(false); }} />
         <section class={`glass step-card ${s.grind ? 'grind' : ''}`} key={open}>
@@ -105,12 +106,13 @@ const POURS: Record<string, number[]> = {
   cr_affogato: [0, 3], cr_shakerato: [4, 4], cr_freddo_cappuccino: [4, 4], cr_spanish_latte: [0, 2, 3],
   cr_oatmeal_cookie: [0, 2, 3], cr_espresso_tonic: [0, 3], cr_dirty_chai: [0, 0, 3], cr_london_fog: [0, 4, 4],
 };
-const pourSteps = (d: Drink, spec: GlassSpec, n: number) => spec.layers.map((_, i) => Math.min(n - 1, POURS[d.id]?.[i] ?? n - 1));
+const pourSteps = (d: Drink, spec: GlassSpec, n: number) => d.mine ? myPours(d.mine).map((x) => Math.min(n - 1, Math.max(0, x)))
+  : spec.layers.map((_, i) => Math.min(n - 1, POURS[d.id]?.[i] ?? n - 1));
 const SHOWCASE_MS = 5000;
 
 export function Recipe({ d, p, start, go }: { d: Drink; p: Profile; start: number; go: Go }) {
   const dbl = espressoBase(d);
-  const canSingle = dbl?.id === 'espresso_double' && p.singleBasket;
+  const canSingle = dbl?.id === 'espresso_double' && p.singleBasket && !d.mine;
   const [single, setSingle] = useSetting(`recipe.single.${d.id}`, 'no');
   const isSingle = single === 'yes' && !!canSingle;
   const base = isSingle ? drinkById('espresso_single') : dbl;
@@ -147,7 +149,8 @@ export function Recipe({ d, p, start, go }: { d: Drink; p: Profile; start: numbe
           <Lab>{source}</Lab>
           <div class="title-row">
             <button class="round-ic glass" aria-label={t('rc_back')} onClick={(e) => { e.stopPropagation(); history.back(); }}><Icon name="Back" size={18} /></button>
-            <h1 class="h title">{t(d.name)}</h1>
+            <h1 class="h title">{drinkName(d)}</h1>
+            {d.mine ? <LinkAction label={t('my_edit')} onClick={() => go({ name: 'mine', id: d.id })} /> : null}
           </div>
           {showcase ? <div class="showcase"><i class="ring-left" style={{ '--d': `${SHOWCASE_MS}ms` } as any} /><span class="caption">{t('rc_showcase', left)}</span></div> : null}
           <div class="stage-glass"><DrinkGlass spec={spec} scale={2.6} fills={fills} glowAt={glowAt} pour={false} /></div>

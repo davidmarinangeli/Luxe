@@ -1,10 +1,11 @@
 // Step lists, ported from BrewScreen.brewSteps and RecipeScreen.recipeSteps (same string keys).
 import { t, num } from './i18n';
-import { drinkById, type Drink, type Profile, M } from './machine';
+import { drinkById, type Drink, type Profile, M, drinkName } from './machine';
+import { cap, extraText, steps as mySteps } from './mine';
 
 export interface Step { title: string; detail: string; guide?: boolean; froth?: boolean; grind?: boolean }
 
-const nameOf = (d: Drink) => t(d.name);
+const nameOf = (d: Drink) => drinkName(d);
 const frothName = (f: string) => t(M.froths[f]);
 
 /** The drink's name as the machine's ESPRESSO menu shows it on the display. */
@@ -53,6 +54,21 @@ export function recipeSteps(d: Drink, base: Drink | undefined, milk: number | un
   const brewOn = (key: string, detail: string): Step => ({ title: t(key, baseName), detail: t(detail), guide: true });
   const pourWith = (detail: string): Step => ({ title: t('rs_pour'), detail: t(detail) });
 
+  const m = d.mine;
+  if (m) {
+    return mySteps(m).map((k): Step => {
+      switch (k) {
+        case 'CUP': return { title: t('my_s_cup'), detail: cap([...m.cup.map(extraText), ...(m.ice ? [t('my_s_ice')] : [])].join(' + ')) + '.' };
+        case 'COLD_MILK_FIRST': case 'COLD_MILK': return { title: t('my_s_cold_milk', m.milk), detail: t('my_s_cold_milk_detail') };
+        case 'BASKET': return { title: t('rs_basket', t(M.baskets[base!.basket!].name).toLowerCase()), detail: t('my_s_basket_detail', baseName) };
+        case 'BREW': return brewStep();
+        case 'JUG': return jugStep(m.milk);
+        case 'FROTH': return { title: t('rs_froth', frothName(m.froth!)), detail: t(m.plant ? 'my_s_froth_plant' : 'my_s_froth_dairy'), froth: true };
+        case 'POUR': return pourStep(m.milk);
+        case 'FINISH': return { title: t('my_s_finish'), detail: cap(m.top.map(extraText).join(', ')) + '.' };
+      }
+    });
+  }
   switch (d.id) {
     case 'recipe_flat_white': case 'recipe_cappuccino': case 'recipe_latte':
       return [basketStep(), brewStep(), jugStep(milk!), frothStep(d.froth!), pourStep(milk!)];
