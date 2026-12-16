@@ -1,4 +1,5 @@
 // Home "Counter" (MainScreen on the phone): greeting, your usual five, Explore; a category opens as a chip bar + tiles.
+import { InstallChip } from './install';
 import { t, num } from '../i18n';
 import { M, drinksIn, hasBrewGuide, type Drink, type Profile, drinkName } from '../machine';
 import { baseMilk } from '../steps';
@@ -66,6 +67,7 @@ export function Home({ p, cat, go, top }: { p: Profile; cat?: string; go: Go; to
           <BeanChip go={go} />
           {top}
         </header>
+        <InstallChip where="bar" />
         <Lab>{t('usual_head')}</Lab>
         <div class="usual">
           {usual.map((u, i) => <DrinkTile d={u.drink} i={i} hero={i === 0} meta={usualMeta(u)} onClick={() => openDrink(u.drink, go)} />)}

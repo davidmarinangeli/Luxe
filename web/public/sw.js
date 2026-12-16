@@ -1,5 +1,5 @@
 // Luxe offline cache: network first for the page (so updates land), cache first for hashed assets.
-const CACHE = 'luxe-v1';
+const CACHE = 'luxe-v2';
 // Ninja's product photos for the guides, hotlinked from Ninja's image server and kept once seen (never in the repo).
 const PHOTOS = 'luxe-photos';
 const PHOTO_HOST = 'assets.sharkninja.com';
@@ -16,7 +16,7 @@ self.addEventListener('fetch', (e) => {
   }
   if (new URL(req.url).origin !== location.origin) return;
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then((r) => { caches.open(CACHE).then((c) => c.put('./', r.clone())); return r; }).catch(() => caches.match('./')));
+    e.respondWith(fetch(req).then((r) => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put('./', copy)); } return r; }).catch(() => caches.match('./')));
     return;
   }
   e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((r) => {

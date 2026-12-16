@@ -1,11 +1,12 @@
 import { render } from 'preact';
 import { App } from './app';
 import { currentLang } from './i18n';
+import { listenForInstall } from './install';
 import './styles.css';
 
 document.documentElement.lang = currentLang();
-// Chrome/Android offers its own install prompt: keep it for the Settings button.
-addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); (window as any).luxeInstall = e; });
+// Chrome/Android's install prompt: kept for the "Install" chip on Home and the Settings button (install.ts).
+listenForInstall();
 render(<App />, document.getElementById('app')!);
 
 // Offline: the service worker keeps the app shell and every asset it has loaded.
