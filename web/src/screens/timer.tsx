@@ -139,7 +139,7 @@ export function Timer({ d, from, go, mainsHz }: { d: Drink; from?: string; go: G
     } else { L.pulses++; L.runAt = 0; }
   };
   const listen = () => {
-    if (!earRef.current) earRef.current = new Ear(mainsHz, (on, at) => onPump(on, at), setEarState);
+    if (!earRef.current) earRef.current = Ear.pump(mainsHz, (on, at) => onPump(on, at), setEarState);
     void earRef.current.start();
   };
   // Listen at once where the browser already allows the mic; else "Enable microphone" asks with a tap.

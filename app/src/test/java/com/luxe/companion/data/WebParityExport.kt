@@ -1,5 +1,7 @@
 package com.luxe.companion.data
 
+import com.luxe.companion.audio.BeepDetector
+import com.luxe.companion.audio.GrindDetector
 import com.luxe.companion.audio.PumpDetector
 import com.luxe.companion.audio.PumpProbe
 import com.luxe.companion.data.db.ShotEntity
@@ -165,7 +167,82 @@ class WebParityExport {
         })
     }
 
-    private fun json() = JSONObject().put("coach", coachCases()).put("pump", pumpCases()).toString() + "\n"
+
+    // ------------------------------------------------------------------ grinder and beep ears
+
+    /**
+     * Room noise from the same LCG as [synth], plus bursts of white hiss (a second LCG draw: the grinder's burrs),
+     * a 4065 Hz tone (the machine's beep) and a voice-ish tone. Same code in web/src/grind.test.ts.
+     */
+    private fun synthNoise(spec: JSONObject): ShortArray {
+        val rate = PumpProbe.RATE
+        val n = (spec.getDouble("seconds") * rate).toInt()
+        val noise = spec.getDouble("noise")
+        val hiss = spec.getJSONArray("hiss")
+        val tones = spec.getJSONArray("tones")
+        val voice = spec.optDouble("voice", 0.0)
+        var seed = spec.getLong("seed")
+        return ShortArray(n) { i ->
+            seed = (seed * 1103515245L + 12345L) and 0x7fffffffL
+            val r = seed.toDouble() / 0x7fffffffL * 2 - 1
+            seed = (seed * 1103515245L + 12345L) and 0x7fffffffL
+            val r2 = seed.toDouble() / 0x7fffffffL * 2 - 1
+            val t = i.toDouble() / rate
+            var v = r * noise + voice * sin(2 * PI * 220 * t) * (0.5 + 0.5 * sin(2 * PI * 3 * t))
+            for (b in 0 until hiss.length()) {
+                val o = hiss.getJSONArray(b)
+                if (t >= o.getDouble(0) && t < o.getDouble(1)) v += o.getDouble(2) * r2
+            }
+            for (b in 0 until tones.length()) {
+                val o = tones.getJSONArray(b)
+                if (t >= o.getDouble(0) && t < o.getDouble(1)) v += o.getDouble(2) * sin(2 * PI * 4065.0 * t)
+            }
+            v.coerceIn(-32768.0, 32767.0).roundToInt().toShort()
+        }
+    }
+
+    private fun feedAll(audio: ShortArray, feed: (ShortArray, Int) -> Unit) {
+        var i = 0
+        val chunk = ShortArray(1600)
+        while (i < audio.size) {
+            val k = minOf(chunk.size, audio.size - i)
+            System.arraycopy(audio, i, chunk, 0, k)
+            feed(chunk, k)
+            i += k
+        }
+    }
+
+    private fun earSpecs(): List<JSONObject> {
+        fun burst(a: Double, b: Double, amp: Double) = JSONArray(listOf(a, b, amp))
+        fun spec(name: String, seconds: Double, noise: Double, seed: Long, hiss: List<JSONArray>, tones: List<JSONArray>, voice: Double = 0.0) =
+            JSONObject().put("name", name).put("seconds", seconds).put("noise", noise).put("seed", seed).put("voice", voice)
+                .put("hiss", JSONArray(hiss)).put("tones", JSONArray(tones))
+        return listOf(
+            // A dose ground in a quiet kitchen, ending with the grinder's beep.
+            spec("grind_quiet", 16.0, 80.0, 7, listOf(burst(4.0, 11.5, 6000.0)), listOf(burst(11.44, 11.92, 3000.0))),
+            // Same over talk and a louder room.
+            spec("grind_noisy", 18.0, 600.0, 13, listOf(burst(5.0, 12.0, 9000.0)), listOf(burst(11.94, 12.42, 4000.0)), voice = 2500.0),
+            // A knock-length burst only: no grind.
+            spec("bump", 12.0, 80.0, 5, listOf(burst(4.0, 4.6, 6000.0)), emptyList()),
+            // The frother: start beep, steam (hiss), three end beeps a second apart.
+            spec("froth", 30.0, 120.0, 3, listOf(burst(3.0, 24.0, 1500.0)),
+                listOf(burst(2.5, 3.0, 3000.0), burst(24.0, 24.5, 3000.0), burst(25.0, 25.5, 3000.0), burst(26.0, 26.5, 3000.0))),
+            // Talk alone.
+            spec("voice_only", 15.0, 500.0, 9, emptyList(), emptyList(), voice = 4000.0),
+        )
+    }
+
+    private fun earCases(): JSONArray = JSONArray(earSpecs().map { spec ->
+        val audio = synthNoise(spec)
+        val grind = JSONArray()
+        val beep = JSONArray()
+        val g = GrindDetector { on, sample -> grind.put(JSONObject().put("on", on).put("sample", sample)) }
+        val b = BeepDetector { a, e -> beep.put(JSONArray(listOf(a, e))) }
+        feedAll(audio) { buf, n -> g.feed(buf, n); b.feed(buf, n) }
+        JSONObject(spec.toString()).put("grind", grind).put("beep", beep)
+    })
+
+    private fun json() = JSONObject().put("coach", coachCases()).put("pump", pumpCases()).put("ears", earCases()).toString() + "\n"
 
     @Test fun webParityIsCurrent() {
         val file = generateSequence(File("").absoluteFile) { it.parentFile }

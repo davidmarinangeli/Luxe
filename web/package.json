@@ -14,7 +14,8 @@
     "check:ear": "node scripts/ear-check.mjs",
     "check:puck": "node scripts/puck-check.mjs",
     "check:guide": "node scripts/guide-check.mjs",
-    "check:gemini": "node scripts/gemini-check.mjs"
+    "check:gemini": "node scripts/gemini-check.mjs",
+    "check:steps-ear": "node scripts/steps-ear-check.mjs"
   },
   "license": "MIT",
   "devDependencies": {

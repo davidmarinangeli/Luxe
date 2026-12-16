@@ -177,17 +177,25 @@ function AiCard() {
 
 /** Audio sensing (Settings on the phone): only the pump ear exists on the web so far. */
 function AudioCard() {
-  const [pump, setPump] = useSetting('audio.pump', 'on');
   return (
     <section class="glass card">
       <Lab>{t('set_audio_sec')}</Lab>
-      <div class="setting-row">
-        <span>{t('set_audio_pump')}</span>
-        <div class="segmented fill">
-          {['off', 'on'].map((v) => <button class={(pump === 'off' ? 'off' : 'on') === v ? 'on' : ''} onClick={() => setPump(v)}>{t(`set_${v}`)}</button>)}
-        </div>
-      </div>
+      <OnOff k="audio.pump" label="set_audio_pump" />
+      <OnOff k="audio.grind" label="set_audio_grind" />
+      <OnOff k="audio.beep" label="set_audio_beep" />
       <p class="caption">{t('web_mic_note')}</p>
     </section>
+  );
+}
+
+function OnOff({ k, label }: { k: string; label: string }) {
+  const [v, setV] = useSetting(k, 'on');
+  return (
+    <div class="setting-row">
+      <span>{t(label)}</span>
+      <div class="segmented fill">
+        {['off', 'on'].map((x) => <button class={(v === 'off' ? 'off' : 'on') === x ? 'on' : ''} onClick={() => setV(x)}>{t(`set_${x}`)}</button>)}
+      </div>
+    </div>
   );
 }

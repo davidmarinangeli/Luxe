@@ -1,5 +1,5 @@
-// The pump ear in the browser: the microphone, brought down to 16 kHz mono 16-bit, fed to the same PumpDetector the
-// phone runs (pump.ts, checked against the phone in pump.test.ts).
+// The ears in the browser: the microphone, brought down to 16 kHz mono 16-bit, fed to the same detectors the phone
+// runs (pump.ts and grind.ts, checked against the phone in pump.test.ts and grind.test.ts).
 //
 // What the web cannot do like the dock: the page must stay open and in front (a browser stops the mic in the
 // background), it needs HTTPS and the visitor's permission, and a phone's own mic may roll off the 50/60 Hz hum
@@ -25,15 +25,16 @@ registerProcessor('luxe-tap', Tap);
 
 export type EarState = 'off' | 'asking' | 'listening' | 'blocked' | 'unsupported';
 
+/** Anything that listens to 16 kHz samples; [overFloor] in dB drives the meter. */
+export interface MicDetector { feed(buf: Int16Array, n?: number): void; overFloor: number }
+
 export class Ear {
   state: EarState = 'off';
-  /** The pump is running now. */
-  on = false;
   private ctx: AudioContext | null = null;
   private stream: MediaStream | null = null;
   private node: AudioWorkletNode | null = null;
   private wake: { release(): Promise<void> } | null = null;
-  private detector: PumpDetector | null = null;
+  private detector: MicDetector | null = null;
   private out = new Int16Array(1600);
   private outN = 0;
   private acc = 0;
@@ -42,7 +43,16 @@ export class Ear {
   /** performance.now() of the first 16 kHz sample fed, so a sample position becomes a time on the page's clock. */
   private t0 = 0;
 
-  constructor(private mainsHz: number, private onPump: (on: boolean, at: number) => void, private onState: (s: EarState) => void) {}
+  /**
+   * [make] builds the detector for one listening session; [at] turns its sample positions into performance.now()
+   * times. [meterDb] is the level that fills the meter (40 for the pump and the beep, 30 for the grinder's treble).
+   */
+  constructor(private make: (at: (sample: number) => number) => MicDetector, private onState: (s: EarState) => void, private meterDb = 40) {}
+
+  /** The pump's mains hum (the timer). */
+  static pump(mainsHz: number, onPump: (on: boolean, at: number) => void, onState: (s: EarState) => void) {
+    return new Ear((at) => new PumpDetector(mainsHz, (on, sample) => onPump(on, at(sample))), onState);
+  }
 
   static supported() {
     return typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof AudioWorkletNode !== 'undefined';
@@ -56,8 +66,8 @@ export class Ear {
     } catch { return false; }
   }
 
-  /** Live meter, 0–1: the hum over the room's floor, as the phone's EarRow shows it. */
-  level() { return Math.max(0, Math.min(1, (this.detector?.overFloor ?? 0) / 40)); }
+  /** Live meter, 0–1: the sound over the room's floor, as the phone's EarRow shows it. */
+  level() { return Math.max(0, Math.min(1, (this.detector?.overFloor ?? 0) / this.meterDb)); }
 
   private set(s: EarState) { this.state = s; this.onState(s); }
 
@@ -82,16 +92,13 @@ export class Ear {
       const node = new AudioWorkletNode(ctx, 'luxe-tap', { numberOfInputs: 1, numberOfOutputs: 0 });
       this.node = node;
       const step = RATE / ctx.sampleRate;
-      this.detector = new PumpDetector(this.mainsHz, (on, sample) => {
-        this.on = on;
-        this.onPump(on, this.t0 + (sample / RATE) * 1000);
-      });
+      this.detector = this.make((sample) => this.t0 + (sample / RATE) * 1000);
       this.t0 = 0;
       node.port.onmessage = (e: MessageEvent<Float32Array>) => {
         const x = e.data;
         if (!this.t0) this.t0 = performance.now() - (x.length / ctx.sampleRate) * 1000;
-        // Box filter down to 16 kHz: average the input samples that fall on each output sample. Plenty for a
-        // 50/60 Hz line; the detector only looks below 100 Hz.
+        // Box filter down to 16 kHz: average the input samples that fall on each output sample. Plenty for the
+        // 50/60 Hz line; at the beep's 4 kHz a 48 kHz input loses under 1 dB, and the grinder's hiss is broadband.
         for (let i = 0; i < x.length; i++) {
           this.acc += x[i]; this.accN++;
           this.pos += step;
@@ -123,7 +130,6 @@ export class Ear {
     this.ctx?.close().catch(() => {});
     this.wake?.release().catch(() => {});
     this.node = null; this.stream = null; this.ctx = null; this.wake = null; this.detector = null;
-    this.on = false;
     this.outN = 0; this.acc = 0; this.accN = 0; this.pos = 0;
     if (this.state === 'listening' || this.state === 'asking') this.set('off');
   }

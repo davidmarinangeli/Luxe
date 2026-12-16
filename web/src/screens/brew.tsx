@@ -1,4 +1,5 @@
 // Brew guide (layout F on the phone) and the recipe screen ("Si riempie": the glass fills as the steps pour).
+import { StepEar } from './ears';
 import { useEffect, useState } from 'preact/hooks';
 import { t, tp, num } from '../i18n';
 import { M, drinkById, type Drink, type Profile, drinkName } from '../machine';
@@ -95,6 +96,8 @@ export function Brew({ d, p, from, step = 0, go }: { d: Drink; p: Profile; from?
               {dock ? <div class="grow" /> : dialArea}
             </>
           ) : <p class="detail"><Rich text={s.detail} /></p>}
+          {/* The grinder's ear: a full grind (or its end beep) heard moves on to tamping, as on the phone. */}
+          {s.grind ? <StepEar kind="grind" active={!last} onDone={() => setOpen((o) => (steps[o]?.grind ? o + 1 : o))} /> : null}
           {/* After tamping is when the before-brew puck photo makes sense. */}
           {s.tamp ? <button class="link-action extra" onClick={() => go({ name: 'puck', id: d.id })}><Icon name="Camera" size={18} /><span>{t('step_puck_photo')}</span></button> : null}
           <BackNext backLabel={t('brew_back')} onBack={open > 0 ? () => setOpen(open - 1) : undefined}
@@ -180,6 +183,7 @@ export function Recipe({ d, p, start, go }: { d: Drink; p: Profile; start: numbe
               <li class="glass step-card open" key={i}>
                 <div class="step-head"><NumberDisc n={i + 1} open /><h2 class="h step-title">{st.title}</h2></div>
                 <p class="detail"><Rich text={st.detail} /></p>
+                {st.froth ? <StepEar kind="froth" active onDone={() => setOpen((o) => (o === i && !last ? o + 1 : o))} /> : null}
                 {st.guide && base ? <Ghost icon="Play" label={t('rc_guide')} onClick={() => go({ name: 'brew', id: base.id, from: d.id })} /> : null}
                 <BackNext backLabel={t('rc_back')} onBack={i > 0 ? () => go2(i - 1) : undefined}
                   next={last ? t('rc_done') : t('rc_next')} onNext={() => (last ? history.back() : go2(i + 1))} />

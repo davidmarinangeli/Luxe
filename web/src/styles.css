@@ -931,3 +931,18 @@ em { font-style: normal; color: var(--acc); font-weight: 600; }
 .coach-right { min-width: 0; }
 .coach-right.details { overflow-y: auto; }
 .gem-chip { max-width: 100%; white-space: normal; height: auto; min-height: 28px; padding: 4px 10px; line-height: 18px; }
+/* The grinder's / frother's ear on an open step card */
+.step-ear { margin-top: auto; align-self: stretch; }
+button.step-ear { align-self: flex-start; }
+.step-ear + .link-action.extra { margin-top: 0; }
+.step-ear ~ .backnext { margin-top: 0; }
+.rsteps .step-card .step-ear { margin-top: 4px; }
+@media (min-width: 820px) and (orientation: landscape) {
+  /* The grind card holds the display, the ear and the actions without scrolling. */
+  .step-card.grind { gap: 10px; }
+  .step-card.grind .grow { display: none; }
+  .step-card.grind .lcd { padding: 6px 12px 8px; }
+  .step-card.grind .step-ear .ear-row { height: 36px; }
+  .step-card.grind > :last-child { margin-top: auto; }
+  .step-card.grind .step-ear ~ .backnext { margin-top: 0; }
+}
