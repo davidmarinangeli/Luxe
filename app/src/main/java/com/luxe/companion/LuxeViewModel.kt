@@ -262,9 +262,10 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         File(app.filesDir, "pucks"),
         clipsDir = File(app.filesDir, "clips"),
         langProvider = { activeLang() },
-        onKey = { key -> put(GEMINI_KEY, key) },
+        asset = { name -> runCatching { app.assets.open(name).use { it.readBytes() } }.getOrNull() },
+        onKey = { token, key -> onCompanionKey(token, key) },
         onClip = { _, _ -> viewModelScope.launch { com.luxe.companion.ui.components.ClipAssets.invalidate() } },
-    ) { stage, file -> onPuckPhoto(stage, file) }
+    ) { token, stage, file -> onPuckPhoto(token, stage, file) }
 
     fun startPuckServer() = server.start()
     fun stopPuckServer() = server.stop()
@@ -272,12 +273,31 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     fun keyQrUrl(): String? = server.newKeyUrl()
     fun clipsUploadUrl(modelId: String = currentProfile().model.id): String? = server.newClipsUrl(modelId)
 
-    private fun onPuckPhoto(stage: String, file: File) {
+    private fun onPuckPhoto(token: String, stage: String, file: File) {
         // An after-brew photo belongs to the shot just timed; a before-brew one is attached when the shot is saved.
         val linkTo = if (stage == "after") shotId else null
         viewModelScope.launch {
             val p = PuckEntity(atMillis = System.currentTimeMillis(), shotId = linkTo, stage = stage, path = file.path)
-            analyse(p.copy(id = dao.insertPuck(p)))
+            val done = analyse(p.copy(id = dao.insertPuck(p)))
+            // The phone that sent the photo shows the verdict too.
+            server.report(
+                token,
+                org.json.JSONObject()
+                    .put("state", if (done != null) "done" else "failed")
+                    .put("verdict", done?.verdict)
+                    .put("issue", done?.issue)
+                    .put("source", done?.source)
+                    .put("checks", org.json.JSONArray(done?.checks?.lines()?.filter { it.isNotBlank() } ?: emptyList<String>())),
+            )
+        }
+    }
+
+    /** A key sent from the companion page: saved, then tested, and the page shows the test's answer. */
+    private fun onCompanionKey(token: String, key: String) {
+        put(GEMINI_KEY, key)
+        viewModelScope.launch {
+            val err = withContext(Dispatchers.IO) { ShotReader.testKey(key, activeLang()) }
+            server.report(token, org.json.JSONObject().put("state", if (err == null) "done" else "failed").put("error", err))
         }
     }
 
@@ -290,7 +310,8 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { analyse(p) }
     }
 
-    private suspend fun analyse(p: PuckEntity) {
+    /** Runs the checks (and Gemini, with a key) on [p] and saves them; returns the updated row, or null on failure. */
+    private suspend fun analyse(p: PuckEntity): PuckEntity? {
         analysing = analysing + p.id
         try {
             val file = p.file(getApplication<Application>().filesDir)
@@ -310,12 +331,16 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
                     )
                 else basic
             }
-            dao.updatePuck(
-                p.copy(
-                    path = file.path, verdict = result.verdict, checks = result.checks.joinToString("\n"),
-                    source = result.source, issue = result.issue,
-                ),
+            val done = p.copy(
+                path = file.path, verdict = result.verdict, checks = result.checks.joinToString("\n"),
+                source = result.source, issue = result.issue,
             )
+            dao.updatePuck(done)
+            return done
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return null
         } finally {
             analysing = analysing - p.id
         }
