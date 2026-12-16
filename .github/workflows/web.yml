@@ -1,0 +1,50 @@
+name: Web app
+
+# Builds the web app (web/) and publishes it on GitHub Pages: https://davidmarinangeli.github.io/Luxe/
+# Pull requests only build it. Pages must be set to "GitHub Actions" in the repo settings once.
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', 'app/src/main/res/values/strings.xml', 'app/src/main/res/values-it/strings.xml', 'app/src/main/res/font/**', '.github/workflows/web.yml']
+  pull_request:
+    paths: ['web/**', 'app/src/main/res/values/strings.xml', 'app/src/main/res/values-it/strings.xml', '.github/workflows/web.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
