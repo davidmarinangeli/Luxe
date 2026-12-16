@@ -129,6 +129,12 @@ class AllScreensShots {
             listOf("oat", "caramel", "chocolate", "honey", "cinnamon", "cocoa", "cream", "tonic").forEach { dao.put(SettingEntity("inv.$it", "1")) }
             dao.put(SettingEntity("inv.oat.note", "Oatly Barista"))
             dao.put(SettingEntity("inv.chocolate.note", "Lindt 70%"))
+            // Finished recipe / froth guides for Home's usual five.
+            var made: String? = null
+            listOf("recipe_cappuccino" to 3, "cr_cortado" to 2, "froth_thick" to 1).forEach { (id, n) ->
+                repeat(n) { k -> made = com.luxe.companion.data.Usual.addMade(made, id, now - (k + 1) * day / 3) }
+            }
+            dao.put(SettingEntity(com.luxe.companion.data.Usual.MADE_KEY, made!!))
             last
         }
         System.getenv("LUXE_PHOTOS")?.let { src ->
@@ -171,7 +177,7 @@ class AllScreensShots {
                             androidx.compose.runtime.key(screen) {
                                 when (screen) {
                                     "main", "main_es701" -> MainScreen(vm, {}, {}, {})
-                                    "mine_empty", "mine_home" -> MainScreen(vm, {}, {}, {}, startCategory = com.luxe.companion.data.machine.Category.MINE)
+                                    "home_iced" -> MainScreen(vm, {}, {}, {}, startCategory = com.luxe.companion.data.machine.Category.COLD)
                                     "mine_new" -> MyDrinkScreen(vm, null, {}, {}, {})
                                     "mine_edit" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_LATTE)
                                     "mine_coffee" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_LATTE, startPage = MyPage.COFFEE)
@@ -250,7 +256,7 @@ class AllScreensShots {
             rule.runOnUiThread { view.draw(Canvas(bmp)) }
             File(out, "all_${name}_${if (light) "light" else "dark"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        val screens = listOf("main", "main_es701", "mine_empty", "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name", "mine_home", "mine_recipe", "mine_recipe_froth", "mine_iced", "brew", "brew_basket_photo", "brew_basket_photo_es701", "brew_grind", "brew_grind_photo", "brew_grind_photo_es701", "brew_tamp_photo", "brew_tamp_photo_es701", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_lock_photo", "brew_lock_photo_es701", "brew_lock_photo_es501", "brew_select_photo", "brew_select_photo_es701", "brew_select_photo_es501", "brew_pour_photo", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details", "care", "care_filter", "care_clean", "care_menu", "recipe", "community", "menu", "unlock", "inventory", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf")
+        val screens = listOf("main", "main_es701", "home_iced", "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name", "mine_recipe", "mine_recipe_froth", "mine_iced", "brew", "brew_basket_photo", "brew_basket_photo_es701", "brew_grind", "brew_grind_photo", "brew_grind_photo_es701", "brew_tamp_photo", "brew_tamp_photo_es701", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_lock_photo", "brew_lock_photo_es701", "brew_lock_photo_es501", "brew_select_photo", "brew_select_photo_es701", "brew_select_photo_es501", "brew_pour_photo", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details", "care", "care_filter", "care_clean", "care_menu", "recipe", "community", "menu", "unlock", "inventory", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf")
         val only = System.getProperty("luxe.screens")?.split(",")?.map { it.trim() }
         for (l in listOf(false, true)) {
             light = l

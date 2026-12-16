@@ -117,6 +117,12 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { dao.put(SettingEntity(name, value)) }
     }
 
+    /** A recipe / froth / filter guide was walked to its end: it counts towards Home's "your usual". */
+    fun markMade(drinkId: String) {
+        put(com.luxe.companion.data.Usual.MADE_KEY,
+            com.luxe.companion.data.Usual.addMade(settings.value[com.luxe.companion.data.Usual.MADE_KEY], drinkId, System.currentTimeMillis()))
+    }
+
     /* ----- the owner's own drinks (MyDrinks): one JSON row each in the setting table ----- */
 
     init {

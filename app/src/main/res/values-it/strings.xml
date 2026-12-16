@@ -14,9 +14,9 @@
     <string name="greet_afternoon">Buon pomeriggio</string>
     <string name="greet_evening">Buonasera</string>
     <string name="cat_espresso">Espresso</string>
-    <string name="cat_coffee">Filtro</string>
-    <string name="cat_milk">Con latte</string>
-    <string name="cat_cold">Freddo</string>
+    <string name="cat_coffee">Filtro e acqua</string>
+    <string name="cat_milk">Latte</string>
+    <string name="cat_cold">Freddi</string>
     <string name="cat_recipes">Ricette</string>
     <string name="bean_none">Nessun caffè in uso</string>
     <string name="bean_none_sub">Aggiungi i tuoi grani</string>
@@ -1271,4 +1271,12 @@
     <string name="gem_use_coach">Usa quella del coach</string>
     <string name="gem_section">La lettura di Gemini</string>
     <string name="coach_m_flow_calm">%1$s g/s. Era bilanciato, quindi conta per la tua fascia.</string>
+    <string name="usual_head">Il tuo solito · ultimi 30 giorni</string>
+    <string name="usual_try">Da provare</string>
+    <string name="usual_count">%1$d×</string>
+    <string name="usual_meta_today">%1$d× · oggi %2$s</string>
+    <string name="usual_meta_yesterday">%1$d× · ieri</string>
+    <string name="usual_meta_days">%1$d× · %2$d giorni fa</string>
+    <string name="explore">Esplora</string>
+    <string name="menu_count_chip">Menu · %1$d</string>
 </resources>
