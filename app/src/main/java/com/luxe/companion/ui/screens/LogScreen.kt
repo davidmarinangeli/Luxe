@@ -167,7 +167,7 @@ fun LogScreen(vm: LuxeViewModel, onShot: (Long) -> Unit) {
                         days.forEach { (day, dayShots) ->
                             item(key = "d$day") { DayHeader(dayLabel(day), stringResource(R.string.log_count, dayShots.size)) }
                             items(dayShots, key = { it.id }) { s ->
-                                ShotRow(s, beans.firstOrNull { it.id == s.beanId }?.name, afterPuck[s.id]) { onShot(s.id) }
+                                ShotRow(s, beans.firstOrNull { it.id == s.beanId }?.name, afterPuck[s.id], shots) { onShot(s.id) }
                             }
                         }
                     }
@@ -229,11 +229,11 @@ fun ShotTaste(taste: Taste?, modifier: Modifier = Modifier) =
  * yield, grind (amber off the recommended), and the taste chip.
  */
 @Composable
-private fun ShotRow(s: ShotEntity, beanName: String?, puck: PuckEntity?, onClick: () -> Unit) {
+private fun ShotRow(s: ShotEntity, beanName: String?, puck: PuckEntity?, history: List<ShotEntity>, onClick: () -> Unit) {
     val c = LocalLuxe.current
     val drink = MachineFacts.drink(s.drinkId)
     val recipe = MachineFacts.drink(s.recipeId)
-    val reading = remember(s) { Coach.read(s) }
+    val reading = remember(s, history.size) { Coach.read(s, history) }
     Row(
         Modifier
             .fillMaxWidth()
@@ -274,7 +274,8 @@ private fun ShotRow(s: ShotEntity, beanName: String?, puck: PuckEntity?, onClick
             else if (reading.timeEstimated) stringResource(R.string.log_extraction_est)
             else stringResource(R.string.log_extraction),
             Modifier.width(92.dp),
-            color = if (reading.time != null && reading.time != Level.OK) c.acc else c.ink,
+            // A balanced shot is never drawn as off (the taste is the verdict).
+            color = if (Taste.of(s.taste) != Taste.BALANCED && reading.time != null && reading.time != Level.OK) c.acc else c.ink,
         )
         BigFigure(
             s.yieldMl?.let { num(it) } ?: "—", if (s.yieldMl != null) "g" else "",

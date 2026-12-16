@@ -54,6 +54,8 @@ import com.luxe.companion.ui.components.NavRail
 import com.luxe.companion.ui.components.Section
 import com.luxe.companion.ui.components.luxeBackground
 import com.luxe.companion.ui.screens.BeansScreen
+import com.luxe.companion.ui.screens.InventoryScreen
+import com.luxe.companion.ui.screens.UnlockScreen
 import com.luxe.companion.ui.screens.BrewScreen
 import com.luxe.companion.ui.screens.CareScreen
 import com.luxe.companion.ui.screens.CoachScreen
@@ -257,8 +259,14 @@ class MainActivity : ComponentActivity() {
                                 onBeans = ::beansRoute,
                                 onSetup = { nav.navigate("setup") },
                                 onNewDrink = { nav.navigate("mydrink/new") },
+                                onInventory = { nav.navigate("inventory") { launchSingleTop = true } },
+                                onUnlock = { nav.navigate("unlock") { launchSingleTop = true } },
                             )
                         }
+                        composable("unlock") {
+                            UnlockScreen(vm, onBack = { nav.popBackStack() }, onInventory = { nav.navigate("inventory") { launchSingleTop = true } })
+                        }
+                        composable("inventory") { InventoryScreen(vm, onBack = { nav.popBackStack() }, onBeans = ::beansRoute) }
                         composable("mydrink/{id}") { e ->
                             val id = e.arguments?.getString("id")?.takeIf { it != "new" }
                             MyDrinkScreen(
@@ -319,7 +327,7 @@ class MainActivity : ComponentActivity() {
                         composable("recipe/{id}") { e ->
                             val r = MachineFacts.drink(e.arguments?.getString("id"))
                             if (r == null) LaunchedEffect(Unit) { home() }
-                            else RecipeScreen(vm, r, onGuide = { b -> nav.navigate("brew/${b.id}") }, onDone = { home() }, onEdit = { d -> nav.navigate("mydrink/${d.id}") })
+                            else RecipeScreen(vm, r, onGuide = { b -> nav.navigate("brew/${b.id}") }, onDone = { vm.markMade(r.id); home() }, onEdit = { d -> nav.navigate("mydrink/${d.id}") })
                         }
                         composable("log") {
                             LogScreen(vm, onShot = { nav.navigate("coach/$it") })

@@ -66,11 +66,14 @@ import com.luxe.companion.R
 import com.luxe.companion.data.BrewPrefs
 import com.luxe.companion.data.db.BeanEntity
 import com.luxe.companion.data.machine.Category
+import com.luxe.companion.data.Usual
+import com.luxe.companion.data.Pantry
 import com.luxe.companion.data.machine.Drink
 import com.luxe.companion.data.machine.DrinkKind
 import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.data.machine.Strength
 import com.luxe.companion.ui.components.Cta
+import com.luxe.companion.data.machine.MyDrinks
 import com.luxe.companion.ui.components.DrinkGlass
 import com.luxe.companion.ui.components.StagedGlass
 import com.luxe.companion.ui.components.recipeGlass
@@ -112,89 +115,175 @@ private val CategoryIcons = mapOf(
 
 fun categoryIcon(c: Category): IconSpec = CategoryIcons.getValue(c)
 
+/** The Explore groups of Home, in the owner's order (2026-12-15): Espresso, Iced, Filter & water, Milk; Menu last. */
+private val EXPLORE = listOf(Category.ESPRESSO, Category.COLD, Category.COFFEE, Category.MILK)
+
+/**
+ * Home, "Counter" (owner chose A, 2026-12-15): the five drinks made most in the last 30 days, one tap each, and
+ * underneath the ways to explore (Espresso, Iced, Filter & water, Milk, Menu). A group opens in place under a chip
+ * bar whose first chip comes back to the usual. "Mine" lives in the Menu now.
+ */
 @Composable
 fun MainScreen(
     vm: LuxeViewModel, onDrink: (Drink) -> Unit, onBeans: () -> Unit, onSetup: () -> Unit,
-    startCategory: Category = Category.ESPRESSO, onNewDrink: () -> Unit = {},
+    startCategory: Category? = null, onNewDrink: () -> Unit = {},
+    onInventory: () -> Unit = {}, onUnlock: () -> Unit = {}, startMenu: Boolean = false,
+    now: Long = System.currentTimeMillis(),
 ) {
     val settings by vm.settings.collectAsState()
     val shots by vm.shots.collectAsState()
     val bean by vm.activeBean.collectAsState()
-    val usualId by vm.usualDrinkId.collectAsState()
     val profile = LocalMachineProfile.current
-    val usual = MachineFacts.drink(usualId)?.takeIf { it.hasBrewGuide && profile.supports(it) } ?: MachineFacts.defaultDrink(profile)
-    // "Mine" always shows, even empty: it holds the way to write down the first drink.
-    val categories = remember(profile) { Category.entries.filter { it == Category.MINE || MachineFacts.drinksIn(it, profile).isNotEmpty() } }
-    var category by rememberSaveable { mutableStateOf(startCategory) }
+    val categories = remember(profile) { EXPLORE.filter { MachineFacts.drinksIn(it, profile).isNotEmpty() } }
+    var category by rememberSaveable { mutableStateOf(startCategory ?: Category.ESPRESSO) }
+    // The Menu (every composed drink) opens in place, under the same chip bar (owner, 2026-12-15).
+    var menu by rememberSaveable { mutableStateOf(startMenu) }
+    var counter by rememberSaveable { mutableStateOf(startCategory == null && !startMenu) }
     if (category !in categories) category = categories.firstOrNull() ?: Category.ESPRESSO
-    // Until the first shot (and while the guide was never finished) the hero card offers the setup guide.
+    // Until the first shot (and while the guide was never finished) the setup banner sits above the drinks.
     val firstTime = shots.isEmpty() && settings[SETUP_DONE_KEY] == null
+    val made = settings[Usual.MADE_KEY]
+    val picks = remember(shots, made, profile, MyDrinks.all) { Usual.picks(shots, Usual.parseMade(made), now, profile) }
+    val menuAll = menuDrinks()
+    val menuCount = remember(menuAll, settings) { Pantry.have(settings).let { h -> menuAll.count { Pantry.missing(it, h).isEmpty() } } }
 
     val toggleTheme = { vm.put("theme", if (vm.settings.value["theme"] == "light") "dark" else "light") }
+    val beanW = 268.dp
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Categories scroll sideways and slide under the coffee in use, which sits top right (owner, 2026-12-12:
-        // the hero card went, its space goes to the drinks).
-        val beanW = 268.dp
-        Box(Modifier.fillMaxWidth().height(52.dp)) {
-            val cats = rememberLazyListState()
-            val back = cats.canScrollBackward
-            LazyRow(
-                Modifier.fillMaxSize()
-                    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-                    .drawWithContent {
-                        drawContent()
-                        val w = size.width
-                        val under = (beanW + 8.dp).toPx()
-                        val fade = 56.dp.toPx()
-                        drawRect(
-                            Brush.horizontalGradient(
-                                0f to (if (back) Color.Transparent else Color.Black), (fade / w) to Color.Black,
-                                ((w - under - fade) / w) to Color.Black, ((w - under) / w) to Color.Transparent,
-                                1f to Color.Transparent,
-                            ),
-                            blendMode = BlendMode.DstIn,
-                        )
-                    },
-                state = cats,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(end = beanW + 20.dp),
-            ) {
-                items(categories.size) { i ->
-                    val cat = categories[i]
-                    Pill(stringResource(cat.nameRes), on = cat == category, icon = categoryIcon(cat)) { category = cat }
+        if (counter) {
+            Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
+                H(stringResource(greeting()), 26.sp, Modifier.weight(1f), maxLines = 1)
+                BeanChip(bean, Modifier.width(beanW), onBeans, toggleTheme)
+            }
+            if (firstTime) SetupBanner(onSetup)
+            Lab(stringResource(R.string.usual_head))
+            UsualRow(picks, now, Modifier.fillMaxWidth().weight(1f), onDrink)
+            Lab(stringResource(R.string.explore))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                for (cat in categories) {
+                    ExploreChip(stringResource(cat.nameRes), categoryIcon(cat), Modifier.weight(1f)) {
+                        category = cat; menu = false; counter = false
+                    }
+                }
+                ExploreChip(stringResource(R.string.menu_count_chip, menuCount), Icons.Book, Modifier.weight(1f)) {
+                    menu = true; counter = false
                 }
             }
-            BeanChip(bean, Modifier.align(Alignment.CenterEnd).width(beanW), onBeans, toggleTheme)
+            return@Column
         }
-        if (firstTime) SetupBanner(onSetup)
-        // Community (19 recipes and growing): a row that swipes sideways (owner chose C1, 2026-12-11).
-        val drinks = MachineFacts.drinksIn(category, profile)
-        // The grid holds 6 tiles; a longer list (ES701 espresso: + ristretto and lungo) swipes sideways too.
-        if (category == Category.MINE) {
-            if (drinks.isEmpty()) MineEmpty(Modifier.fillMaxWidth().weight(1f), onNewDrink)
-            else Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                NewDrinkTile(Modifier.width(170.dp).fillMaxHeight(), onNewDrink)
-                when {
-                    drinks.size > 6 -> CommunityRow(drinks, Modifier.weight(1f).fillMaxHeight(), onDrink, recipes = false)
-                    else -> DrinkGrid(drinks, category, null, Modifier.weight(1f).fillMaxHeight(), onDrink)
-                }
+        // A group is open: one chip bar over the whole width (the coffee in use stays on the usual view), the first
+        // chip back to the usual, Menu last.
+        val cats = rememberLazyListState()
+        val back = cats.canScrollBackward
+        val more = cats.canScrollForward
+        LazyRow(
+            Modifier.fillMaxWidth().height(52.dp)
+                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    val edge = 48.dp.toPx() / size.width
+                    drawRect(
+                        Brush.horizontalGradient(
+                            0f to (if (back) Color.Transparent else Color.Black), edge to Color.Black,
+                            1f - edge to Color.Black, 1f to (if (more) Color.Transparent else Color.Black),
+                        ),
+                        blendMode = BlendMode.DstIn,
+                    )
+                },
+            state = cats,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            item { Pill(stringResource(R.string.usual), on = false, icon = Icons.Back) { counter = true; menu = false } }
+            items(categories.size) { i ->
+                val cat = categories[i]
+                Pill(stringResource(cat.nameRes), on = !menu && cat == category, icon = categoryIcon(cat)) { category = cat; menu = false }
             }
-        } else if (category == Category.COMMUNITY || drinks.size > 6) {
-            CommunityRow(drinks, Modifier.fillMaxWidth().weight(1f), onDrink, recipes = category == Category.COMMUNITY)
+            item { Pill(stringResource(R.string.menu_count_chip, menuCount), on = menu, icon = Icons.Book) { menu = true } }
+        }
+        val drinks = MachineFacts.drinksIn(category, profile)
+        // The grid holds 6 tiles; a longer list (ES701 espresso: + ristretto and lungo) swipes sideways.
+        if (menu) {
+            MenuPanel(vm, Modifier.fillMaxWidth().weight(1f), onDrink, onInventory, onUnlock, onNewDrink)
+        } else if (drinks.size > 6) {
+            CommunityRow(drinks, Modifier.fillMaxWidth().weight(1f), onDrink, recipes = false)
         } else {
-            DrinkGrid(
-                drinks, category, usual.id.takeIf { !firstTime },
-                Modifier.fillMaxWidth().weight(1f), onDrink,
-            )
+            DrinkGrid(drinks, category, null, Modifier.fillMaxWidth().weight(1f), onDrink)
         }
     }
 }
 
-/** "Mine": the tile that opens the editor for a new drink. */
+/** One way to explore under the usual: a 52 dp glass pill, icon and name; the name shrinks rather than cut. */
 @Composable
-private fun NewDrinkTile(modifier: Modifier, onClick: () -> Unit) {
+private fun ExploreChip(label: String, icon: IconSpec, modifier: Modifier, onClick: () -> Unit) {
+    val c = LocalLuxe.current
+    Row(
+        modifier.press(onClick = onClick).height(52.dp).glass(26.dp).padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LuxeIcon(icon, 18.dp, c.soft)
+        Txt(label, size = 15.sp, weight = FontWeight.SemiBold, color = c.ink, maxLines = 1, minSize = 11.sp)
+    }
+}
+
+/**
+ * The usual five as one row of tall tiles: glass, name, spec, and how often / when last. A slot with no history
+ * holds a starter, marked "to try".
+ */
+@Composable
+private fun UsualRow(picks: List<Usual.Pick>, now: Long, modifier: Modifier, onDrink: (Drink) -> Unit) {
+    val gap = 10.dp
+    val pad = 14.dp
+    BoxWithConstraints(modifier) {
+        val density = LocalDensity.current
+        val n = picks.size.coerceAtLeast(1)
+        val tileW = (maxWidth - gap * (n - 1)) / n
+        val textW = with(density) { (tileW - pad * 2).roundToPx() }
+        val drinks = picks.map { it.drink }
+        val nameOne = fitOneLine(drinks.map { drinkName(it) }, textW, 17.sp, 15.sp)
+        val nameSize = nameOne ?: 16.sp
+        val nameLines = if (nameOne != null) 1 else 2
+        val specOne = fitOneLine(drinks.map { tileSpec(it).text }, textW, 14.sp, 13.sp, heading = false)
+        val specSize = specOne ?: 14.sp
+        val specLines = if (specOne != null) 1 else 2
+        val textH = (nameSize.value * 1.15f * nameLines).dp + 3.dp + (specSize.value * 1.25f * specLines).dp + 20.dp
+        val stage = maxHeight - 12.dp - 14.dp - textH - 6.dp
+        val tallest = drinks.maxOfOrNull { glassOf(it).h } ?: 1f
+        val scale = ((stage.value - 14f) / tallest).coerceIn(.5f, 1.3f)
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+            picks.forEachIndexed { i, p ->
+                key(p.drink.id) {
+                    DrinkTile(
+                        p.drink, i, scale, nameSize, nameLines, specSize, specLines,
+                        Modifier.weight(1f).fillMaxHeight(),
+                        eyebrow = if (p.suggested) stringResource(R.string.usual_try) else null,
+                        meta = if (p.suggested) null else usualMeta(p, now),
+                    ) { onDrink(p.drink) }
+                }
+            }
+        }
+    }
+}
+
+/** "18× · today 8:10", "4× · yesterday", "2× · 6 days ago". */
+@Composable
+private fun usualMeta(p: Usual.Pick, now: Long): String {
+    val last = p.lastMillis ?: return stringResource(R.string.usual_count, p.count)
+    val zone = java.time.ZoneId.systemDefault()
+    val then = java.time.Instant.ofEpochMilli(last).atZone(zone)
+    val days = ChronoUnit.DAYS.between(then.toLocalDate(), java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()).toInt()
+    return when (days) {
+        0 -> stringResource(R.string.usual_meta_today, p.count, then.format(DateTimeFormatter.ofPattern("H:mm")))
+        1 -> stringResource(R.string.usual_meta_yesterday, p.count)
+        else -> stringResource(R.string.usual_meta_days, p.count, days)
+    }
+}
+
+/** "Mine": the tile that opens the editor for a new drink (first column of the Menu). */
+@Composable
+internal fun NewDrinkTile(modifier: Modifier, onClick: () -> Unit) {
     val c = LocalLuxe.current
     Column(
         modifier.glass(22.dp).press(onClick = onClick).padding(16.dp),
@@ -206,31 +295,6 @@ private fun NewDrinkTile(modifier: Modifier, onClick: () -> Unit) {
         }
         TileName(stringResource(R.string.my_new), 19.sp, 2, align = TextAlign.Center)
         Txt(stringResource(R.string.my_new_sub), size = 14.sp, color = c.mute, align = TextAlign.Center, lineHeight = 19.sp)
-    }
-}
-
-/**
- * "Mine" before the first drink (owner, 2026-12-15: centred, the real Cta, a line that explains it): one card over
- * the whole row with an empty glass whose bottom layer breathes, waiting to be filled.
- */
-@Composable
-private fun MineEmpty(modifier: Modifier, onNewDrink: () -> Unit) {
-    val c = LocalLuxe.current
-    Column(
-        modifier.glass(22.dp).padding(horizontal = 40.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        StagedGlass(recipeGlass("recipe_latte"), 1.05f, listOf(0f, 0f, 0f), glowAt = 0)
-        Spacer(Modifier.height(12.dp))
-        H(stringResource(R.string.my_empty_title), 24.sp, maxLines = 1, minSize = 19.sp, align = TextAlign.Center)
-        Spacer(Modifier.height(6.dp))
-        Txt(
-            stringResource(R.string.my_empty_body), Modifier.widthIn(max = 560.dp), size = 16.sp, color = c.soft,
-            lineHeight = 23.sp, align = TextAlign.Center, maxLines = 2, minSize = 14.sp,
-        )
-        Spacer(Modifier.height(16.dp))
-        Cta(stringResource(R.string.my_empty_cta), Modifier.width(300.dp), onClick = onNewDrink)
     }
 }
 
@@ -456,7 +520,7 @@ private fun CommunityRow(drinks: List<Drink>, modifier: Modifier, onDrink: (Drin
 }
 
 @Composable
-private fun DrinkTile(
+internal fun DrinkTile(
     drink: Drink,
     index: Int,
     scale: Float,
@@ -466,6 +530,10 @@ private fun DrinkTile(
     specLines: Int,
     modifier: Modifier,
     usual: Boolean = false,
+    /** Small top-left label (the Menu shows where a recipe comes from). */
+    eyebrow: String? = null,
+    /** Quiet third line (Home's usual: "18× · today 8:10"). */
+    meta: String? = null,
     onClick: () -> Unit,
 ) {
     val c = LocalLuxe.current
@@ -491,6 +559,7 @@ private fun DrinkTile(
             DrinkGlass(glassOf(drink), scale = scale, delayMs = 160L + 70L * index)
             // The drink made most often lost its hero card (2026-12-12); its tile says so instead.
             if (usual) Lab(stringResource(R.string.usual), Modifier.align(Alignment.TopStart), color = c.acc)
+            else if (eyebrow != null) Lab(eyebrow, Modifier.align(Alignment.TopStart), color = c.mute)
         }
         TileName(drinkName(drink), nameSize, nameLines)
         Spacer(Modifier.height(3.dp))
@@ -498,6 +567,10 @@ private fun DrinkTile(
             tileSpec(drink), size = specSize, color = c.soft, weight = FontWeight.Medium,
             lineHeight = specSize * 1.25f, maxLines = specLines,
         )
+        if (meta != null) {
+            Spacer(Modifier.height(4.dp))
+            Txt(meta, size = 14.sp, color = c.mute, maxLines = 1, minSize = 12.sp)
+        }
     }
 }
 

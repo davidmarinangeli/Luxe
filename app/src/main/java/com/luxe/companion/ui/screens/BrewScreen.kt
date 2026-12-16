@@ -17,6 +17,12 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.graphics.ImageBitmap
+import com.luxe.companion.guide.GuidePhotos
+import com.luxe.companion.guide.PhotoSpot
+import com.luxe.companion.ui.components.GuidePhotoView
+import com.luxe.companion.ui.components.rememberPhoto
 import com.luxe.companion.data.machine.AppPrefs
 import com.luxe.companion.data.machine.MachineModel
 import com.luxe.companion.data.machine.MachineProfile
@@ -205,7 +211,12 @@ fun BrewScreen(
         }
     }
 
-    val steps = brewSteps(drink, strength, mine, rec, profile)
+    // The app cannot see the machine's STRENGTH: when it differs from the last shot of this drink (a coach
+    // step, a tap on the tag), the brew step says so loudly (owner, 2026-12-15: shot logged ••• on a •• machine).
+    val shots by vm.shots.collectAsState()
+    val lastDots = remember(shots, drink.id) { shots.filter { it.drinkId == drink.id }.maxByOrNull { it.atMillis }?.strengthDots }
+    val lastStrength = Strength.ofDots(lastDots)?.takeIf { it != strength && drink.kind == DrinkKind.ESPRESSO }
+    val steps = brewSteps(drink, strength, mine, rec, profile, lastStrength)
     val shortTitles = listOf(
         stringResource(R.string.step_short_basket), stringResource(R.string.step_short_grind, mine),
         stringResource(R.string.step_short_tamp), stringResource(R.string.step_short_lock),
@@ -250,6 +261,7 @@ fun BrewScreen(
     var playing by remember(step, clipAvailable) {
         mutableStateOf(clipAvailable && (if (step == GRIND_STEP) startPlaying && step == startStep else true))
     }
+    var photoOpen by remember(step) { mutableStateOf<Pair<ImageBitmap, PhotoSpot>?>(null) }
     val video = StepVideo(
         name = clipName, model = profile.model, available = clipAvailable, playing = playing && clipAvailable,
         progress = { 0f }, show = { if (clipAvailable) playing = true }, stop = { playing = false },
@@ -300,8 +312,19 @@ fun BrewScreen(
             val (title, detail) = steps[step - 1]
             // After tamping is when the before-brew puck photo makes sense.
             val extra = if (step == TAMP_STEP) stringResource(R.string.step_puck_photo) to { vm.startTimerFor(setup); onPuck() } else null
+            val spot = remember(profile.model, step) { GuidePhotos.brewSpot(profile.model, step) }
+            val photoDone = vm.photos.status.collectAsState().value.done
+            val photoFile = remember(profile.model, spot, photoDone) { spot?.let { vm.photos.file(profile.model, it.photo) } }
+            val photoBmp = rememberPhoto(photoFile)
+            val photoPair = if (photoBmp != null && spot != null) photoBmp to spot else null
+            LaunchedEffect(photoPair != null) {
+                if (startPlaying && step == startStep && onGrindStep && !clipAvailable && photoPair != null) photoOpen = photoPair
+            }
             OpenStep(
                 shown.indexOf(step) + 1, title, detail, Modifier.weight(1f).fillMaxHeight(), wide = !onGrindStep, video = video, extra = extra,
+                photo = photoPair,
+                // Grind step without its clip: "?" opens the photo over the card and the dial instead.
+                onPhotoHelp = if (onGrindStep && !clipAvailable && photoPair != null) { { photoOpen = photoPair } } else null,
                 display = if (onGrindStep) { {
                     MachineDisplay(mine, rec, editingRec) { machine ->
                         if (machine && rec == null) vm.put(BrewPrefs.recKey(scope, drink.id), mine.toString())
@@ -363,6 +386,15 @@ fun BrewScreen(
             }
             // The grind step's clip opens over the card and the dial (owner, 2026-12-12: not the whole
             // screen), at its own shape; a tap anywhere closes it.
+            photoOpen?.takeIf { onGrindStep }?.let { (bmp, sp) ->
+                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).background(Color(0xFF0D0F11)).press { photoOpen = null }) {
+                    GuidePhotoView(bmp, sp, Modifier.fillMaxSize(), animate = !LocalInspectionMode.current)
+                    Txt(
+                        stringResource(R.string.brew_video_close), Modifier.align(Alignment.BottomStart).padding(16.dp),
+                        size = 15.sp, weight = FontWeight.SemiBold, color = Color(0xFFF2EFEA), maxLines = 1, shadow = OVER_CLIP,
+                    )
+                }
+            }
             if (onGrindStep && video.playing) {
                 Box(
                     Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).background(Color(0xFF0D0F11)).press(onClick = video.stop),
@@ -427,7 +459,7 @@ private fun menuWord(drink: Drink) = when {
 }
 
 @Composable
-private fun brewSteps(drink: Drink, strength: Strength, mine: Int, rec: Int?, profile: MachineProfile): List<Pair<String, String>> {
+private fun brewSteps(drink: Drink, strength: Strength, mine: Int, rec: Int?, profile: MachineProfile, changedFrom: Strength? = null): List<Pair<String, String>> {
     val basket = drink.basket ?: Basket.DOUBLE
     val grindDetail = if (rec == null || rec == mine) {
         stringResource(R.string.step_grind_detail, mine)
@@ -450,7 +482,11 @@ private fun brewSteps(drink: Drink, strength: Strength, mine: Int, rec: Int?, pr
         // The machine keeps the last drink chosen: a leftover americano would pour 122 ml of water.
         stringResource(R.string.step_select_title, stringResource(menuWord(drink))) to
             stringResource(R.string.step_select_detail, stringResource(menuWord(drink))),
-        stringResource(R.string.step_brew_title) to stringResource(R.string.step_brew_detail, strength.glyph),
+        if (changedFrom != null) {
+            stringResource(R.string.step_brew_title_changed, strength.glyph) to stringResource(R.string.step_brew_detail_changed, strength.glyph, changedFrom.glyph)
+        } else {
+            stringResource(R.string.step_brew_title) to stringResource(R.string.step_brew_detail, strength.glyph)
+        },
     )
 }
 
@@ -511,6 +547,8 @@ private fun PumpEar(vm: LuxeViewModel) {
 private fun OpenStep(
     n: Int, title: String, detail: String, modifier: Modifier,
     wide: Boolean, video: StepVideo,
+    photo: Pair<ImageBitmap, PhotoSpot>? = null,
+    onPhotoHelp: (() -> Unit)? = null,
     extra: Pair<String, () -> Unit>? = null,
     ear: (@Composable () -> Unit)? = null,
     display: (@Composable () -> Unit)? = null,
@@ -542,12 +580,34 @@ private fun OpenStep(
                 }
                 StepText(n, title, detail, Modifier.width(TEXT_W).fillMaxHeight().press(onClick = onNext), extra, ear, null, actions, endPad = 0.dp)
             }
+            wide && photo != null -> {
+                // No clip for this step: Ninja's photo of this machine takes its place, the control ringed (2026-12-15).
+                val photoW = maxWidth - TEXT_W + 20.dp
+                Box(
+                    Modifier
+                        .align(Alignment.CenterEnd)
+                        .width(photoW)
+                        .fillMaxHeight()
+                        .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(Brush.horizontalGradient(0f to Color.Transparent, .32f to Color.Black), blendMode = BlendMode.DstIn)
+                        },
+                ) {
+                    GuidePhotoView(photo.first, photo.second, Modifier.fillMaxSize(), animate = !LocalInspectionMode.current)
+                }
+                StepText(n, title, detail, Modifier.width(TEXT_W).fillMaxHeight().press(onClick = onNext), extra, ear, null, actions, endPad = 0.dp)
+            }
             wide -> {
                 StepText(n, title, detail, Modifier.fillMaxSize().press(onClick = onNext), extra, ear, null, actions, endPad = 0.dp)
             }
             else -> {
-                StepText(n, title, detail, Modifier.fillMaxSize().press(onClick = onNext), extra, ear, display, actions, endPad = if (video.available) 48.dp else 0.dp)
+                val help = video.available || onPhotoHelp != null
+                StepText(n, title, detail, Modifier.fillMaxSize().press(onClick = onNext), extra, ear, display, actions, endPad = if (help) 48.dp else 0.dp)
                 if (video.available) IdleRing(video, 44.dp, Modifier.align(Alignment.TopEnd).padding(10.dp))
+                else if (onPhotoHelp != null) {
+                    IdleRing(StepVideo(video.name, video.model, false, false, { 0f }, onPhotoHelp, {}), 44.dp, Modifier.align(Alignment.TopEnd).padding(10.dp))
+                }
             }
         }
     }

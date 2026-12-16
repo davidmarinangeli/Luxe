@@ -66,7 +66,7 @@ everything is still open.
   Test: `am start … --ei shelf_s 15 --ei sleep_s 60` (until restart), `--ez shelf true`.
   Double-tap-to-wake: `/proc/tp_wakeup_gesture` exists (0 by default);
   `tools/dock/dt2w.sh` sets it to 1 at boot (installed 2026-11-12 as `/data/adb/service.d/luxe-dt2w.sh`; physical double tap not tested remotely).
-- Room is at v5 (migrations: v2 `shot.recipeId`, v3 `puck` table, v4 `shot.mainStartS`, v5 `puck.issue`). Keep adding migrations, never
+- Room is at v6 (migrations: v2 `shot.recipeId`, v3 `puck` table, v4 `shot.mainStartS`, v5 `puck.issue`, v6 `shot.doseG`). Keep adding migrations, never
   destructive fallback: the owner's log lives there.
 - Log + coach (`LogScreen.kt`, `CoachScreen.kt`, rules in `data/Coach.kt`): timer → "Valuta il
   gusto" → coach for that shot; any log row reopens it. Coach order from the manual: match
@@ -215,6 +215,23 @@ everything is still open.
   granted with `adb shell pm grant` (2026-11-12). Pull with `tools/dock/pull-audio.sh`
   (→ `tools/dock/audio/`, git-ignored). Off with setting `probe.audio=off`. Purpose: tune a
   pump detector against real shots, quiet and noisy kitchen.
+- Motion probe (2026-12-15, `audio/MotionLog.kt`, owner: "the accelerometer is pretty neat"): with "Save WAV and sensor
+  debug clips" on, every kept shot/grind/froth recording also gets `<name>.motion.csv` (`t_s,s,x,y,z`: `a` accelerometer,
+  `g` gyro, `m` compass, `p` proximity, `b` battery °C once a second; all sensors at FASTEST, same zero as the WAV, 5 min
+  cap) and a `motion` block in its JSON (sensor names, minDelay, delivered Hz, clock skew, battery start/end). Plot with
+  `tools/dock/plot_motion.py <dir|recording>` (mic 50 Hz vs accel vibration vs gyro/compass, dB contrast pump vs idle).
+  Purpose: see whether the pump and grinder shake the phone clearly enough for a vibration detector. Ideas ranked in
+  https://claude.ai/artifact/Gi9wskhuQyzJJgHwyuGHJ3 (hand wave dropped by owner; BLE scale: owner buying one, Bookoo
+  Themis suggested for its open protocol). First run 2026-12-15 (twin build, 1 quiet + 1 noisy shot): BMI120 accel
+  202 Hz (gyro same, AK09918 compass 50 Hz); pump vs idle +34–35 dB on the accelerometer, as much as the mic's 50 Hz;
+  gyro +20, compass +3 (dropped); the grinder did not show (one grind only, unconfirmed). Proximity's first event is
+  stale (on-change replay), so `clockSkewMs` now comes from the accelerometer. `audio/VibrationDetector.kt`: std dev
+  of |a| per 100 ms frame in dB(mg) vs the floor (quieter tenth of 10 s), 3 frames over +15 dB AND tonal (last 200 ms:
+  mains line ≥ 10 dB over ±15 Hz; the pump's vibration is one narrow 50 Hz line, +62 dB over the median bin, while
+  handling jolts of 0.3–1 s, which fooled the level alone, are broadband). Level-only replay: edges within 0.04–0.18 s of
+  the mic on both shots. Runs live inside
+  MotionLog and marks `vibe_on`/`vibe_off` in the recording's JSON. Not wired to the timer yet; replay real files with
+  `tools/dock/vibe_edges.py` (same maths, prints edges vs the mic's) and tune before it drives anything.
 - Self-update (2026-12-09, `update/Updater.kt`, `UpdateReceiver.kt`, `.github/workflows/release.yml`,
   setup in `docs/updates.md`): "Run workflow" builds the release APK in GitHub Actions (signed with the Mac's
   debug keystore from secret `DEBUG_KEYSTORE`) and publishes release `build-<N>` with `luxe-<N>.apk`; versionCode
@@ -270,6 +287,9 @@ everything is still open.
   text loads as OTHER). Editor layer by layer (owner chose row A of https://claude.ai/artifact/DKrjynYuowDqZncpA1HoDm): a new
   drink walks Coffee → Milk → In the glass → On top → Name, a saved one opens on a summary of rows; rail hidden while editing.
   Steps and glass are generated (`MyDrinks.steps/layers/pours`). Renders `mine_new,mine_edit,mine_milk,mine_glass,mine_top,mine_name`.
+  2026-12-15 test feedback: cold milk (froth null) means no steam; the glass draws the toppings (`GlassSpec.toppings`: cream dome,
+  drizzle, cocoa/cinnamon dust, shavings, pistachios) once every layer is in; extras tiles share the full height; Italian amounts
+  read "2 cc di …". Empty "Mine" is one centred card with the Cta (`mine_empty`).
 - Cloud builds: `./gradlew assembleRelease -Ptwin` makes "Luxe test" (`com.luxe.companion.test`), which installs
   next to the dock's app: a cloud build is signed with another debug key, so it cannot update the real app (the
   Mac's `~/.android/debug.keystore` signs that one). No Gemini key built in (type it on the dock), not device owner
@@ -312,6 +332,30 @@ everything is still open.
   "La tua" / "Macchina" switch picks which value the crown sets; the open step is large,
   tap it to advance. Timer: drip button next to Stop, drip marker on the ring, phases
   card (first drop / flow / total); yield is optional (the machine pours a preset volume).
+
+- Trustworthy evaluation (2026-12-15, owner: "I feel like I'm always wrong"; dock log: singles pour 27–40 g, median
+  ~34 g, balanced shots run 15–22 s of main run): the taste is the verdict. A balanced shot is never amber (coach tiles,
+  log) and Gemini may not change it; Gemini's change must go the taste's way (`ShotReader.towardTaste`, else the next
+  model is asked). Time is judged against the owner's balanced shots of the same coffee + drink (`Coach.timeBand`:
+  ≥ 2, range ± 3 s; timer ring, window line, coach bar, Gemini prompt), the 25–30 s window only before that. Gemini is
+  told the manual's output is nominal and judges the yield only against the usual. Optional weighed dose per shot
+  (timer yield card → "Ho pesato anche la dose", tare the empty portafilter, weigh after grinding) → ratio. The app
+  logs its own intensity, not the machine's: the brew step calls out an intensity different from the last shot,
+  and the coach's intensity tile cycles to correct a logged shot. `gemSig` carries `v2` so old readings are redone.
+  Flow evaluator (2026-12-15, owner said "let's try this theory"; doc https://claude.ai/artifact/XV9P9E13h7sro48SpsWS1K):
+  the Luxe is volumetric, so a weighed shot is judged on flow = cup g / main-run s (`Coach.flow`) against the balanced
+  NEAT shots of the coffee + drink (`flowBand`, ≥ 2, ± 0.2 g/s; recipe shots were tasted in milk and stay out), else
+  `REFERENCE_FLOW` 1.3–2.3 g/s; shown as seconds for that cup (`Reading.timeBand`, `bandKind`). Unweighed: seconds as
+  above. `CoachAdvice.confidence`: flow backing the taste = HIGH (personal) / MEDIUM; flow against it = LOW →
+  step `REPEAT` (same shot, careful prep, taste neat), once. Weighed dose > 0.5 g off nominal → note `DOSE_OFF`.
+  Timer: `Coach.expectedSeconds` over the usual cup ("Previsto per 34 g: 15–26 s").
+  Calmer evaluation (2026-12-16, owner chose "keep Gemini visible" on https://claude.ai/artifact/G9mNSFvtfKFQDy1GQDS9af):
+  the coach's step 2 is `Verdict`: left one number (`Measure`: flow on a 1–3 g/s bar vs the band, or main-run seconds
+  when unweighed; a balanced shot reads "counts toward your range") + one facts line; right "Next shot" + `GemBadge`,
+  the head, only the lever that moves (`FromTo`, or the 3 prep/repeat steps), one why line (Gemini's sentence when it
+  agrees, else the coach's short reason), Gemini's other idea in one amber line with "Use it", then "Details" + Cta.
+  `Details` holds the 4 tiles, puck, delete, the coach's full reading, notes, next hint and Gemini's whole reading
+  (causes, tip, retry). Renders `coach_bitter`, `coach_bitter_differ`, `coach_details`.
 
 ## Read first
 

@@ -125,7 +125,23 @@ class AllScreensShots {
             dao.put(SettingEntity("care.filter", (today - 40).toString()))
             dao.put(SettingEntity("care.clean", (today - 12).toString()))
             dao.put(SettingEntity("care.hd", "3"))
+            // A kitchen: oat milk and a few sauces in, vanilla syrup not (the Menu's unlock line names it).
+            listOf("oat", "caramel", "chocolate", "honey", "cinnamon", "cocoa", "cream", "tonic").forEach { dao.put(SettingEntity("inv.$it", "1")) }
+            dao.put(SettingEntity("inv.oat.note", "Oatly Barista"))
+            dao.put(SettingEntity("inv.chocolate.note", "Lindt 70%"))
+            // Finished recipe / froth guides for Home's usual five.
+            var made: String? = null
+            listOf("recipe_cappuccino" to 3, "cr_cortado" to 2, "froth_thick" to 1).forEach { (id, n) ->
+                repeat(n) { k -> made = com.luxe.companion.data.Usual.addMade(made, id, now - (k + 1) * day / 3) }
+            }
+            dao.put(SettingEntity(com.luxe.companion.data.Usual.MADE_KEY, made!!))
             last
+        }
+        System.getenv("LUXE_PHOTOS")?.let { src ->
+            File(src).listFiles()?.forEach { f ->
+                val model = f.name.substringBefore('_')
+                File(app.filesDir, "photos/$model").apply { mkdirs() }.let { f.copyTo(File(it, f.name), overwrite = true) }
+            }
         }
         val vm = LuxeViewModel(app)
         val single = MachineFacts.drink("espresso_single")!!
@@ -137,7 +153,11 @@ class AllScreensShots {
             androidx.compose.runtime.CompositionLocalProvider(
                 com.luxe.companion.ui.theme.LocalMicGranted provides true,
                 com.luxe.companion.ui.theme.LocalMachineProfile provides com.luxe.companion.data.machine.MachineProfile(
-                    if (screen == "main_es701") com.luxe.companion.data.machine.MachineModel.ES701 else com.luxe.companion.data.machine.MachineModel.ES601,
+                    when {
+                        screen.endsWith("_es701") -> com.luxe.companion.data.machine.MachineModel.ES701
+                        screen.endsWith("_es501") -> com.luxe.companion.data.machine.MachineModel.ES501
+                        else -> com.luxe.companion.data.machine.MachineModel.ES601
+                    },
                 ),
             ) {
             LuxeTheme(light) {
@@ -147,7 +167,7 @@ class AllScreensShots {
                     else Row {
                         val section = when (screen) {
                             "beans", "beans_bag", "beans_new", "beans_edit" -> Section.BEANS
-                            "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail" -> Section.LOG
+                            "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details" -> Section.LOG
                             "care", "care_filter", "care_clean", "care_menu" -> Section.CARE
                             else -> Section.DRINKS
                         }
@@ -157,13 +177,15 @@ class AllScreensShots {
                             androidx.compose.runtime.key(screen) {
                                 when (screen) {
                                     "main", "main_es701" -> MainScreen(vm, {}, {}, {})
-                                    "mine_empty", "mine_home" -> MainScreen(vm, {}, {}, {}, startCategory = com.luxe.companion.data.machine.Category.MINE)
+                                    "home_iced" -> MainScreen(vm, {}, {}, {}, startCategory = com.luxe.companion.data.machine.Category.COLD)
                                     "mine_new" -> MyDrinkScreen(vm, null, {}, {}, {})
                                     "mine_edit" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_LATTE)
                                     "mine_coffee" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_LATTE, startPage = MyPage.COFFEE)
                                     "mine_milk" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_LATTE, startPage = MyPage.MILK)
                                     "mine_glass" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_ICED, startPage = MyPage.GLASS)
                                     "mine_top" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_ICED, startPage = MyPage.TOP)
+                                    "mine_top_cream" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_ICED.copy(top = listOf(com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.WHIPPED_CREAM), com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.CARAMEL_DRIZZLE))), startPage = MyPage.TOP)
+                                    "mine_milk_cold" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_LATTE.copy(froth = null, top = listOf(com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.CHOCOLATE_SHAVINGS))), startPage = MyPage.MILK)
                                     "mine_name" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_ICED.copy(name = ""), startPage = MyPage.NAME)
                                     "mine_recipe" -> RecipeScreen(vm, com.luxe.companion.data.machine.MyDrinks.toDrink(MY_LATTE), {}, {}, onEdit = {})
                                     "mine_recipe_froth" -> RecipeScreen(vm, com.luxe.companion.data.machine.MyDrinks.toDrink(MY_LATTE), {}, {}, startStep = 4, onEdit = {})
@@ -173,6 +195,13 @@ class AllScreensShots {
                                     "brew_grind_video" -> BrewScreen(vm, single, {}, {}, startStep = 2, startPlaying = true)
                                     "brew_tamp_video" -> BrewScreen(vm, single, {}, {}, startStep = 3, startPlaying = true)
                                     "brew_select" -> BrewScreen(vm, single, {}, {}, startStep = 5)
+                                    // Ninja's photos in place of a clip (copied in from LUXE_PHOTOS when set).
+                                    "brew_basket_photo", "brew_basket_photo_es701" -> BrewScreen(vm, single, {}, {}, startStep = 1)
+                                    "brew_grind_photo", "brew_grind_photo_es701" -> BrewScreen(vm, single, {}, {}, startStep = 2, startPlaying = true)
+                                    "brew_tamp_photo", "brew_tamp_photo_es701" -> BrewScreen(vm, single, {}, {}, startStep = 3)
+                                    "brew_lock_photo", "brew_lock_photo_es701", "brew_lock_photo_es501" -> BrewScreen(vm, single, {}, {}, startStep = 4)
+                                    "brew_select_photo", "brew_select_photo_es701", "brew_select_photo_es501" -> BrewScreen(vm, single, {}, {}, startStep = 5)
+                                    "brew_pour_photo" -> BrewScreen(vm, single, {}, {}, startStep = 6)
                                     "brew_pour" -> BrewScreen(vm, single, {}, {}, startStep = 6)
                                     "timer", "timer_done" -> vm.setup?.let { TimerScreen(vm, it, {}, {}) }
                                     "brew_recipe" -> BrewScreen(vm, MachineFacts.drink("espresso_double")!!, {}, {}, startStep = 2, onRecipe = {})
@@ -185,12 +214,16 @@ class AllScreensShots {
                                     "coach_ask" -> CoachScreen(vm, shotId, {}, {})
                                     "coach" -> CoachScreen(vm, shotId - 1, {}, {})
                                     "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail" -> CoachScreen(vm, shotId - 1, {}, {})
+                                    "coach_bitter", "coach_bitter_differ" -> CoachScreen(vm, shotId - 3, {}, {})
+                                    "coach_details" -> CoachScreen(vm, shotId - 3, {}, {}, startDetails = true)
                                     "care" -> CareScreen(vm)
                                     "care_filter" -> CareScreen(vm, startHelp = "filter")
                                     "care_clean" -> CareScreen(vm, startHelp = "clean")
                                     "care_menu" -> CareScreen(vm, startHelp = "menu")
                                     "recipe" -> RecipeScreen(vm, MachineFacts.drink("recipe_flat_white")!!, {}, {})
-                                    "home_community" -> MainScreen(vm, {}, {}, {}, startCategory = com.luxe.companion.data.machine.Category.COMMUNITY)
+                                    "menu" -> MainScreen(vm, {}, {}, {}, startMenu = true)
+                                    "unlock" -> com.luxe.companion.ui.screens.UnlockScreen(vm, {}) {}
+                                    "inventory" -> com.luxe.companion.ui.screens.InventoryScreen(vm, {}) {}
                                     in NEW_RECIPES -> RecipeScreen(vm, MachineFacts.drink(screen.removePrefix("rc_"))!!, {}, {}, startStep = 2)
                                     "community" -> RecipeScreen(vm, MachineFacts.drink("cr_matcha_cloud")!!, {}, {})
                                     "aulait" -> RecipeScreen(vm, MachineFacts.drink("recipe_cafe_au_lait")!!, {}, {})
@@ -223,7 +256,7 @@ class AllScreensShots {
             rule.runOnUiThread { view.draw(Canvas(bmp)) }
             File(out, "all_${name}_${if (light) "light" else "dark"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        val screens = listOf("main", "main_es701", "mine_empty", "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_name", "mine_home", "mine_recipe", "mine_recipe_froth", "mine_iced", "brew", "brew_grind", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "care", "care_filter", "care_clean", "care_menu", "recipe", "community", "home_community", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf")
+        val screens = listOf("main", "main_es701", "home_iced", "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name", "mine_recipe", "mine_recipe_froth", "mine_iced", "brew", "brew_basket_photo", "brew_basket_photo_es701", "brew_grind", "brew_grind_photo", "brew_grind_photo_es701", "brew_tamp_photo", "brew_tamp_photo_es701", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_lock_photo", "brew_lock_photo_es701", "brew_lock_photo_es501", "brew_select_photo", "brew_select_photo_es701", "brew_select_photo_es501", "brew_pour_photo", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details", "care", "care_filter", "care_clean", "care_menu", "recipe", "community", "menu", "unlock", "inventory", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf")
         val only = System.getProperty("luxe.screens")?.split(",")?.map { it.trim() }
         for (l in listOf(false, true)) {
             light = l
@@ -253,6 +286,16 @@ class AllScreensShots {
                         ),
                     )
                     "coach_gem_fail" -> GemState.Failed("no answer in 45 s")
+                    "coach_bitter", "coach_details" -> GemState.Done(
+                        ShotReading(
+                            agrees = true, reading = "Bitter and slow with a long cup: the tail of the shot is over-extracting.",
+                            causes = listOf(Cause("slow flow", true), Cause("long ratio", true)),
+                            tip = Tip("Warm the cup first so the shot holds its temperature.", community = false),
+                        ),
+                    )
+                    "coach_bitter_differ" -> GemState.Done(
+                        ShotReading(agrees = false, change = Change(Lever.GRIND, "15"), reading = "Slow and bitter: a coarser grind lets it run faster."),
+                    )
                     else -> null
                 }
                 // "Mine" starts empty; from its home with drinks on, three are there.
@@ -286,7 +329,7 @@ private val MY_LATTE = com.luxe.companion.data.machine.MyDrink(
 )
 
 /** The drink editor's screens: no rail, as in the app. */
-private val MY_EDITOR = setOf("mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_name")
+private val MY_EDITOR = setOf("mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name")
 private val MY_ICED = com.luxe.companion.data.machine.MyDrink(
     "my_b", "Iced caramel latte", "espresso_double", 160, null, ice = true,
     cup = listOf(com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.CARAMEL_SAUCE, 2)), top = listOf(com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.CARAMEL_DRIZZLE), com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.OTHER, text = "a few sea salt flakes")),
