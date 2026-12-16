@@ -2,6 +2,11 @@ package com.luxe.companion.data.machine
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.luxe.companion.data.Ingredient
+import com.luxe.companion.data.MenuKind
+import com.luxe.companion.data.Pantry
+import com.luxe.companion.data.RecipeSource
+import com.luxe.companion.data.Shelf
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -46,6 +51,12 @@ class WebDataExport {
                 key(c.tagRes)?.let { put("tag", it) }; key(c.sourceRes)?.let { put("source", it) }; c.url?.let { put("url", it) }
             })
         }
+        // The Menu (Pantry): its kind, where it comes from, and what it needs (each need: any of these ingredients).
+        if (d.category == Category.RECIPES || d.category == Category.COMMUNITY) {
+            put("menuKind", Pantry.kind(d).name.lowercase())
+            put("source", Pantry.source(d).name.lowercase())
+            put("needs", JSONArray(Pantry.needs(d).map { n -> JSONArray(n.alts.map { it.id }) }))
+        }
     }
 
     private fun json(): String {
@@ -77,6 +88,12 @@ class WebDataExport {
             put("froths", JSONObject().apply { Froth.entries.forEach { put(it.name.lowercase(), key(it.nameRes)) } })
             put("categories", JSONObject().apply { Category.entries.forEach { put(it.name.lowercase(), key(it.nameRes)) } })
             put("models", models)
+            put("ingredients", JSONArray(Ingredient.entries.map {
+                JSONObject().put("id", it.id).put("name", key(it.nameRes)).put("shelf", it.shelf.name.lowercase()).put("default", it.default)
+            }))
+            put("shelves", JSONObject().apply { Shelf.entries.forEach { put(it.name.lowercase(), key(it.nameRes)) } })
+            put("menuKinds", JSONObject().apply { MenuKind.entries.forEach { put(it.name.lowercase(), key(it.nameRes)) } })
+            put("sources", JSONObject().apply { RecipeSource.entries.forEach { put(it.name.lowercase(), key(it.nameRes)) } })
             put("drinks", JSONArray(all.map { drink(it) }))
             put("profiles", profiles)
         }.toString(1) + "\n"

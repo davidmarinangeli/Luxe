@@ -7,7 +7,10 @@ export interface Drink {
   defaultStrength: number; tempControl: boolean; froth?: string;
   recipe?: { base: string; milkMl?: number; froth: string; creamMl?: number };
   community?: { base?: string; milkMl?: number; tag?: string; source?: string; url?: string };
+  /** The Menu (Pantry on the phone): kind of drink, where it comes from, what it needs (each need: any of these). */
+  menuKind?: string; source?: string; needs?: string[][];
 }
+export interface Ingredient { id: string; name: string; shelf: string; default: boolean }
 export interface Profile { drinks: string[]; singleBasket: boolean; integratedTamper: boolean; jugMinMl: number; jugMaxMl: number }
 export interface Model { id: string; code: string; name: string; short: string; summary: string }
 
@@ -21,6 +24,10 @@ export const M = data as unknown as {
   profiles: Record<string, Profile>;
   community: { shotMinS: number; shotMaxS: number };
   beanFreshDays: number;
+  ingredients: Ingredient[];
+  shelves: Record<string, string>;
+  menuKinds: Record<string, string>;
+  sources: Record<string, string>;
 };
 
 export const drinkById = (id?: string | null) => M.drinks.find((d) => d.id === id);

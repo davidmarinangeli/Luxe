@@ -11,6 +11,7 @@ import { Coach } from './screens/coach';
 import { Log } from './screens/log';
 import { Beans } from './screens/beans';
 import { Care } from './screens/care';
+import { Inventory, Unlock } from './screens/pantry';
 
 export function App() {
   const [model, setModel] = useSetting('machine.model', '');
@@ -64,6 +65,8 @@ export function App() {
       {route.name === 'coach' && <Coach key={route.shot} id={route.shot} startDetails={route.details} go={go} />}
       {route.name === 'log' && <Log go={go} />}
       {route.name === 'care' && <Care key={route.topic} topic={route.topic} go={go} />}
+      {route.name === 'inventory' && <Inventory go={go} />}
+      {route.name === 'unlock' && <Unlock p={p} go={go} />}
       {route.name === 'beans' && <Beans key={`${route.edit}-${route.id}`} p={p} edit={route.edit} id={route.id} go={go} />}
     </div>
   );

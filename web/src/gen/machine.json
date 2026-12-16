@@ -77,6 +77,154 @@
    "summary": "model_es701_summary"
   }
  ],
+ "ingredients": [
+  {
+   "id": "milk",
+   "name": "ing_milk",
+   "shelf": "milks",
+   "default": true
+  },
+  {
+   "id": "oat",
+   "name": "ing_oat",
+   "shelf": "milks",
+   "default": false
+  },
+  {
+   "id": "almond",
+   "name": "ing_almond",
+   "shelf": "milks",
+   "default": false
+  },
+  {
+   "id": "soy",
+   "name": "ing_soy",
+   "shelf": "milks",
+   "default": false
+  },
+  {
+   "id": "cream",
+   "name": "ing_cream",
+   "shelf": "milks",
+   "default": false
+  },
+  {
+   "id": "condensed",
+   "name": "ing_condensed",
+   "shelf": "milks",
+   "default": false
+  },
+  {
+   "id": "vanilla",
+   "name": "ing_vanilla",
+   "shelf": "syrups",
+   "default": false
+  },
+  {
+   "id": "caramel",
+   "name": "ing_caramel",
+   "shelf": "syrups",
+   "default": false
+  },
+  {
+   "id": "chocolate",
+   "name": "ing_chocolate",
+   "shelf": "syrups",
+   "default": false
+  },
+  {
+   "id": "honey",
+   "name": "ing_honey",
+   "shelf": "syrups",
+   "default": false
+  },
+  {
+   "id": "brown_sugar",
+   "name": "ing_brown_sugar",
+   "shelf": "syrups",
+   "default": false
+  },
+  {
+   "id": "ice",
+   "name": "ing_ice",
+   "shelf": "extras",
+   "default": true
+  },
+  {
+   "id": "cocoa",
+   "name": "ing_cocoa",
+   "shelf": "extras",
+   "default": false
+  },
+  {
+   "id": "hot_choc",
+   "name": "ing_hot_choc",
+   "shelf": "extras",
+   "default": false
+  },
+  {
+   "id": "cinnamon",
+   "name": "ing_cinnamon",
+   "shelf": "extras",
+   "default": false
+  },
+  {
+   "id": "matcha",
+   "name": "ing_matcha",
+   "shelf": "extras",
+   "default": false
+  },
+  {
+   "id": "chai",
+   "name": "ing_chai",
+   "shelf": "extras",
+   "default": false
+  },
+  {
+   "id": "earl_grey",
+   "name": "ing_earl_grey",
+   "shelf": "extras",
+   "default": false
+  },
+  {
+   "id": "tonic",
+   "name": "ing_tonic",
+   "shelf": "extras",
+   "default": false
+  },
+  {
+   "id": "gelato",
+   "name": "ing_gelato",
+   "shelf": "extras",
+   "default": false
+  },
+  {
+   "id": "coconut",
+   "name": "ing_coconut",
+   "shelf": "extras",
+   "default": false
+  }
+ ],
+ "shelves": {
+  "milks": "inv_milks",
+  "syrups": "inv_syrups",
+  "extras": "inv_extras"
+ },
+ "menuKinds": {
+  "mine": "mk_mine",
+  "hot_milk": "mk_hot_milk",
+  "iced": "mk_iced",
+  "sweet": "mk_sweet",
+  "short": "mk_short",
+  "no_coffee": "mk_no_coffee"
+ },
+ "sources": {
+  "mine": "src_mine",
+  "manual": "src_manual",
+  "community": "src_community",
+  "cafe": "src_cafe",
+  "ninja": "src_ninja"
+ },
  "drinks": [
   {
    "id": "espresso_single",
@@ -346,7 +494,17 @@
     "base": "espresso_double",
     "milkMl": 120,
     "froth": "thin"
-   }
+   },
+   "menuKind": "hot_milk",
+   "source": "manual",
+   "needs": [
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ]
   },
   {
    "id": "recipe_cappuccino",
@@ -360,7 +518,17 @@
     "base": "espresso_double",
     "milkMl": 150,
     "froth": "thick"
-   }
+   },
+   "menuKind": "hot_milk",
+   "source": "manual",
+   "needs": [
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ]
   },
   {
    "id": "recipe_latte",
@@ -374,7 +542,17 @@
     "base": "espresso_double",
     "milkMl": 240,
     "froth": "thin"
-   }
+   },
+   "menuKind": "hot_milk",
+   "source": "manual",
+   "needs": [
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ]
   },
   {
    "id": "recipe_cafe_au_lait",
@@ -387,7 +565,17 @@
    "recipe": {
     "base": "filter_classic",
     "froth": "steamed"
-   }
+   },
+   "menuKind": "hot_milk",
+   "source": "manual",
+   "needs": [
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ]
   },
   {
    "id": "recipe_cold_brew_foam",
@@ -402,7 +590,20 @@
     "milkMl": 30,
     "froth": "cold_foam",
     "creamMl": 60
-   }
+   },
+   "menuKind": "iced",
+   "source": "manual",
+   "needs": [
+    [
+     "cream"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ]
   },
   {
    "id": "recipe_hot_cocoa",
@@ -416,7 +617,21 @@
     "base": "cocoa_packet",
     "milkMl": 150,
     "froth": "thick"
-   }
+   },
+   "menuKind": "no_coffee",
+   "source": "manual",
+   "needs": [
+    [
+     "hot_choc",
+     "cocoa"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ]
   },
   {
    "id": "cr_cortado",
@@ -429,7 +644,17 @@
    "community": {
     "base": "espresso_double",
     "milkMl": 50
-   }
+   },
+   "menuKind": "short",
+   "source": "community",
+   "needs": [
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ]
   },
   {
    "id": "cr_marocchino",
@@ -442,7 +667,20 @@
    "community": {
     "base": "espresso_double",
     "milkMl": 50
-   }
+   },
+   "menuKind": "short",
+   "source": "community",
+   "needs": [
+    [
+     "cocoa"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ]
   },
   {
    "id": "cr_mocha",
@@ -455,7 +693,21 @@
    "community": {
     "base": "espresso_double",
     "milkMl": 180
-   }
+   },
+   "menuKind": "sweet",
+   "source": "community",
+   "needs": [
+    [
+     "chocolate",
+     "cocoa"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ]
   },
   {
    "id": "cr_honey_cinnamon",
@@ -468,7 +720,23 @@
    "community": {
     "base": "espresso_double",
     "milkMl": 180
-   }
+   },
+   "menuKind": "hot_milk",
+   "source": "community",
+   "needs": [
+    [
+     "honey"
+    ],
+    [
+     "cinnamon"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ]
   },
   {
    "id": "cr_caramel_macchiato",
@@ -481,7 +749,23 @@
    "community": {
     "base": "espresso_double",
     "milkMl": 180
-   }
+   },
+   "menuKind": "sweet",
+   "source": "cafe",
+   "needs": [
+    [
+     "vanilla"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ],
+    [
+     "caramel"
+    ]
+   ]
   },
   {
    "id": "cr_affogato",
@@ -493,7 +777,14 @@
    "community": {
     "base": "espresso_double",
     "tag": "tag_gelato"
-   }
+   },
+   "menuKind": "short",
+   "source": "community",
+   "needs": [
+    [
+     "gelato"
+    ]
+   ]
   },
   {
    "id": "cr_shakerato",
@@ -505,7 +796,14 @@
    "community": {
     "base": "espresso_double",
     "tag": "tag_ice"
-   }
+   },
+   "menuKind": "short",
+   "source": "community",
+   "needs": [
+    [
+     "ice"
+    ]
+   ]
   },
   {
    "id": "cr_freddo_cappuccino",
@@ -518,7 +816,20 @@
    "community": {
     "base": "espresso_double",
     "milkMl": 100
-   }
+   },
+   "menuKind": "iced",
+   "source": "community",
+   "needs": [
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ],
+    [
+     "ice"
+    ]
+   ]
   },
   {
    "id": "cr_spanish_latte",
@@ -530,7 +841,23 @@
    "community": {
     "base": "espresso_double",
     "milkMl": 170
-   }
+   },
+   "menuKind": "iced",
+   "source": "community",
+   "needs": [
+    [
+     "condensed"
+    ],
+    [
+     "ice"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ]
   },
   {
    "id": "cr_brown_sugar",
@@ -542,7 +869,23 @@
    "community": {
     "base": "espresso_double",
     "milkMl": 165
-   }
+   },
+   "menuKind": "iced",
+   "source": "cafe",
+   "needs": [
+    [
+     "brown_sugar"
+    ],
+    [
+     "ice"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ]
   },
   {
    "id": "cr_oatmeal_cookie",
@@ -556,7 +899,26 @@
     "milkMl": 240,
     "source": "rc_source_ninja_site",
     "url": "https:\/\/www.sharkninja.com\/silk-iced-oatmeal-cookie-latte\/REC16130.html"
-   }
+   },
+   "menuKind": "iced",
+   "source": "ninja",
+   "needs": [
+    [
+     "vanilla"
+    ],
+    [
+     "cinnamon"
+    ],
+    [
+     "ice"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ]
   },
   {
    "id": "cr_espresso_tonic",
@@ -568,7 +930,17 @@
    "community": {
     "base": "espresso_double",
     "tag": "tag_tonic"
-   }
+   },
+   "menuKind": "iced",
+   "source": "community",
+   "needs": [
+    [
+     "tonic"
+    ],
+    [
+     "ice"
+    ]
+   ]
   },
   {
    "id": "cr_dirty_chai",
@@ -580,7 +952,23 @@
    "community": {
     "base": "espresso_double",
     "milkMl": 150
-   }
+   },
+   "menuKind": "iced",
+   "source": "cafe",
+   "needs": [
+    [
+     "chai"
+    ],
+    [
+     "ice"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ]
   },
   {
    "id": "cr_sweet_cream",
@@ -592,7 +980,23 @@
    "froth": "cold_foam",
    "community": {
     "tag": "tag_cold_foam"
-   }
+   },
+   "menuKind": "iced",
+   "source": "cafe",
+   "needs": [
+    [
+     "cream"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ],
+    [
+     "vanilla"
+    ]
+   ]
   },
   {
    "id": "cr_ice_cubes",
@@ -603,7 +1007,10 @@
    "tempControl": true,
    "community": {
     "tag": "tag_freeze"
-   }
+   },
+   "menuKind": "iced",
+   "source": "community",
+   "needs": []
   },
   {
    "id": "cr_london_fog",
@@ -616,7 +1023,23 @@
    "community": {
     "milkMl": 120,
     "tag": "tag_tea"
-   }
+   },
+   "menuKind": "no_coffee",
+   "source": "community",
+   "needs": [
+    [
+     "earl_grey"
+    ],
+    [
+     "vanilla"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ]
   },
   {
    "id": "cr_matcha_hot",
@@ -628,7 +1051,20 @@
    "froth": "steamed",
    "community": {
     "tag": "tag_hot_milk"
-   }
+   },
+   "menuKind": "no_coffee",
+   "source": "community",
+   "needs": [
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ],
+    [
+     "matcha"
+    ]
+   ]
   },
   {
    "id": "cr_matcha_iced",
@@ -640,7 +1076,23 @@
    "froth": "cold_foam",
    "community": {
     "tag": "tag_cold_foam"
-   }
+   },
+   "menuKind": "no_coffee",
+   "source": "community",
+   "needs": [
+    [
+     "matcha"
+    ],
+    [
+     "ice"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ]
   },
   {
    "id": "cr_matcha_cloud",
@@ -652,7 +1104,29 @@
    "froth": "cold_foam",
    "community": {
     "tag": "tag_cold_foam"
-   }
+   },
+   "menuKind": "no_coffee",
+   "source": "community",
+   "needs": [
+    [
+     "cream"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ],
+    [
+     "matcha"
+    ],
+    [
+     "coconut"
+    ],
+    [
+     "ice"
+    ]
+   ]
   }
  ],
  "profiles": {

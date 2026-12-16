@@ -40,11 +40,17 @@ const seed = {
     shot(6, 2 * H, 'espresso_single', 37.7, 29, 13, 'bitter'),
     shot(7, 5 * 60_000, 'espresso_single', 32.8, 32, 13, null),
   ]),
+  // A kitchen like AllScreensShots: oat milk and a few sauces in, vanilla syrup not (the Menu's unlock line names it).
+  ...Object.fromEntries(['oat', 'caramel', 'chocolate', 'honey', 'cinnamon', 'cocoa', 'cream', 'tonic'].map((i) => [`inv.${i}`, '1'])),
+  'inv.oat.note': 'Oatly Barista', 'inv.chocolate.note': 'Lindt 70%',
   made: `froth_thick@${now - 3 * H};recipe_cortado@${now - 4 * H}`,
 };
 const screens = {
   home: { name: 'home' },
   menu: { name: 'home', cat: 'menu' },
+  home_iced: { name: 'home', cat: 'cold' },
+  unlock: { name: 'unlock' },
+  inventory: { name: 'inventory' },
   brew: { name: 'brew', id: 'espresso_single' },
   brew_grind: { name: 'brew', id: 'espresso_single', step: 1 },
   recipe: { name: 'recipe', id: 'recipe_flat_white', step: 0 },
@@ -87,6 +93,7 @@ for (const [size, viewport] of Object.entries(sizes)) for (const theme of ['dark
     }
     await page.waitForTimeout(1200);
     await page.screenshot({ path: `${out}/${size}_${name}_${theme}.png` });
+    if (process.env.SHOTS_LOG) console.log(size, name, theme);
     await page.close();
   }
   await ctx.close();
