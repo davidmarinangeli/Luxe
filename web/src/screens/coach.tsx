@@ -9,6 +9,7 @@ import { usePhoto } from './puck';
 import { BEAN_OK_DAYS, beanDay, beans, deleteShot, goodKey, mineKey, recKey, scopeOf, set, settlingDone, shots, tempKey, updateShot, useStore, num0 } from '../store';
 import { Bar, Cta, FromTo, Icon, Lab, LinkAction, TasteKnob } from '../ui';
 import { glyph, s1, whenLabel, type Go } from '../nav';
+import { beanInfo, gemFor, gemSig, readShot, type BeanInfo, type Change, type Compare, type GemState } from '../shotreader';
 
 const TASTES: Taste[] = ['sour', 'balanced', 'bitter'];
 const tasteLabel = (x: string) => t(`taste_${x}`);
@@ -91,6 +92,62 @@ function lever(a: CoachAdvice, s: Shot): [string, string, string] | null {
   return null;
 }
 
+// ----- Gemini's pieces (GeminiParts.kt) -----
+const fromValue = (c: Change, s: Shot) => (c.lever === 'grind' ? String(s.grindUsed) : c.lever === 'strength' ? glyph(s.strengthDots) : s.brewTemp ?? 'M');
+const toValue = (c: Change) => (c.lever === 'strength' ? glyph(parseInt(c.to, 10) || 0) : c.to);
+const leverWord = (c: Change) => t(`gem_lever_${c.lever}`);
+function changeHead(c: Change, s: Shot) {
+  if (c.lever === 'grind') { const to = parseInt(c.to, 10) || s.grindUsed; return t('coach_head_grind', to, way(to, s.grindUsed)); }
+  return t(c.lever === 'strength' ? 'coach_head_strength' : 'coach_head_temp', toValue(c));
+}
+const changeLabel = (c: Change) => (c.lever === 'grind' ? t('coach_applies_grind', parseInt(c.to, 10) || 0) : t(c.lever === 'strength' ? 'coach_applies_strength' : 'coach_applies_temp', toValue(c)));
+function changeSettings(c: Change, s: Shot): [string, string][] {
+  const sc = scopeOf(s.beanId);
+  return c.lever === 'grind' ? [[mineKey(s.drinkId, sc), c.to]] : c.lever === 'strength' ? [[`strength.${s.drinkId}`, c.to]] : [[tempKey(sc), c.to]];
+}
+
+/** Beside the panel's label: where Gemini stands. Nothing when it failed (Details says why). */
+function GemBadge({ gem }: { gem: GemState | null }) {
+  if (!gem || gem.kind === 'failed') return null;
+  const reading = gem.kind === 'reading';
+  const text = reading ? t('gem_reading') : t(gem.reading.agrees === false && gem.reading.change ? 'gem_differs' : 'gem_agrees');
+  return <span class={`gem-badge ${reading ? 'pulse' : ''}`}><i />{text}</span>;
+}
+
+/** A value on its range: band = range, amber mark = the value. */
+function CompareBar({ c }: { c: Compare }) {
+  const unit = c.metric === 'yield' ? ' g' : ' s';
+  const lo = Math.min(c.low, c.value) - (c.high - c.low) * 0.6;
+  const hi = Math.max(c.high, c.value) + (c.high - c.low) * 0.6;
+  const x = (v: number) => Math.min(1, Math.max(0, (v - lo) / (hi - lo))) * 100;
+  return (
+    <div class="gem-cmp">
+      <div class="gem-cmp-bar"><span class="band" style={{ left: `${x(c.low)}%`, width: `${x(c.high) - x(c.low)}%` }} /><span class="mark" style={{ left: `${x(c.value)}%` }} /></div>
+      <span class="caption">{t(c.metric === 'yield' ? 'gem_cmp_yield' : 'gem_cmp_time', num(c.value) + unit, num(c.low), num(c.high) + unit)}</span>
+    </div>
+  );
+}
+
+/** Gemini's whole reading (Details): what has arrived and a shimmer for the rest; when it failed, why and Retry. */
+function GeminiPart({ gem, info, coffee, onRetry }: { gem: GemState | null; info: BeanInfo | null; coffee: string | null; onRetry: () => void }) {
+  if (!gem) return null;
+  if (gem.kind === 'failed') {
+    return <div class="gem-failed"><i /><span>{t('gem_failed', gem.why)}</span><button class="link-action" onClick={onRetry}>{t('gem_retry')}</button></div>;
+  }
+  const r = gem.kind === 'done' ? gem.reading : gem.partial;
+  const coffeeChip = info && coffee ? [coffee, info.species, info.roast ? t('gem_roast', info.roast) : null].filter(Boolean).join(' · ') : null;
+  return (
+    <div class="gem-part">
+      {r.reading ? <p class="soft">{t('gem_says', r.reading)}</p> : null}
+      {r.causes.length || coffeeChip ? <div class="gem-chips">{r.causes.map((c) => <span class={`gem-chip ${c.warn ? 'warn' : ''}`}>{c.label}</span>)}{coffeeChip ? <span class="gem-chip">{coffeeChip}</span> : null}</div> : null}
+      {r.compare ? <CompareBar c={r.compare} /> : null}
+      {r.tip ? <p class="note-card inline">{t(r.tip.community ? 'gem_tip_community' : 'gem_tip_gemini', r.tip.text)}</p> : null}
+      {r.puck ? <p class="caption">{t('gem_puck', r.puck)}</p> : null}
+      {gem.kind === 'reading' ? <div class="shimmer">{[96, 88, 54].slice(0, r.reading ? 1 : 3).map((w) => <i style={{ width: `${w}%` }} />)}</div> : null}
+    </div>
+  );
+}
+
 /** "9 g → 39 g · 1:4.3 · 23 s · grind 14 · •• M". */
 function facts(s: Shot, r: Reading) {
   const cup = r.yieldG != null ? t('value_g', num(r.yieldG)) : null;
@@ -141,6 +198,8 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
   const [armed, setArmed] = useState<Taste | null>(null);
   const [details, setDetails] = useState(!!startDetails);
   const [delArmed, setDelArmed] = useState(false);
+  const [useGem, setUseGem] = useState(() => localStorage.getItem(`gem.${id}.pick`) === 'gemini');
+  const [sigNow, setSigNow] = useState<string | null>(null);
   useEffect(() => {
     if (!armed) return;
     const h = setTimeout(() => { setEvaluated(true); setArmed(null); }, 800);
@@ -159,6 +218,15 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
   const reading = read(shot, all);
   const just = Date.now() - shot.atMillis < 10 * 60_000;
   const label = t('coach_when', shotName(shot), just ? t('coach_just_now') : whenLabel(shot.atMillis));
+  // Gemini reads the shot once the evaluation is on screen; the coach's step stays, Gemini agrees or offers its own.
+  const sig = pick && advice ? gemSig(shot, pick, advice) : null;
+  useEffect(() => { if (evaluated && pick && advice) void readShot(shot, pick, advice, all); }, [evaluated, sig]);
+  if (sig !== sigNow) { setSigNow(sig); if (sigNow != null) setUseGem(false); }
+  const gem = sig ? gemFor(shot.id, sig) : null;
+  const gemDone = gem?.kind === 'done' ? gem.reading : null;
+  const differs = gemDone?.agrees === false && !!gemDone.change;
+  const chosen = differs && useGem ? gemDone!.change : null;
+  const retry = () => { if (pick && advice) void readShot(shot, pick, advice, all, true); };
 
   if (!evaluated) {
     const sub = [label, reading.mainS != null ? `${s1(reading.mainS)} s` : '', reading.yieldG != null ? t('value_g', num(reading.yieldG)) : ''].filter(Boolean).join(' · ');
@@ -179,10 +247,11 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
     );
   }
 
-  const next = newest && advice ? nextSettings(advice, shot) : [];
+  const next = newest && advice ? (chosen ? changeSettings(chosen, shot) : nextSettings(advice, shot)) : [];
   const save = () => {
     if (pick) updateShot(shot.id, { taste: pick });
     next.forEach(([k, v]) => set(k, v));
+    if (differs) set(`gem.${shot.id}.pick`, useGem ? 'gemini' : 'manual');
     // Balanced: this coffee's known-good settings for the drink, and its grind becomes "my grind" (rate() on the phone).
     if (pick === 'balanced') {
       const sc = scopeOf(shot.beanId);
@@ -191,7 +260,8 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
     }
     go({ name: 'log' }, true);
   };
-  const lv = advice ? lever(advice, shot) : null;
+  const lv: [string, string, string] | null = chosen ? [fromValue(chosen, shot), toValue(chosen), leverWord(chosen)] : advice ? lever(advice, shot) : null;
+  const gemLine = gemDone && gemDone.agrees !== false ? gemDone.reading : null;
   const items = advice?.step === 'PUCK_PREP' ? ['coach_prep_1', 'coach_prep_2', 'coach_prep_3'] : advice?.step === 'REPEAT' ? ['coach_repeat_1', 'coach_repeat_2', 'coach_repeat_3'] : null;
 
   if (details && advice && pick) {
@@ -212,11 +282,12 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
               <Icon name="Trash" size={16} /><span>{t(delArmed ? 'coach_delete_confirm' : 'coach_delete')}</span>
             </button>
           </section>
-          <section class="glass coach-right">
+          <section class="glass coach-right details">
             <Lab>{t(advice.source === 'COMMUNITY' ? 'coach_src_community' : 'coach_src_manual')}</Lab>
             <p class="soft">{readingSentence(pick, r, issue)}</p>
             {notes(shot, pick, advice).map((n) => <p class="note-card"><span class="bang">!</span>{n}</p>)}
             <p class="caption">{nextText(pick, advice)}</p>
+            {gem ? <><Lab>{t('gem_section')}</Lab><GeminiPart gem={gem} info={beanInfo(shot.beanId)} coffee={bean?.name ?? null} onRetry={retry} /></> : null}
           </section>
         </div>
       </main>
@@ -232,15 +303,21 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
           <p class="caption facts">{facts(shot, reading)}</p>
         </section>
         <section class="glass coach-right rise">
-          <Lab>{t('coach_next')}</Lab>
+          <div class="row gem-head"><Lab>{t('coach_next')}</Lab><GemBadge gem={gem} /></div>
           <div class="scroll">
           {advice && pick ? (
             <>
-              <h2 class="h verdict">{stepHead(shot, advice)}</h2>
+              <h2 class="h verdict">{chosen ? changeHead(chosen, shot) : stepHead(shot, advice)}</h2>
               {lv ? <FromTo from={lv[0]} to={lv[1]} word={lv[2]} /> : null}
-              {items ? <div class="opts">{items.map((k, i) => <div class="opt"><b>{i + 1}</b><span>{t(k)}</span></div>)}</div> : null}
-              <p class="soft why">{shortWhy(shot, pick, advice)}</p>
-              {next.length ? <p class="caption">{t('coach_applies', drinkName(drinkById(shot.drinkId)!).toLowerCase(), advice.step === 'STRENGTH' ? t('coach_applies_strength', glyph(advice.strengthTo ?? 0)) : advice.step === 'TEMP' ? t('coach_applies_temp', advice.tempTo ?? '') : t('coach_applies_grind', advice.grindTo ?? 0))}</p> : null}
+              {items && !chosen ? <div class="opts">{items.map((k, i) => <div class="opt"><b>{i + 1}</b><span>{t(k)}</span></div>)}</div> : null}
+              {differs ? (
+                <div class="gem-other">
+                  <span>{useGem ? t('gem_chosen') : t('gem_would', leverWord(gemDone!.change!), fromValue(gemDone!.change!, shot), toValue(gemDone!.change!))}</span>
+                  <button class="link-action" onClick={() => setUseGem(!useGem)}>{t(useGem ? 'gem_use_coach' : 'gem_use')}</button>
+                </div>
+              ) : null}
+              <p class="soft why">{gemLine ? t('gem_says', gemLine) : shortWhy(shot, pick, advice)}</p>
+              {next.length ? <p class="caption">{t('coach_applies', drinkName(drinkById(shot.drinkId)!).toLowerCase(), chosen ? changeLabel(chosen) : advice.step === 'STRENGTH' ? t('coach_applies_strength', glyph(advice.strengthTo ?? 0)) : advice.step === 'TEMP' ? t('coach_applies_temp', advice.tempTo ?? '') : t('coach_applies_grind', advice.grindTo ?? 0))}</p> : null}
             </>
           ) : <p class="soft">{t('coach_pick')}</p>}
           </div>

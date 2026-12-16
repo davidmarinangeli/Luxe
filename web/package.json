@@ -13,7 +13,8 @@
     "test": "npm run strings && vitest run",
     "check:ear": "node scripts/ear-check.mjs",
     "check:puck": "node scripts/puck-check.mjs",
-    "check:guide": "node scripts/guide-check.mjs"
+    "check:guide": "node scripts/guide-check.mjs",
+    "check:gemini": "node scripts/gemini-check.mjs"
   },
   "license": "MIT",
   "devDependencies": {

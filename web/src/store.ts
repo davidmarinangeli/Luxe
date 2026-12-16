@@ -9,6 +9,8 @@ export const del = (k: string) => { localStorage.removeItem(k); emit(); };
 
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
+/** Re-render store readers after a change kept outside localStorage (e.g. a Gemini reading in progress). */
+export const ping = () => emit();
 /** Re-render on any change to the store (settings or shots). */
 export function useStore() {
   const [, tick] = useState(0);

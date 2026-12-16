@@ -8,6 +8,8 @@ import { Home } from './screens/home';
 import { Brew, Recipe } from './screens/brew';
 import { Timer } from './screens/timer';
 import { PuckCheck } from './screens/puck';
+import { GEMINI_KEY } from './puck';
+import { AI_SHOT, testKey } from './shotreader';
 import { prefetchPhotos } from './guide';
 import { Coach } from './screens/coach';
 import { Log } from './screens/log';
@@ -127,6 +129,7 @@ function Setup(props: { model: string; region: string; lang: Lang; onLang: (l: L
             </section>
           ) : null}
           <AudioCard />
+          <AiCard />
           <section class="glass card">
             <Lab>{t('web_backup')}</Lab>
             <p class="soft">{t('web_backup_body')}</p>
@@ -142,6 +145,33 @@ function Setup(props: { model: string; region: string; lang: Lang; onLang: (l: L
         </>
       ) : null}
     </main>
+  );
+}
+
+/** Gemini AI (Settings on the phone): the owner's own free key, kept in this browser and sent only to Google. */
+function AiCard() {
+  const [key, setKey] = useSetting(GEMINI_KEY, '');
+  const [shot, setShot] = useSetting(AI_SHOT, 'on');
+  const [text, setText] = useState('');
+  const [test, setTest] = useState<string | null>(null);
+  const has = key.trim() !== '';
+  return (
+    <section class="glass card">
+      <Lab>{t('set_ai_sec')}</Lab>
+      <p class="soft">{t(has ? 'set_ai_key_set' : 'set_ai_key_unset')}</p>
+      <div class="pk-key-edit">
+        <input class="well" type="password" autoComplete="off" placeholder={t('set_ai_key')} value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} />
+        <button class="link acc" disabled={!text.trim()} onClick={() => { setKey(text.trim()); setText(''); setTest(null); }}>{t('pk_key_save')}</button>
+        {has ? <button class="link" onClick={async () => { setTest(t('set_ai_testing')); setTest((await testKey(key.trim())) ?? t('set_ai_ok')); }}>{t('set_ai_test')}</button> : null}
+      </div>
+      {test ? <p class="caption">{test}</p> : null}
+      <div class="setting-row">
+        <span>{t('set_ai_shot')}</span>
+        <div class="segmented fill">
+          {['off', 'on'].map((v) => <button class={(shot === 'off' ? 'off' : 'on') === v ? 'on' : ''} onClick={() => setShot(v)}>{t(`set_${v}`)}</button>)}
+        </div>
+      </div>
+    </section>
   );
 }
 

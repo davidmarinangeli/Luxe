@@ -901,3 +901,33 @@ em { font-style: normal; color: var(--acc); font-weight: 600; }
     -webkit-mask: linear-gradient(to right, transparent, #000 30%); mask: linear-gradient(to right, transparent, #000 30%); }
   .step-card.photo > :not(.gphoto):not(.clip-btn) { position: relative; z-index: 1; max-width: 290px; }
 }
+
+/* Gemini's reading in the coach (GeminiParts.kt) */
+.gem-head { align-items: center; gap: 8px; }
+.gem-badge { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 13px; background: color-mix(in srgb, var(--acc) 14%, transparent); color: var(--acc); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.gem-badge i { width: 6px; height: 6px; border-radius: 50%; background: var(--acc); }
+.gem-badge.pulse i { animation: gemDot .7s linear infinite alternate; }
+@keyframes gemDot { from { opacity: .35; } }
+.gem-other { display: flex; align-items: center; gap: 10px; color: var(--acc); font-size: 14px; line-height: 19px; }
+.gem-other span { flex: 1; }
+.gem-part { display: flex; flex-direction: column; gap: 8px; }
+.gem-part p { margin: 0; }
+.gem-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.gem-chip { height: 28px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 6%, transparent); border: 1px solid var(--edge); color: var(--soft); font-size: 14px; white-space: nowrap; }
+.gem-chip.warn { color: var(--acc); }
+.gem-cmp { display: flex; flex-direction: column; gap: 4px; }
+.gem-cmp-bar { position: relative; height: 16px; }
+.gem-cmp-bar::before { content: ''; position: absolute; left: 0; right: 0; top: 5px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.gem-cmp-bar .band { position: absolute; top: 5px; height: 6px; background: color-mix(in srgb, var(--acc) 45%, transparent); }
+.gem-cmp-bar .mark { position: absolute; top: 0; width: 3px; height: 16px; margin-left: -1.5px; border-radius: 1.5px; background: var(--acc); }
+.gem-failed { display: flex; align-items: center; gap: 8px; color: var(--mute); font-size: 14px; line-height: 18px; }
+.gem-failed i { width: 6px; height: 6px; border-radius: 50%; background: var(--mute); flex: none; }
+.gem-failed span { flex: 1; }
+.shimmer { display: flex; flex-direction: column; gap: 7px; }
+.shimmer i { height: 12px; border-radius: 6px; background: var(--ink); animation: shimmer .9s linear infinite alternate; }
+@keyframes shimmer { from { opacity: .05; } to { opacity: .16; } }
+.row.gem-head { flex-wrap: nowrap; gap: 6px; }
+.gem-head .gem-badge { padding: 0 8px; min-width: 0; }
+.coach-right { min-width: 0; }
+.coach-right.details { overflow-y: auto; }
+.gem-chip { max-width: 100%; white-space: normal; height: auto; min-height: 28px; padding: 4px 10px; line-height: 18px; }
