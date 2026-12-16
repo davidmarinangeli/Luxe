@@ -93,7 +93,14 @@ export function GuidePhoto({ spot, url }: { spot: Spot; url: string }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  useEffect(() => { setImg(null); setFailed(false); }, [url]);
+  // A photo already in the browser's cache can finish loading before this effect runs (steps 3 and 4 reuse step 1's
+  // photo): clearing the size here then hid it for good (David, 2026-12-16). Read it from the image when it is complete.
+  const pic = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    setFailed(false);
+    const i = pic.current;
+    setImg(i && i.complete && i.naturalWidth > 0 ? [i.naturalWidth, i.naturalHeight] : null);
+  }, [url]);
   const ready = size && img && size[0] > 0 && size[1] > 0;
   // The window of the photo the card shows: spot.win of its width, 9% tighter at the end of the drift (z 0 → 1).
   const view = (z: number) => {
@@ -113,7 +120,7 @@ export function GuidePhoto({ spot, url }: { spot: Spot; url: string }) {
     <div class="gphoto" ref={box}>
       {failed ? null : (
         <div class="gp-layer" style={ready ? { '--a': tf(a!), '--b': tf(b!), width: `${img![0]}px`, height: `${img![1]}px` } as Record<string, string> : { visibility: 'hidden' }}>
-          <img src={url} alt="" crossOrigin="anonymous" onLoad={(e) => { const i = e.currentTarget; setImg([i.naturalWidth, i.naturalHeight]); }} onError={() => setFailed(true)} />
+          <img ref={pic} crossOrigin="anonymous" src={url} alt="" onLoad={(e) => { const i = e.currentTarget; setImg([i.naturalWidth, i.naturalHeight]); }} onError={() => setFailed(true)} />
           {ready ? (
             <svg class={`gp-marks ${spot.motion}`} viewBox={`0 0 ${img![0]} ${img![1]}`} style={{ '--px': `${px}` } as Record<string, string>} aria-hidden="true">
               <rect class="gp-dim" x="0" y="0" width={img![0]} height={img![1]} />

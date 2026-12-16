@@ -35,6 +35,19 @@ for (const [n, [photo, from, to]] of Object.entries(expect)) {
   check(`step ${n} clip closes`, (await page.locator('.clip-over').count()) === 0, 'close button');
   await page.close();
 }
+// Walk the steps in one page, as a person does: steps 3 and 4 reuse step 1's photo, which is then already cached and
+// used to stay hidden (David, 2026-12-16).
+page = await ctx.newPage();
+await page.goto(`http://localhost:4182/Luxe/#${encodeURIComponent(JSON.stringify({ name: 'brew', id: 'espresso_single', step: 0 }))}`);
+for (const n of [1, 2, 3, 4, 5, 6]) {
+  await page.waitForTimeout(400);
+  if (n !== 2) {
+    const shown = await page.locator('.step-card .gp-layer').evaluate((el) => getComputedStyle(el).visibility !== 'hidden').catch(() => false);
+    check(`walk: step ${n} photo shown`, shown, shown ? 'visible' : 'hidden');
+  }
+  if (n < 6) await page.locator('.step-card .cta-ring').first().click();
+}
+await page.close();
 await ctx.addInitScript(() => localStorage.setItem('machine.model', 'es701'));
 page = await ctx.newPage();
 await page.goto(`http://localhost:4182/Luxe/#${encodeURIComponent(JSON.stringify({ name: 'brew', id: 'espresso_single', step: 3 }))}`);
