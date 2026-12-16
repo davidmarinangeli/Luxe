@@ -1236,6 +1236,8 @@
     <string name="menu_title">Menu</string>
     <string name="menu_home">Menu</string>
     <string name="menu_inventory">La mia dispensa</string>
+    <string name="inv_count">%1$d ingredienti spuntati</string>
+    <string name="inv_edit">Modifica dispensa</string>
     <string name="menu_more_with">altri %1$d con %2$s</string>
     <string name="menu_with">%1$d con %2$s</string>
     <string name="menu_unlock">Vedi cosa si sblocca</string>

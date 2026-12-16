@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { t, currentLang, setLang, type Lang } from './i18n';
 import { M, drinkById, profileOf } from './machine';
 import { backupJson, restoreJson, useSetting } from './store';
-import { Cta, Ghost, Icon, Lab, TabBar } from './ui';
+import { BackButton, Cta, Ghost, Icon, Lab, TabBar } from './ui';
 import type { Go, Route } from './nav';
 import { Home } from './screens/home';
 import { Brew, Recipe } from './screens/brew';
@@ -98,7 +98,7 @@ function Setup(props: { model: string; region: string; lang: Lang; onLang: (l: L
   const inst = useInstall();
   return (
     <main class="page setup">
-      <div class="lab">{props.onDone ? t('web_settings') : t('onb_eyebrow')}</div>
+      {props.onDone ? <div class="title-row"><BackButton onClick={props.onDone} /><div class="lab">{t('web_settings')}</div></div> : <div class="lab">{t('onb_eyebrow')}</div>}
       <h1 class="h title">{t('onb_machine_title')}</h1>
       <div class="segmented">
         {(['en', 'it'] as Lang[]).map((l) => (

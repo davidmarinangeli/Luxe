@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n';
 import { shots, useStore, set, get, activeBean, num0, mineKey, recKey, tempKey, DEFAULT_GRIND } from '../store';
 import { drinkById } from '../machine';
-import { Chip, Cta, Ghost, Icon, Lab, useDock } from '../ui';
+import { Chip, Cta, Ghost, Icon, Lab, useDock, BackButton } from '../ui';
 import { hm, type Go } from '../nav';
 import { addPuck, analyse, GEMINI_KEY, geminiKey, photoBlob, pucks, setupContext, shotContext, type Puck, type Stage } from '../puck';
 
@@ -45,7 +45,7 @@ function Check({ line }: { line: string }) {
 
 /** Gemini API key entry (the owner's own free key): kept in this browser, sent only to Google. */
 function KeyField() {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(geminiKey() == null);
   const [text, setText] = useState('');
   const has = geminiKey() != null;
   if (!open) return <button class={`pk-key link ${has ? '' : 'acc'}`} onClick={() => setOpen(true)}>{t(has ? 'pk_key_set' : 'pk_key_none')}</button>;
@@ -113,6 +113,7 @@ export function PuckCheck({ shot: shotId, id, go }: { shot?: number; id?: string
   );
   const photo = (
     <div class="pk-stage">
+      <span class="pk-back"><BackButton /></span>
       {!cur ? (
         <button class="pk-empty" onClick={take}>
           <span class="pk-empty-ic"><Icon name="Camera" size={28} /></span>
@@ -132,14 +133,15 @@ export function PuckCheck({ shot: shotId, id, go }: { shot?: number; id?: string
     <section class="glass card pk-verdict">
       <Lab>{t('pk_verdict')}</Lab>
       <div class="pk-verdict-body">
-        {!cur ? <p class="h head">{t('pk_none')}</p>
+        {!cur && !hasKey ? <><p class="h head">{t('web_pk_needs_key')}</p><p class="soft">{t('web_pk_needs_key_body')}</p></>
+          : !cur ? <p class="h head">{t('pk_none')}</p>
           : analysing ? <p class="h head pk-busy">{t('pk_analysing')}</p>
             : <>
               <p class="h head">{cur.verdict}</p>
               {(cur.checks ?? '').split('\n').filter((l) => l.trim()).slice(0, 5).map((l) => <Check line={l} />)}
             </>}
       </div>
-      <p class="caption">{t(hasKey ? 'pk_rules' : 'pk_rules_nokey')}</p>
+      {cur || hasKey ? <p class="caption">{t(hasKey ? 'pk_rules' : 'pk_rules_nokey')}</p> : null}
       <KeyField />
     </section>
   );

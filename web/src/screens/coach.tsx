@@ -4,10 +4,10 @@ import { useEffect, useState } from 'preact/hooks';
 import { t, num } from '../i18n';
 import { M, drinkById, drinkName } from '../machine';
 import { advise, read, type CoachAdvice, type PuckIssue, type Reading, type Shot, type Taste } from '../coach';
-import { afterPuck, analyse, shotContext, type Puck } from '../puck';
+import { afterPuck, analyse, geminiKey, shotContext, type Puck } from '../puck';
 import { usePhoto } from './puck';
 import { BEAN_OK_DAYS, beanDay, beans, deleteShot, goodKey, mineKey, recKey, scopeOf, set, settlingDone, shots, tempKey, updateShot, useStore, num0 } from '../store';
-import { Bar, Cta, FromTo, Icon, Lab, LinkAction, TasteKnob } from '../ui';
+import { BackButton, Bar, Cta, FromTo, Icon, Lab, LinkAction, TasteKnob } from '../ui';
 import { glyph, s1, whenLabel, type Go } from '../nav';
 import { beanInfo, gemFor, gemSig, readShot, type BeanInfo, type Change, type Compare, type GemState } from '../shotreader';
 
@@ -270,13 +270,8 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
       <main class="page coach">
         <div class="coach-body">
           <section class="coach-left">
-            <div class="row"><LinkAction label={t('coach_back')} onClick={() => setDetails(false)} /><span class="soft label">{label}</span></div>
-            <div class="tiles">
-              <div class="glass tile-s"><Lab>{t('coach_tile_time')}</Lab><span class={`h tv ${r.time && r.time !== 'OK' && pick !== 'balanced' ? 'off' : ''}`}>{r.mainS != null ? `${s1(r.mainS)} s` : '—'}</span><span class="caption">{t('coach_tile_total')} {s1(shot.seconds)} s</span></div>
-              <div class="glass tile-s"><Lab>{t('coach_tile_yield')}</Lab><span class="h tv">{r.yieldG != null ? t('value_g', num(r.yieldG)) : '—'}</span><span class="caption">{r.ratio != null ? t('coach_tile_ratio', s1(r.ratio)) : r.usualG != null ? t('coach_tile_usual', num(r.usualG)) : r.targetMl != null ? t('coach_tile_preset', num(r.targetMl)) : t('coach_tile_not_weighed')}</span></div>
-              <div class="glass tile-s"><Lab>{t('coach_tile_grind')}</Lab><span class="h tv">{shot.grindUsed}</span><span class="caption">{shot.grindRec != null ? t('coach_tile_rec', shot.grindRec) : ' '}</span></div>
-              <div class="glass tile-s"><Lab>{t('coach_tile_strength')}</Lab><span class="h tv">{glyph(shot.strengthDots)} · {shot.brewTemp ?? '—'}</span><span class="caption">{t(`coach_ratio_${shot.strengthDots}`)}</span></div>
-            </div>
+            <div class="row coach-top"><BackButton label={t('coach_back')} onClick={() => setDetails(false)} /><span class="soft label">{label}</span></div>
+            <ShotTiles shot={shot} r={r} pick={pick} />
             <PuckTile p={puck} onRetry={(p) => analyse(p, shotContext(p.stage, shot, all))} onAdd={() => go({ name: 'puck', shot: shot.id })} />
             <button class={`link-action del ${delArmed ? 'armed' : ''}`} onClick={() => { if (delArmed) { deleteShot(shot.id); go({ name: 'log' }, true); } else setDelArmed(true); }}>
               <Icon name="Trash" size={16} /><span>{t(delArmed ? 'coach_delete_confirm' : 'coach_delete')}</span>
@@ -298,9 +293,10 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
     <main class="page coach">
       <div class="coach-body">
         <section class="coach-left">
-          <div class="row"><span class="soft label">{label}</span>{pick ? <TasteChip taste={pick} /> : null}<LinkAction label={t('coach_change')} onClick={() => setEvaluated(false)} /></div>
+          <div class="row coach-top"><BackButton /><span class="soft label">{label}</span>{pick ? <TasteChip taste={pick} /> : null}<LinkAction label={t('coach_change')} onClick={() => setEvaluated(false)} /></div>
           <Measure r={reading} calm={pick === 'balanced'} />
-          <p class="caption facts">{facts(shot, reading)}</p>
+          {pick ? <ShotTiles shot={shot} r={reading} pick={pick} wide /> : <p class="caption facts">{facts(shot, reading)}</p>}
+          {pick ? <PuckTile p={puck} onRetry={(p) => analyse(p, shotContext(p.stage, shot, all))} onAdd={() => go({ name: 'puck', shot: shot.id })} /> : null}
         </section>
         <section class="glass coach-right rise">
           <div class="row gem-head"><Lab>{t('coach_next')}</Lab><GemBadge gem={gem} /></div>
@@ -328,6 +324,18 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
         </section>
       </div>
     </main>
+  );
+}
+
+/** The shot in four tiles (extraction, cup, grind, strength · temp): on the evaluation's left and in Details. */
+function ShotTiles({ shot, r, pick, wide }: { shot: Shot; r: Reading; pick: Taste; wide?: boolean }) {
+  return (
+    <div class={`tiles ${wide ? 'wide' : ''}`}>
+      <div class="glass tile-s"><Lab>{t('coach_tile_time')}</Lab><span class={`h tv ${r.time && r.time !== 'OK' && pick !== 'balanced' ? 'off' : ''}`}>{r.mainS != null ? `${s1(r.mainS)} s` : '—'}</span><span class="caption">{t('coach_tile_total')} {s1(shot.seconds)} s</span></div>
+      <div class="glass tile-s"><Lab>{t('coach_tile_yield')}</Lab><span class="h tv">{r.yieldG != null ? t('value_g', num(r.yieldG)) : '—'}</span><span class="caption">{r.ratio != null ? t('coach_tile_ratio', s1(r.ratio)) : r.usualG != null ? t('coach_tile_usual', num(r.usualG)) : r.targetMl != null ? t('coach_tile_preset', num(r.targetMl)) : t('coach_tile_not_weighed')}</span></div>
+      <div class="glass tile-s"><Lab>{t('coach_tile_grind')}</Lab><span class="h tv">{shot.grindUsed}</span><span class="caption">{shot.grindRec != null ? t('coach_tile_rec', shot.grindRec) : ' '}</span></div>
+      <div class="glass tile-s"><Lab>{t('coach_tile_strength')}</Lab><span class="h tv">{glyph(shot.strengthDots)} · {shot.brewTemp ?? '—'}</span><span class="caption">{t(`coach_ratio_${shot.strengthDots}`)}</span></div>
+    </div>
   );
 }
 
@@ -359,14 +367,15 @@ function PuckTile({ p, onRetry, onAdd }: { p: Puck | null; onRetry: (p: Puck) =>
   const url = usePhoto(p?.photo);
   const issue = p?.issue ?? null;
   const off = issue === 'channeling' || issue === 'uneven' || issue === 'wet';
-  const title = !p ? t('coach_chip_no_puck')
+  const noKey = !p && geminiKey() == null;
+  const title = noKey ? t('web_pk_needs_key_short') : !p ? t('coach_chip_no_puck')
     : busy || p.verdict == null ? t('coach_chip_puck_busy')
       : issue ? t('coach_chip_puck', t(`coach_puck_${issue}`))
         : p.verdict.trim().toLowerCase().startsWith('puck') ? p.verdict.trim() : t('coach_chip_puck', p.verdict);
   const warning = busy ? null : p?.checks?.split('\n').find((l) => l.startsWith('!'))?.slice(1).trim() ?? null;
   const canRetry = !busy && p != null && p.issue == null && p.verdict != null;
   return (
-    <div class={`glass puck-tile ${off ? 'off' : ''}`} onClick={!p ? onAdd : undefined} role={!p ? 'button' : undefined}>
+    <div class={`glass puck-tile ${off ? 'off' : ''}`} onClick={!p && !noKey ? onAdd : undefined} role={!p && !noKey ? 'button' : undefined}>
       <span class="steel pt-ring"><span class="pt-photo">{url ? <img src={url} alt="" /> : !p ? <Icon name="Camera" size={18} /> : null}</span></span>
       <span class="pt-words"><b class={!p ? 'mute' : ''}>{title}</b>{warning ? <span class="caption">{warning}</span> : null}</span>
       {canRetry ? <button class="link-action" onClick={() => { setBusy(true); void onRetry(p!).finally(() => setBusy(false)); }}>{t('coach_puck_retry')}</button> : null}

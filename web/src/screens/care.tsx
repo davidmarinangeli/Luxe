@@ -3,7 +3,7 @@
 import { t, tp, currentLang } from '../i18n';
 import { M } from '../machine';
 import { get, set, tempKey, today, useStore } from '../store';
-import { BackNext, FreshRing, Ghost, Icon, Lab, NumberDisc, Tag } from '../ui';
+import { BackNext, FreshRing, Ghost, Icon, Lab, NumberDisc, Tag, BackButton } from '../ui';
 import { roastLabel } from './beans';
 import type { Go } from '../nav';
 
@@ -130,11 +130,11 @@ function CareHelp({ topic, go }: { topic: CareTopic; go: Go }) {
       <div class="care-help-body">
         <section class="glass card help-steps">
           <Lab>{t('care_help_from', code)}</Lab>
-          <h1 class="h title">{title}</h1>
+          <div class="title-row"><BackButton onClick={close} /><h1 class="h title">{title}</h1></div>
           <div class="steps-scroll">
             {steps.map((s, i) => <div class="machine-step big"><NumberDisc n={i + 1} /><span>{s}</span></div>)}
           </div>
-          <BackNext next={label} backLabel={t('brew_back')} onBack={key == null ? undefined : close}
+          <BackNext next={label} backLabel={t('brew_back')}
             onNext={() => { if (key != null && !doneToday) toggleToday(key); close(); }} />
         </section>
         {/* Community layer, beside the manual's steps and labelled: the manual has no error codes. */}

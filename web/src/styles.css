@@ -52,7 +52,10 @@ em { font-style: normal; color: var(--acc); font-weight: 600; }
 .dim { color: var(--mute); }
 .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
-.glass { background: var(--glass); border: 1px solid var(--glass-bd); box-shadow: var(--glass-sh); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+/* No live blur, as on the phone ("glass is a translucent gradient"): a blur behind every tile made scrolling a long
+   list (the Menu) stutter on phones. Only the floating tab bar keeps one. */
+.glass { background: var(--glass); border: 1px solid var(--glass-bd); box-shadow: var(--glass-sh); }
+.tabbar.glass { backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .steel { background: conic-gradient(from 200deg,#f6f7f8,#8b9197,#eceef0,#6c7278,#e2e5e8,#9299a0,#f6f7f8); box-shadow: var(--steel-sh), inset 0 0 0 1px rgba(255,255,255,.55); border: 0; color: #15181b; }
 .card { border-radius: 22px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
 
@@ -612,6 +615,15 @@ em { font-style: normal; color: var(--acc); font-weight: 600; }
 .unlock-line { font-size: 17px; font-weight: 600; line-height: 23px; flex: 1; }
 .unlock-card .link-action { padding: 4px 0; align-self: flex-start; }
 .unlock-card.empty { min-height: 220px; }
+/* My inventory + One item away, one card (2026-12-16) */
+.pantry-card { border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 8px; text-align: left; color: var(--ink); min-width: 0; }
+.pantry-card .lab.amber { color: var(--acc); }
+.pantry-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.pantry-line { font-size: 17px; font-weight: 600; line-height: 23px; flex: 1; min-height: 0; }
+.pantry-line .caption { display: block; font-weight: 500; margin-bottom: 2px; }
+.pantry-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.pantry-actions .link-action { padding: 4px 0; }
+.pantry-card { grid-column: 1 / -1; }
 
 /* Sub-screens with a round back button (Unlock, Inventory) */
 .sub-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -677,6 +689,7 @@ em { font-style: normal; color: var(--acc); font-weight: 600; }
   .hsec { display: none; }
   .unlock-card { flex: 0 0 calc((100% - 36px) / 3.4 * 1.3); scroll-snap-align: end; }
   .unlock-card.empty { flex: 1; }
+  .pantry-card { flex: 0 0 calc((100% - 36px) / 3.4 * 1.4); scroll-snap-align: start; }
   .page.sub { height: 100dvh; overflow: hidden; }
   .sub-head { flex-wrap: nowrap; min-height: 52px; }
   .unlock .sub-title { flex-direction: row; align-items: baseline; gap: 14px; }
@@ -894,7 +907,7 @@ em { font-style: normal; color: var(--acc); font-weight: 600; }
 .clip-box.photo { aspect-ratio: 4 / 3; width: min(92vw, 110dvh); }
 .clip-box.photo .gphoto { width: 100%; height: 100%; }
 .clip-box iframe { width: 100%; height: 100%; border: 0; }
-.clip-shield { position: absolute; inset: 0; }
+.clip-close { position: absolute; top: 14px; right: 14px; }
 .clip-note { color: rgba(255,255,255,.7); text-align: center; }
 @media (min-width: 820px) and (orientation: landscape) {
   .step-card.photo > .gphoto { position: absolute; top: 0; right: 0; bottom: 0; left: 250px; height: auto; margin: 0;
@@ -959,4 +972,32 @@ button.step-ear { align-self: flex-start; }
   .home .top { flex-wrap: wrap; row-gap: 10px; }
   .home .top .title { flex: 1 1 auto; }
   .home .top .bean-chip { order: 3; margin-left: 0; max-width: none; flex: 1 1 100%; }
+}
+.pk-need { order: 7; align-self: center; background: none; border: 0; padding: 0 6px; margin-top: -4px; color: var(--mute); font: inherit; font-size: 14px; line-height: 18px; text-align: center; cursor: pointer; }
+/* One way back (BackButton): top left of every sub-screen */
+.cat-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cat-head .cats { flex: 1; min-width: 0; margin: 0; padding: 2px 0 6px; }
+.cat-head .back-btn { flex: none; }
+.pk-stage { position: relative; }
+.pk-back { position: absolute; top: 10px; left: 10px; z-index: 3; }
+.coach-top { flex-wrap: nowrap; }
+.coach-top .back-btn { flex: none; }
+
+/* Evaluation: the shot's numbers back on the left (David, 2026-12-16) */
+.coach-top .label { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.coach-top .link-action { flex: none; }
+@media (min-width: 820px) and (orientation: landscape) {
+  .coach-left { gap: 10px; }
+  .tiles.wide { gap: 8px; }
+  .tiles.wide .tile-s { padding: 8px 14px; border-radius: 16px; gap: 0; }
+  .tiles.wide .tv { font-size: 22px; line-height: 28px; }
+  .tiles.wide .caption { font-size: 14px; line-height: 18px; }
+  .coach-left .measure { padding: 10px 16px 12px; gap: 4px; }
+  .coach-left .measure .axis { display: none; }
+  .coach-left .measure .measure-text { font-size: 15px; line-height: 20px; }
+  .coach-left .puck-tile { padding: 6px 12px; flex: none; }
+  .coach-left > * { flex: none; }
+  .coach-left:has(.tiles.wide) { padding-bottom: 24px; -webkit-mask: linear-gradient(#000 calc(100% - 28px), transparent); mask: linear-gradient(#000 calc(100% - 28px), transparent); }
+  .tiles.wide .tile-s { padding: 6px 14px 8px; }
+  .tiles.wide .tv { line-height: 26px; }
 }

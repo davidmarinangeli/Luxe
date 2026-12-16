@@ -1,6 +1,7 @@
 // Shared pieces, after ui/components (Components.kt, Vetrina.kt): same names where they exist there.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
+import { t } from './i18n';
 
 /** True on the dock's landscape layout (the same media query as styles.css), live as the window turns. */
 const DOCK = '(min-width: 820px) and (orientation: landscape)';
@@ -40,6 +41,7 @@ export const Icons = {
   Drip: { p: ['M12 4s4 4.5 4 8a4 4 0 0 1-8 0c0-3.5 4-8 4-8z'], s: 2 },
   Plus: { p: ['M12 5v14M5 12h14'], s: 2.2 },
   Minus: { p: ['M5 12h14'], s: 2.2 },
+  Close: { p: ['M6 6l12 12M18 6L6 18'], s: 2.2 },
   Dial: { p: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M12 3v3.5'], s: 2.2 },
   Edit: { p: ['M4 20h4L19 9l-4-4L4 16z', 'M13.5 6.5l4 4'], s: 2 },
   Clock: { p: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 7v5l3 2'], s: 2 },
@@ -333,4 +335,9 @@ export function EarRow({ text, heard, level }: { text: string; heard: boolean; l
       <span class="ear-meter" aria-hidden="true"><i style={{ width: `${Math.round(v * 100)}%` }} /></span>
     </div>
   );
+}
+
+/** The one way back from a sub-screen: a round glass button with an arrow, top left (as in the guides' header). */
+export function BackButton({ onClick, label }: { onClick?: () => void; label?: string }) {
+  return <button class="round-ic glass back-btn" aria-label={label ?? t('rc_back')} onClick={(e) => { e.stopPropagation(); (onClick ?? (() => history.back()))(); }}><Icon name="Back" size={18} /></button>;
 }
