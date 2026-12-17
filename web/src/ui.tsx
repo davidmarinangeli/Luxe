@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { t } from './i18n';
+import { createHoldRepeat } from './repeat';
 
 /** True on the dock's landscape layout (the same media query as styles.css), live as the window turns. */
 const DOCK = '(min-width: 640px) and (orientation: landscape)';
@@ -307,20 +308,28 @@ export function Segmented({ items, at, onPick, fill }: { items: string[]; at: nu
 
 /** Round steel button with a sign (RoundButton); [repeat] keeps stepping while held, like the roast date's −/+. */
 export function RoundButton({ label, sign, onClick, repeat }: { label: string; sign: string; onClick: () => void; repeat?: boolean }) {
-  const timer = useRef<number | null>(null);
-  const held = useRef(false);
-  const stop = () => { if (timer.current != null) { clearTimeout(timer.current); timer.current = null; } };
-  const start = () => {
+  const rep = useRef<ReturnType<typeof createHoldRepeat> | null>(null);
+  if (!rep.current) rep.current = createHoldRepeat(onClick);
+  rep.current.setStep(onClick);
+  useEffect(() => () => rep.current?.stop(), []);
+  const stop = () => rep.current?.stop();
+  const start = (e: PointerEvent) => {
     if (!repeat) return;
-    held.current = false;
-    let delay = 420;
-    const tick = () => { held.current = true; onClick(); delay = Math.max(60, delay * 0.75); timer.current = setTimeout(tick, delay) as unknown as number; };
-    timer.current = setTimeout(tick, delay) as unknown as number;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    rep.current?.start();
   };
-  useEffect(() => stop, []);
-  // After a hold the release is not one more step.
-  const click = () => { if (held.current) { held.current = false; return; } onClick(); };
-  return <button class="rb glass" aria-label={label} onClick={click} onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}>{sign}</button>;
+  const click = (e: MouseEvent) => {
+    if (!repeat) { onClick(); return; }
+    rep.current?.click(e.detail);
+  };
+  const menu = (e: Event) => { if (repeat) { e.preventDefault(); stop(); } };
+  return (
+    <button type="button" class="rb glass" aria-label={label}
+      onClick={click} onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
+      onTouchEnd={stop} onTouchCancel={stop} onBlur={stop} onContextMenu={menu}>
+      {sign}
+    </button>
+  );
 }
 
 /**
