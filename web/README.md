@@ -19,6 +19,7 @@ npm install
 npm run dev       # http://localhost:5173/Luxe/
 npm run build     # dist/, what GitHub Pages serves
 npm run shots     # screenshots of the real build (needs Playwright), dark + light
+SHOTS_SIZES=iphone,iphone_se,iphone_max npm run shots   # iPhones on their side: notch insets + the scaled dock layout (src/fit.ts)
 ```
 
 Deploy: `.github/workflows/web.yml` publishes `dist/` to https://davidmarinangeli.github.io/Luxe/ on every
