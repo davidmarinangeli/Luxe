@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n';
 import { shots, useStore, set, get, activeBean, num0, mineKey, recKey, tempKey, DEFAULT_GRIND } from '../store';
 import { drinkById } from '../machine';
-import { Cta, Ghost, Icon, Lab, useDock, BackButton } from '../ui';
+import { Cta, Ghost, Icon, Lab, LinkAction, Snackbar, useDock, BackButton } from '../ui';
 import { hm, type Go } from '../nav';
 import { addPuck, analyse, GEMINI_KEY, geminiKey, photoBlob, pucks, setupContext, shotContext, type Puck, type Stage } from '../puck';
 
@@ -43,28 +43,31 @@ function Check({ line }: { line: string }) {
   );
 }
 
-/** Gemini API key entry (the owner's own free key): kept in this browser, sent only to Google. */
-function KeyField() {
+/** No Gemini key: why the check is off, and the key itself (kept in this browser, sent only to Google). */
+function NoKeyBar() {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
-  const has = geminiKey() != null;
-  if (!open) return <button class={`pk-key link ${has ? '' : 'acc'}`} onClick={() => setOpen(true)}>{t(has ? 'pk_key_set' : 'pk_key_none')}</button>;
   return (
-    <div class="pk-key-edit">
-      <input class="well" type="password" autoComplete="off" placeholder={t('pk_key_hint')} value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} />
-      <button class="link acc" onClick={() => { set(GEMINI_KEY, text.trim()); setText(''); setOpen(false); }}>{t('pk_key_save')}</button>
-    </div>
+    <Snackbar>
+      {!open ? <>
+        <span class="snack-text">{t('pk_nokey_bar')}</span>
+        <LinkAction label={t('pk_key_add')} onClick={() => setOpen(true)} />
+      </> : <>
+        <input class="well snack-field" type="password" autoComplete="off" placeholder={t('pk_key_hint')} value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} />
+        <LinkAction label={t('pk_key_save')} onClick={() => { if (text.trim()) set(GEMINI_KEY, text.trim()); setText(''); setOpen(false); }} />
+      </>}
+    </Snackbar>
   );
 }
 
 /** The right panel before there is a verdict: one icon, one line, maybe a hint, a pulse while it waits. */
-function Status({ title, hint }: { title: string; hint?: string }) {
+function Status({ title, hint, busy = true }: { title: string; hint?: string; busy?: boolean }) {
   return (
     <div class="pk-status">
       <span class="pk-empty-ic"><Icon name="Camera" size={28} /></span>
       <p class="h head">{title}</p>
       {hint ? <p class="soft">{hint}</p> : null}
-      <span class="pk-dots" aria-hidden="true"><i /><i /><i /></span>
+      {busy ? <span class="pk-dots" aria-hidden="true"><i /><i /><i /></span> : null}
     </div>
   );
 }
@@ -120,7 +123,14 @@ export function PuckCheck({ shot: shotId, id, go }: { shot?: number; id?: string
   const hasKey = geminiKey() != null;
   const title = t(afterShot ? 'pk_after_brew' : 'pk_before_brew');
 
-  const header = <div class="title-row"><BackButton /><h1 class="h title">{title}</h1></div>;
+  // Without Gemini the check has nothing to say (photo quality alone is no verdict): switched off, the snackbar says why.
+  const off = !hasKey && capture;
+  const header = (
+    <div class="pk-head">
+      <div class="title-row"><BackButton /><h1 class="h title">{title}</h1></div>
+      {!hasKey ? <NoKeyBar /> : null}
+    </div>
+  );
   const left = capture ? (
     <section class="glass card pk-camera">
       <Lab>{t('web_pk_this_phone')}</Lab>
@@ -133,11 +143,20 @@ export function PuckCheck({ shot: shotId, id, go }: { shot?: number; id?: string
       <div class="pk-round steel">{url ? <img src={url} alt="" /> : null}</div>
     </section>
   );
+  // The one action sits inside the status card: take the photo; after a verdict Retake is secondary and taste leads.
+  const actions = capture
+    ? <div class="pk-actions"><Cta wide icon="Camera" label={t('cmp_take')} disabled={off || preparing} onClick={take} /></div>
+    : (
+      <div class="pk-actions">
+        <Ghost icon="Camera" label={t('pk_retake')} disabled={!hasKey} onClick={() => { setRetake(true); take(); }} />
+        {afterShot && !analysing ? <Cta label={t('rate_taste')} onClick={() => go({ name: 'coach', shot: shotId! }, true)} /> : null}
+      </div>
+    );
   const status = (
     <section class="glass card pk-verdict">
       <div class="pk-verdict-body">
         {preparing ? <Status title={t('pk_preparing')} />
-          : capture ? <Status title={t(afterShot ? 'pk_waiting_after' : 'pk_waiting_before')} hint={t(afterShot ? 'web_pk_hint_after' : 'web_pk_hint_before')} />
+          : capture ? <Status title={t(afterShot ? 'pk_waiting_after' : 'pk_waiting_before')} hint={t(afterShot ? 'web_pk_hint_after' : 'web_pk_hint_before')} busy={!off} />
           : analysing ? <Status title={t('pk_analysing')} />
           : <>
             <Lab>{t('pk_verdict')}</Lab>
@@ -146,19 +165,9 @@ export function PuckCheck({ shot: shotId, id, go }: { shot?: number; id?: string
             {hasKey ? <p class="caption">{t('pk_rules')}</p> : null}
           </>}
       </div>
-      {!hasKey ? <p class="caption">{t('pk_nokey_short')}</p> : null}
-      {!hasKey ? <KeyField /> : null}
+      {actions}
     </section>
   );
-  // One action: take the photo; once there is a verdict, retake is secondary and the shot's next step (taste) leads.
-  const actions = capture
-    ? <div class="pk-actions"><Cta wide icon="Camera" label={t('cmp_take')} onClick={take} /></div>
-    : (
-      <div class="pk-actions">
-        <Ghost icon="Camera" label={t('pk_retake')} onClick={() => { setRetake(true); take(); }} />
-        {afterShot && !analysing ? <Cta label={t('rate_taste')} onClick={() => go({ name: 'coach', shot: shotId! }, true)} /> : null}
-      </div>
-    );
   const file = <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={picked} />;
 
   return (
@@ -166,15 +175,13 @@ export function PuckCheck({ shot: shotId, id, go }: { shot?: number; id?: string
       {file}
       {dock ? (
         <div class="pk-body">
-          <div class="pk-left">{header}{left}</div>
-          <div class="pk-right">{status}{actions}</div>
+          {header}
+          <div class={`pk-cards ${off ? 'off' : ''}`}>{left}{status}</div>
         </div>
       ) : (
         <div class="pk-body">
           {header}
-          {left}
-          {status}
-          {actions}
+          <div class={`pk-cards ${off ? 'off' : ''}`}>{left}{status}</div>
         </div>
       )}
     </main>

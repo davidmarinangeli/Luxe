@@ -1024,3 +1024,25 @@ button.step-ear { align-self: flex-start; }
   .puck .title-row .title { font-size: 24px; }
 }
 .puck:not(.dock) .pk-frame { flex: none; height: 150px; }
+
+/* Snackbar: why something is switched off, at the top of the screen (Snackbar on the phone) */
+.snack { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 12px 6px 10px; border-radius: 26px; animation: snackIn .3s ease-out both; }
+.snack .bang { width: 30px; height: 30px; font-size: 16px; }
+.snack-text { flex: 1; min-width: 0; font-size: 14px; line-height: 18px; color: var(--ink); }
+.snack .link-action { flex: none; font-size: 15px; }
+.snack-field { flex: 1; min-width: 0; height: 40px; border-radius: 14px; border: 0; padding: 0 12px; font: 14px 'DM Sans', sans-serif; color: var(--ink); background: rgba(0,0,0,.35); }
+.light .snack-field { background: rgba(20,23,26,.07); }
+@keyframes snackIn { from { opacity: 0; transform: translateY(-10px); } }
+/* Puck: header across, then two cards of the same height; the action lives inside the status card. */
+.pk-head { display: flex; flex-direction: column; gap: 10px; }
+.pk-cards { display: flex; flex-direction: column; gap: 12px; transition: opacity .3s; }
+.pk-cards.off { opacity: .45; }
+.pk-verdict .pk-actions { margin-top: 10px; }
+@media (min-width: 820px) and (orientation: landscape) {
+  .puck .pk-body { display: flex; flex-direction: column; gap: 12px; }
+  .pk-head { flex-direction: row; align-items: center; justify-content: space-between; min-height: 52px; }
+  .pk-head .snack { width: 470px; flex: none; }
+  .pk-cards { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 14px; }
+  .pk-cards > .card { min-height: 0; }
+  .pk-cards .pk-verdict-body { flex: 1; }
+}

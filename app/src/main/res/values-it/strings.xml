@@ -706,12 +706,14 @@
     <string name="pk_same_wifi">Telefono sulla stessa Wi-Fi, non sui dati mobili · %1$s</string>
     <string name="pk_no_wifi">Il dock non è sul Wi-Fi: niente QR per ora.</string>
     <string name="pk_this_phone">Usa la fotocamera di questo telefono</string>
+    <string name="pk_nokey_bar">Il controllo del puck richiede una chiave Gemini: la sola qualità della foto non dice nulla. Gratis da Google AI Studio.</string>
+    <string name="pk_key_add">Aggiungi</string>
+    <string name="pk_qr_off">Il QR compare quando c\'è la chiave.</string>
     <string name="pk_hint_qr_cam">Inquadra il QR con un altro telefono, o usa la fotocamera di questo.</string>
     <string name="pk_hint_qr">Inquadra il QR con il telefono.</string>
     <string name="pk_receiving">Ricevo la foto…</string>
     <string name="pk_preparing">Preparo la foto…</string>
     <string name="pk_retake">Rifai la foto</string>
-    <string name="pk_nokey_short">Senza chiave Gemini controllo solo la qualità della foto.</string>
     <string name="pk_before">Prima</string>
     <string name="pk_after">Dopo</string>
     <string name="pk_before_brew">Prima dell\'erogazione</string>

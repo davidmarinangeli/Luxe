@@ -650,6 +650,22 @@ fun BangDisc(size: Dp = 30.dp) {
 }
 
 /**
+ * Snackbar (.snack): a glass bar at the top of a screen saying why something is switched off and what to do about it.
+ * "!" disc, then [content] (text and one quiet action, or a field while the action is under way).
+ */
+@Composable
+fun Snackbar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier.heightIn(min = 52.dp).glass(26.dp).padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BangDisc(30.dp)
+        content()
+    }
+}
+
+/**
  * Feedback note (.a-note): "!" disc and 16 sp text. [inline] = amber-tinted band inside a step card;
  * otherwise a glass card of its own.
  */

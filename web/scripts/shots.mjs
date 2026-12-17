@@ -90,6 +90,7 @@ const screens = {
   puck: { name: 'puck', id: 'espresso_single' },
   puck_after: { name: 'puck', shot: 7 },
   puck_verdict: { name: 'puck', shot: 6 },
+  puck_nokey: { name: 'puck', id: 'espresso_single' },
 };
 const sizes = { phone: { width: 393, height: 852 }, dock: { width: 829, height: 393 } };
 
@@ -103,6 +104,8 @@ for (const [size, viewport] of Object.entries(sizes)) for (const theme of ['dark
     const page = await ctx.newPage();
     // The timer runs on a fake clock: a whole shot (first drop at 14.1 s, stop at 32.2 s) in no time.
     if (name.startsWith('timer_')) await page.clock.install();
+    // Puck screens: a Gemini key set, except the one that shows the check switched off.
+    if (name.startsWith('puck')) await page.addInitScript((on) => { if (on) localStorage.setItem('gemini.key', 'test-key'); else localStorage.removeItem('gemini.key'); }, name !== 'puck_nokey');
     await page.goto(url + '#' + encodeURIComponent(JSON.stringify(route)));
     if (name.startsWith('timer_')) {
       await page.getByRole('button', { name: 'Start', exact: true }).click();

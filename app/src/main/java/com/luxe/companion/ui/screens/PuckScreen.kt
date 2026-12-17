@@ -65,6 +65,8 @@ import com.luxe.companion.data.db.PuckEntity
 import com.luxe.companion.data.db.file
 import com.luxe.companion.ui.components.Cta
 import com.luxe.companion.ui.components.Ghost
+import androidx.compose.ui.graphics.graphicsLayer
+import com.luxe.companion.ui.components.LinkAction
 import com.luxe.companion.puck.CameraPhoto
 import android.app.ActivityManager
 import android.content.Context
@@ -146,58 +148,86 @@ fun PuckScreen(vm: LuxeViewModel, afterShot: Boolean, onContinue: () -> Unit) {
         }
         Unit
     }
-    val hasKey = geminiKey(settings) != null
+    val hasKey = PreviewHooks.hasKey ?: (geminiKey(settings) != null)
 
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        /* ----- left: back + title, then the QR (or the photo once it is in) ----- */
-        Column(Modifier.width(300.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    // Without Gemini the check has nothing to say (photo quality alone is no verdict): it is switched off and the
+    // snackbar says why and takes the key. An existing verdict still shows.
+    val off = !hasKey && capture
+
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        /* ----- header: back + title; the no-key snackbar on the right ----- */
+        Box(Modifier.fillMaxWidth().height(52.dp)) {
+            Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 BackButton(onContinue)
-                H(stringResource(if (afterShot) R.string.pk_after_brew else R.string.pk_before_brew), 24.sp, Modifier.weight(1f), maxLines = 1, minSize = 18.sp)
+                H(stringResource(if (afterShot) R.string.pk_after_brew else R.string.pk_before_brew), 24.sp, maxLines = 1, minSize = 18.sp)
             }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (capture) QrCard(url) else PhotoCard(cur!!)
-            }
+            androidx.compose.animation.AnimatedVisibility(
+                !hasKey, Modifier.align(Alignment.CenterEnd),
+                enter = fadeIn(tween(300)) + androidx.compose.animation.slideInVertically { -it }, exit = fadeOut(tween(150)),
+            ) { NoKeyBar(Modifier.width(470.dp)) { vm.put(GEMINI_KEY, it.trim()) } }
         }
 
-        /* ----- right: what is happening, then this phone's camera ----- */
-        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.weight(1f).fillMaxWidth().glass(24.dp).padding(horizontal = 22.dp, vertical = 18.dp)) {
-                when {
-                    incoming != null -> Status(
-                        Icons.Camera,
-                        stringResource(if (incoming == "preparing") R.string.pk_preparing else R.string.pk_receiving), null, busy = true,
-                    )
-                    capture -> Status(
-                        Icons.Camera,
-                        stringResource(if (afterShot) R.string.pk_waiting_after else R.string.pk_waiting_before),
-                        stringResource(if (camera) R.string.pk_hint_qr_cam else R.string.pk_hint_qr), busy = true,
-                    )
-                    cur!!.verdict == null || cur.id in vm.analysing -> Status(Icons.Camera, stringResource(R.string.pk_analysing), null, busy = true)
-                    else -> Verdict(cur, hasKey)
-                }
-                if (!hasKey) {
-                    Txt(
-                        stringResource(R.string.pk_nokey_short), Modifier.padding(top = 8.dp),
-                        size = 14.sp, color = c.mute, lineHeight = 18.sp, maxLines = 2, minSize = 12.sp,
-                    )
-                    // A key built in from local.properties needs no field on the dock.
-                    if (BuildConfig.GEMINI_KEY.isBlank()) KeyField(false) { vm.put(GEMINI_KEY, it.trim()) }
-                }
+        /* ----- two cards of the same height: how the photo gets here | what is happening + the action ----- */
+        Row(
+            Modifier.weight(1f).fillMaxWidth().graphicsLayer { alpha = if (off) .45f else 1f },
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Box(Modifier.width(300.dp).fillMaxHeight()) {
+                if (capture) QrCard(if (off) null else url, off) else PhotoCard(cur!!)
             }
-            if ((camera && incoming == null) || !capture) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
-                    if (!capture) Ghost(stringResource(R.string.pk_retake), icon = Icons.Camera) { retake = true }
-                    if (camera && capture && incoming == null) Cta(stringResource(R.string.pk_this_phone), Modifier.width(320.dp), onClick = takePhoto)
+            Column(Modifier.weight(1f).fillMaxHeight().glass(24.dp).padding(start = 22.dp, end = 14.dp, top = 18.dp, bottom = 14.dp)) {
+                Column(Modifier.weight(1f).fillMaxWidth().padding(end = 8.dp)) {
+                    when {
+                        incoming != null -> Status(
+                            stringResource(if (incoming == "preparing") R.string.pk_preparing else R.string.pk_receiving), null, busy = true,
+                        )
+                        capture -> Status(
+                            stringResource(if (afterShot) R.string.pk_waiting_after else R.string.pk_waiting_before),
+                            stringResource(if (camera) R.string.pk_hint_qr_cam else R.string.pk_hint_qr), busy = !off,
+                        )
+                        cur!!.verdict == null || cur.id in vm.analysing -> Status(stringResource(R.string.pk_analysing), null, busy = true)
+                        else -> Verdict(cur, hasKey)
+                    }
+                }
+                // The one action sits inside the card, bottom right.
+                if ((camera && incoming == null) || !capture) {
+                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
+                        if (!capture) Ghost(stringResource(R.string.pk_retake), icon = Icons.Camera, enabled = hasKey) { retake = true }
+                        if (camera && capture && incoming == null) Cta(stringResource(R.string.pk_this_phone), Modifier.width(300.dp), enabled = hasKey, onClick = takePhoto)
+                    }
                 }
             }
         }
     }
 }
 
+/** No Gemini key: why the check is off, and the key itself (pasted here, or in Settings → Gemini). */
+@Composable
+private fun NoKeyBar(modifier: Modifier = Modifier, onSave: (String) -> Unit) {
+    val c = LocalLuxe.current
+    var open by rememberSaveable { mutableStateOf(false) }
+    var text by remember { mutableStateOf("") }
+    com.luxe.companion.ui.components.Snackbar(modifier) {
+        if (!open) {
+            Txt(stringResource(R.string.pk_nokey_bar), Modifier.weight(1f), size = 14.sp, color = c.ink, lineHeight = 18.sp, maxLines = 2, minSize = 12.sp)
+            LinkAction(stringResource(R.string.pk_key_add), arrow = false) { open = true }
+        } else {
+            Box(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(14.dp)).background(c.well).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
+                if (text.isEmpty()) Txt(stringResource(R.string.pk_key_hint), size = 14.sp, color = c.mute, maxLines = 1)
+                BasicTextField(
+                    text, { text = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    textStyle = TextStyle(color = c.ink, fontSize = 14.sp, fontFamily = DmSans),
+                    cursorBrush = SolidColor(c.acc),
+                )
+            }
+            LinkAction(stringResource(R.string.pk_key_save), arrow = false) { if (text.isNotBlank()) onSave(text) else open = false }
+        }
+    }
+}
+
 /** The QR another phone scans (same Wi-Fi), or why there is none. */
 @Composable
-private fun QrCard(url: String?) {
+private fun QrCard(url: String?, off: Boolean = false) {
     val c = LocalLuxe.current
     Column(
         Modifier.fillMaxSize().glass(24.dp).padding(horizontal = 16.dp, vertical = 14.dp),
@@ -205,7 +235,18 @@ private fun QrCard(url: String?) {
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Lab(stringResource(R.string.pk_scan))
-        if (url == null) {
+        if (off) {
+            // Same footprint as the QR, so nothing jumps when the key arrives.
+            Box(
+                Modifier.size(188.dp).drawBehind {
+                    drawRoundRect(
+                        c.edge, style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(18.dp.toPx()),
+                    )
+                },
+            )
+            Txt(stringResource(R.string.pk_qr_off), size = 13.sp, lineHeight = 17.sp, color = c.mute, maxLines = 2, align = androidx.compose.ui.text.style.TextAlign.Center)
+        } else if (url == null) {
             Box(Modifier.size(56.dp).clip(CircleShape).background(c.chip), contentAlignment = Alignment.Center) { LuxeIcon(Icons.Wifi, 26.dp, c.mute) }
             Txt(
                 stringResource(R.string.pk_no_wifi), size = 15.sp, color = c.soft, lineHeight = 20.sp,
@@ -225,14 +266,14 @@ private fun QrCard(url: String?) {
 
 /** The right panel while there is no verdict yet: one icon, one line, maybe one hint, a pulse while it waits. */
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.Status(icon: com.luxe.companion.ui.components.IconSpec, title: String, hint: String?, busy: Boolean) {
+private fun androidx.compose.foundation.layout.ColumnScope.Status(title: String, hint: String?, busy: Boolean) {
     val c = LocalLuxe.current
     Column(
         Modifier.weight(1f).fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
-        Box(Modifier.size(64.dp).clip(CircleShape).background(c.chip), contentAlignment = Alignment.Center) { LuxeIcon(icon, 28.dp, c.soft) }
+        Box(Modifier.size(64.dp).clip(CircleShape).background(c.chip), contentAlignment = Alignment.Center) { LuxeIcon(Icons.Camera, 28.dp, c.soft) }
         H(title, 24.sp, maxLines = 2, minSize = 18.sp)
         if (hint != null) Txt(hint, size = 16.sp, color = c.soft, lineHeight = 22.sp, maxLines = 2, align = androidx.compose.ui.text.style.TextAlign.Center)
         if (busy) Dots()
@@ -263,7 +304,7 @@ private fun canUseCamera(ctx: Context): Boolean {
 }
 
 /** Screenshot tests: Robolectric has no camera app. */
-object PreviewHooks { var forceCamera: Boolean? = null; var fakeUrl: String? = null; var incoming: String? = null }
+object PreviewHooks { var forceCamera: Boolean? = null; var fakeUrl: String? = null; var incoming: String? = null; var hasKey: Boolean? = null }
 
 @Composable
 private fun Dots() {
@@ -314,36 +355,5 @@ private fun Check(line: String) {
         if (ok) Box(Modifier.padding(top = 1.dp).size(18.dp), contentAlignment = Alignment.Center) { LuxeIcon(Icons.Check, 16.dp, c.soft) }
         else Box(Modifier.padding(top = 1.dp)) { BangDisc(18.dp) }
         Txt(line.drop(1), size = 14.sp, color = if (ok) c.soft else c.ink, weight = if (ok) FontWeight.Normal else FontWeight.SemiBold, lineHeight = 19.sp)
-    }
-}
-
-/** Gemini API key entry (the owner supplies it; free tier). Stored in the app's settings only. */
-@Composable
-private fun KeyField(hasKey: Boolean, onSave: (String) -> Unit) {
-    val c = LocalLuxe.current
-    var open by remember { mutableStateOf(false) }
-    var text by remember { mutableStateOf("") }
-    if (!open) {
-        Txt(
-            stringResource(if (hasKey) R.string.pk_key_set else R.string.pk_key_none),
-            Modifier.press { open = true }.padding(top = 8.dp),
-            size = 15.sp, color = if (hasKey) c.mute else c.acc, weight = FontWeight.SemiBold,
-        )
-    } else {
-        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(14.dp)).background(c.well).padding(horizontal = 10.dp), contentAlignment = Alignment.CenterStart) {
-                if (text.isEmpty()) Txt(stringResource(R.string.pk_key_hint), size = 14.sp, color = c.mute, maxLines = 1)
-                BasicTextField(
-                    text, { text = it }, singleLine = true,
-                    textStyle = TextStyle(color = c.ink, fontSize = 14.sp, fontFamily = DmSans),
-                    cursorBrush = SolidColor(c.acc),
-                )
-            }
-            Txt(
-                stringResource(R.string.pk_key_save),
-                Modifier.press { onSave(text); text = ""; open = false },
-                size = 15.sp, color = c.acc, weight = FontWeight.Bold,
-            )
-        }
     }
 }
