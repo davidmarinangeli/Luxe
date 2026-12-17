@@ -35,6 +35,8 @@ class PuckServer(
     private val asset: (String) -> ByteArray? = { null },
     private val onKey: (token: String, key: String) -> Unit = { _, _ -> },
     private val onClip: (model: String, name: String) -> Unit = { _, _ -> },
+    /** A puck upload started (true) or broke off before a photo came of it (false). */
+    private val onIncoming: (Boolean) -> Unit = {},
     /** The address the QR codes point at: the Wi-Fi one (tests pass the loopback). */
     private val address: () -> String? = { lanAddress() },
     private val onPhoto: (token: String, stage: String, file: File) -> Unit,
@@ -199,9 +201,11 @@ class PuckServer(
                 val t = valid(token)?.takeIf { it.stage == "before" || it.stage == "after" } ?: return respond(out, 410, "application/json", """{"ok":false,"error":"expired"}""")
                 val length = headers["content-length"]?.toIntOrNull() ?: return respond(out, 411, "text/plain", "length required")
                 if (length <= 0 || length > MAX_BYTES) return respond(out, 413, "text/plain", "too large")
-                val bytes = readFully(input, length) ?: return respond(out, 400, "text/plain", "short body")
+                onIncoming(true)
+                val bytes = readFully(input, length) ?: return onIncoming(false).also { respond(out, 400, "text/plain", "short body") }
                 // JPEG starts with FF D8; anything else is refused.
                 if (bytes.size < 3 || bytes[0] != 0xFF.toByte() || bytes[1] != 0xD8.toByte()) {
+                    onIncoming(false)
                     return respond(out, 415, "text/plain", "jpeg only")
                 }
                 tokens.remove(token)

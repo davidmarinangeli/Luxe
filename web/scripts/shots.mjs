@@ -48,6 +48,8 @@ const seed = {
   'mydrink.my_b': JSON.stringify({ name: 'Iced caramel latte', base: 'espresso_double', milk: 160, ice: true, plant: false, cupx: [{ k: 'CARAMEL_SAUCE', t: 2, x: '' }], topx: [{ k: 'CARAMEL_DRIZZLE', t: 0, x: '' }, { k: 'WHIPPED_CREAM', t: 0, x: '' }] }),
   'inv.oat.note': 'Oatly Barista', 'inv.chocolate.note': 'Lindt 70%',
   made: `froth_thick@${now - 3 * H};recipe_cortado@${now - 4 * H}`,
+  // The bitter shot's after photo, read by Gemini (its JPEG is not seeded: the bezel shows empty).
+  pucks: JSON.stringify([{ id: 1, atMillis: now - 2 * H, shotId: 6, stage: 'after', photo: 'none', verdict: 'Compact puck', checks: '+Dry surface\n!Dirty rim at 3 o\'clock', source: 'gemini', issue: 'ok' }]),
 };
 const screens = {
   home: { name: 'home' },
@@ -85,6 +87,10 @@ const screens = {
   beans_new: { name: 'beans', edit: 'new' },
   beans_switch: { name: 'beans', edit: 'switch', id: 2 },
   settings: { name: 'setup' },
+  puck: { name: 'puck', id: 'espresso_single' },
+  puck_after: { name: 'puck', shot: 7 },
+  puck_verdict: { name: 'puck', shot: 6 },
+  puck_nokey: { name: 'puck', id: 'espresso_single' },
 };
 const allSizes = {
   phone: { width: 393, height: 852 }, dock: { width: 829, height: 393 },
@@ -117,6 +123,8 @@ for (const [size, { sa, mobile, ...viewport }] of Object.entries(sizes)) for (co
     const page = await ctx.newPage();
     // The timer runs on a fake clock: a whole shot (first drop at 14.1 s, stop at 32.2 s) in no time.
     if (name.startsWith('timer_')) await page.clock.install();
+    // Puck screens: a Gemini key set, except the one that shows the check switched off.
+    if (name.startsWith('puck')) await page.addInitScript((on) => { if (on) localStorage.setItem('gemini.key', 'test-key'); else localStorage.removeItem('gemini.key'); }, name !== 'puck_nokey');
     await page.goto(url + '#' + encodeURIComponent(JSON.stringify(route)));
     if (name.startsWith('timer_')) {
       await page.getByRole('button', { name: 'Start', exact: true }).click();
