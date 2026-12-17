@@ -705,6 +705,7 @@
     <string name="pk_waiting_after">In attesa della foto dopo</string>
     <string name="pk_same_wifi">Telefono sulla stessa Wi-Fi, non sui dati mobili · %1$s</string>
     <string name="pk_no_wifi">Il dock non è sul Wi-Fi: niente QR per ora.</string>
+    <string name="pk_this_phone">Usa la fotocamera di questo telefono</string>
     <string name="pk_before">Prima</string>
     <string name="pk_after">Dopo</string>
     <string name="pk_before_brew">Prima dell\'erogazione</string>
@@ -712,6 +713,8 @@
     <string name="pk_received">Ricevuta %1$s</string>
     <string name="pk_scan_again">Inquadra il QR quando lo shot è finito</string>
     <string name="pk_scan_first">Inquadra il QR prima di erogare</string>
+    <string name="pk_photo_first">Scatta la foto prima di erogare</string>
+    <string name="pk_photo_again">Scatta la foto quando lo shot è finito</string>
     <string name="pk_verdict">Verdetto</string>
     <string name="pk_add_after">Aggiungi il dopo</string>
     <string name="pk_see_after">Vedi il dopo</string>

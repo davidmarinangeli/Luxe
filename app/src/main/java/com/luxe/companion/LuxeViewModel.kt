@@ -275,12 +275,22 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     fun keyQrUrl(): String? = server.newKeyUrl()
     fun clipsUploadUrl(modelId: String = currentProfile().model.id): String? = server.newClipsUrl(modelId)
 
-    private fun onPuckPhoto(token: String, stage: String, file: File) {
-        // An after-brew photo belongs to the shot just timed; a before-brew one is attached when the shot is saved.
-        val linkTo = if (stage == "after") shotId else null
+    /**
+     * A photo taken with this phone's own camera (one-device users: no QR to scan). The camera app wrote [raw];
+     * it is shrunk to the size the companion page sends, then goes the same way as an uploaded one.
+     */
+    fun addCameraPuck(stage: String, raw: File) {
         viewModelScope.launch {
-            val p = PuckEntity(atMillis = System.currentTimeMillis(), shotId = linkTo, stage = stage, path = file.path)
-            val done = analyse(p.copy(id = dao.insertPuck(p)))
+            val f = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.luxe.companion.puck.CameraPhoto.shrink(raw, File(getApplication<Application>().filesDir, "pucks"), stage)
+            } ?: return@launch
+            savePuck(stage, f)
+        }
+    }
+
+    private fun onPuckPhoto(token: String, stage: String, file: File) {
+        viewModelScope.launch {
+            val done = savePuck(stage, file)
             // The phone that sent the photo shows the verdict too.
             server.report(
                 token,
@@ -292,6 +302,13 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
                     .put("checks", org.json.JSONArray(done?.checks?.lines()?.filter { it.isNotBlank() } ?: emptyList<String>())),
             )
         }
+    }
+
+    /** Stores the photo's row and analyses it. An after-brew photo belongs to the shot just timed; a before-brew one is attached when the shot is saved. */
+    private suspend fun savePuck(stage: String, file: File): PuckEntity? {
+        val linkTo = if (stage == "after") shotId else null
+        val p = PuckEntity(atMillis = System.currentTimeMillis(), shotId = linkTo, stage = stage, path = file.path)
+        return analyse(p.copy(id = dao.insertPuck(p)))
     }
 
     /** A key sent from the companion page: saved, then tested, and the page shows the test's answer. */

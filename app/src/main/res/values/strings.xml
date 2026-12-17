@@ -704,6 +704,7 @@
     <string name="pk_waiting_after">Waiting for after photo</string>
     <string name="pk_same_wifi">Phone on same Wi-Fi (disable mobile data/VPN if blocked) · %1$s</string>
     <string name="pk_no_wifi">Dock is not on Wi-Fi: QR upload unavailable.</string>
+    <string name="pk_this_phone">Use this phone\'s camera</string>
     <string name="pk_before">Before</string>
     <string name="pk_after">After</string>
     <string name="pk_before_brew">Before brewing</string>
@@ -711,6 +712,8 @@
     <string name="pk_received">Received %1$s</string>
     <string name="pk_scan_again">Scan the QR once the shot finishes</string>
     <string name="pk_scan_first">Scan the QR before brewing</string>
+    <string name="pk_photo_first">Take the photo before brewing</string>
+    <string name="pk_photo_again">Take the photo once the shot finishes</string>
     <string name="pk_verdict">Verdict</string>
     <string name="pk_add_after">Add after photo</string>
     <string name="pk_see_after">View after</string>

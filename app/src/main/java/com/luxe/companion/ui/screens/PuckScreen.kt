@@ -64,6 +64,16 @@ import com.luxe.companion.R
 import com.luxe.companion.data.db.PuckEntity
 import com.luxe.companion.data.db.file
 import com.luxe.companion.ui.components.Cta
+import com.luxe.companion.ui.components.Ghost
+import com.luxe.companion.puck.CameraPhoto
+import android.app.ActivityManager
+import android.content.Context
+import android.content.Intent
+import android.provider.MediaStore
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import java.io.File
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Lab
 import com.luxe.companion.ui.components.Txt
@@ -111,10 +121,21 @@ fun PuckScreen(vm: LuxeViewModel, afterShot: Boolean, onContinue: () -> Unit) {
     var url by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(stage, used) {
         kotlinx.coroutines.delay(150) // let the server socket open
-        url = vm.puckUrl(stage)
+        url = PreviewHooks.fakeUrl ?: vm.puckUrl(stage)
     }
     // Before photo in: the next one to scan is the after photo.
     LaunchedEffect(before?.id) { if (before != null && stage == "before" && after == null && afterShot) stage = "after" }
+
+    // One device: take the photo with this phone's camera instead of scanning our own QR. Not on a kiosk dock
+    // (lock task blocks the camera app, and the dock's camera is too weak for pucks anyway).
+    val ctx = LocalContext.current
+    val camera = remember { canUseCamera(ctx) }
+    var camFile by rememberSaveable { mutableStateOf<String?>(null) }
+    val shoot = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val f = camFile?.let(::File)
+        camFile = null
+        if (ok && f != null) vm.addCameraPuck(stage, f)
+    }
 
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         /* ----- QR ----- */
@@ -137,7 +158,7 @@ fun PuckScreen(vm: LuxeViewModel, afterShot: Boolean, onContinue: () -> Unit) {
                         )
                     }
                 } else {
-                    AnimatedContent(u, transitionSpec = { (fadeIn(tween(300)) + scaleIn(initialScale = .92f)) togetherWith fadeOut(tween(120)) }, label = "qr") { Qr(it) }
+                    AnimatedContent(u, transitionSpec = { (fadeIn(tween(300)) + scaleIn(initialScale = .92f)) togetherWith fadeOut(tween(120)) }, label = "qr") { Qr(it, if (camera) 164.dp else 196.dp) }
                     // The Pixel must reach this address: same Wi-Fi, not mobile data.
                     Txt(
                         stringResource(R.string.pk_same_wifi, u.substringAfter("//").substringBefore("/p/")),
@@ -150,6 +171,15 @@ fun PuckScreen(vm: LuxeViewModel, afterShot: Boolean, onContinue: () -> Unit) {
                     Txt(stringResource(if (stage == "before") R.string.pk_waiting_before else R.string.pk_waiting_after), size = 14.sp, weight = FontWeight.Medium, color = c.soft, maxLines = 2)
                 }
             }
+            if (camera) {
+                Ghost(stringResource(R.string.pk_this_phone), Modifier.fillMaxWidth(), icon = Icons.Camera) {
+                    runCatching {
+                        val (f, uri) = CameraPhoto.target(ctx)
+                        camFile = f.path
+                        shoot.launch(uri)
+                    }
+                }
+            }
         }
 
         /* ----- one photo at a time; the other stage is a floating pill ----- */
@@ -157,7 +187,10 @@ fun PuckScreen(vm: LuxeViewModel, afterShot: Boolean, onContinue: () -> Unit) {
             val cur = if (stage == "before") before else after
             PhotoCard(
                 stringResource(if (stage == "before") R.string.pk_before_brew else R.string.pk_after_brew), cur,
-                hint = stringResource(if (stage == "before") R.string.pk_scan_first else R.string.pk_scan_again),
+                hint = stringResource(
+                    if (camera) (if (stage == "before") R.string.pk_photo_first else R.string.pk_photo_again)
+                    else if (stage == "before") R.string.pk_scan_first else R.string.pk_scan_again,
+                ),
             )
             val other = if (stage == "before") after else before
             // Before photo in: offer the after one. Otherwise switch to whichever other photo exists.
@@ -208,7 +241,18 @@ private fun Fab(label: String, add: Boolean, onClick: () -> Unit) =
     Pill(label, on = true, icon = if (add) Icons.Plus else Icons.Camera, onClick = onClick)
 
 @Composable
-private fun Qr(url: String) = com.luxe.companion.ui.components.QrCode(url, 196.dp)
+private fun Qr(url: String, size: androidx.compose.ui.unit.Dp) = com.luxe.companion.ui.components.QrCode(url, size)
+
+/** A camera app is there and the phone is not locked into the kiosk (lock task would block it). */
+private fun canUseCamera(ctx: Context): Boolean {
+    if (PreviewHooks.forceCamera != null) return PreviewHooks.forceCamera == true
+    val am = ctx.getSystemService(ActivityManager::class.java)
+    if (am != null && am.lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE) return false
+    return Intent(MediaStore.ACTION_IMAGE_CAPTURE).resolveActivity(ctx.packageManager) != null
+}
+
+/** Screenshot tests: Robolectric has no camera app. */
+object PreviewHooks { var forceCamera: Boolean? = null; var fakeUrl: String? = null }
 
 @Composable
 private fun Dots() {
