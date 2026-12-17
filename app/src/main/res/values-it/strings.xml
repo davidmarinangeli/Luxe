@@ -700,12 +700,18 @@
     <string name="cs_on_top">Versa sopra la bevanda.</string>
 
     <!-- Puck check -->
-    <string name="pk_scan">Scansiona con il telefono</string>
+    <string name="pk_scan">Scansiona con un altro telefono</string>
     <string name="pk_waiting_before">In attesa della foto prima</string>
     <string name="pk_waiting_after">In attesa della foto dopo</string>
     <string name="pk_same_wifi">Telefono sulla stessa Wi-Fi, non sui dati mobili · %1$s</string>
     <string name="pk_no_wifi">Il dock non è sul Wi-Fi: niente QR per ora.</string>
     <string name="pk_this_phone">Usa la fotocamera di questo telefono</string>
+    <string name="pk_hint_qr_cam">Inquadra il QR con un altro telefono, o usa la fotocamera di questo.</string>
+    <string name="pk_hint_qr">Inquadra il QR con il telefono.</string>
+    <string name="pk_receiving">Ricevo la foto…</string>
+    <string name="pk_preparing">Preparo la foto…</string>
+    <string name="pk_retake">Rifai la foto</string>
+    <string name="pk_nokey_short">Senza chiave Gemini controllo solo la qualità della foto.</string>
     <string name="pk_before">Prima</string>
     <string name="pk_after">Dopo</string>
     <string name="pk_before_brew">Prima dell\'erogazione</string>
@@ -713,8 +719,6 @@
     <string name="pk_received">Ricevuta %1$s</string>
     <string name="pk_scan_again">Inquadra il QR quando lo shot è finito</string>
     <string name="pk_scan_first">Inquadra il QR prima di erogare</string>
-    <string name="pk_photo_first">Scatta la foto prima di erogare</string>
-    <string name="pk_photo_again">Scatta la foto quando lo shot è finito</string>
     <string name="pk_verdict">Verdetto</string>
     <string name="pk_add_after">Aggiungi il dopo</string>
     <string name="pk_see_after">Vedi il dopo</string>

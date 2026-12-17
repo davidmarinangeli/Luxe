@@ -267,10 +267,14 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         asset = { name -> runCatching { app.assets.open(name).use { it.readBytes() } }.getOrNull() },
         onKey = { token, key -> onCompanionKey(token, key) },
         onClip = { _, _ -> viewModelScope.launch { com.luxe.companion.ui.components.ClipAssets.invalidate() } },
+        onIncoming = { started -> puckIncoming.value = if (started) "receiving" else null },
     ) { token, stage, file -> onPuckPhoto(token, stage, file) }
 
+    /** A puck photo on its way in, before its row exists: "receiving" (upload from the QR) or "preparing" (this phone's camera). */
+    val puckIncoming = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
     fun startPuckServer() = server.start()
-    fun stopPuckServer() = server.stop()
+    fun stopPuckServer() { server.stop(); puckIncoming.value = null }
     fun puckUrl(stage: String): String? = server.newUrl(stage)
     fun keyQrUrl(): String? = server.newKeyUrl()
     fun clipsUploadUrl(modelId: String = currentProfile().model.id): String? = server.newClipsUrl(modelId)
@@ -280,11 +284,12 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
      * it is shrunk to the size the companion page sends, then goes the same way as an uploaded one.
      */
     fun addCameraPuck(stage: String, raw: File) {
+        puckIncoming.value = "preparing"
         viewModelScope.launch {
             val f = withContext(kotlinx.coroutines.Dispatchers.IO) {
                 com.luxe.companion.puck.CameraPhoto.shrink(raw, File(getApplication<Application>().filesDir, "pucks"), stage)
-            } ?: return@launch
-            savePuck(stage, f)
+            }
+            if (f == null) puckIncoming.value = null else savePuck(stage, f)
         }
     }
 
@@ -308,7 +313,9 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun savePuck(stage: String, file: File): PuckEntity? {
         val linkTo = if (stage == "after") shotId else null
         val p = PuckEntity(atMillis = System.currentTimeMillis(), shotId = linkTo, stage = stage, path = file.path)
-        return analyse(p.copy(id = dao.insertPuck(p)))
+        val row = p.copy(id = dao.insertPuck(p))
+        puckIncoming.value = null
+        return analyse(row)
     }
 
     /** A key sent from the companion page: saved, then tested, and the page shows the test's answer. */

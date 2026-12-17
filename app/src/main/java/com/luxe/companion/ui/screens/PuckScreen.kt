@@ -97,34 +97,36 @@ import java.time.format.DateTimeFormatter
 private val HM = DateTimeFormatter.ofPattern("HH:mm")
 
 /**
- * Puck check: the dock shows a one-time QR, the owner photographs the portafilter with the Pixel,
- * the photo arrives here and gets our photo checks plus, with a key, a Gemini verdict.
- * The upload server runs only while this screen is open.
+ * Puck check, one stage at a time: before brewing from the guide, after brewing from the timer (the other stage is
+ * never shown). Left: how the photo gets here, a one-time QR for another phone and, on a phone that has one, this
+ * phone's own camera (the screen's one Cta). Right: what is happening, waiting → receiving or preparing → analysing →
+ * the verdict. Leaving is the round back button, not an action. The upload server runs only while this screen is open.
  */
 @Composable
 fun PuckScreen(vm: LuxeViewModel, afterShot: Boolean, onContinue: () -> Unit) {
     val c = LocalLuxe.current
     val pucks by vm.pucks.collectAsState()
     val settings by vm.settings.collectAsState()
+    val incomingNow by vm.puckIncoming.collectAsState()
+    val incoming = PreviewHooks.incoming ?: incomingNow
     val opened = remember { System.currentTimeMillis() - 30 * 60_000L }
-    var stage by rememberSaveable { mutableStateOf(if (afterShot) "after" else "before") }
+    val stage = if (afterShot) "after" else "before"
 
     DisposableEffect(Unit) {
         vm.startPuckServer()
         onDispose { vm.stopPuckServer() }
     }
-    val recent = pucks.filter { it.atMillis >= opened }
-    val before = recent.firstOrNull { it.stage == "before" }
-    val after = recent.firstOrNull { it.stage == "after" }
-    // A new URL whenever the stage changes or the last one was used.
-    val used = (if (stage == "before") before else after)?.id
+    val cur = pucks.firstOrNull { it.atMillis >= opened && it.stage == stage }
+    // A new URL whenever the last one was used.
     var url by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(stage, used) {
+    LaunchedEffect(cur?.id) {
         kotlinx.coroutines.delay(150) // let the server socket open
         url = PreviewHooks.fakeUrl ?: vm.puckUrl(stage)
     }
-    // Before photo in: the next one to scan is the after photo.
-    LaunchedEffect(before?.id) { if (before != null && stage == "before" && after == null && afterShot) stage = "after" }
+    // A photo in: the left card shows it; "Retake" brings the QR and the camera back.
+    var retake by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(cur?.id) { retake = false }
+    val capture = cur == null || retake || incoming != null
 
     // One device: take the photo with this phone's camera instead of scanning our own QR. Not on a kiosk dock
     // (lock task blocks the camera app, and the dock's camera is too weak for pucks anyway).
@@ -136,109 +138,118 @@ fun PuckScreen(vm: LuxeViewModel, afterShot: Boolean, onContinue: () -> Unit) {
         camFile = null
         if (ok && f != null) vm.addCameraPuck(stage, f)
     }
+    val takePhoto = {
+        runCatching {
+            val (f, uri) = CameraPhoto.target(ctx)
+            camFile = f.path
+            shoot.launch(uri)
+        }
+        Unit
+    }
+    val hasKey = geminiKey(settings) != null
 
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        /* ----- QR ----- */
-        Column(Modifier.width(232.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(
-                Modifier.weight(1f).fillMaxWidth().glass(24.dp).padding(horizontal = 14.dp, vertical = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Lab(stringResource(R.string.pk_scan))
-                val u = url
-                if (u == null) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(Modifier.size(56.dp).clip(CircleShape).background(c.chip), contentAlignment = Alignment.Center) {
-                            LuxeIcon(Icons.Wifi, 26.dp, c.mute)
-                        }
-                        Txt(
-                            stringResource(R.string.pk_no_wifi), size = 16.sp, color = c.soft, lineHeight = 22.sp,
-                            align = androidx.compose.ui.text.style.TextAlign.Center,
-                        )
-                    }
-                } else {
-                    AnimatedContent(u, transitionSpec = { (fadeIn(tween(300)) + scaleIn(initialScale = .92f)) togetherWith fadeOut(tween(120)) }, label = "qr") { Qr(it, if (camera) 164.dp else 196.dp) }
-                    // The Pixel must reach this address: same Wi-Fi, not mobile data.
-                    Txt(
-                        stringResource(R.string.pk_same_wifi, u.substringAfter("//").substringBefore("/p/")),
-                        size = 14.sp, lineHeight = 18.sp, color = c.mute, maxLines = 3, minSize = 12.sp,
-                        align = androidx.compose.ui.text.style.TextAlign.Center,
+        /* ----- left: back + title, then the QR (or the photo once it is in) ----- */
+        Column(Modifier.width(300.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BackButton(onContinue)
+                H(stringResource(if (afterShot) R.string.pk_after_brew else R.string.pk_before_brew), 24.sp, Modifier.weight(1f), maxLines = 1, minSize = 18.sp)
+            }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                if (capture) QrCard(url) else PhotoCard(cur!!)
+            }
+        }
+
+        /* ----- right: what is happening, then this phone's camera ----- */
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f).fillMaxWidth().glass(24.dp).padding(horizontal = 22.dp, vertical = 18.dp)) {
+                when {
+                    incoming != null -> Status(
+                        Icons.Camera,
+                        stringResource(if (incoming == "preparing") R.string.pk_preparing else R.string.pk_receiving), null, busy = true,
                     )
+                    capture -> Status(
+                        Icons.Camera,
+                        stringResource(if (afterShot) R.string.pk_waiting_after else R.string.pk_waiting_before),
+                        stringResource(if (camera) R.string.pk_hint_qr_cam else R.string.pk_hint_qr), busy = true,
+                    )
+                    cur!!.verdict == null || cur.id in vm.analysing -> Status(Icons.Camera, stringResource(R.string.pk_analysing), null, busy = true)
+                    else -> Verdict(cur, hasKey)
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Dots()
-                    Txt(stringResource(if (stage == "before") R.string.pk_waiting_before else R.string.pk_waiting_after), size = 14.sp, weight = FontWeight.Medium, color = c.soft, maxLines = 2)
+                if (!hasKey) {
+                    Txt(
+                        stringResource(R.string.pk_nokey_short), Modifier.padding(top = 8.dp),
+                        size = 14.sp, color = c.mute, lineHeight = 18.sp, maxLines = 2, minSize = 12.sp,
+                    )
+                    // A key built in from local.properties needs no field on the dock.
+                    if (BuildConfig.GEMINI_KEY.isBlank()) KeyField(false) { vm.put(GEMINI_KEY, it.trim()) }
                 }
             }
-            if (camera) {
-                Ghost(stringResource(R.string.pk_this_phone), Modifier.fillMaxWidth(), icon = Icons.Camera) {
-                    runCatching {
-                        val (f, uri) = CameraPhoto.target(ctx)
-                        camFile = f.path
-                        shoot.launch(uri)
-                    }
+            if ((camera && incoming == null) || !capture) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
+                    if (!capture) Ghost(stringResource(R.string.pk_retake), icon = Icons.Camera) { retake = true }
+                    if (camera && capture && incoming == null) Cta(stringResource(R.string.pk_this_phone), Modifier.width(320.dp), onClick = takePhoto)
                 }
             }
-        }
-
-        /* ----- one photo at a time; the other stage is a floating pill ----- */
-        Box(Modifier.weight(1f).fillMaxHeight()) {
-            val cur = if (stage == "before") before else after
-            PhotoCard(
-                stringResource(if (stage == "before") R.string.pk_before_brew else R.string.pk_after_brew), cur,
-                hint = stringResource(
-                    if (camera) (if (stage == "before") R.string.pk_photo_first else R.string.pk_photo_again)
-                    else if (stage == "before") R.string.pk_scan_first else R.string.pk_scan_again,
-                ),
-            )
-            val other = if (stage == "before") after else before
-            // Before photo in: offer the after one. Otherwise switch to whichever other photo exists.
-            val label = when {
-                stage == "before" && before != null && after == null -> stringResource(R.string.pk_add_after)
-                other != null -> stringResource(if (stage == "before") R.string.pk_see_after else R.string.pk_see_before)
-                else -> null
-            }
-            androidx.compose.animation.AnimatedVisibility(
-                label != null, Modifier.align(Alignment.BottomEnd).padding(16.dp),
-                enter = fadeIn(tween(300)) + scaleIn(initialScale = .8f), exit = fadeOut(tween(150)),
-            ) {
-                Fab(label.orEmpty(), add = other == null) { stage = if (stage == "before") "after" else "before" }
-            }
-        }
-
-        /* ----- verdict ----- */
-        Column(Modifier.width(222.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            val p = if (stage == "before") before else after
-            Column(Modifier.weight(1f).fillMaxWidth().glass(24.dp).padding(start = 16.dp, end = 14.dp, top = 16.dp, bottom = 14.dp)) {
-                Lab(stringResource(R.string.pk_verdict))
-                Column(Modifier.weight(1f).padding(top = 6.dp).verticalScroll(rememberScrollState())) {
-                    when {
-                        p == null -> H(stringResource(R.string.pk_none), 20.sp)
-                        p.verdict == null -> H(stringResource(R.string.pk_analysing), 20.sp)
-                        else -> {
-                            H(p.verdict, 20.sp, Modifier.padding(bottom = 6.dp), maxLines = 4, minSize = 16.sp)
-                            p.checks.orEmpty().lines().filter { it.isNotBlank() }.take(5).forEach { Check(it) }
-                        }
-                    }
-                }
-                val hasKey = geminiKey(settings) != null
-                Txt(
-                    stringResource(if (hasKey) R.string.pk_rules else R.string.pk_rules_nokey),
-                    Modifier.padding(top = 8.dp), size = 14.sp, color = c.mute, lineHeight = 18.sp, maxLines = 3, minSize = 12.sp,
-                )
-                // A key built in from local.properties needs no field on the dock.
-                if (BuildConfig.GEMINI_KEY.isBlank()) KeyField(hasKey) { vm.put(GEMINI_KEY, it.trim()) }
-            }
-            Cta(stringResource(if (afterShot) R.string.pk_back_timer else R.string.pk_continue), Modifier.fillMaxWidth(), onClick = onContinue)
         }
     }
 }
 
-/** Floating chip over the photo: add the after photo, or switch to the other one. */
+/** The QR another phone scans (same Wi-Fi), or why there is none. */
 @Composable
-private fun Fab(label: String, add: Boolean, onClick: () -> Unit) =
-    Pill(label, on = true, icon = if (add) Icons.Plus else Icons.Camera, onClick = onClick)
+private fun QrCard(url: String?) {
+    val c = LocalLuxe.current
+    Column(
+        Modifier.fillMaxSize().glass(24.dp).padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Lab(stringResource(R.string.pk_scan))
+        if (url == null) {
+            Box(Modifier.size(56.dp).clip(CircleShape).background(c.chip), contentAlignment = Alignment.Center) { LuxeIcon(Icons.Wifi, 26.dp, c.mute) }
+            Txt(
+                stringResource(R.string.pk_no_wifi), size = 15.sp, color = c.soft, lineHeight = 20.sp,
+                align = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        } else {
+            AnimatedContent(url, transitionSpec = { (fadeIn(tween(300)) + scaleIn(initialScale = .92f)) togetherWith fadeOut(tween(120)) }, label = "qr") { Qr(it, 188.dp) }
+            // The other phone must reach this address: same Wi-Fi, not mobile data.
+            Txt(
+                stringResource(R.string.pk_same_wifi, url.substringAfter("//").substringBefore("/p/")),
+                size = 13.sp, lineHeight = 17.sp, color = c.mute, maxLines = 2, minSize = 11.sp,
+                align = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
+    }
+}
+
+/** The right panel while there is no verdict yet: one icon, one line, maybe one hint, a pulse while it waits. */
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.Status(icon: com.luxe.companion.ui.components.IconSpec, title: String, hint: String?, busy: Boolean) {
+    val c = LocalLuxe.current
+    Column(
+        Modifier.weight(1f).fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+    ) {
+        Box(Modifier.size(64.dp).clip(CircleShape).background(c.chip), contentAlignment = Alignment.Center) { LuxeIcon(icon, 28.dp, c.soft) }
+        H(title, 24.sp, maxLines = 2, minSize = 18.sp)
+        if (hint != null) Txt(hint, size = 16.sp, color = c.soft, lineHeight = 22.sp, maxLines = 2, align = androidx.compose.ui.text.style.TextAlign.Center)
+        if (busy) Dots()
+    }
+}
+
+/** The verdict: Gemini's (or the photo checks') headline and up to five checks. */
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.Verdict(p: PuckEntity, hasKey: Boolean) {
+    val c = LocalLuxe.current
+    Lab(stringResource(R.string.pk_verdict))
+    Column(Modifier.weight(1f).padding(top = 6.dp).verticalScroll(rememberScrollState())) {
+        H(p.verdict.orEmpty(), 22.sp, Modifier.padding(bottom = 6.dp), maxLines = 3, minSize = 16.sp)
+        p.checks.orEmpty().lines().filter { it.isNotBlank() }.take(5).forEach { Check(it) }
+    }
+    if (hasKey) Txt(stringResource(R.string.pk_rules), Modifier.padding(top = 8.dp), size = 13.sp, color = c.mute, lineHeight = 17.sp, maxLines = 2, minSize = 11.sp)
+}
 
 @Composable
 private fun Qr(url: String, size: androidx.compose.ui.unit.Dp) = com.luxe.companion.ui.components.QrCode(url, size)
@@ -252,7 +263,7 @@ private fun canUseCamera(ctx: Context): Boolean {
 }
 
 /** Screenshot tests: Robolectric has no camera app. */
-object PreviewHooks { var forceCamera: Boolean? = null; var fakeUrl: String? = null }
+object PreviewHooks { var forceCamera: Boolean? = null; var fakeUrl: String? = null; var incoming: String? = null }
 
 @Composable
 private fun Dots() {
@@ -266,28 +277,11 @@ private fun Dots() {
     }
 }
 
+/** The photo that came in, round in the steel bezel, with when it arrived. */
 @Composable
-private fun PhotoCard(title: String, p: PuckEntity?, hint: String) {
+private fun PhotoCard(p: PuckEntity) {
     val c = LocalLuxe.current
-    if (p == null) {
-        Column(
-            Modifier.fillMaxSize()
-                .drawBehind {
-                    drawRoundRect(
-                        c.edge, style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(22.dp.toPx()),
-                    )
-                }.padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        ) {
-            Box(Modifier.size(64.dp).clip(CircleShape).background(c.chip), contentAlignment = Alignment.Center) { LuxeIcon(Icons.Camera, 28.dp, c.soft) }
-            H(title, 24.sp, maxLines = 2)
-            Txt(hint, size = 16.sp, color = c.soft, lineHeight = 22.sp, align = androidx.compose.ui.text.style.TextAlign.Center)
-        }
-        return
-    }
-    val filesDir = androidx.compose.ui.platform.LocalContext.current.filesDir
+    val filesDir = LocalContext.current.filesDir
     val bmp by produceState<ImageBitmap?>(null, p.path) {
         value = withContext(Dispatchers.IO) {
             val o = BitmapFactory.Options().apply { inSampleSize = 2 }
@@ -295,19 +289,15 @@ private fun PhotoCard(title: String, p: PuckEntity?, hint: String) {
         }
     }
     Column(
-        Modifier.fillMaxSize().glass(24.dp).padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 14.dp),
+        Modifier.fillMaxSize().glass(24.dp).padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(Modifier.fillMaxWidth()) {
-            Lab(title, Modifier.weight(1f))
-            Txt(stringResource(R.string.pk_received, Instant.ofEpochMilli(p.atMillis).atZone(ZoneId.systemDefault()).format(HM)), size = 14.sp, color = c.mute, maxLines = 1)
-        }
+        Txt(stringResource(R.string.pk_received, Instant.ofEpochMilli(p.atMillis).atZone(ZoneId.systemDefault()).format(HM)), size = 14.sp, color = c.mute, maxLines = 1)
         // The photo takes all the height that is left.
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
             val d = minOf(maxWidth, maxHeight)
             Box(Modifier.size(d).steel(), contentAlignment = Alignment.Center) {
                 bmp?.let { Image(it, null, Modifier.size(d * .86f).clip(CircleShape), contentScale = ContentScale.Crop) }
-                    ?: Txt(stringResource(R.string.pk_analysing), size = 14.sp, color = c.soft)
             }
         }
     }

@@ -1001,3 +1001,26 @@ button.step-ear { align-self: flex-start; }
   .tiles.wide .tile-s { padding: 6px 14px 8px; }
   .tiles.wide .tv { line-height: 26px; }
 }
+
+/* Puck check, one stage at a time (David, 2026-12-17): back + title and the framing/photo on the left, the status
+   (waiting → preparing → analysing → verdict) on the right with the one action under it. */
+.pk-status { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 8px 0; }
+.pk-status .head { margin: 0; font-size: 24px; line-height: 30px; }
+.pk-status .soft { margin: 0; font-size: 16px; line-height: 22px; max-width: 360px; }
+.pk-dots { display: flex; gap: 3px; }
+.pk-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--acc); animation: pkDot .6s ease-in-out infinite alternate; }
+.pk-dots i:nth-child(2) { animation-delay: .2s; } .pk-dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes pkDot { from { opacity: .25; } to { opacity: 1; } }
+.pk-verdict > .caption { margin: 8px 0 0; color: var(--mute); }
+.pk-actions { display: flex; gap: 12px; justify-content: flex-end; align-items: center; }
+.pk-actions .cta-ring { flex: 1; }
+.puck .title-row .title { margin: 0; }
+.puck .pk-photo { align-items: center; }
+@media (min-width: 820px) and (orientation: landscape) {
+  .puck .pk-body { grid-template-columns: 300px minmax(0, 1fr); }
+  .pk-left { gap: 10px; }
+  .pk-right .pk-verdict { flex: 1; min-height: 0; }
+  .pk-actions .cta-ring { flex: 0 1 320px; }
+  .puck .title-row .title { font-size: 24px; }
+}
+.puck:not(.dock) .pk-frame { flex: none; height: 150px; }
