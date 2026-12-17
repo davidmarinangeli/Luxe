@@ -4,7 +4,7 @@ import type { ComponentChildren } from 'preact';
 import { t } from './i18n';
 
 /** True on the dock's landscape layout (the same media query as styles.css), live as the window turns. */
-const DOCK = '(min-width: 820px) and (orientation: landscape)';
+const DOCK = '(min-width: 640px) and (orientation: landscape)';
 export function useDock(): boolean {
   const [on, setOn] = useState(() => matchMedia(DOCK).matches);
   useEffect(() => {

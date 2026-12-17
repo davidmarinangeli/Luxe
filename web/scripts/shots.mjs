@@ -86,11 +86,30 @@ const screens = {
   beans_switch: { name: 'beans', edit: 'switch', id: 2 },
   settings: { name: 'setup' },
 };
-const sizes = { phone: { width: 393, height: 852 }, dock: { width: 829, height: 393 } };
+const allSizes = {
+  phone: { width: 393, height: 852 }, dock: { width: 829, height: 393 },
+  // iPhones on their side, with the safe-area insets iOS reports (notch on one side, the same inset mirrored on the
+  // other, home bar at the bottom). Chromium has no notch, so the insets are set on the --sa-* properties instead.
+  // They run as mobile, so the viewport tag (fit.ts) scales the dock's layout down to them as on the phone.
+  iphone: { width: 812, height: 375, sa: { l: 44, r: 44, b: 21 }, mobile: true },
+  iphone_safari: { width: 812, height: 330, sa: { l: 44, r: 44, b: 21 }, mobile: true },
+  iphone_max: { width: 932, height: 430, sa: { l: 59, r: 59, b: 21 }, mobile: true },
+  iphone_se: { width: 667, height: 375, mobile: true },
+};
+// SHOTS_SIZES=iphone,iphone_se picks others; phone and dock by default.
+const sizes = Object.fromEntries((process.env.SHOTS_SIZES ?? 'phone,dock').split(',').map((k) => [k, allSizes[k]]));
 
 const browser = await chromium.launch();
-for (const [size, viewport] of Object.entries(sizes)) for (const theme of ['dark', 'light']) {
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, locale: 'en-GB', colorScheme: theme });
+for (const [size, { sa, mobile, ...viewport }] of Object.entries(sizes)) for (const theme of ['dark', 'light']) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, locale: 'en-GB', colorScheme: theme,
+    ...(mobile ? { isMobile: true, hasTouch: true, screen: viewport } : {}) });
+  // On 'interactive', before the app's module runs (fit.ts reads the insets at start, as iOS gives them at once).
+  if (sa) await ctx.addInitScript((sa) => document.addEventListener('readystatechange', () => {
+    if (document.readyState !== 'interactive') return;
+    const st = document.createElement('style');
+    st.textContent = `:root:root { ${Object.entries(sa).map(([k, v]) => `--sa-${k}: ${v}px;`).join(' ')} }`;
+    document.head.append(st);
+  }), sa);
   // Every screen starts from the same seeded log (a timed shot on one page must not show up in the next one's log).
   await ctx.addInitScript((s) => { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); sessionStorage.setItem('seeded', '1'); } }, { ...seed, theme });
   for (const [name, route] of Object.entries(screens)) {
@@ -109,7 +128,7 @@ for (const [size, viewport] of Object.entries(sizes)) for (const theme of ['dark
     }
     await page.waitForTimeout(name.startsWith('brew_') ? 3000 : 1200);
     await page.screenshot({ path: `${out}/${size}_${name}_${theme}.png` });
-    if (process.env.SHOTS_LOG) console.log(size, name, theme);
+    if (process.env.SHOTS_LOG) console.log(size, name, theme, await page.evaluate(() => [innerWidth, visualViewport.scale, document.documentElement.scrollWidth, document.documentElement.scrollHeight]));
     await page.close();
   }
   await ctx.close();
