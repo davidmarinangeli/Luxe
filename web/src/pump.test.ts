@@ -2,7 +2,7 @@
 // must switch on and off at the same samples as PumpDetector.kt did.
 import { describe, expect, it } from 'vitest';
 import parity from './gen/parity.json';
-import { PumpDetector, RATE } from './pump';
+import { PumpDetector, RATE, pumpRun } from './pump';
 
 type Spec = { name: string; hz: number; seconds: number; noise: number; voice?: number; seed: number; bursts: number[][]; expect: { on: boolean; sample: number }[] };
 
@@ -32,4 +32,19 @@ describe('pump ear parity with the phone', () => {
       expect(got).toEqual(s.expect);
     });
   }
+});
+
+describe('pump runs, as pumpRun() on the phone', () => {
+  it('espresso: pulse then main, a missed pulse still ends', () => {
+    expect(pumpRun(1300, 0, false, false)).toBe('pulse');
+    expect(pumpRun(20000, 1, false, false)).toBe('main');
+    expect(pumpRun(20000, 0, false, false)).toBe('main');
+  });
+  it('americano: the water first does not end the shot', () => {
+    expect(pumpRun(40000, 0, true, false)).toBe('water');
+    expect(pumpRun(1300, 0, true, true)).toBe('pulse');
+    expect(pumpRun(20000, 1, true, true)).toBe('main');
+    expect(pumpRun(20000, 0, true, true)).toBe('main');
+    expect(pumpRun(20000, 1, true, false)).toBe('main');
+  });
 });

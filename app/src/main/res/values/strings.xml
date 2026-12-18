@@ -158,6 +158,7 @@
     <string name="timer_press_sub">Starts automatically when the pump kicks in</string>
     <string name="timer_ready_manual">Tap Start when you press START BREW</string>
     <string name="timer_pre">Pre-infusion: pump resumes automatically</string>
+    <string name="timer_water">Americano: water first, the timer restarts with the espresso</string>
     <string name="timer_main">Stops automatically when the pump stops</string>
     <string name="timer_heard_stop">Stopped by pump</string>
     <string name="timer_manual_start">Start manually</string>

@@ -30,6 +30,7 @@ import com.luxe.companion.data.db.SettingEntity
 import com.luxe.companion.data.db.ShotEntity
 import com.luxe.companion.data.machine.BrewTemp
 import com.luxe.companion.data.machine.Drink
+import com.luxe.companion.data.machine.DrinkKind
 import com.luxe.companion.data.machine.Strength
 import com.luxe.companion.data.db.PuckEntity
 import com.luxe.companion.data.db.file
@@ -96,6 +97,20 @@ sealed interface GemState {
 
 /** A pump run at least this long is the main extraction; shorter ones are the pre-infusion pulse. */
 private const val MAIN_MIN_MS = 5_000L
+
+/** What a pump run that just stopped was. */
+enum class PumpRun { PULSE, WATER, MAIN }
+
+/**
+ * Names a finished pump run. Short runs are the pre-infusion pulse. On an americano the machine pours the hot
+ * water with the same pump (owner, 2026-12-18: the timer stopped as soon as the water was in), so a long run
+ * before any pulse is the water, once; the long run after the pulse is the espresso and ends the shot.
+ */
+fun pumpRun(ms: Long, pulses: Int, americano: Boolean, waterDone: Boolean): PumpRun = when {
+    ms < MAIN_MIN_MS -> PumpRun.PULSE
+    americano && pulses == 0 && !waterDone -> PumpRun.WATER
+    else -> PumpRun.MAIN
+}
 
 class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     private val dao = LuxeDatabase.get(app).dao()
@@ -695,15 +710,33 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     private var runStartedAt = 0L
     /** Short pump runs (pre-infusion pulses) heard in this shot. */
     private var pulses = 0
+    /** An americano's hot water has been poured; the next pump start is the espresso and restarts the clock. */
+    private var waterDone = false
+    /** An americano heard from its start whose espresso has not begun yet: the pump is pouring (or about to pour) the water. */
+    var americanoWater by mutableStateOf(false)
+        private set
 
     /**
      * Pump on/off from the microphone. The machine pumps ~1.3 s, pauses ~9 s, then runs the main
-     * extraction; a run of [MAIN_MIN_MS] or more that stops ends the shot.
+     * extraction; a run of [MAIN_MIN_MS] or more that stops ends the shot. An americano pours its water
+     * first: that run is skipped and the espresso after it is timed from its own first pulse ([pumpRun]).
      */
     private fun onPump(on: Boolean, at: Long) {
         pumpOn = on
         if (on) {
-            if (phase == TimerPhase.READY) { startShot(at); heard = true }
+            if (phase == TimerPhase.READY) {
+                startShot(at)
+                heard = true
+                americanoWater = setup?.drink?.kind == DrinkKind.AMERICANO
+            }
+            if (phase == TimerPhase.RUNNING && waterDone && americanoWater) {
+                // The water is in; the espresso starts now and is timed like any shot.
+                startedAt = at
+                elapsedS = 0.0
+                firstDripS = null
+                americanoWater = false
+                probe.mark("espresso")
+            }
             if (phase == TimerPhase.RUNNING) {
                 runStartedAt = maxOf(at, startedAt)
                 // The run after the pre-infusion pause is the main extraction.
@@ -712,12 +745,20 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         if (phase != TimerPhase.RUNNING || runStartedAt == 0L) return
-        if (at - runStartedAt >= MAIN_MIN_MS) {
-            if (mainStartS == null) mainStartS = (runStartedAt - startedAt) / 1000.0
-            stopShot(at)
-        } else {
-            pulses++
-            runStartedAt = 0L
+        val americano = setup?.drink?.kind == DrinkKind.AMERICANO
+        when (pumpRun(at - runStartedAt, pulses, americano, waterDone)) {
+            PumpRun.MAIN -> {
+                if (mainStartS == null) mainStartS = (runStartedAt - startedAt) / 1000.0
+                stopShot(at)
+            }
+            PumpRun.WATER -> {
+                waterDone = true
+                runStartedAt = 0L
+            }
+            PumpRun.PULSE -> {
+                pulses++
+                runStartedAt = 0L
+            }
         }
     }
 
@@ -827,7 +868,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         ticker?.cancel()
         elapsedS = (at - startedAt) / 1000.0
         // Stopped by hand during a long pump run: that run was the main extraction.
-        if (mainStartS == null && pumpOn && runStartedAt > 0 && at - runStartedAt >= MAIN_MIN_MS) mainStartS = (runStartedAt - startedAt) / 1000.0
+        if (mainStartS == null && !americanoWater && pumpOn && runStartedAt > 0 && at - runStartedAt >= MAIN_MIN_MS) mainStartS = (runStartedAt - startedAt) / 1000.0
         probe.mark("stop")
         phase = TimerPhase.DONE
         val s = setup ?: return
@@ -864,6 +905,8 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         mainStartS = null
         runStartedAt = 0L
         pulses = 0
+        waterDone = false
+        americanoWater = false
         yieldTouched = false
         doseTouched = false
     }

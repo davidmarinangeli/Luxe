@@ -10,13 +10,12 @@ import { PRE_INFUSION_S, expectedSeconds, timeBand, usualYield, target, type Sho
 import { activeBean, addMade, addShot, get, mineKey, num0, recKey, shots, tempKey, updateShot, DEFAULT_GRIND } from '../store';
 import { Cta, EarRow, Ghost, Icon, Lab } from '../ui';
 import { Ear, type EarState } from '../ear';
+import { MAIN_MIN_MS, pumpRun } from '../pump';
 import { linkBefore } from '../puck';
 import { s1, type Go } from '../nav';
 import { BrewTags, Header } from './brew';
 
 const RING_S = 40; // the ring's full turn, as RING_SECONDS on the phone
-/** A pump run at least this long is the main extraction, shorter ones are the pre-infusion pulse (MAIN_MIN_MS). */
-const MAIN_MIN_MS = 5000;
 type Phase = 'ready' | 'running' | 'done';
 
 /** Half-second rounding of the window edges, as the phone writes them. */
@@ -109,24 +108,35 @@ export function Timer({ d, from, go, mainsHz }: { d: Drink; from?: string; go: G
   const [shot, setShot] = useState<Shot | null>(null);
   const [mainStartS, setMainStartS] = useState<number | null>(null);
   const [heard, setHeard] = useState(false);
+  // An americano heard from its start whose espresso has not begun: the pump pours the water first.
+  const [water, setWater] = useState(false);
   const [pumpOn, setPumpOn] = useState(false);
   const [ear, setEarState] = useState<EarState>('off');
   const [, tick] = useState(0);
   // The pump's state machine runs on refs: its events come from the audio thread, outside a render.
-  const live = useRef({ startAt: null as number | null, stopped: false, runAt: 0, pulses: 0, main: null as number | null, pumpOn: false });
+  const live = useRef({ startAt: null as number | null, stopped: false, runAt: 0, pulses: 0, main: null as number | null, pumpOn: false, waterDone: false, water: false });
   const stopRef = useRef<(at: number) => void>(() => {});
   const earRef = useRef<Ear | null>(null);
   const hasKey = geminiKey() != null;
   const micOn = get('audio.pump') !== 'off' && Ear.supported();
   const begin = (at: number) => {
-    Object.assign(live.current, { startAt: at, stopped: false, runAt: 0, pulses: 0, main: null });
-    setStartAt(at);
+    Object.assign(live.current, { startAt: at, stopped: false, runAt: 0, pulses: 0, main: null, waterDone: false, water: false });
+    setStartAt(at); setWater(false);
   };
+  const americano = d.kind === 'americano';
   const onPump = (on: boolean, at: number) => {
     const L = live.current;
     L.pumpOn = on; setPumpOn(on);
     if (on) {
-      if (L.startAt == null) { begin(at); setHeard(true); }
+      if (L.startAt == null) {
+        begin(at); setHeard(true);
+        L.water = americano; setWater(americano);
+      }
+      if (L.startAt != null && !L.stopped && L.waterDone && L.water) {
+        // The water is in; the espresso starts now and is timed like any shot.
+        L.startAt = at; setStartAt(at); setDripAt(null);
+        L.water = false; setWater(false);
+      }
       if (L.startAt != null && !L.stopped) {
         L.runAt = Math.max(at, L.startAt);
         // The run after the pre-infusion pause is the main extraction.
@@ -135,10 +145,12 @@ export function Timer({ d, from, go, mainsHz }: { d: Drink; from?: string; go: G
       return;
     }
     if (L.startAt == null || L.stopped || L.runAt === 0) return;
-    if (at - L.runAt >= MAIN_MIN_MS) {
+    const run = pumpRun(at - L.runAt, L.pulses, americano, L.waterDone);
+    if (run === 'main') {
       if (L.main == null) { L.main = (L.runAt - L.startAt) / 1000; setMainStartS(L.main); }
       stopRef.current(at);
-    } else { L.pulses++; L.runAt = 0; }
+    } else if (run === 'water') { L.waterDone = true; L.runAt = 0; }
+    else { L.pulses++; L.runAt = 0; }
   };
   const listen = () => {
     if (!earRef.current) earRef.current = Ear.pump(mainsHz, (on, at) => onPump(on, at), setEarState);
@@ -179,7 +191,7 @@ export function Timer({ d, from, go, mainsHz }: { d: Drink; from?: string; go: G
     if (L.startAt == null || L.stopped) return;
     L.stopped = true;
     // Stopped by hand during a long pump run: that run was the main extraction.
-    if (L.main == null && L.pumpOn && L.runAt > 0 && at - L.runAt >= MAIN_MIN_MS) { L.main = (L.runAt - L.startAt) / 1000; setMainStartS(L.main); }
+    if (L.main == null && !L.water && L.pumpOn && L.runAt > 0 && at - L.runAt >= MAIN_MIN_MS) { L.main = (L.runAt - L.startAt) / 1000; setMainStartS(L.main); }
     setStopAt(at);
     const startAt = L.startAt;
     const sec = (at - startAt) / 1000;
@@ -196,8 +208,8 @@ export function Timer({ d, from, go, mainsHz }: { d: Drink; from?: string; go: G
   };
   stopRef.current = stop;
   const reset = () => {
-    Object.assign(live.current, { startAt: null, stopped: false, runAt: 0, pulses: 0, main: null });
-    setStartAt(null); setDripAt(null); setStopAt(null); setShot(null); setMainStartS(null); setHeard(false);
+    Object.assign(live.current, { startAt: null, stopped: false, runAt: 0, pulses: 0, main: null, waterDone: false, water: false });
+    setWater(false); setStartAt(null); setDripAt(null); setStopAt(null); setShot(null); setMainStartS(null); setHeard(false);
   };
 
   const windowLine = !timed ? t('no_time_target')
@@ -205,7 +217,7 @@ export function Timer({ d, from, go, mainsHz }: { d: Drink; from?: string; go: G
       : mine ? t('timer_window_mine', half(band[0]), half(band[1])) : t('timer_window', band[0], band[1]);
   const verdict = main == null ? '' : main < band[0] ? t('timer_window_under') : main > band[1] ? t('timer_window_over') : t('timer_window_in');
   const hint = phase === 'running'
-    ? heard && mainStartS == null ? t('timer_pre') : heard || pumpOn ? t('timer_main') : dripAt == null && timed ? t('timer_wait_drip') : t('timer_wait_stop')
+    ? water ? t('timer_water') : heard && mainStartS == null ? t('timer_pre') : heard || pumpOn ? t('timer_main') : dripAt == null && timed ? t('timer_wait_drip') : t('timer_wait_stop')
     : heard ? t('timer_heard_stop') : t('timer_stopped');
   const row = (label: string, v: string | null, accent = false) => <div class="phase"><span>{label}</span><b class={accent ? 'acc' : ''}>{v ?? '—'}</b></div>;
   const done = phase === 'done';
@@ -234,7 +246,7 @@ export function Timer({ d, from, go, mainsHz }: { d: Drink; from?: string; go: G
           </div>
         </div>
         <div class="timer-ring">
-          <Ring phase={phase} s={s} drip={drip} band={timed ? band : null} estimate={estimate} hint={hint} main={mainStartS} heard={heard} listening={listening} />
+          <Ring phase={phase} s={s} drip={drip} band={timed ? band : null} estimate={estimate} hint={hint} main={mainStartS} heard={heard && !water} listening={listening} />
           {!done && listening ? (
             <div class="under-ring"><EarRow text={t(pumpOn ? 'pump_on' : 'step_brew_listening')} heard={pumpOn} level={earLevel} /></div>
           ) : !done && micOn && ear !== 'unsupported' ? (

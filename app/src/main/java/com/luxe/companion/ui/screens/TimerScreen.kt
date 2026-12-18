@@ -422,6 +422,7 @@ private fun ShotRing(vm: LuxeViewModel, timed: Boolean, ringSize: androidx.compo
                     when {
                         main != null -> R.string.seconds_main
                         estimate -> R.string.seconds_est
+                        vm.americanoWater && phase == TimerPhase.RUNNING -> R.string.seconds
                         vm.heard && phase == TimerPhase.RUNNING -> R.string.seconds_pre
                         else -> R.string.seconds
                     },
@@ -440,6 +441,7 @@ private fun ShotRing(vm: LuxeViewModel, timed: Boolean, ringSize: androidx.compo
                 TimerPhase.READY -> stringResource(R.string.timer_ready)
                 TimerPhase.RUNNING -> stringResource(
                     when {
+                        vm.americanoWater -> R.string.timer_water
                         vm.heard && main == null -> R.string.timer_pre
                         vm.heard || vm.pumpOn -> R.string.timer_main
                         else -> R.string.timer_wait_stop
