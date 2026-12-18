@@ -158,6 +158,7 @@
     <string name="timer_press_sub">Parto da solo quando sento la pompa</string>
     <string name="timer_ready_manual">Tocca Avvia quando premi START BREW</string>
     <string name="timer_pre">Pre-infusione: la pompa riparte da sola</string>
+    <string name="timer_water">Americano: prima l\'acqua, riparto con l\'espresso</string>
     <string name="timer_main">Mi fermo quando la pompa si spegne</string>
     <string name="timer_heard_stop">Fermato dalla pompa</string>
     <string name="timer_manual_start">Avvia a mano</string>

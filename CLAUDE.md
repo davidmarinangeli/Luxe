@@ -131,7 +131,9 @@ everything is still open.
   `tools/dock/audio/`, skips if absent): edges within 0.1–0.3 s. Each shot: ~1.3 s pump pulse, ~9 s pause
   (pre-infusion), main run. The timer starts on the first pulse, a run ≥ 5 s that stops ends the shot,
   `shot.mainStartS` (Room v4) stores when the main run began; the coach and the 25–30 s window use the
-  main run (hand-timed shots: total − 10 s, marked estimated). "Avvia a mano"/Stop remain. Not yet tried
+  main run (hand-timed shots: total − 10 s, marked estimated). "Avvia a mano"/Stop remain. Americano (2026-12-18, owner: the timer stopped right after the water): the same pump pours the hot
+  water first, so on an americano a long run before any pulse is the water (`pumpRun` → WATER, once); the next pump
+  start restarts the clock ("Americano: prima l'acqua…") and the espresso after it ends the shot. Web mirrors it (`pump.ts`). Not yet tried
   live on the machine.
 - Grinder ear (2026-12-09, untuned, backlog item "auto-advance Macina → Pressa"): `audio/GrindDetector.kt`.
   The grinder is loud steady broadband noise, unlike the 50 Hz pump and unlike speech. Every 100 ms: level of the

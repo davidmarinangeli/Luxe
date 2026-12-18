@@ -70,3 +70,19 @@ export class PumpDetector {
 }
 
 const db = (v: number) => 10 * Math.log10(v + 1);
+
+/** A pump run at least this long is the main extraction, shorter ones are the pre-infusion pulse (MAIN_MIN_MS). */
+export const MAIN_MIN_MS = 5000;
+
+export type PumpRun = 'pulse' | 'water' | 'main';
+
+/**
+ * Names a finished pump run, as pumpRun() in LuxeViewModel.kt. Short runs are the pre-infusion pulse. An americano
+ * pours its hot water with the same pump, so a long run before any pulse is the water, once; the long run after the
+ * pulse is the espresso and ends the shot.
+ */
+export function pumpRun(ms: number, pulses: number, americano: boolean, waterDone: boolean): PumpRun {
+  if (ms < MAIN_MIN_MS) return 'pulse';
+  if (americano && pulses === 0 && !waterDone) return 'water';
+  return 'main';
+}
