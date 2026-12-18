@@ -383,10 +383,12 @@ em { font-style: normal; color: var(--acc); font-weight: 600; }
 
 /* ---------- Wide landscape (tablet, desktop, a phone on its side): the dock's own layout ---------- */
 @media (min-width: 640px) and (orientation: landscape) {
-  .app { max-width: 1180px; padding-left: calc(96px + var(--sa-l)); padding-right: var(--sa-r); }
+  .app { max-width: 1180px; padding-left: 64px; padding-right: var(--sa-r); }
   .app.with-tabs { padding-bottom: 0; }
-  .tabbar { left: calc(14px + var(--sa-l)); top: calc(14px + var(--sa-t)); bottom: calc(14px + var(--sa-b)); transform: none; width: 64px; height: auto; flex-direction: column; justify-content: center; gap: 10px; }
-  .tab { flex: none; height: 60px; }
+  /* Mirror Android's NavRail: 2 icons above and 2 below the left notch, so the rail sits flush on the left edge. */
+  .tabbar { left: 8px; top: calc(14px + var(--sa-t)); bottom: calc(14px + var(--sa-b)); transform: none; width: 52px; height: auto; flex-direction: column; justify-content: flex-start; gap: 8px; }
+  .tab { flex: none; height: 46px; }
+  .tab:nth-child(2) { margin-bottom: auto; }
   .tab span { display: none; }
   .page { padding: calc(22px + var(--sa-t)) 24px calc(24px + var(--sa-b)) 8px; }
   .usual { grid-template-columns: repeat(5, 1fr); }
@@ -425,10 +427,10 @@ em { font-style: normal; color: var(--acc); font-weight: 600; }
 /* The dock's landscape screens fill the viewport exactly, like the phone app: nothing scrolls but lists and long text. */
 @media (min-width: 640px) and (orientation: landscape) {
   .app:not(.with-tabs) > .tabbar { display: flex; }
-  .tabbar { background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; left: calc(10px + var(--sa-l)); width: 60px; padding: 0; }
-  .tab { width: 52px; height: 52px; margin: 0 auto; border-radius: 16px; }
+  .tabbar { background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; left: 8px; width: 52px; padding: 0; }
+  .tab { width: 46px; height: 46px; margin: 0 auto; border-radius: 15px; }
   .tab.on { background: var(--glass); border: 1px solid var(--glass-bd); box-shadow: var(--glass-sh); }
-  .app { padding-left: calc(76px + var(--sa-l)); }
+  .app { padding-left: 64px; }
   .page { padding: calc(14px + var(--sa-t)) 18px calc(14px + var(--sa-b)) 4px; gap: 12px; }
   .page.brew, .page.timer, .page.coach, .page.recipe { height: 100dvh; overflow: hidden; }
   .brew-body, .timer-body, .coach-body, .recipe-body { flex: 1; min-height: 0; }
@@ -775,7 +777,7 @@ em { font-style: normal; color: var(--acc); font-weight: 600; }
 @media (min-width: 640px) and (orientation: landscape) {
   .new-tile { flex: 0 0 calc((100% - 36px) / 3.4 * .8); min-height: 0; scroll-snap-align: start; }
   .page.mine { height: 100dvh; overflow: hidden; }
-  .app:has(.page.mine) { padding-left: calc(34px + var(--sa-l)); }
+  .app:has(.page.mine) { padding-left: max(34px, var(--sa-l)); }
   .app:has(.page.mine) > .tabbar { display: none; }
   .mine-head { height: 44px; }
   .mine-pills { flex: 0 1 auto; margin: 0 auto; }
