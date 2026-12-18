@@ -1,5 +1,5 @@
-// Copies the Android app's strings (English, Italian, German, Czech) into the web app, so both say the same words.
-// Run by `npm run strings` (and before dev/build). Source: app/src/main/res/values{,-it,-de,-cs}/strings.xml.
+// Copies the Android app's strings (7 languages) into the web app, so both say the same words.
+// Run by `npm run strings` (and before dev/build). Source: app/src/main/res/values{,-it,-de,-cs,-es,-pt,-fr}/strings.xml.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,6 +30,9 @@ const LANGS = [
   ['it', 'values-it'],
   ['de', 'values-de'],
   ['cs', 'values-cs'],
+  ['es', 'values-es'],
+  ['pt', 'values-pt'],
+  ['fr', 'values-fr'],
 ];
 
 mkdirSync(out, { recursive: true });

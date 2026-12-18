@@ -203,16 +203,20 @@ fun OnboardingScreen(vm: LuxeViewModel, onFinished: () -> Unit) {
 @Composable
 private fun StepLanguage(current: String, onPick: (String) -> Unit) {
     val c = LocalLuxe.current
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
-        H(stringResource(R.string.onb_lang_title), 28.sp)
-        Txt(stringResource(R.string.onb_lang_body), size = 16.sp, color = c.soft, lineHeight = 22.sp)
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            LangCard("English", "Default · EN", selected = current == "en", Modifier.weight(1f)) { onPick("en") }
-            LangCard("Italiano", "IT · Espresso originale", selected = current == "it", Modifier.weight(1f)) { onPick("it") }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)) {
+        H(stringResource(R.string.onb_lang_title), 26.sp)
+        Txt(stringResource(R.string.onb_lang_body), size = 15.sp, color = c.soft, lineHeight = 20.sp)
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            LangCard("English", "EN", selected = current == "en", Modifier.weight(1f)) { onPick("en") }
+            LangCard("Italiano", "IT", selected = current == "it", Modifier.weight(1f)) { onPick("it") }
+            LangCard("Deutsch", "DE", selected = current == "de", Modifier.weight(1f)) { onPick("de") }
+            LangCard("Čeština", "CS", selected = current == "cs", Modifier.weight(1f)) { onPick("cs") }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            LangCard("Deutsch", "DE · Deutsch", selected = current == "de", Modifier.weight(1f)) { onPick("de") }
-            LangCard("Čeština", "CS · Česky", selected = current == "cs", Modifier.weight(1f)) { onPick("cs") }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            LangCard("Español", "ES", selected = current == "es", Modifier.weight(1f)) { onPick("es") }
+            LangCard("Português", "PT", selected = current == "pt", Modifier.weight(1f)) { onPick("pt") }
+            LangCard("Français", "FR", selected = current == "fr", Modifier.weight(1f)) { onPick("fr") }
+            Spacer(Modifier.weight(1f))
         }
     }
 }
@@ -220,24 +224,24 @@ private fun StepLanguage(current: String, onPick: (String) -> Unit) {
 @Composable
 private fun LangCard(title: String, sub: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val c = LocalLuxe.current
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(20.dp)
     Row(
         modifier
-            .height(78.dp)
+            .height(72.dp)
             .glass(shape)
             .then(if (selected) Modifier.border(2.dp, c.acc, shape) else Modifier)
             .press(onClick = onClick)
-            .padding(horizontal = 22.dp),
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            H(title, 22.sp, color = if (selected) c.acc else c.ink)
-            Txt(sub, size = 14.sp, color = c.soft)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            H(title, 18.sp, color = if (selected) c.acc else c.ink, maxLines = 1)
+            Txt(sub, size = 13.sp, color = c.soft)
         }
         if (selected) {
-            Box(Modifier.size(32.dp).clip(CircleShape).background(c.fill), contentAlignment = Alignment.Center) {
-                LuxeIcon(Icons.Check, 18.dp, c.onFill)
+            Box(Modifier.size(28.dp).clip(CircleShape).background(c.fill), contentAlignment = Alignment.Center) {
+                LuxeIcon(Icons.Check, 16.dp, c.onFill)
             }
         }
     }

@@ -1012,6 +1012,9 @@
     <string name="onb_lang_it">Italiano</string>
     <string name="onb_lang_de">Deutsch</string>
     <string name="onb_lang_cs">Čeština</string>
+    <string name="onb_lang_es">Español</string>
+    <string name="onb_lang_pt">Português</string>
+    <string name="onb_lang_fr">Français</string>
     <string name="onb_machine_title">Který Ninja Luxe Café máš?</string>
     <string name="onb_machine_body">Přizpůsobíme nápoje, košíky, tampování, rysky konvičky i frekvenci čerpadla (50 Hz EU/UK nebo 60 Hz US/CA) přesně tvému stroji.</string>
     <string name="onb_region_label">Region &amp; elektrická síť</string>

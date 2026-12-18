@@ -81,7 +81,13 @@ export function shotPrompt(
       ? '"langsamer als deine ausgewogenen Shots", "100% Arabica", "nasser Puck"'
       : l === 'cs'
         ? '"pomalejší než tvé vyvážené shoty", "100% arabica", "mokrý puk"'
-        : '"slower than your balanced shots", "100% arabica", "wet puck"';
+        : l === 'es'
+          ? '"más lento que tus shots equilibrados", "100% arábica", "puck húmedo"'
+          : l === 'pt'
+            ? '"mais lento que os teus shots equilibrados", "100% arábica", "puck húmido"'
+            : l === 'fr'
+              ? '"plus lent que tes shots équilibrés", "100% arabica", "galette humide"'
+              : '"slower than your balanced shots", "100% arabica", "wet puck"';
   const lines: string[] = [];
   lines.push(`Machine: ${machine}. Built-in grinder, grind 1 (finest) to 25 (coarsest); the machine shows a RECOMMENDED grind next to the one set. Intensity (STRENGTH) 1-3 dots sets the ratio of espresso to coffee (• 4:1 longer, •• 2.5:1, ••• 2:1 shorter); the machine doses the water itself. Brew temperature is hidden menu _h06: LO, M (default), HI. Each shot starts with ~1.3 s of pump, a ~9 s pause (pre-infusion), then the main run.`);
   lines.push(`Drink: ${drink?.id ?? shot.drinkId}` + (drink?.basket ? `, ${lower(drink.basket)} basket` : '') + (drink?.doseG != null ? `, nominal dose ${drink.doseG} g` : '')

@@ -1009,6 +1009,9 @@
     <string name="onb_lang_it">Italiano</string>
     <string name="onb_lang_de">Deutsch</string>
     <string name="onb_lang_cs">Čeština</string>
+    <string name="onb_lang_es">Español</string>
+    <string name="onb_lang_pt">Português</string>
+    <string name="onb_lang_fr">Français</string>
     <string name="onb_machine_title">Which Ninja Luxe Café do you own?</string>
     <string name="onb_machine_body">We tailor drinks, baskets, tamping steps, milk jug lines, and pump frequency (50 Hz EU/UK or 60 Hz US/CA) to your machine.</string>
     <string name="onb_region_label">Region &amp; AC mains</string>

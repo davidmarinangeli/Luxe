@@ -58,6 +58,9 @@ fun shotPrompt(
         "it" -> "\"più lento dei tuoi bilanciati\", \"100% arabica\", \"puck bagnato\""
         "de" -> "\"langsamer als deine ausgewogenen Shots\", \"100% Arabica\", \"nasser Puck\""
         "cs" -> "\"pomalejší než tvé vyvážené shoty\", \"100% arabica\", \"mokrý puk\""
+        "es" -> "\"más lento que tus shots equilibrados\", \"100% arábica\", \"puck húmedo\""
+        "pt" -> "\"mais lento que os teus shots equilibrados\", \"100% arábica\", \"puck húmido\""
+        "fr" -> "\"plus lent que tes shots équilibrés\", \"100% arabica\", \"galette humide\""
         else -> "\"slower than your balanced shots\", \"100% arabica\", \"wet puck\""
     }
     val lines = buildList {
