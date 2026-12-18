@@ -7,6 +7,8 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -16,6 +18,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -33,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -171,6 +178,10 @@ class MainActivity : ComponentActivity() {
                 LocalDensity provides designDensity,
                 LocalContext provides locCtx,
                 LocalConfiguration provides locCtx.resources.configuration,
+                // locCtx comes from createConfigurationContext, so it no longer wraps MainActivity;
+                // provide the activity owners explicitly so rememberLauncherForActivityResult (PuckScreen) works.
+                LocalActivityResultRegistryOwner provides this@MainActivity,
+                LocalOnBackPressedDispatcherOwner provides this@MainActivity,
                 LocalAppLocale provides appLocale,
                 LocalMachineProfile provides profile,
                 LocalMicGranted provides micGranted,
@@ -240,13 +251,15 @@ class MainActivity : ComponentActivity() {
                             Section.CARE -> nav.navigate("care") { launchSingleTop = true }
                         }
                     }
+                    // In reverse landscape (sensorLandscape, cable on the left) the cutout moves to the right edge.
+                    val cutoutEnd = WindowInsets.displayCutout.asPaddingValues().calculateEndPadding(LayoutDirection.Ltr)
                     NavHost(
                         navController = nav,
                         startDestination = "main",
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .padding(start = if (editing) 34.dp else 10.dp, top = 16.dp, end = 20.dp, bottom = 16.dp),
+                            .padding(start = if (editing) 34.dp else 10.dp, top = 16.dp, end = maxOf(20.dp, cutoutEnd + 8.dp), bottom = 16.dp),
                         enterTransition = { fadeIn(tween(160)) },
                         exitTransition = { fadeOut(tween(90)) },
                         popEnterTransition = { fadeIn(tween(160)) },

@@ -135,7 +135,7 @@ fun PuckScreen(vm: LuxeViewModel, afterShot: Boolean, onContinue: () -> Unit) {
     val ctx = LocalContext.current
     val camera = remember { canUseCamera(ctx) }
     var camFile by rememberSaveable { mutableStateOf<String?>(null) }
-    val shoot = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+    val shoot = rememberLauncherForActivityResult(TakePuckPhoto) { ok ->
         val f = camFile?.let(::File)
         camFile = null
         if (ok && f != null) vm.addCameraPuck(stage, f)
@@ -294,6 +294,12 @@ private fun androidx.compose.foundation.layout.ColumnScope.Verdict(p: PuckEntity
 
 @Composable
 private fun Qr(url: String, size: androidx.compose.ui.unit.Dp) = com.luxe.companion.ui.components.QrCode(url, size)
+
+/** Explicit URI grant flags keep ACTION_IMAGE_CAPTURE working across strict Android 15–17 camera apps. */
+private object TakePuckPhoto : ActivityResultContracts.TakePicture() {
+    override fun createIntent(context: Context, input: android.net.Uri): Intent =
+        super.createIntent(context, input).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+}
 
 /** A camera app is there and the phone is not locked into the kiosk (lock task would block it). */
 private fun canUseCamera(ctx: Context): Boolean {
