@@ -1,6 +1,6 @@
 // Care (CareScreen on the phone): the jobs the indicator lights ask for (the manual sets no schedule except the water
 // filter's two-month dial), each with its manual page, and the hidden menu with what is set on the machine.
-import { t, tp, currentLang } from '../i18n';
+import { t, tp, localeTag } from '../i18n';
 import { M } from '../machine';
 import { get, set, tempKey, today, useStore } from '../store';
 import { BackNext, FreshRing, Ghost, Icon, Lab, NumberDisc, Tag, BackButton } from '../ui';
@@ -114,7 +114,7 @@ export function Care({ topic, go }: { topic?: CareTopic; go: Go }) {
 
 /** A job's page: the manual's steps, numbered; the main action marks the job done today (or closes the menu page). */
 function CareHelp({ topic, go }: { topic: CareTopic; go: Go }) {
-  const due = new Date(plusMonths(today(), 2) * 86_400_000).toLocaleDateString(currentLang() === 'it' ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const due = new Date(plusMonths(today(), 2) * 86_400_000).toLocaleDateString(localeTag(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const [title, steps]: [string, string[]] =
     topic === 'filter' ? [t('care_filter'), [t('ob_filter_1'), t('ob_filter_2'), t('ob_filter_3'), t('ob_date_1', due), t('ob_date_2')]]
       : topic === 'clean' ? [t('care_clean'), [1, 2, 3, 4].map((i) => t(`care_clean_${i}`))]

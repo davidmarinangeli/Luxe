@@ -1007,6 +1007,8 @@
     <string name="onb_lang_body">Puoi cambiarla in qualsiasi momento dalle Impostazioni. L\'app è pensata in orizzontale come schermo dedicato vicino alla tua Ninja Luxe Café.</string>
     <string name="onb_lang_en">English</string>
     <string name="onb_lang_it">Italiano</string>
+    <string name="onb_lang_de">Deutsch</string>
+    <string name="onb_lang_cs">Čeština</string>
     <string name="onb_machine_title">Quale Ninja Luxe Café hai?</string>
     <string name="onb_machine_body">Adattiamo bevande, filtri, pressatura, lattiera e frequenza della pompa (50 Hz EU/UK o 60 Hz US/CA) al tuo modello.</string>
     <string name="onb_region_label">Regione e rete elettrica</string>

@@ -5,7 +5,7 @@
 import type { Shot } from './coach';
 import { usualYield } from './coach';
 import { drinkById, M, profileOf } from './machine';
-import { currentLang as lang } from './i18n';
+import { currentLang as lang, langEnglishName } from './i18n';
 import { beans, get, set, today } from './store';
 
 export type Stage = 'before' | 'after';
@@ -127,7 +127,7 @@ export async function basic(blob: Blob): Promise<Result> {
 export const MODELS: [string, number][] = [['gemini-3.1-flash-lite', 25_000], ['gemini-3.5-flash', 45_000], ['gemini-flash-latest', 45_000]];
 
 function prompt(stage: Stage, context: string, l: string) {
-  const outLang = l === 'it' ? 'Italian' : 'English';
+  const outLang = langEnglishName(l);
   return `You are an espresso specialist. Inspect this portafilter photo (Ninja Luxe Café machine).
 Stage: ${stage === 'before' ? 'BEFORE brewing, ground and tamped coffee bed' : 'AFTER brewing, spent espresso puck'}.
 Context: ${context}

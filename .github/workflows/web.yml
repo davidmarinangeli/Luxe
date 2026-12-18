@@ -5,9 +5,9 @@ name: Web app
 on:
   push:
     branches: [main]
-    paths: ['web/**', 'app/src/main/res/values/strings.xml', 'app/src/main/res/values-it/strings.xml', 'app/src/main/res/font/**', '.github/workflows/web.yml']
+    paths: ['web/**', 'app/src/main/res/values/strings.xml', 'app/src/main/res/values-*/strings.xml', 'app/src/main/res/font/**', '.github/workflows/web.yml']
   pull_request:
-    paths: ['web/**', 'app/src/main/assets/companion/**', 'app/src/main/res/values/strings.xml', 'app/src/main/res/values-it/strings.xml', '.github/workflows/web.yml']
+    paths: ['web/**', 'app/src/main/assets/companion/**', 'app/src/main/res/values/strings.xml', 'app/src/main/res/values-*/strings.xml', '.github/workflows/web.yml']
   workflow_dispatch:
 
 permissions:

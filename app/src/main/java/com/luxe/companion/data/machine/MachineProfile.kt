@@ -147,7 +147,7 @@ data class MachineProfile(
 /** Shared Room `setting` keys and parsers for app preferences. */
 object AppPrefs {
     const val ONBOARDING_DONE = "app.onboarding"
-    const val LANG = "app.lang" // "system" | "en" | "it"
+    const val LANG = "app.lang" // "system" | "en" | "it" | "de" | "cs"
     const val MODEL = "machine.model" // "es501" | "es601" | "es701"
     const val REGION = "machine.region" // "eu" | "us"
     const val SINGLE_BASKET = "machine.single" // "auto" | "on" | "off"
@@ -176,11 +176,18 @@ object AppPrefs {
         },
     )
 
-    /** Effective language code: "it" or "en". */
+    /** Effective language code: "en", "it", "de", or "cs". */
     fun effectiveLang(s: Map<String, String>, deviceLocale: Locale = Locale.getDefault()): String = when (s[LANG]) {
         "it" -> "it"
+        "de" -> "de"
+        "cs" -> "cs"
         "en" -> "en"
-        else -> if (deviceLocale.language.lowercase() == "it") "it" else "en"
+        else -> when (deviceLocale.language.lowercase()) {
+            "it" -> "it"
+            "de" -> "de"
+            "cs", "cz" -> "cs"
+            else -> "en"
+        }
     }
 
     fun isItalian(s: Map<String, String>, deviceLocale: Locale = Locale.getDefault()): Boolean =

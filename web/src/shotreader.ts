@@ -3,7 +3,7 @@
 // taste. Same prompt, same schema, same rules, same keys (`bean.info.<id>`, `gem.<shotId>`, `gem.<shotId>.pick`).
 import type { CoachAdvice, Reading, Shot, Taste } from './coach';
 import { drinkById, profileOf } from './machine';
-import { currentLang as lang } from './i18n';
+import { currentLang as lang, langEnglishName } from './i18n';
 import { afterPuck, geminiKey, machineDescription, MODELS } from './puck';
 import { beans, get, set, today, ping } from './store';
 
@@ -74,8 +74,14 @@ export function shotPrompt(
 ): string {
   const drink = drinkById(shot.drinkId);
   const ratio = ({ 1: 4.0, 2: 2.5, 3: 2.0 } as Record<number, number>)[shot.strengthDots];
-  const outLang = l === 'it' ? 'Italian' : 'English';
-  const sampleCause = l === 'it' ? '"più lento dei tuoi bilanciati", "100% arabica", "puck bagnato"' : '"slower than your balanced shots", "100% arabica", "wet puck"';
+  const outLang = langEnglishName(l);
+  const sampleCause = l === 'it'
+    ? '"più lento dei tuoi bilanciati", "100% arabica", "puck bagnato"'
+    : l === 'de'
+      ? '"langsamer als deine ausgewogenen Shots", "100% Arabica", "nasser Puck"'
+      : l === 'cs'
+        ? '"pomalejší než tvé vyvážené shoty", "100% arabica", "mokrý puk"'
+        : '"slower than your balanced shots", "100% arabica", "wet puck"';
   const lines: string[] = [];
   lines.push(`Machine: ${machine}. Built-in grinder, grind 1 (finest) to 25 (coarsest); the machine shows a RECOMMENDED grind next to the one set. Intensity (STRENGTH) 1-3 dots sets the ratio of espresso to coffee (• 4:1 longer, •• 2.5:1, ••• 2:1 shorter); the machine doses the water itself. Brew temperature is hidden menu _h06: LO, M (default), HI. Each shot starts with ~1.3 s of pump, a ~9 s pause (pre-infusion), then the main run.`);
   lines.push(`Drink: ${drink?.id ?? shot.drinkId}` + (drink?.basket ? `, ${lower(drink.basket)} basket` : '') + (drink?.doseG != null ? `, nominal dose ${drink.doseG} g` : '')
@@ -243,13 +249,17 @@ export function readingFromJson(s: string | null | undefined): ShotReading | nul
 
 // ----- the coffee (lookup with Google Search, once per bean) -----
 function lookupPrompt(name: string, l: string) {
-  return l === 'it' ? `Cerca con Google il caffè in grani «${name}». Rispondi in italiano con
+  if (l === 'it') {
+    return `Cerca con Google il caffè in grani «${name}». Rispondi in italiano con
 esattamente quattro righe, senza altro testo:
 species: <per esempio "100% arabica", "80% arabica, 20% robusta", oppure "unknown">
 roast: <chiara, media, medio-scura, scura, oppure "unknown">
 origin: <paesi o "miscela", breve, oppure "unknown">
 notes: <aromi dichiarati dal produttore, al massimo sei parole, oppure "unknown">
-Scrivi solo ciò che trovi nelle fonti; se il prodotto non si trova, scrivi "unknown" ovunque.` : `Search Google for the whole-bean coffee "${name}". Reply in English with
+Scrivi solo ciò che trovi nelle fonti; se il prodotto non si trova, scrivi "unknown" ovunque.`;
+  }
+  const outLang = langEnglishName(l);
+  return `Search Google for the whole-bean coffee "${name}". Reply in ${outLang} with
 exactly four lines and no extra text:
 species: <e.g. "100% arabica", "80% arabica, 20% robusta", or "unknown">
 roast: <light, medium, medium-dark, dark, or "unknown">

@@ -107,7 +107,7 @@ object ShotReader {
         notes: <aromi dichiarati dal produttore, al massimo sei parole, oppure "unknown">
         Scrivi solo ciò che trovi nelle fonti; se il prodotto non si trova, scrivi "unknown" ovunque.
     """.trimIndent() else """
-        Search Google for the whole-bean coffee "$name". Reply in English with
+        Search Google for the whole-bean coffee "$name". Reply in ${com.luxe.companion.ui.theme.langEnglishName(lang)} with
         exactly four lines and no extra text:
         species: <e.g. "100% arabica", "80% arabica, 20% robusta", or "unknown">
         roast: <light, medium, medium-dark, dark, or "unknown">

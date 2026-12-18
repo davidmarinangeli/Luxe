@@ -3,7 +3,7 @@
 // Same design system as the app (styles.css, ui.tsx), laid out for a phone held in portrait.
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { setLang, t, type Lang } from '../i18n';
+import { parseLang, setLang, t } from '../i18n';
 import { Cta, Ghost, Icon, Lab, NumberDisc, type IconName } from '../ui';
 import '../styles.css';
 import './companion.css';
@@ -27,7 +27,7 @@ function config(): Cfg & { lang?: string } {
 }
 
 const cfg = config();
-setLang(((cfg.lang === 'it' ? 'it' : cfg.lang === 'en' ? 'en' : navigator.language.toLowerCase().startsWith('it') ? 'it' : 'en') as Lang));
+setLang(parseLang(cfg.lang) ?? parseLang(navigator.language) ?? 'en');
 // The page follows the pocket phone's own light/dark setting.
 const light = matchMedia('(prefers-color-scheme: light)');
 const applyTheme = () => document.documentElement.className = light.matches ? 'light' : 'dark';

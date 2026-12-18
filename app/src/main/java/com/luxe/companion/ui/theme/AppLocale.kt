@@ -21,7 +21,19 @@ val LocalMicGranted = staticCompositionLocalOf { false }
 /** Triggers the runtime RECORD_AUDIO permission request from any screen. */
 val LocalRequestMic = staticCompositionLocalOf<() -> Unit> { {} }
 
-fun appLocaleFor(langCode: String): Locale = if (langCode == "it") Locale.ITALY else Locale.US
+fun appLocaleFor(langCode: String): Locale = when (langCode) {
+    "it" -> Locale.ITALY
+    "de" -> Locale.GERMANY
+    "cs" -> Locale.forLanguageTag("cs-CZ")
+    else -> Locale.US
+}
+
+fun langEnglishName(langCode: String): String = when (langCode) {
+    "it" -> "Italian"
+    "de" -> "German"
+    "cs" -> "Czech"
+    else -> "English"
+}
 
 /** Locale for numbers formatted outside composition (decimal comma in Italian, point in English). Set by MainActivity. */
 @Volatile var numberLocale: Locale = Locale.US

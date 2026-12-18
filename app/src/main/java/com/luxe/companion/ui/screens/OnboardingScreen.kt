@@ -203,12 +203,16 @@ fun OnboardingScreen(vm: LuxeViewModel, onFinished: () -> Unit) {
 @Composable
 private fun StepLanguage(current: String, onPick: (String) -> Unit) {
     val c = LocalLuxe.current
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
         H(stringResource(R.string.onb_lang_title), 28.sp)
         Txt(stringResource(R.string.onb_lang_body), size = 16.sp, color = c.soft, lineHeight = 22.sp)
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             LangCard("English", "Default · EN", selected = current == "en", Modifier.weight(1f)) { onPick("en") }
             LangCard("Italiano", "IT · Espresso originale", selected = current == "it", Modifier.weight(1f)) { onPick("it") }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            LangCard("Deutsch", "DE · Deutsch", selected = current == "de", Modifier.weight(1f)) { onPick("de") }
+            LangCard("Čeština", "CS · Česky", selected = current == "cs", Modifier.weight(1f)) { onPick("cs") }
         }
     }
 }
@@ -219,7 +223,7 @@ private fun LangCard(title: String, sub: String, selected: Boolean, modifier: Mo
     val shape = RoundedCornerShape(22.dp)
     Row(
         modifier
-            .height(92.dp)
+            .height(78.dp)
             .glass(shape)
             .then(if (selected) Modifier.border(2.dp, c.acc, shape) else Modifier)
             .press(onClick = onClick)

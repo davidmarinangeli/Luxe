@@ -422,7 +422,7 @@ class MainActivity : ComponentActivity() {
     private fun handleExtras(i: Intent) {
         i.getStringExtra("gemini_key")?.let { vm.put(GEMINI_KEY, it.trim()) }
         i.getStringExtra("theme")?.let { if (it == "light" || it == "dark") vm.put("theme", it) }
-        i.getStringExtra("lang")?.let { if (it == "en" || it == "it" || it == "system") vm.put(AppPrefs.LANG, it) }
+        i.getStringExtra("lang")?.let { if (it in listOf("en", "it", "de", "cs", "system")) vm.put(AppPrefs.LANG, it) }
         i.getStringExtra("model")?.let { vm.put(AppPrefs.MODEL, it) }
         if (i.hasExtra("shelf_s")) shelfAfterOverride = i.getIntExtra("shelf_s", 600) * 1000L
         if (i.hasExtra("sleep_s")) sleepAfter = i.getIntExtra("sleep_s", 43_200) * 1000L

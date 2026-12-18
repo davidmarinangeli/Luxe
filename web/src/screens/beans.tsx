@@ -1,7 +1,7 @@
 // Coffee beans (BeansScreen on the phone): the coffee in the hopper with its freshness and _h06, its grind per drink
 // and basket, the other coffees; an editor for a new coffee, a new bag, an edit, or a switch back to an older coffee.
 import { useState } from 'preact/hooks';
-import { t, tp, currentLang } from '../i18n';
+import { t, tp, localeTag } from '../i18n';
 import { M, drinkById, type Drink, type Profile } from '../machine';
 import {
   BEAN_OK_DAYS, ROAST_UNKNOWN, SETTLING_SHOTS, activeBean, addBean, beanDay, beans, deleteBean, editBean, get, mineKey, newBag,
@@ -15,7 +15,7 @@ export type BeanEditKind = 'new' | 'bag' | 'edit' | 'switch';
 
 /** "12 Nov": the roast date as the phone writes it. */
 export const roastLabel = (epochDay: number) =>
-  new Date(epochDay * 86_400_000).toLocaleDateString(currentLang() === 'it' ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  new Date(epochDay * 86_400_000).toLocaleDateString(localeTag(), { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 /** The coffee in use on Home (BeanChip): ring, name, "day N / 90"; opens Beans. */
 export function BeanChip({ go }: { go: Go }) {

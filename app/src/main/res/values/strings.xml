@@ -1007,6 +1007,8 @@
     <string name="onb_lang_body">Switch anytime in Settings. Luxe is built in landscape as a dedicated countertop companion next to your Ninja Luxe Café.</string>
     <string name="onb_lang_en">English</string>
     <string name="onb_lang_it">Italiano</string>
+    <string name="onb_lang_de">Deutsch</string>
+    <string name="onb_lang_cs">Čeština</string>
     <string name="onb_machine_title">Which Ninja Luxe Café do you own?</string>
     <string name="onb_machine_body">We tailor drinks, baskets, tamping steps, milk jug lines, and pump frequency (50 Hz EU/UK or 60 Hz US/CA) to your machine.</string>
     <string name="onb_region_label">Region &amp; AC mains</string>

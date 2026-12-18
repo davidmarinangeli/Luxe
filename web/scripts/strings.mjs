@@ -1,5 +1,5 @@
-// Copies the Android app's strings (English + Italian) into the web app, so both say the same words.
-// Run by `npm run strings` (and before dev/build). Source: app/src/main/res/values{,-it}/strings.xml.
+// Copies the Android app's strings (English, Italian, German, Czech) into the web app, so both say the same words.
+// Run by `npm run strings` (and before dev/build). Source: app/src/main/res/values{,-it,-de,-cs}/strings.xml.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,9 +25,18 @@ function parse(file) {
   return map;
 }
 
+const LANGS = [
+  ['en', 'values'],
+  ['it', 'values-it'],
+  ['de', 'values-de'],
+  ['cs', 'values-cs'],
+];
+
 mkdirSync(out, { recursive: true });
-const en = parse(`${res}/values/strings.xml`);
-const it = parse(`${res}/values-it/strings.xml`);
-writeFileSync(`${out}/strings.en.json`, JSON.stringify(en, null, 0));
-writeFileSync(`${out}/strings.it.json`, JSON.stringify(it, null, 0));
-console.log(`strings: ${Object.keys(en).length} en, ${Object.keys(it).length} it`);
+const counts = [];
+for (const [code, dir] of LANGS) {
+  const data = parse(`${res}/${dir}/strings.xml`);
+  writeFileSync(`${out}/strings.${code}.json`, JSON.stringify(data, null, 0));
+  counts.push(`${Object.keys(data).length} ${code}`);
+}
+console.log(`strings: ${counts.join(', ')}`);
