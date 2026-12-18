@@ -35,8 +35,8 @@ No account, no sign-up, no cloud. Your data stays on your device.
 - **Puck check.** Take a photo of the puck right with your phone's camera (or scan a QR from your pocket phone if Luxe is running on a dock). With an optional Gemini key it flags channeling, an uneven tamp or a soupy puck, and feeds that into the coach.
 - **Recipes, pantry and custom drinks.** The manual's recipes, about 20 from the community (cortado, marocchino, shakerato, espresso tonic, dirty chai and so on), plus a layer-by-layer editor for your own drinks. Tick what you have in **My inventory** and the menu shows what you can make now (and what's one ingredient away). A glass on screen fills layer by layer as you pour, and milk amounts respect the jug's MIN and MAX lines.
 - **Care reminders.** Water filter, clean and descale dates, and a cheat sheet for the hidden _h01 to _h08 menu.
-- **Shelf clock (Android dock).** After 10 idle minutes it fades to a dim clock with your current beans and last shot, with brightness following the room light.
-- **English and Italian**, switchable any time (more translations welcome — see below).
+- **Shelf clock (Android & web dock mode).** After an idle timeout (5 / 10 / 30 min) it fades to a dim OLED clock with your current beans, last shot and usual drink, shifting pixels gently every minute. On Android brightness follows the room light; on the web it uses pure black and optional Screen Wake Lock to save battery.
+- **English, Italian, German and Czech**, switchable any time (more translations welcome — see below).
 
 <table>
   <tr>
@@ -242,12 +242,12 @@ Every push to `main` touching `web/` or the string files deploys automatically t
 
 ### Translations
 
-Luxe currently ships in English and Italian. Both the Android app and the web app pull their copy from the same two places:
+Luxe currently ships in English, Italian, German and Czech. Both the Android app and the web app pull their copy from the same two places:
 
-- [`app/src/main/res/values/strings.xml`](app/src/main/res/values/strings.xml) (shared app strings; Italian lives in [`values-it/strings.xml`](app/src/main/res/values-it/strings.xml))
-- [`web/src/web-strings.ts`](web/src/web-strings.ts) (a handful of web-only labels like Install and backup)
+- [`app/src/main/res/values/strings.xml`](app/src/main/res/values/strings.xml) (shared app strings; translations live in `values-it/`, `values-de/`, `values-cs/`)
+- [`web/src/web-strings.ts`](web/src/web-strings.ts) (a handful of web-only labels like Install, dock mode and backup)
 
-If you'd like to translate Luxe into another language (German, Czech, French, Spanish, …), open an issue or PR with a translated copy of those two files.
+If you'd like to refine an existing translation or add another language (French, Spanish, Polish, …), open an issue or PR with a translated copy of those two files.
 
 ### How it's put together
 

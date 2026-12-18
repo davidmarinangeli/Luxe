@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'preact/hooks';
-import { t, currentLang, setLang, type Lang } from './i18n';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { LANGS, t, currentLang, setLang, type Lang } from './i18n';
+import { DOCK_KEEP_ON, DOCK_SHELF, DOCK_SHELF_MIN, SHELF_MINUTES, createIdleController, createWakeLock, shelfTimeoutMs } from './dock';
 import { M, drinkById, profileOf } from './machine';
 import { backupJson, restoreJson, useSetting } from './store';
 import { BackButton, Cta, Ghost, Icon, Lab, TabBar } from './ui';
@@ -19,17 +20,39 @@ import { Beans } from './screens/beans';
 import { Care } from './screens/care';
 import { Inventory, Unlock } from './screens/pantry';
 import { MyDrinkEditor } from './screens/mydrink';
+import { Shelf } from './screens/shelf';
 
 export function App() {
   const [model, setModel] = useSetting('machine.model', '');
   const [region, setRegion] = useSetting('machine.region', navigator.language.endsWith('US') ? 'us' : 'eu');
   const [theme, setTheme] = useSetting('theme', matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
   const [lang, setL] = useState<Lang>(currentLang());
+  const [shelfOn] = useSetting(DOCK_SHELF, 'off');
+  const [shelfMin] = useSetting(DOCK_SHELF_MIN, '10');
+  const [keepOn] = useSetting(DOCK_KEEP_ON, 'off');
+  const [shelf, setShelf] = useState(false);
+  const idleRef = useRef<ReturnType<typeof createIdleController> | null>(null);
+  const wakeRef = useRef<ReturnType<typeof createWakeLock> | null>(null);
   // A route in the hash (`#{"name":"brew",...}`) opens that screen directly: screenshots, and later shared links.
   const [route, setRoute] = useState<Route>(() => {
     try { if (location.hash.length > 1) return JSON.parse(decodeURIComponent(location.hash.slice(1))) as Route; } catch { /* ignore */ }
     return model ? { name: 'home' } : { name: 'setup' };
   });
+  useEffect(() => {
+    const idle = createIdleController({ timeoutMs: shelfTimeoutMs(shelfMin), onIdle: () => setShelf(true) });
+    const wl = createWakeLock();
+    idleRef.current = idle;
+    wakeRef.current = wl;
+    return () => { idle.dispose(); wl.dispose(); };
+  }, []);
+  useEffect(() => {
+    const suppress = shelf || route.name === 'timer' || route.name === 'setup';
+    idleRef.current?.configure({ enabled: shelfOn === 'on', suppressed: suppress, timeoutMs: shelfTimeoutMs(shelfMin) });
+  }, [shelfOn, shelfMin, shelf, route.name]);
+  useEffect(() => {
+    wakeRef.current?.setEnabled(keepOn === 'on' || shelf);
+  }, [keepOn, shelf]);
+  const wake = () => { setShelf(false); idleRef.current?.poke(); };
   const go: Go = (r, replace) => {
     setRoute(r);
     if (replace) history.replaceState(r, ''); else history.pushState(r, '');
@@ -50,6 +73,11 @@ export function App() {
   const top = (
     <div class="top-actions">
       <InstallChip where="top" />
+      {shelfOn === 'on' ? (
+        <button class="round-ic glass" onClick={() => setShelf(true)} aria-label={t('shelf_label')}>
+          <Icon name="Clock" size={18} />
+        </button>
+      ) : null}
       <button class="round-ic glass" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="theme">
         <Icon name={theme === 'dark' ? 'Drop' : 'Cup'} size={18} />
       </button>
@@ -66,7 +94,9 @@ export function App() {
       {route.name === 'setup' && (
         <Setup model={model} region={region} lang={lang} onLang={switchLang} onRegion={setRegion}
           onPick={(m) => { const first = !model; setModel(m); if (first) go({ name: 'home' }, true); }}
-          onDone={model ? () => go({ name: 'home' }, true) : undefined} />
+          onDone={model ? () => go({ name: 'home' }, true) : undefined}
+          onOpenClock={() => { go({ name: 'home' }, true); setShelf(true); }}
+          wakeSupported={wakeRef.current?.supported ?? (typeof navigator !== 'undefined' && 'wakeLock' in navigator)} />
       )}
       {route.name === 'home' && <Home p={p} cat={route.cat} go={go} top={top} />}
       {route.name === 'brew' && d && <Brew key={d.id} d={d} p={p} from={route.from} step={route.step} go={go} />}
@@ -80,13 +110,17 @@ export function App() {
       {route.name === 'unlock' && <Unlock p={p} go={go} />}
       {route.name === 'mine' && <MyDrinkEditor key={`${route.id}-${route.page}`} p={p} id={route.id} page={route.page} go={go} />}
       {route.name === 'beans' && <Beans key={`${route.edit}-${route.id}`} p={p} edit={route.edit} id={route.id} go={go} />}
+      {shelf ? <Shelf p={p} onWake={wake} /> : null}
     </div>
   );
 }
 
 
-/** First run: the machine. Later (the machine chip on Home): language, machine, region, backup, install. */
-function Setup(props: { model: string; region: string; lang: Lang; onLang: (l: Lang) => void; onRegion: (r: string) => void; onPick: (m: string) => void; onDone?: () => void }) {
+/** First run: the machine. Later (the machine chip on Home): language, machine, region, dock, audio, AI, backup, install. */
+function Setup(props: {
+  model: string; region: string; lang: Lang; onLang: (l: Lang) => void; onRegion: (r: string) => void;
+  onPick: (m: string) => void; onDone?: () => void; onOpenClock: () => void; wakeSupported: boolean;
+}) {
   const [msg, setMsg] = useState('');
   const save = () => {
     const a = document.createElement('a');
@@ -100,8 +134,8 @@ function Setup(props: { model: string; region: string; lang: Lang; onLang: (l: L
     <main class="page setup">
       {props.onDone ? <div class="title-row"><BackButton onClick={props.onDone} /><div class="lab">{t('web_settings')}</div></div> : <div class="lab">{t('onb_eyebrow')}</div>}
       <h1 class="h title">{t('onb_machine_title')}</h1>
-      <div class="segmented">
-        {(['en', 'it'] as Lang[]).map((l) => (
+      <div class="segmented lang-seg">
+        {LANGS.map((l) => (
           <button class={props.lang === l ? 'on' : ''} onClick={() => props.onLang(l)}>{t(`onb_lang_${l}`)}</button>
         ))}
       </div>
@@ -129,6 +163,7 @@ function Setup(props: { model: string; region: string; lang: Lang; onLang: (l: L
               {inst.can ? <Ghost icon="Arrow" label={t('web_install_go')} onClick={() => void inst.install()} /> : null}
             </section>
           ) : null}
+          <DockCard onOpenClock={props.onOpenClock} wakeSupported={props.wakeSupported} />
           <AudioCard />
           <AiCard />
           <section class="glass card">
@@ -171,6 +206,43 @@ function AiCard() {
         <div class="segmented fill">
           {['off', 'on'].map((v) => <button class={(shot === 'off' ? 'off' : 'on') === v ? 'on' : ''} onClick={() => setShot(v)}>{t(`set_${v}`)}</button>)}
         </div>
+      </div>
+    </section>
+  );
+}
+
+/** Dock / idle clock settings on the web (low-power OLED standby clock + optional Wake Lock). */
+function DockCard({ onOpenClock, wakeSupported }: { onOpenClock: () => void; wakeSupported: boolean }) {
+  const [shelf, setShelf] = useSetting(DOCK_SHELF, 'off');
+  const [mins, setMins] = useSetting(DOCK_SHELF_MIN, '10');
+  const [keep, setKeep] = useSetting(DOCK_KEEP_ON, 'off');
+  return (
+    <section class="glass card">
+      <Lab>{t('set_dock_sec')}</Lab>
+      <div class="setting-row">
+        <span>{t('set_dock_shelf')}</span>
+        <div class="segmented fill">
+          {['off', 'on'].map((x) => <button class={(shelf === 'on' ? 'on' : 'off') === x ? 'on' : ''} onClick={() => setShelf(x)}>{t(`set_${x}`)}</button>)}
+        </div>
+      </div>
+      {shelf === 'on' ? (
+        <div class="setting-row">
+          <span>{t('set_dock_timeout')}</span>
+          <div class="segmented fill">
+            {SHELF_MINUTES.map((m) => <button class={String(m) === mins ? 'on' : ''} onClick={() => setMins(String(m))}>{m}</button>)}
+          </div>
+        </div>
+      ) : null}
+      <div class="setting-row">
+        <span>{t('set_dock_keep_on')}</span>
+        <div class="segmented fill">
+          {['off', 'on'].map((x) => <button disabled={!wakeSupported && x === 'on'} class={(keep === 'on' ? 'on' : 'off') === x ? 'on' : ''} onClick={() => setKeep(x)}>{t(`set_${x}`)}</button>)}
+        </div>
+      </div>
+      <p class="caption">{t('web_dock_note')}</p>
+      {!wakeSupported ? <p class="caption">{t('web_dock_no_wakelock')}</p> : null}
+      <div class="row">
+        <Ghost icon="Clock" label={t('web_dock_now')} onClick={onOpenClock} />
       </div>
     </section>
   );

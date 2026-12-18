@@ -1051,3 +1051,29 @@ button.step-ear { align-self: flex-start; }
   .pk-cards > .card { min-height: 0; }
   .pk-cards .pk-verdict-body { flex: 1; }
 }
+
+.lang-seg { flex-wrap: wrap; max-width: 100%; }
+
+/* ---------- Web Dock Mode: pure OLED-black standby clock (ShelfScreen on the Android dock) ---------- */
+.shelf { position: fixed; inset: 0; z-index: 100; background: #000; color: rgba(242,239,234,.78); display: flex; touch-action: none; -webkit-user-select: none; user-select: none; cursor: pointer; outline: none; }
+.shelf-inner { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: calc(24px + var(--sa-t)) calc(24px + var(--sa-r)) calc(24px + var(--sa-b)) calc(24px + var(--sa-l)); transition: transform 3s ease-in-out; }
+.shelf-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.shelf-top .lab { color: rgba(242,239,234,.36); }
+.shelf-main { display: flex; flex-direction: column; justify-content: flex-end; gap: 24px; }
+.shelf-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.shelf-time { font-size: clamp(72px, 18vw, 128px); line-height: 1; letter-spacing: -.05em; font-variant-numeric: tabular-nums; color: rgba(242,239,234,.84); }
+.shelf-bean { margin: 4px 0 0 4px; font-size: 18px; color: rgba(242,239,234,.58); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shelf-shot { margin: 0 0 0 4px; font-size: 16px; color: rgba(242,239,234,.52); display: flex; align-items: center; gap: 8px; }
+.shelf-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+.shelf-dot.sour { background: var(--sour); opacity: .75; }
+.shelf-dot.balanced { background: var(--balanced); opacity: .75; }
+.shelf-dot.bitter { background: var(--bitter); opacity: .75; }
+.shelf-dot.unrated { border: 2px solid var(--acc); opacity: .65; }
+.shelf-usual { margin: 0 0 0 4px; font-size: 15px; color: rgba(242,239,234,.38); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shelf-wake { display: flex; flex-direction: column; align-items: center; gap: 8px; align-self: flex-end; color: rgba(242,239,234,.36); font-size: 14px; font-weight: 500; }
+.shelf-knob { width: 64px; height: 64px; border-radius: 50%; border: 1px solid rgba(242,239,234,.16); background: rgba(255,255,255,.03); color: rgba(242,239,234,.48); display: grid; place-items: center; }
+@media (min-width: 640px) and (orientation: landscape) {
+  .shelf-inner { padding: calc(28px + var(--sa-t)) calc(44px + var(--sa-r)) calc(28px + var(--sa-b)) calc(56px + var(--sa-l)); }
+  .shelf-main { flex-direction: row; align-items: flex-end; justify-content: space-between; }
+  .shelf-time { font-size: clamp(88px, 15vw, 128px); }
+}
