@@ -5,8 +5,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Pump sound recording while the shot timer is open (granted with adb pm grant). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- Self-update from GitHub Releases (silent as device owner; update/Updater.kt). -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- No REQUEST_INSTALL_PACKAGES: Play Protect blocks sideloaded apps that install APKs (issue #20).
+         The kiosk dock still self-updates silently as device owner, which needs no permission;
+         other phones download updates in the browser (update/Updater.kt). -->
 
     <!-- Lets the puck screen find a camera app (Android 11+ package visibility). -->
     <queries>
