@@ -1301,4 +1301,38 @@
     <string name="usual_meta_days">%1$d× · před %2$d dny</string>
     <string name="explore">Objevuj</string>
     <string name="menu_count_chip">Menu · %1$d</string>
+
+    <!-- Ninja Luxe Café Mini (ES301) & Mini Plus (ES351/ES352) -->
+    <string name="model_es301_name">Ninja Luxe Café Mini</string>
+    <string name="model_es301_short">Mini</string>
+    <string name="model_es301_summary">2 v 1 kompaktní · mlýnek 60 kroků · manuální parní tryska · filtr do 355 ml</string>
+    <string name="model_es301_tag">Mini · Manuální tryska</string>
+    <string name="model_es351_name">Ninja Luxe Café Mini Plus</string>
+    <string name="model_es351_short">Mini Plus</string>
+    <string name="model_es351_summary">2 v 1 kompaktní · mlýnek 60 kroků · 3 režimy AutoFroth · filtr do 355 ml</string>
+    <string name="model_es351_tag">Mini · AutoFroth</string>
+    <string name="onb_family_full">Luxe Café</string>
+    <string name="onb_family_mini">Luxe Café Mini</string>
+    <string name="set_grind_scale_note">Mletí z předchozího kávovaru zůstávají oddělená. Začni od hodnoty RECOMMENDED na displeji.</string>
+    <string name="log_grind_old_scale">1–%1$d</string>
+    <string name="brew_temp_how_button">Podrž TEMP/STRENGTH 3 s · pro tuto kávu</string>
+    <string name="care_h06_button_hint">Na Mini můžeš teplotu změnit i podržením TEMP/STRENGTH na 3 s přímo na panelu.</string>
+    <string name="care_h07_tip">Komunita · Vlažné mléko z AutoFroth? Zvyš _h07 na HI a po každém použití očisti teplotní čidlo na špičce trysky.</string>
+    <string name="gs_wand_purge">Propusť parní trysku</string>
+    <string name="gs_wand_purge_detail">Namiř trysku nad odkapávací misku a pusť páru na 2 s proti kondenzaci, pak zavři.</string>
+    <string name="gs_wand_stretch_steamed">Ohřej téměř bez vzduchu</string>
+    <string name="gs_wand_stretch_steamed_detail">Ponoř špičku těsně pod hladinu mléka pod mírným úhlem, aby se vytvořil vír téměř bez pěny.</string>
+    <string name="gs_wand_stretch_thin">Krátce napěň na mikropěnu</string>
+    <string name="gs_wand_stretch_thin_detail">Drž špičku u hladiny 2–4 s s jemným syčením, pak ji mírně ponoř pro hedvábnou mikropěnu.</string>
+    <string name="gs_wand_stretch_thick">Pěň déle na hustou pěnu</string>
+    <string name="gs_wand_stretch_thick_detail">Drž špičku u hladiny 5–8 s, aby se nabral vzduch, a pak mírně ponoř pro krémovou hustou pěnu.</string>
+    <string name="gs_wand_heat">Ohřej na ~60–65 °C</string>
+    <string name="gs_wand_heat_detail">Toč mléko, dokud není konvička téměř příliš horká na dotek (~60–65 °C), pak vypni páru dřív, než trysku vytáhneš.</string>
+    <string name="gs_wand_clean">Otři a profoukni trysku</string>
+    <string name="gs_wand_clean_detail">Ihned otři parní trysku vlhkým hadříkem a na 2 s ji profoukni nad odkapávací miskou.</string>
+    <string name="gs_filter_size_detail_range">Vyber %1$s a pak SIZE od %2$s po %3$s. Povolené velikosti pro tento styl sleduj na displeji.</string>
+    <string name="gs_filter_tamp_detail_mini">Lehce zatřes pro srovnání kávy v košíku Luxe. Na filtrovanou kávu silně netampuj.</string>
+    <string name="ob_acc_triple">Luxe košík (filtr)</string>
+    <string name="ob_acc_wand_manual">Manuální parní tryska</string>
+    <string name="my_base_unsupported">Na tomto kávovaru není dostupné</string>
 </resources>

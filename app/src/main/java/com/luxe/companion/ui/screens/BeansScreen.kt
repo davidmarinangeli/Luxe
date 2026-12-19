@@ -213,9 +213,16 @@ private fun CurrentBean(vm: LuxeViewModel, active: BeanEntity?, settings: Map<St
         FreshRow(active)
         Spacer(Modifier.weight(1f))
         val scope = BrewPrefs.scope(active)
+        val profile = LocalMachineProfile.current
         Lab(stringResource(R.string.beans_temp), Modifier.padding(bottom = 8.dp))
         TempPills(BrewPrefs.temp(settings, scope)) { vm.put(BrewPrefs.tempKey(scope), it.name) }
-        Txt(stringResource(R.string.beans_temp_hint), Modifier.padding(top = 8.dp), size = 14.sp, color = c.mute, lineHeight = 19.sp)
+        Txt(
+            stringResource(if (profile.hasTempButton) R.string.brew_temp_how_button else R.string.beans_temp_hint),
+            Modifier.padding(top = 8.dp),
+            size = 14.sp,
+            color = c.mute,
+            lineHeight = 19.sp,
+        )
     }
 }
 
@@ -283,13 +290,13 @@ private fun GrindGrid(active: BeanEntity?, settings: Map<String, String>, settle
     val scope = BrewPrefs.scope(active)
     val families = buildList {
         add(R.string.beans_fam_espresso to DrinkKind.ESPRESSO)
-        add(R.string.beans_fam_americano to DrinkKind.AMERICANO)
+        if (profile.hasAmericano) add(R.string.beans_fam_americano to DrinkKind.AMERICANO)
         if (profile.hasColdPressed) add(R.string.beans_fam_cold to DrinkKind.COLD_PRESSED)
     }
     val baskets = buildList {
         if (profile.hasSingleBasket) add(Basket.SINGLE to R.string.beans_col_single)
         add(Basket.DOUBLE to R.string.beans_col_double)
-        add(Basket.LUXE to R.string.beans_col_quad)
+        if (profile.hasQuadBasket) add(Basket.LUXE to R.string.beans_col_quad)
     }
     Column(
         modifier
@@ -325,8 +332,8 @@ private fun GrindGrid(active: BeanEntity?, settings: Map<String, String>, settle
                                 }
                                 if (d == null) Spacer(Modifier.weight(1f))
                                 else GrindCell(
-                                    mine = BrewPrefs.mine(settings, scope, d.id),
-                                    rec = BrewPrefs.rec(settings, scope, d.id),
+                                    mine = BrewPrefs.mine(settings, scope, d.id, profile.grindMax),
+                                    rec = BrewPrefs.rec(settings, scope, d.id, profile.grindMax),
                                     modifier = Modifier.weight(1f),
                                 ) { onDrink(d) }
                             }

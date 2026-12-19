@@ -74,4 +74,35 @@ class ShotReaderTest {
         assertNull(ShotReader.check(r.copy(change = Change(Lever.TEMP, "LO")), cur, null, com.luxe.companion.data.Taste.SOUR))
         assertEquals(Change(Lever.STRENGTH, "1"), ShotReader.check(r.copy(change = Change(Lever.STRENGTH, "1")), cur, null, com.luxe.companion.data.Taste.SOUR)!!.change)
     }
+
+    @Test fun mini60StepGrindValidationAndPrompt() {
+        val miniCur = Current(grind = 18, strengthDots = 2, temp = BrewTemp.M, grindMax = 60)
+        assertEquals(Change(Lever.GRIND, "40"), ShotReader.valid(Change(Lever.GRIND, "40"), miniCur))
+        assertNull(ShotReader.valid(Change(Lever.GRIND, "61"), miniCur))
+        assertNull(ShotReader.valid(Change(Lever.GRIND, "26"), cur))
+
+        val miniProfile = com.luxe.companion.data.machine.MachineProfile(
+            com.luxe.companion.data.machine.MachineModel.ES351,
+            com.luxe.companion.data.machine.MachineRegion.EU_UK,
+        )
+        val shot = com.luxe.companion.data.db.ShotEntity(
+            id = 1, atMillis = 1000L, drinkId = "espresso_double", beanId = 1,
+            grindUsed = 18, grindRec = 18, strengthDots = 2, brewTemp = "M",
+            seconds = 38.0, firstDripSeconds = 12.0, yieldMl = 45.0, mainStartS = 10.0, grindMax = 60,
+        )
+        val reading = com.luxe.companion.data.Coach.read(shot)
+        val advice = com.luxe.companion.data.Coach.advise(
+            shot, com.luxe.companion.data.Taste.BITTER, emptyList(), null, 10,
+            com.luxe.companion.data.machine.DrinkKind.ESPRESSO, grindMax = 60, clicks = 2,
+        )
+        val prompt = shotPrompt(
+            shot, com.luxe.companion.data.machine.MachineFacts.DOUBLE_ESPRESSO,
+            com.luxe.companion.data.Taste.BITTER, reading, advice, "Test", 10, null, null, null, emptyList(),
+            profile = miniProfile, lang = "en",
+        )
+        assertTrue(prompt.contains("1 (finest) to 60 (coarsest)"))
+        assertTrue(prompt.contains("lever \"grind\" (to: 1-60)"))
+        assertTrue(prompt.contains("TEMP/STRENGTH"))
+        assertTrue(prompt.contains("Mini Plus ES352"))
+    }
 }

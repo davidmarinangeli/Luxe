@@ -1,7 +1,7 @@
 // Care (CareScreen on the phone): the jobs the indicator lights ask for (the manual sets no schedule except the water
 // filter's two-month dial), each with its manual page, and the hidden menu with what is set on the machine.
 import { t, tp, localeTag } from '../i18n';
-import { M } from '../machine';
+import { M, type Profile } from '../machine';
 import { get, set, tempKey, today, useStore } from '../store';
 import { BackNext, FreshRing, Ghost, Icon, Lab, NumberDisc, Tag, BackButton } from '../ui';
 import { roastLabel } from './beans';
@@ -56,9 +56,9 @@ function Logged({ k, title, how, go }: { k: string; title: string; how: string; 
   );
 }
 
-export function Care({ topic, go }: { topic?: CareTopic; go: Go }) {
+export function Care({ p, topic, go }: { p: Profile; topic?: CareTopic; go: Go }) {
   useStore();
-  if (topic) return <CareHelp topic={topic} go={go} />;
+  if (topic) return <CareHelp p={p} topic={topic} go={go} />;
   const now = today();
   const fitted = num(CARE.FILTER);
   const due = fitted != null ? plusMonths(fitted, 2) : null;
@@ -73,7 +73,7 @@ export function Care({ topic, go }: { topic?: CareTopic; go: Go }) {
     [4, 'h04', 'NO', null],
     [5, 'h05', 'NO', null],
     [6, 'h06', get(tempKey()) ?? 'M', null],
-    [7, 'h07', get(CARE.h(7)) ?? 'M', () => cycle(CARE.h(7), ['LO', 'M', 'HI'], 'M')],
+    ...(p.hasMilkTempSetting ? [[7, 'h07', get(CARE.h(7)) ?? 'M', () => cycle(CARE.h(7), ['LO', 'M', 'HI'], 'M')] as [number, string, string, (() => void) | null]] : []),
     [8, 'h08', hd != null ? `hd ${hd}` : '—', () => set(CARE.HD, String(((hd ?? -1) + 1) % 6))],
   ];
   return (
@@ -113,18 +113,23 @@ export function Care({ topic, go }: { topic?: CareTopic; go: Go }) {
 }
 
 /** A job's page: the manual's steps, numbered; the main action marks the job done today (or closes the menu page). */
-function CareHelp({ topic, go }: { topic: CareTopic; go: Go }) {
+function CareHelp({ p, topic, go }: { p: Profile; topic: CareTopic; go: Go }) {
   const due = new Date(plusMonths(today(), 2) * 86_400_000).toLocaleDateString(localeTag(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const menuSteps = [
+    ...[1, 2, 3, 4].map((i) => t(`care_menu_${i}`)),
+    ...(p.hasTempButton ? [t('care_h06_button_hint')] : []),
+    ...(p.isMini && p.hasMilkTempSetting ? [t('care_h07_tip')] : []),
+  ];
   const [title, steps]: [string, string[]] =
     topic === 'filter' ? [t('care_filter'), [t('ob_filter_1'), t('ob_filter_2'), t('ob_filter_3'), t('ob_date_1', due), t('ob_date_2')]]
       : topic === 'clean' ? [t('care_clean'), [1, 2, 3, 4].map((i) => t(`care_clean_${i}`))]
         : topic === 'descale' ? [t('care_descale'), [1, 2, 3, 4, 5].map((i) => t(`care_descale_${i}`))]
-          : [t('care_menu'), [1, 2, 3, 4].map((i) => t(`care_menu_${i}`))];
+          : [t('care_menu'), menuSteps];
   const key = topic === 'filter' ? CARE.FILTER : topic === 'clean' ? CARE.CLEAN : topic === 'descale' ? CARE.DESCALE : null;
   const doneToday = key != null && num(key) === today();
   const label = key == null || doneToday ? t('care_help_ok') : topic === 'filter' ? t('care_replaced_today') : t('care_done_today');
   const close = () => go({ name: 'care' }, true);
-  const code = M.models.find((m) => m.id === (get('machine.model') || 'es601'))?.code ?? 'ES601';
+  const code = p.code;
   return (
     <main class="page care-help">
       <div class="care-help-body">

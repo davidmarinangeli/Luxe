@@ -1296,4 +1296,38 @@
     <string name="usual_meta_days">%1$d× · hace %2$d días</string>
     <string name="explore">Explorar</string>
     <string name="menu_count_chip">Carta · %1$d</string>
+
+    <!-- Ninja Luxe Café Mini (ES301) & Mini Plus (ES351/ES352) -->
+    <string name="model_es301_name">Ninja Luxe Café Mini</string>
+    <string name="model_es301_short">Mini</string>
+    <string name="model_es301_summary">2 en 1 compacta · molinillo 60 ajustes · lanza manual · filtro hasta 355 ml</string>
+    <string name="model_es301_tag">Mini · Lanza manual</string>
+    <string name="model_es351_name">Ninja Luxe Café Mini Plus</string>
+    <string name="model_es351_short">Mini Plus</string>
+    <string name="model_es351_summary">2 en 1 compacta · molinillo 60 ajustes · 3 modos AutoFroth · filtro hasta 355 ml</string>
+    <string name="model_es351_tag">Mini · AutoFroth</string>
+    <string name="onb_family_full">Luxe Café</string>
+    <string name="onb_family_mini">Luxe Café Mini</string>
+    <string name="set_grind_scale_note">Los ajustes de molido de tu máquina anterior se guardan por separado. Empieza desde el valor RECOMMENDED en pantalla.</string>
+    <string name="log_grind_old_scale">1–%1$d</string>
+    <string name="brew_temp_how_button">Mantén TEMP/STRENGTH 3 s · para este café</string>
+    <string name="care_h06_button_hint">En la Mini también puedes mantener TEMP/STRENGTH 3 s directamente en el panel.</string>
+    <string name="care_h07_tip">Comunidad · ¿Leche tibia con AutoFroth? Sube _h07 a HI y limpia bien el sensor de la punta de la lanza tras cada uso.</string>
+    <string name="gs_wand_purge">Purga la lanza de vapor</string>
+    <string name="gs_wand_purge_detail">Apunta la lanza sobre la bandeja y abre el vapor 2 s para sacar la condensación, luego cierra.</string>
+    <string name="gs_wand_stretch_steamed">Calienta con poco aire</string>
+    <string name="gs_wand_stretch_steamed_detail">Sumerge la punta justo bajo la superficie en ligero ángulo para crear un remolino continuo casi sin espuma.</string>
+    <string name="gs_wand_stretch_thin">Texturiza breve para microespuma</string>
+    <string name="gs_wand_stretch_thin_detail">Coloca la punta en la superficie 2–4 s con silbidos suaves y luego sumerge ligeramente para girar una microespuma sedosa.</string>
+    <string name="gs_wand_stretch_thick">Texturiza más para espuma densa</string>
+    <string name="gs_wand_stretch_thick_detail">Mantén la punta cerca de la superficie 5–8 s para incorporar aire y luego sumerge un poco para una espuma cremosa.</string>
+    <string name="gs_wand_heat">Calienta a ~60–65 °C</string>
+    <string name="gs_wand_heat_detail">Sigue girando hasta que la jarra casi queme al tacto (~60–65 °C), luego corta el vapor antes de sacar la lanza.</string>
+    <string name="gs_wand_clean">Limpia y purga la lanza</string>
+    <string name="gs_wand_clean_detail">Limpia la lanza enseguida con un paño húmedo y purga 2 s sobre la bandeja.</string>
+    <string name="gs_filter_size_detail_range">Selecciona %1$s y luego SIZE de %2$s a %3$s. Revisa en la pantalla los tamaños disponibles para este estilo.</string>
+    <string name="gs_filter_tamp_detail_mini">Sacude suavemente para nivelar el café en la cesta Luxe. No prenses fuerte para café de filtro.</string>
+    <string name="ob_acc_triple">Cesta Luxe (filtro)</string>
+    <string name="ob_acc_wand_manual">Lanza de vapor manual</string>
+    <string name="my_base_unsupported">No disponible en esta máquina</string>
 </resources>

@@ -541,6 +541,8 @@ internal fun DrinkTile(
     onClick: () -> Unit,
 ) {
     val c = LocalLuxe.current
+    val profile = LocalMachineProfile.current
+    val unsupported = drink.mine != null && !profile.supports(drink)
     val enter = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         delay(50L * index)
@@ -549,7 +551,7 @@ internal fun DrinkTile(
     Column(
         modifier
             .graphicsLayer {
-                alpha = enter.value.coerceIn(0f, 1f)
+                alpha = enter.value.coerceIn(0f, 1f) * if (unsupported) .48f else 1f
                 translationY = (1f - enter.value) * 18.dp.toPx()
                 val s = .94f + .06f * enter.value
                 scaleX = s
@@ -568,7 +570,8 @@ internal fun DrinkTile(
         TileName(drinkName(drink), nameSize, nameLines)
         Spacer(Modifier.height(3.dp))
         Txt(
-            tileSpec(drink), size = specSize, color = c.soft, weight = FontWeight.Medium,
+            if (unsupported) AnnotatedString(stringResource(R.string.my_base_unsupported)) else tileSpec(drink),
+            size = specSize, color = c.soft, weight = FontWeight.Medium,
             lineHeight = specSize * 1.25f, maxLines = specLines,
         )
         if (meta != null) {

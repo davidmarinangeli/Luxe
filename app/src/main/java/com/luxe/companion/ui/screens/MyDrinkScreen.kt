@@ -343,7 +343,7 @@ private fun MilkPage(d: MyDrink, set: (MyDrink) -> Unit) {
         Choice(stringResource(R.string.my_milk_cold_short), null, d.hasMilk && d.froth == null, labelSize = 16.sp) {
             set(d.copy(milkMl = if (d.hasMilk) d.milkMl else 150, froth = null))
         }
-        Froth.entries.filter { it in profile.frothPresets }.forEach { f ->
+        Froth.entries.filter { it in profile.frothChoices }.forEach { f ->
             Choice(stringResource(f.nameRes).replaceFirstChar { it.uppercase() }, null, d.hasMilk && d.froth == f, labelSize = 16.sp) {
                 set(d.copy(milkMl = (if (d.hasMilk) d.milkMl else 120).coerceIn(20, frothMax), froth = f))
             }
@@ -359,10 +359,12 @@ private fun MilkPage(d: MyDrink, set: (MyDrink) -> Unit) {
             }
             RoundButton("+", stringResource(R.string.my_more_milk), repeat = true, size = 60.dp) { set(d.copy(milkMl = (d.milkMl + 10).coerceAtMost(milkMax))) }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Lab(stringResource(R.string.my_q_milk_type), Modifier.padding(end = 6.dp))
-            Pill(stringResource(R.string.my_dairy), on = !d.plant) { set(d.copy(plant = false)) }
-            Pill(stringResource(R.string.my_plant), on = d.plant) { set(d.copy(plant = true)) }
+        if (profile.frothMode == com.luxe.companion.data.machine.FrothMode.AUTO) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Lab(stringResource(R.string.my_q_milk_type), Modifier.padding(end = 6.dp))
+                Pill(stringResource(R.string.my_dairy), on = !d.plant) { set(d.copy(plant = false)) }
+                Pill(stringResource(R.string.my_plant), on = d.plant) { set(d.copy(plant = true)) }
+            }
         }
     }
 }

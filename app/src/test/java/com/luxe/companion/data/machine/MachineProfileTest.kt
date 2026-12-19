@@ -74,4 +74,78 @@ class MachineProfileTest {
         assertEquals(MachineModel.ES701, parsed.model)
         assertEquals(MachineRegion.US_CA, parsed.region)
     }
+
+    @Test fun miniManualWandKeepsHotMilkRecipesAnd60GrindScale() {
+        val us = MachineProfile(MachineModel.ES301, MachineRegion.US_CA)
+        assertTrue(us.isMini)
+        assertEquals("ES301", us.code)
+        assertEquals(60, us.grindMax)
+        assertEquals(2, us.grindNudgeClicks)
+        assertEquals(FrothMode.MANUAL, us.frothMode)
+        assertTrue(us.frothPresets.isEmpty())
+        assertEquals(setOf(Froth.STEAMED, Froth.THIN, Froth.THICK), us.frothChoices)
+        assertFalse(us.hasSingleBasket)
+        assertFalse(us.hasQuadBasket)
+        assertFalse(us.hasColdBrew)
+        assertFalse(us.hasColdPressed)
+        assertFalse(us.hasHotWater)
+        assertFalse(us.hasAmericano)
+        assertTrue(us.hasTempButton)
+        assertFalse(us.hasMilkTempSetting)
+        assertEquals(listOf("S", "S+", "M", "M+"), us.filterSizes)
+
+        val recipes = MachineFacts.drinksIn(Category.RECIPES, us).map { it.id }
+        assertTrue("recipe_cappuccino" in recipes)
+        assertTrue("recipe_latte" in recipes)
+        assertTrue("recipe_flat_white" in recipes)
+        assertFalse("recipe_cold_brew_foam" in recipes)
+
+        val community = MachineFacts.drinksIn(Category.COMMUNITY, us).map { it.id }
+        assertTrue("cr_cortado" in community)
+        assertFalse("cr_sweet_cream" in community)
+        assertFalse("cr_london_fog" in community)
+
+        val milk = MachineFacts.drinksIn(Category.MILK, us).map { it.id }
+        assertTrue("froth_thin" in milk)
+        assertFalse("froth_cold" in milk)
+        assertFalse("froth_extra_thick" in milk)
+
+        val espresso = MachineFacts.drinksIn(Category.ESPRESSO, us).map { it.id }
+        assertTrue("espresso_double" in espresso)
+        assertFalse("espresso_single" in espresso)
+        assertFalse("espresso_quad" in espresso)
+        assertFalse("americano_double" in espresso)
+
+        val cold = MachineFacts.drinksIn(Category.COLD, us).map { it.id }
+        assertTrue("filter_over_ice" in cold)
+        assertFalse("cold_pressed_double" in cold)
+        assertFalse("filter_cold_brew" in cold)
+    }
+
+    @Test fun miniPlusAutoFrothAndRegionalCode() {
+        val us = MachineProfile(MachineModel.ES351, MachineRegion.US_CA)
+        assertEquals("ES351", us.code)
+        assertEquals(FrothMode.AUTO, us.frothMode)
+        assertEquals(setOf(Froth.STEAMED, Froth.THIN, Froth.THICK), us.frothPresets)
+        assertTrue(us.hasMilkTempSetting)
+        assertFalse(us.hasSingleBasket)
+        assertFalse(us.hasAmericano)
+        assertFalse(us.hasHotWater)
+        assertTrue(us.copy(singleBasketOverride = true).hasSingleBasket)
+
+        val eu = MachineProfile(MachineModel.ES351, MachineRegion.EU_UK)
+        assertEquals("ES352", eu.code)
+        assertEquals(50.0, eu.mainsHz, 0.01)
+        assertTrue(eu.hasSingleBasket)
+        assertTrue(eu.hasHotWater)
+        assertTrue(eu.hasAmericano)
+        assertEquals(60, eu.grindMax)
+        assertEquals("espresso_single", MachineFacts.defaultDrink(eu).id)
+        assertEquals("espresso_double", MachineFacts.defaultDrink(us).id)
+    }
+
+    @Test fun noRecipeRequiresExtraThickFroth() {
+        val allRecipes = MachineFacts.DRINKS.filter { it.kind == DrinkKind.RECIPE } + CommunityAdvice.RECIPES
+        assertTrue(allRecipes.none { it.froth == Froth.EXTRA_THICK })
+    }
 }

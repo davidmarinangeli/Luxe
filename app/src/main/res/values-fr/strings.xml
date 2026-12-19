@@ -1296,4 +1296,38 @@
     <string name="usual_meta_days">%1$d× · il y a %2$d jours</string>
     <string name="explore">Explorer</string>
     <string name="menu_count_chip">Menu · %1$d</string>
+
+    <!-- Ninja Luxe Café Mini (ES301) & Mini Plus (ES351/ES352) -->
+    <string name="model_es301_name">Ninja Luxe Café Mini</string>
+    <string name="model_es301_short">Mini</string>
+    <string name="model_es301_summary">2-en-1 compact · broyeur 60 crans · buse vapeur manuelle · filtre jusqu\'à 355 ml</string>
+    <string name="model_es301_tag">Mini · Buse manuelle</string>
+    <string name="model_es351_name">Ninja Luxe Café Mini Plus</string>
+    <string name="model_es351_short">Mini Plus</string>
+    <string name="model_es351_summary">2-en-1 compact · broyeur 60 crans · 3 modes AutoFroth · filtre jusqu\'à 355 ml</string>
+    <string name="model_es351_tag">Mini · AutoFroth</string>
+    <string name="onb_family_full">Luxe Café</string>
+    <string name="onb_family_mini">Luxe Café Mini</string>
+    <string name="set_grind_scale_note">Les moutures de ta machine précédente restent séparées. Repars de la valeur RECOMMENDED affichée.</string>
+    <string name="log_grind_old_scale">1–%1$d</string>
+    <string name="brew_temp_how_button">Maintiens TEMP/STRENGTH 3 s · pour ce café</string>
+    <string name="care_h06_button_hint">Sur Mini, tu peux aussi maintenir TEMP/STRENGTH 3 s directement sur le panneau.</string>
+    <string name="care_h07_tip">Communauté · Lait tiède avec AutoFroth ? Monte _h07 sur HI et nettoie bien le capteur en bout de buse après chaque usage.</string>
+    <string name="gs_wand_purge">Purge la buse vapeur</string>
+    <string name="gs_wand_purge_detail">Dirige la buse vers le bac et ouvre la vapeur 2 s pour évacuer la condensation, puis coupe.</string>
+    <string name="gs_wand_stretch_steamed">Chauffe avec peu d\'air</string>
+    <string name="gs_wand_stretch_steamed_detail">Plonge l\'embout juste sous la surface en biais pour créer un tourbillon régulier presque sans mousse.</string>
+    <string name="gs_wand_stretch_thin">Aère brièvement (micromousse)</string>
+    <string name="gs_wand_stretch_thin_detail">Place l\'embout à la surface 2–4 s avec de légers chuintements, puis plonge légèrement pour une micromousse soyeuse.</string>
+    <string name="gs_wand_stretch_thick">Aère plus longtemps (mousse épaisse)</string>
+    <string name="gs_wand_stretch_thick_detail">Garde l\'embout près de la surface 5–8 s pour incorporer de l\'air, puis plonge légèrement pour une mousse dense et crémeuse.</string>
+    <string name="gs_wand_heat">Chauffe à ~60–65 °C</string>
+    <string name="gs_wand_heat_detail">Laisse tourner jusqu\'à ce que le pichet soit presque trop chaud à tenir (~60–65 °C), puis coupe la vapeur avant de retirer la buse.</string>
+    <string name="gs_wand_clean">Essuie et purge la buse</string>
+    <string name="gs_wand_clean_detail">Essuie tout de suite la buse avec un chiffon humide et purge 2 s au-dessus du bac.</string>
+    <string name="gs_filter_size_detail_range">Sélectionne %1$s, puis SIZE de %2$s à %3$s. Vérifie sur l\'écran les tailles autorisées pour ce style.</string>
+    <string name="gs_filter_tamp_detail_mini">Secoue doucement pour niveler la mouture dans le panier Luxe. Ne tasse pas fort pour le café filtre.</string>
+    <string name="ob_acc_triple">Panier Luxe (filtre)</string>
+    <string name="ob_acc_wand_manual">Buse vapeur manuelle</string>
+    <string name="my_base_unsupported">Indisponible sur cette machine</string>
 </resources>

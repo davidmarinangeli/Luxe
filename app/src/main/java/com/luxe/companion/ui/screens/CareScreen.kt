@@ -159,6 +159,7 @@ fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}, onSettings: () -> Un
         }
 
         /* ----- hidden menu ----- */
+        val profile = LocalMachineProfile.current
         Column(
             Modifier.width(252.dp).fillMaxHeight().glass(24.dp).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
         ) {
@@ -177,7 +178,9 @@ fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}, onSettings: () -> Un
                 MenuRow(4, R.string.h04, "NO")
                 MenuRow(5, R.string.h05, "NO")
                 MenuRow(6, R.string.h06, BrewPrefs.temp(s, BrewPrefs.scope(bean)).label)
-                MenuRow(7, R.string.h07, s[CareKeys.h(7)] ?: "M") { cycle(CareKeys.h(7), listOf("LO", "M", "HI"), "M") }
+                if (profile.hasMilkTempSetting) {
+                    MenuRow(7, R.string.h07, s[CareKeys.h(7)] ?: "M") { cycle(CareKeys.h(7), listOf("LO", "M", "HI"), "M") }
+                }
                 MenuRow(8, R.string.h08, hd?.let { "hd $it" } ?: "—", last = true) {
                     vm.put(CareKeys.HD, (((hd ?: -1) + 1) % 6).toString())
                 }
@@ -289,7 +292,11 @@ private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, o
         )
         "clean" -> stringResource(R.string.care_clean) to listOf(R.string.care_clean_1, R.string.care_clean_2, R.string.care_clean_3, R.string.care_clean_4).map { stringResource(it) }
         "descale" -> stringResource(R.string.care_descale) to listOf(R.string.care_descale_1, R.string.care_descale_2, R.string.care_descale_3, R.string.care_descale_4, R.string.care_descale_5).map { stringResource(it) }
-        else -> stringResource(R.string.care_menu) to listOf(R.string.care_menu_1, R.string.care_menu_2, R.string.care_menu_3, R.string.care_menu_4).map { stringResource(it) }
+        else -> stringResource(R.string.care_menu) to buildList {
+            listOf(R.string.care_menu_1, R.string.care_menu_2, R.string.care_menu_3, R.string.care_menu_4).forEach { add(stringResource(it)) }
+            if (profile.hasTempButton) add(stringResource(R.string.care_h06_button_hint))
+            if (profile.isMini && profile.hasMilkTempSetting) add(stringResource(R.string.care_h07_tip))
+        }
     }
     val key = when (topic) { "filter" -> CareKeys.FILTER; "clean" -> CareKeys.CLEAN; "descale" -> CareKeys.DESCALE; else -> null }
     val clipRev = ClipAssets.revision
@@ -299,7 +306,7 @@ private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, o
             Modifier.weight(1f).fillMaxHeight().glass(24.dp).padding(start = 22.dp, end = 18.dp, top = 16.dp, bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Lab(stringResource(R.string.care_help_from, profile.model.code))
+            Lab(stringResource(R.string.care_help_from, profile.code))
             H(title, 26.sp, maxLines = 1)
             Column(
                 Modifier.weight(1f).fadeBottom(.88f).verticalScroll(rememberScrollState()),

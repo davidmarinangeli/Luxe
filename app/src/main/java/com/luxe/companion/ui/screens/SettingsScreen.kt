@@ -133,13 +133,36 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
         onDispose { if (receivingClips) vm.stopPuckServer() }
     }
 
+    var showScaleNote by remember { mutableStateOf(false) }
+    val familyMini = profile.isMini
+    val familyModels = remember(familyMini) { MachineModel.entries.filter { it.isMini == familyMini } }
+    fun pickModel(m: MachineModel) {
+        if (m.isMini != profile.isMini) showScaleNote = true
+        vm.put(AppPrefs.MODEL, m.id)
+    }
+
     Column(
         Modifier.fillMaxSize().fadeBottom(.92f).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Lab(stringResource(R.string.set_machine_model))
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Lab(stringResource(R.string.set_machine_model))
+            Segmented(
+                listOf(stringResource(R.string.onb_family_full), stringResource(R.string.onb_family_mini)),
+                if (familyMini) 1 else 0,
+                Modifier.width(260.dp),
+                fill = true,
+            ) { idx ->
+                val wantMini = idx == 1
+                if (wantMini != familyMini) pickModel(if (wantMini) MachineModel.ES351 else MachineModel.ES601)
+            }
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MachineModel.entries.forEach { m ->
+            familyModels.forEach { m ->
                 val on = m == profile.model
                 val shape = RoundedCornerShape(18.dp)
                 Column(
@@ -148,12 +171,12 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
                         .height(114.dp)
                         .glass(shape)
                         .then(if (on) Modifier.border(2.dp, c.acc, shape) else Modifier)
-                        .press { vm.put(AppPrefs.MODEL, m.id) }
+                        .press { pickModel(m) }
                         .padding(14.dp),
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Lab(m.code, color = if (on) c.acc else c.mute)
+                        Lab(m.codeFor(profile.region), color = if (on) c.acc else c.mute)
                         if (on) {
                             Box(Modifier.size(20.dp).clip(CircleShape).background(c.fill), contentAlignment = Alignment.Center) {
                                 LuxeIcon(Icons.Check, 12.dp, c.onFill)
@@ -164,6 +187,9 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
                     Txt(stringResource(m.summaryRes), size = 12.sp, color = c.soft, lineHeight = 16.sp, maxLines = 2)
                 }
             }
+        }
+        if (showScaleNote) {
+            com.luxe.companion.ui.components.NoteCard(stringResource(R.string.set_grind_scale_note), inline = true, size = 13.sp)
         }
 
         SettingRow(stringResource(R.string.set_machine_region)) {
@@ -198,17 +224,19 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
         /* ----- Ninja's photos for the guides: downloaded at onboarding, retried in the background ----- */
         val photoSt by vm.photos.status.collectAsState()
         LaunchedEffect(profile.model) { vm.photos.refresh(profile.model) }
-        Row(
-            Modifier.fillMaxWidth().glass(18.dp).padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Txt(stringResource(R.string.set_photos), size = 15.sp, weight = FontWeight.SemiBold)
-                Txt(stringResource(R.string.set_photos_sub), size = 13.sp, color = c.mute)
-                PhotoProgress(vm)
-            }
-            if (!photoSt.complete && !photoSt.running) {
-                Ghost(stringResource(R.string.set_photos_retry), height = 38.dp, icon = Icons.Wifi) { vm.syncPhotos(profile.model) }
+        if (com.luxe.companion.guide.GuidePhotos.photos(profile.model).isNotEmpty()) {
+            Row(
+                Modifier.fillMaxWidth().glass(18.dp).padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Txt(stringResource(R.string.set_photos), size = 15.sp, weight = FontWeight.SemiBold)
+                    Txt(stringResource(R.string.set_photos_sub), size = 13.sp, color = c.mute)
+                    PhotoProgress(vm)
+                }
+                if (!photoSt.complete && !photoSt.running) {
+                    Ghost(stringResource(R.string.set_photos_retry), height = 38.dp, icon = Icons.Wifi) { vm.syncPhotos(profile.model) }
+                }
             }
         }
 
@@ -221,7 +249,7 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
                 Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Txt(stringResource(R.string.set_clips_title), size = 15.sp, weight = FontWeight.SemiBold)
                     Txt(
-                        if (clipCount > 0) stringResource(R.string.set_clips_count, clipCount, profile.model.code)
+                        if (clipCount > 0) stringResource(R.string.set_clips_count, clipCount, profile.code)
                         else stringResource(R.string.set_clips_none),
                         size = 13.sp,
                         color = if (clipCount > 0) c.acc else c.mute,

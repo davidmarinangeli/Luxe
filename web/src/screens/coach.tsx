@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { t, num } from '../i18n';
 import { M, drinkById, drinkName } from '../machine';
-import { advise, read, type CoachAdvice, type PuckIssue, type Reading, type Shot, type Taste } from '../coach';
+import { advise, read, shotScale, type CoachAdvice, type PuckIssue, type Reading, type Shot, type Taste } from '../coach';
 import { afterPuck, analyse, geminiKey, shotContext, type Puck } from '../puck';
 import { usePhoto } from './puck';
 import { BEAN_OK_DAYS, beanDay, beans, deleteShot, goodKey, mineKey, recKey, scopeOf, set, settlingDone, shots, tempKey, updateShot, useStore, num0 } from '../store';
@@ -79,7 +79,7 @@ function notes(s: Shot, taste: Taste, a: CoachAdvice): string[] {
 /** The settings the advice changes for the next shot (grind, intensity or temperature), same keys as the phone. */
 function nextSettings(a: CoachAdvice, s: Shot): [string, string][] {
   switch (a.step) {
-    case 'MATCH_GRIND': case 'GRIND_NUDGE': case 'CONFLICT': return a.grindTo != null ? [[mineKey(s.drinkId, scopeOf(s.beanId)), String(a.grindTo)]] : [];
+    case 'MATCH_GRIND': case 'GRIND_NUDGE': case 'CONFLICT': return a.grindTo != null ? [[mineKey(s.drinkId, scopeOf(s.beanId), shotScale(s)), String(a.grindTo)]] : [];
     case 'STRENGTH': return a.strengthTo != null ? [[`strength.${s.drinkId}`, String(a.strengthTo)]] : [];
     case 'TEMP': return a.tempTo ? [[tempKey(scopeOf(s.beanId)), a.tempTo]] : [];
     default: return [];
@@ -103,7 +103,7 @@ function changeHead(c: Change, s: Shot) {
 const changeLabel = (c: Change) => (c.lever === 'grind' ? t('coach_applies_grind', parseInt(c.to, 10) || 0) : t(c.lever === 'strength' ? 'coach_applies_strength' : 'coach_applies_temp', toValue(c)));
 function changeSettings(c: Change, s: Shot): [string, string][] {
   const sc = scopeOf(s.beanId);
-  return c.lever === 'grind' ? [[mineKey(s.drinkId, sc), c.to]] : c.lever === 'strength' ? [[`strength.${s.drinkId}`, c.to]] : [[tempKey(sc), c.to]];
+  return c.lever === 'grind' ? [[mineKey(s.drinkId, sc, shotScale(s)), c.to]] : c.lever === 'strength' ? [[`strength.${s.drinkId}`, c.to]] : [[tempKey(sc), c.to]];
 }
 
 /** Beside the panel's label: where Gemini stands. Nothing when it failed (Details says why). */
@@ -208,13 +208,14 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
   if (!shot) return <main class="page"><p class="soft">{t('log_empty')}</p></main>;
   const earlier = all.filter((s) => s.beanId === shot.beanId && s.drinkId === shot.drinkId && s.atMillis < shot.atMillis).sort((a, b) => b.atMillis - a.atMillis);
   const newest = !all.some((s) => s.beanId === shot.beanId && s.drinkId === shot.drinkId && s.atMillis > shot.atMillis);
-  const recNow = newest ? num0(recKey(shot.drinkId, scopeOf(shot.beanId))) : null;
+  const scale = shotScale(shot);
+  const recNow = newest ? num0(recKey(shot.drinkId, scopeOf(shot.beanId), scale)) : null;
   const d = drinkById(shot.drinkId);
   const bean = beans().find((b) => b.id === shot.beanId) ?? null;
   const settling = bean ? settlingDone(bean, (id) => drinkById(id)?.kind === 'espresso') : null;
   const puck = afterPuck(shot.id);
   const issue = (puck?.issue ?? null) as PuckIssue | null;
-  const advice = pick ? advise(shot, pick, earlier, settling, bean ? beanDay(bean) : null, d?.kind, recNow, all, issue) : null;
+  const advice = pick ? advise(shot, pick, earlier, settling, bean ? beanDay(bean) : null, d?.kind, recNow, all, issue, scale, scale > M.grind.coarsest ? 2 : 1) : null;
   const reading = read(shot, all);
   const just = Date.now() - shot.atMillis < 10 * 60_000;
   const label = t('coach_when', shotName(shot), just ? t('coach_just_now') : whenLabel(shot.atMillis));
@@ -255,8 +256,8 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
     // Balanced: this coffee's known-good settings for the drink, and its grind becomes "my grind" (rate() on the phone).
     if (pick === 'balanced') {
       const sc = scopeOf(shot.beanId);
-      set(goodKey(shot.drinkId, sc), `${shot.grindUsed}|${shot.strengthDots}|${shot.brewTemp ?? ''}`);
-      set(mineKey(shot.drinkId, sc), String(shot.grindUsed));
+      set(goodKey(shot.drinkId, sc, scale), `${shot.grindUsed}|${shot.strengthDots}|${shot.brewTemp ?? ''}`);
+      set(mineKey(shot.drinkId, sc, scale), String(shot.grindUsed));
     }
     go({ name: 'log' }, true);
   };

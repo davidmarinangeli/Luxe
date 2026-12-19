@@ -91,6 +91,7 @@ import com.luxe.companion.data.BrewPrefs
 import com.luxe.companion.data.machine.Drink
 import com.luxe.companion.data.machine.DrinkKind
 import com.luxe.companion.data.machine.Froth
+import com.luxe.companion.data.machine.FrothMode
 import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.data.machine.MyDrinks
 import com.luxe.companion.data.machine.MyStep
@@ -161,7 +162,7 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
     val milk = baseMilk(recipe)?.let { (it * scale).roundToInt() }
     val grind = base?.let { b ->
         val scope = BrewPrefs.scope(bean)
-        BrewPrefs.mine(settings, scope, b.id) ?: BrewPrefs.rec(settings, scope, b.id)
+        BrewPrefs.mine(settings, scope, b.id, profile.grindMax) ?: BrewPrefs.rec(settings, scope, b.id, profile.grindMax)
     }
 
     val temp = BrewPrefs.temp(settings, BrewPrefs.scope(bean)).label
@@ -489,7 +490,28 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
         else -> RStep(stringResource(R.string.rs_jug, m), stringResource(R.string.rs_jug_detail))
     }
 
-    @Composable fun frothStep(f: Froth) = RStep(stringResource(R.string.rs_froth, stringResource(f.nameRes)), stringResource(R.string.rs_froth_detail), froth = true)
+    @Composable fun manualStretchRes(f: Froth): Pair<Int, Int> = when (f) {
+        Froth.STEAMED -> R.string.gs_wand_stretch_steamed to R.string.gs_wand_stretch_steamed_detail
+        Froth.THICK, Froth.EXTRA_THICK -> R.string.gs_wand_stretch_thick to R.string.gs_wand_stretch_thick_detail
+        Froth.THIN, Froth.COLD_FOAM -> R.string.gs_wand_stretch_thin to R.string.gs_wand_stretch_thin_detail
+    }
+
+    @Composable fun frothStep(f: Froth): RStep = if (profile.frothMode == FrothMode.MANUAL) {
+        val (titleRes, detailRes) = manualStretchRes(f)
+        RStep(
+            stringResource(titleRes),
+            listOf(
+                stringResource(R.string.gs_wand_purge_detail),
+                stringResource(detailRes),
+                stringResource(R.string.gs_wand_heat_detail),
+                stringResource(R.string.gs_wand_clean_detail),
+            ).joinToString(" "),
+            froth = false,
+            video = null,
+        )
+    } else {
+        RStep(stringResource(R.string.rs_froth, stringResource(f.nameRes)), stringResource(R.string.rs_froth_detail), froth = true)
+    }
 
     /** Pour the frothed milk; below the MIN line only part of the jug goes in. */
     @Composable fun pourStep(m: Int) = RStep(
@@ -513,10 +535,14 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
                 )
                 MyStep.BREW -> brewStep()
                 MyStep.JUG -> jugStep(milkMl)
-                MyStep.FROTH -> RStep(
-                    stringResource(R.string.rs_froth, stringResource(m.froth!!.nameRes)),
-                    stringResource(if (m.plant) R.string.my_s_froth_plant else R.string.my_s_froth_dairy), froth = true,
-                )
+                MyStep.FROTH -> if (profile.frothMode == FrothMode.MANUAL) {
+                    frothStep(m.froth!!)
+                } else {
+                    RStep(
+                        stringResource(R.string.rs_froth, stringResource(m.froth!!.nameRes)),
+                        stringResource(if (m.plant) R.string.my_s_froth_plant else R.string.my_s_froth_dairy), froth = true,
+                    )
+                }
                 MyStep.POUR -> pourStep(milkMl)
                 MyStep.FINISH -> RStep(stringResource(R.string.my_s_finish), m.top.map { extraText(it) }.joinToString(", ").replaceFirstChar { it.uppercase() } + ".")
             }
@@ -666,11 +692,15 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
         )
         else -> when (d.kind) {
             DrinkKind.FILTER -> buildList {
+                val minKey = profile.filterSizes.first()
+                val maxKey = profile.filterSizes.last()
+                val minLabel = "$minKey (${profile.formatMl(MachineFacts.FILTER_SIZES_ML[minKey] ?: 175)})"
+                val maxLabel = "$maxKey (${profile.formatMl(MachineFacts.FILTER_SIZES_ML[maxKey] ?: 355)})"
                 add(s(R.string.rs_filter_basket, R.string.rs_filter_basket_detail))
-                add(RStep(stringResource(R.string.gs_filter_size), stringResource(R.string.gs_filter_size_detail, drinkName(d))))
+                add(RStep(stringResource(R.string.gs_filter_size), stringResource(R.string.gs_filter_size_detail_range, drinkName(d), minLabel, maxLabel)))
                 add(s(R.string.gs_filter_strength, R.string.gs_filter_strength_detail))
                 add(s(R.string.gs_filter_grind, R.string.gs_filter_grind_detail))
-                add(s(R.string.gs_filter_tamp, R.string.gs_filter_tamp_detail))
+                add(s(R.string.gs_filter_tamp, if (profile.isMini) R.string.gs_filter_tamp_detail_mini else R.string.gs_filter_tamp_detail))
                 if (!d.tempControl) add(s(R.string.gs_ice, R.string.gs_ice_detail))
                 add(
                     RStep(
@@ -679,15 +709,26 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
                     ),
                 )
             }
-            DrinkKind.FROTH -> listOf(
-                s(R.string.gs_froth_jug, R.string.gs_froth_jug_detail),
-                RStep(stringResource(R.string.gs_froth_type), stringResource(R.string.gs_froth_type_detail, stringResource(d.froth!!.nameRes)), video = RecipeClip.MILK_TYPE),
-                RStep(
-                    stringResource(R.string.gs_froth_go),
-                    stringResource(if (d.froth == Froth.COLD_FOAM) R.string.gs_froth_go_cold else R.string.gs_froth_go_detail),
-                    froth = true,
-                ),
-            )
+            DrinkKind.FROTH -> if (profile.frothMode == FrothMode.MANUAL) {
+                val (stretchTitle, stretchDetail) = manualStretchRes(d.froth!!)
+                listOf(
+                    s(R.string.gs_froth_jug, R.string.gs_froth_jug_detail),
+                    s(R.string.gs_wand_purge, R.string.gs_wand_purge_detail),
+                    s(stretchTitle, stretchDetail),
+                    s(R.string.gs_wand_heat, R.string.gs_wand_heat_detail),
+                    s(R.string.gs_wand_clean, R.string.gs_wand_clean_detail),
+                )
+            } else {
+                listOf(
+                    s(R.string.gs_froth_jug, R.string.gs_froth_jug_detail),
+                    RStep(stringResource(R.string.gs_froth_type), stringResource(R.string.gs_froth_type_detail, stringResource(d.froth!!.nameRes)), video = RecipeClip.MILK_TYPE),
+                    RStep(
+                        stringResource(R.string.gs_froth_go),
+                        stringResource(if (d.froth == Froth.COLD_FOAM) R.string.gs_froth_go_cold else R.string.gs_froth_go_detail),
+                        froth = true,
+                    ),
+                )
+            }
             DrinkKind.HOT_WATER -> listOf(
                 s(R.string.gs_hw_cup, R.string.gs_hw_cup_detail),
                 s(R.string.gs_hw_temp, R.string.gs_hw_temp_detail),

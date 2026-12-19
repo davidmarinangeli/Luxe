@@ -1296,4 +1296,38 @@
     <string name="usual_meta_days">%1$d× · vor %2$d Tagen</string>
     <string name="explore">Entdecken</string>
     <string name="menu_count_chip">Menü · %1$d</string>
+
+    <!-- Ninja Luxe Café Mini (ES301) & Mini Plus (ES351/ES352) -->
+    <string name="model_es301_name">Ninja Luxe Café Mini</string>
+    <string name="model_es301_short">Mini</string>
+    <string name="model_es301_summary">2-in-1 kompakt · 60 Mahlstufen · manuelle Dampflanze · Filter bis 355 ml</string>
+    <string name="model_es301_tag">Mini · Manuelle Lanze</string>
+    <string name="model_es351_name">Ninja Luxe Café Mini Plus</string>
+    <string name="model_es351_short">Mini Plus</string>
+    <string name="model_es351_summary">2-in-1 kompakt · 60 Mahlstufen · 3 AutoFroth-Stufen · Filter bis 355 ml</string>
+    <string name="model_es351_tag">Mini · AutoFroth</string>
+    <string name="onb_family_full">Luxe Café</string>
+    <string name="onb_family_mini">Luxe Café Mini</string>
+    <string name="set_grind_scale_note">Mahlgrade der vorherigen Maschine bleiben getrennt gespeichert. Starte mit dem RECOMMENDED-Wert im Display.</string>
+    <string name="log_grind_old_scale">1–%1$d</string>
+    <string name="brew_temp_how_button">TEMP/STRENGTH 3 s halten · für diesen Kaffee</string>
+    <string name="care_h06_button_hint">Bei der Mini kannst du auch direkt TEMP/STRENGTH 3 s am Bedienfeld halten.</string>
+    <string name="care_h07_tip">Community · Milch mit AutoFroth nur lauwarm? Stelle _h07 auf HI und reinige den Temperatursensor an der Lanzenspitze nach jedem Einsatz.</string>
+    <string name="gs_wand_purge">Dampflanze kurz durchblasen</string>
+    <string name="gs_wand_purge_detail">Richte die Lanze über die Abtropfschale und öffne den Dampf 2 s lang für Kondenswasser, dann stoppen.</string>
+    <string name="gs_wand_stretch_steamed">Mit kaum Luft erhitzen</string>
+    <string name="gs_wand_stretch_steamed_detail">Tauche die Spitze knapp unter die Oberfläche, leicht schräg für einen gleichmäßigen Wirbel fast ohne Schaum.</string>
+    <string name="gs_wand_stretch_thin">Kurz ziehen für Mikroschaum</string>
+    <string name="gs_wand_stretch_thin_detail">Halte die Spitze 2–4 s an der Oberfläche bis zum leisen Zischen, dann etwas tiefer eintauchen für seidigen Mikroschaum.</string>
+    <string name="gs_wand_stretch_thick">Länger ziehen für dichten Schaum</string>
+    <string name="gs_wand_stretch_thick_detail">Halte die Spitze 5–8 s nahe der Oberfläche, um Luft einzuziehen, dann etwas tiefer rollen für cremigen Schaum.</string>
+    <string name="gs_wand_heat">Auf ~60–65 °C erhitzen</string>
+    <string name="gs_wand_heat_detail">Weiter wirbeln, bis das Kännchen kaum noch angenehm zu halten ist (~60–65 °C), dann Dampf schließen bevor du die Lanze herausziehst.</string>
+    <string name="gs_wand_clean">Lanze abwischen &amp; spülen</string>
+    <string name="gs_wand_clean_detail">Wische die Dampflanze sofort feucht ab und blase 2 s über der Abtropfschale durch.</string>
+    <string name="gs_filter_size_detail_range">Wähle %1$s, dann SIZE von %2$s bis %3$s. Prüfe im Display die verfügbaren Größen für diesen Stil.</string>
+    <string name="gs_filter_tamp_detail_mini">Sanft schütteln zum Glätten im Luxe-Sieb. Für Filterkaffee nicht fest tampen.</string>
+    <string name="ob_acc_triple">Luxe-Sieb (Filter)</string>
+    <string name="ob_acc_wand_manual">Manuelle Dampflanze</string>
+    <string name="my_base_unsupported">Auf dieser Maschine nicht verfügbar</string>
 </resources>

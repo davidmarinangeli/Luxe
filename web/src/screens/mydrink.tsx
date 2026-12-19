@@ -185,7 +185,7 @@ function MilkPage({ d, p, set }: { d: MyDrink; p: Profile; set: (m: MyDrink) => 
       <div class="choices milk">
         <Choice small label={t('my_none')} on={!hasMilk(d)} onClick={() => set({ ...d, milk: 0, froth: null })} />
         <Choice small label={t('my_milk_cold_short')} on={hasMilk(d) && d.froth == null} onClick={() => set({ ...d, milk: hasMilk(d) ? d.milk : 150, froth: null })} />
-        {p.froths.map((f) => (
+        {p.frothChoices.map((f) => (
           <Choice small label={cap(t(M.froths[f]))} on={hasMilk(d) && d.froth === f} onClick={() => set({ ...d, milk: clamp(hasMilk(d) ? d.milk : 120, 20, frothMax), froth: f })} />
         ))}
       </div>
@@ -199,11 +199,13 @@ function MilkPage({ d, p, set }: { d: MyDrink; p: Profile; set: (m: MyDrink) => 
             </div>
             <RoundButton sign="+" label={t('my_more_milk')} repeat onClick={() => set({ ...d, milk: Math.min(milkMax, d.milk + 10) })} />
           </div>
-          <div class="row milk-type">
-            <Lab>{t('my_q_milk_type')}</Lab>
-            <button class={`pill ${!d.plant ? 'on' : ''}`} onClick={() => set({ ...d, plant: false })}>{t('my_dairy')}</button>
-            <button class={`pill ${d.plant ? 'on' : ''}`} onClick={() => set({ ...d, plant: true })}>{t('my_plant')}</button>
-          </div>
+          {p.frothMode === 'auto' ? (
+            <div class="row milk-type">
+              <Lab>{t('my_q_milk_type')}</Lab>
+              <button class={`pill ${!d.plant ? 'on' : ''}`} onClick={() => set({ ...d, plant: false })}>{t('my_dairy')}</button>
+              <button class={`pill ${d.plant ? 'on' : ''}`} onClick={() => set({ ...d, plant: true })}>{t('my_plant')}</button>
+            </div>
+          ) : null}
         </>
       ) : null}
     </>

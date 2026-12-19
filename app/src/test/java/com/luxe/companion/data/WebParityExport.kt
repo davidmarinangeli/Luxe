@@ -41,6 +41,7 @@ class WebParityExport {
         put("brewTemp", s.brewTemp ?: JSONObject.NULL); put("seconds", s.seconds); put("firstDripSeconds", s.firstDripSeconds ?: JSONObject.NULL)
         put("yieldMl", s.yieldMl ?: JSONObject.NULL); put("taste", s.taste ?: JSONObject.NULL); put("recipeId", s.recipeId ?: JSONObject.NULL)
         put("mainStartS", s.mainStartS ?: JSONObject.NULL); put("doseG", s.doseG ?: JSONObject.NULL)
+        put("grindMax", s.grindMax ?: JSONObject.NULL)
     }
 
     private fun r1(v: Double) = (v * 10).roundToInt() / 10.0

@@ -1,8 +1,8 @@
 // Shot log (LogScreen on the phone): filter chips, day groups, one roomy row per shot; a row reopens the coach.
 import { useState } from 'preact/hooks';
 import { t, num } from '../i18n';
-import { drinkById } from '../machine';
-import { mainRun, type Shot } from '../coach';
+import { drinkById, type Profile } from '../machine';
+import { mainRun, shotScale, type Shot } from '../coach';
 import { shots, useStore } from '../store';
 import { DrinkGlass, glassOf } from '../glass';
 import { Chip } from '../ui';
@@ -11,7 +11,7 @@ import { TasteChip, shotName } from './coach';
 
 const isMilk = (s: Shot) => !!s.recipeId;
 
-export function Log({ go, top }: { go: Go; top?: preact.ComponentChildren }) {
+export function Log({ p, go, top }: { p: Profile; go: Go; top?: preact.ComponentChildren }) {
   useStore();
   const [f, setF] = useState<'all' | 'espresso' | 'milk'>('all');
   const all = shots().sort((a, b) => b.atMillis - a.atMillis);
@@ -46,7 +46,7 @@ export function Log({ go, top }: { go: Go; top?: preact.ComponentChildren }) {
                 <span class="row-nums">
                   <span class="n"><b class={m != null && s.taste && s.taste !== 'balanced' ? 'acc' : ''}>{m != null ? s1(m) : s1(s.seconds)}<small>s</small></b><span class="caption">{m != null ? t('log_extraction_est') : t('log_total')}</span></span>
                   <span class="n"><b>{s.yieldMl != null ? <>{num(s.yieldMl)}<small>g</small></> : '—'}</b><span class="caption">{s.yieldMl != null ? t('log_in_cup') : t('log_not_weighed')}</span></span>
-                  <span class="n"><b>{s.grindUsed}</b><span class="caption">{s.grindRec != null ? t('log_grind_rec', s.grindRec) : t('log_grind_only')}</span></span>
+                  <span class="n"><b>{s.grindUsed}</b><span class="caption">{(s.grindRec != null ? t('log_grind_rec', s.grindRec) : t('log_grind_only')) + (shotScale(s) !== p.grindMax ? ` · ${t('log_grind_old_scale', shotScale(s))}` : '')}</span></span>
                 </span>
               </button>
             );

@@ -1296,4 +1296,38 @@
     <string name="usual_meta_days">%1$d× · %2$d giorni fa</string>
     <string name="explore">Esplora</string>
     <string name="menu_count_chip">Menu · %1$d</string>
+
+    <!-- Ninja Luxe Café Mini (ES301) & Mini Plus (ES351/ES352) -->
+    <string name="model_es301_name">Ninja Luxe Café Mini</string>
+    <string name="model_es301_short">Mini</string>
+    <string name="model_es301_summary">2-in-1 compatta · macinino 60 scatti · lancia vapore manuale · filtro fino a 355 ml</string>
+    <string name="model_es301_tag">Mini · Lancia manuale</string>
+    <string name="model_es351_name">Ninja Luxe Café Mini Plus</string>
+    <string name="model_es351_short">Mini Plus</string>
+    <string name="model_es351_summary">2-in-1 compatta · macinino 60 scatti · 3 programmi AutoFroth · filtro fino a 355 ml</string>
+    <string name="model_es351_tag">Mini · AutoFroth</string>
+    <string name="onb_family_full">Luxe Café</string>
+    <string name="onb_family_mini">Luxe Café Mini</string>
+    <string name="set_grind_scale_note">Le macinature della macchina precedente restano separate. Riparti dal valore RECOMMENDED sul display.</string>
+    <string name="log_grind_old_scale">1–%1$d</string>
+    <string name="brew_temp_how_button">Tieni TEMP/STRENGTH 3 s · di questo caffè</string>
+    <string name="care_h06_button_hint">Sulla Mini puoi anche tenere premuto TEMP/STRENGTH 3 s direttamente dal pannello.</string>
+    <string name="care_h07_tip">Community · Latte tiepido con AutoFroth? Alza _h07 su HI e pulisci bene il sensore sulla punta della lancia dopo ogni uso.</string>
+    <string name="gs_wand_purge">Spurga la lancia vapore</string>
+    <string name="gs_wand_purge_detail">Punta la lancia sulla vaschetta e apri il vapore per 2 s per eliminare la condensa, poi chiudi.</string>
+    <string name="gs_wand_stretch_steamed">Scalda con poca aria</string>
+    <string name="gs_wand_stretch_steamed_detail">Immergi la punta appena sotto il pelo del latte leggermente inclinata per creare un vortice continuo quasi senza schiuma.</string>
+    <string name="gs_wand_stretch_thin">Incorpora poca aria (microschiuma)</string>
+    <string name="gs_wand_stretch_thin_detail">Tieni la punta a pelo del latte per 2–4 s con brevi sibili leggeri, poi affonda leggermente per far ruotare una microschiuma setosa.</string>
+    <string name="gs_wand_stretch_thick">Incorpora più aria (schiuma densa)</string>
+    <string name="gs_wand_stretch_thick_detail">Tieni la punta vicino alla superficie per 5–8 s per incorporare aria, poi affonda leggermente per ottenere una schiuma cremosa e compatta.</string>
+    <string name="gs_wand_heat">Scalda fino a ~60–65 °C</string>
+    <string name="gs_wand_heat_detail">Mantieni il vortice finché la lattiera scotta quasi troppo per tenerla in mano (~60–65 °C), poi chiudi il vapore prima di estrarre la lancia.</string>
+    <string name="gs_wand_clean">Pulisci e spurga la lancia</string>
+    <string name="gs_wand_clean_detail">Pulisci subito la lancia vapore con un panno umido e fai uno spurgo di 2 s sulla vaschetta.</string>
+    <string name="gs_filter_size_detail_range">Stile %1$s, poi SIZE da %2$s a %3$s. Verifica sul display le dimensioni consentite per questo stile.</string>
+    <string name="gs_filter_tamp_detail_mini">Scuoti delicatamente per livellare il caffè nel filtro Luxe. Non pressare forte per il caffè filtro.</string>
+    <string name="ob_acc_triple">Filtro Luxe (filtro)</string>
+    <string name="ob_acc_wand_manual">Lancia vapore manuale</string>
+    <string name="my_base_unsupported">Non disponibile su questa macchina</string>
 </resources>

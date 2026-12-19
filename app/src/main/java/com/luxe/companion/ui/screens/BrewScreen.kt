@@ -145,8 +145,8 @@ import kotlin.math.roundToInt
 /** Step 3 is tamping: the before-brew puck photo is offered there. */
 private const val GRIND_STEP = 2
 private const val TAMP_STEP = 3
-private const val DEFAULT_GRIND = 13 // middle of the 1..25 dial, only until the owner sets a value
-private const val STEP_DEG = 270f / 24f // one click of the side dial on our 270 degree sweep
+/** Minimum angular drag per click so a 60-step dial stays deliberate and easy to fine-tune. */
+private const val MIN_DRAG_DEG_PER_CLICK = 9f
 /** The open step's width when the grind dial sits beside it (the grind step); wider on every other step. */
 private val OPEN_W = 290.dp
 /** The text column of the wide card keeps the narrow card's width, so nothing reflows when it widens. */
@@ -181,8 +181,9 @@ fun BrewScreen(
     val bean by vm.activeBean.collectAsState()
     val scope = BrewPrefs.scope(bean)
 
-    val rec = BrewPrefs.rec(settings, scope, drink.id)
-    val mine = BrewPrefs.mine(settings, scope, drink.id) ?: rec ?: DEFAULT_GRIND
+    val scale = profile.grindMax
+    val rec = BrewPrefs.rec(settings, scope, drink.id, scale)
+    val mine = BrewPrefs.mine(settings, scope, drink.id, scale) ?: rec ?: profile.grindDefault
     val strength = Strength.ofDots(settings["strength.${drink.id}"]?.toIntOrNull()) ?: drink.defaultStrength
     val temp = BrewPrefs.temp(settings, scope)
     // Inside a recipe (owner, 2026-12-12) the guide is shorter: the recipe's own first step already fitted the
@@ -327,7 +328,7 @@ fun BrewScreen(
                 onPhotoHelp = if (onGrindStep && !clipAvailable && photoPair != null) { { photoOpen = photoPair } } else null,
                 display = if (onGrindStep) { {
                     MachineDisplay(mine, rec, editingRec) { machine ->
-                        if (machine && rec == null) vm.put(BrewPrefs.recKey(scope, drink.id), mine.toString())
+                        if (machine && rec == null) vm.put(BrewPrefs.recKey(scope, drink.id, scale), mine.toString())
                         editingRec = machine
                     }
                 } } else null,
@@ -361,17 +362,55 @@ fun BrewScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            val dialVal = if (editingRec) rec ?: mine else mine
+            fun saveDial(v: Int) {
+                val clamped = v.coerceIn(MachineFacts.GRIND_FINEST, scale)
+                vm.put(if (editingRec) BrewPrefs.recKey(scope, drink.id, scale) else BrewPrefs.mineKey(scope, drink.id, scale), clamped.toString())
+            }
             GrindDial(
-                value = if (editingRec) rec ?: mine else mine,
+                value = dialVal,
                 mine = mine,
                 recommended = rec,
                 caption = stringResource(if (editingRec) R.string.dial_rec else R.string.dial_mine),
                 captionAccent = editingRec,
                 diameter = 196.dp,
-            ) { v ->
-                vm.put(if (editingRec) BrewPrefs.recKey(scope, drink.id) else BrewPrefs.mineKey(scope, drink.id), v.toString())
+                max = scale,
+                onChange = ::saveDial,
+            )
+            if (scale > MachineFacts.GRIND_COARSEST) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        Modifier
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(c.chip)
+                            .border(1.dp, c.edge, CircleShape)
+                            .press(enabled = dialVal > MachineFacts.GRIND_FINEST) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                saveDial(dialVal - 1)
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) { Txt("−", size = 16.sp, weight = FontWeight.Bold, color = if (dialVal > MachineFacts.GRIND_FINEST) c.ink else c.mute) }
+                    Lab(stringResource(R.string.dial_label))
+                    Box(
+                        Modifier
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(c.chip)
+                            .border(1.dp, c.edge, CircleShape)
+                            .press(enabled = dialVal < scale) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                saveDial(dialVal + 1)
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) { Txt("+", size = 16.sp, weight = FontWeight.Bold, color = if (dialVal < scale) c.ink else c.mute) }
+                }
+            } else {
+                Lab(stringResource(R.string.dial_label))
             }
-            Lab(stringResource(R.string.dial_label))
             val hint = when {
                 editingRec -> stringResource(R.string.hint_rec_editing)
                 rec == null -> stringResource(R.string.hint_rec_unknown)
@@ -842,11 +881,12 @@ private fun Segment(label: String, value: String, on: Boolean, onClick: () -> Un
     }
 }
 
-private fun grindAngle(v: Float): Float = -135f + (v - 1f) * STEP_DEG
+private fun grindAngle(v: Float, stepDeg: Float): Float = -135f + (v - 1f) * stepDeg
 
 /**
- * The side grind dial, 1 (finest) to 25 (coarsest), over a 270 degree sweep.
- * Drag around it like the machine's crown: each 11.25 degrees is one click, with a haptic tick.
+ * The side grind dial, 1 (finest) to [max] (coarsest: 25 full-size, 60 Mini), over a 270 degree sweep.
+ * Drag around it like the machine's crown with a haptic tick per click; on 60-step Mini dials, angular drag
+ * sensitivity is decoupled to at least [MIN_DRAG_DEG_PER_CLICK] per click so single-click selection stays calm.
  * The knob follows the finger while dragging and the value is saved on release.
  */
 @Composable
@@ -857,10 +897,13 @@ fun GrindDial(
     caption: String,
     captionAccent: Boolean,
     diameter: Dp = 214.dp,
+    max: Int = MachineFacts.GRIND_COARSEST,
     onChange: (Int) -> Unit,
 ) {
     val c = LocalLuxe.current
     val haptic = LocalHapticFeedback.current
+    val stepDeg = 270f / (max - MachineFacts.GRIND_FINEST).coerceAtLeast(1)
+    val dragDegPerClick = maxOf(stepDeg, MIN_DRAG_DEG_PER_CLICK)
     val latestValue by rememberUpdatedState(value)
     val latestOnChange by rememberUpdatedState(onChange)
     var dragging by remember { mutableStateOf(false) }
@@ -869,7 +912,7 @@ fun GrindDial(
     val shown = if (dragging) dragValue else value
 
     val springAngle by animateFloatAsState(
-        grindAngle(shown.toFloat()),
+        grindAngle(shown.toFloat(), stepDeg),
         spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
         label = "knob",
     )
@@ -878,7 +921,7 @@ fun GrindDial(
     Box(
         Modifier
             .size(diameter)
-            .pointerInput(Unit) {
+            .pointerInput(max) {
                 fun angleAt(p: Offset): Float {
                     val dx = p.x - size.width / 2f
                     val dy = p.y - size.height / 2f
@@ -893,7 +936,7 @@ fun GrindDial(
                         turned = 0f
                         from = latestValue
                         dragValue = from
-                        dragAngle = grindAngle(from.toFloat())
+                        dragAngle = grindAngle(from.toFloat(), stepDeg)
                         dragging = true
                     },
                     onDrag = { change, _ ->
@@ -904,9 +947,9 @@ fun GrindDial(
                         if (d < -180f) d += 360f
                         last = a
                         turned += d
-                        val raw = from + turned / STEP_DEG
-                        val clamped = raw.coerceIn(MachineFacts.GRIND_FINEST.toFloat(), MachineFacts.GRIND_COARSEST.toFloat())
-                        dragAngle = grindAngle(clamped)
+                        val raw = from + turned / dragDegPerClick
+                        val clamped = raw.coerceIn(MachineFacts.GRIND_FINEST.toFloat(), max.toFloat())
+                        dragAngle = grindAngle(clamped, stepDeg)
                         val v = clamped.roundToInt()
                         if (v != dragValue) {
                             dragValue = v
@@ -930,19 +973,34 @@ fun GrindDial(
             face(c, size.minDimension / 2f - 10.dp.toPx())
             // Ticks start 17 dp inside the rim, whatever the size (they ran past it at 176 dp).
             val top = center.y - (size.minDimension / 2f - 17.dp.toPx())
-            for (v in MachineFacts.GRIND_FINEST..MachineFacts.GRIND_COARSEST) {
-                val major = v == 1 || v % 5 == 0
+            val dense = max > MachineFacts.GRIND_COARSEST
+            for (v in MachineFacts.GRIND_FINEST..max) {
+                val major = if (dense) (v == 1 || v % 10 == 0) else (v == 1 || v % 5 == 0)
+                val mid = dense && !major && v % 5 == 0
                 val isRec = v == recommended
                 val isMine = v == mine && captionAccent // show "mine" as a marker while setting the machine value
-                val h = (if (isRec || isMine) 14 else if (major) 9 else 5).dp.toPx()
+                val h = when {
+                    isRec || isMine -> 14f
+                    major -> 9f
+                    mid -> 6.5f
+                    dense -> 4f
+                    else -> 5f
+                }.dp.toPx()
                 val colour = when {
                     isRec -> c.fill
                     isMine -> c.ink
                     major -> c.tick2
+                    mid -> c.tick2.copy(alpha = .7f)
+                    dense -> c.tick.copy(alpha = .5f)
                     else -> c.tick
                 }
-                rotate(grindAngle(v.toFloat())) {
-                    drawLine(colour, Offset(center.x, top), Offset(center.x, top + h), (if (isRec || isMine) 3 else 2).dp.toPx(), StrokeCap.Round)
+                val stroke = when {
+                    isRec || isMine -> 3f
+                    dense && !major -> 1.25f
+                    else -> 2f
+                }.dp.toPx()
+                rotate(grindAngle(v.toFloat(), stepDeg)) {
+                    drawLine(colour, Offset(center.x, top), Offset(center.x, top + h), stroke, StrokeCap.Round)
                 }
             }
         }

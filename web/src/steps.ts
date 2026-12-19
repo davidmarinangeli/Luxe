@@ -49,7 +49,17 @@ export function recipeSteps(d: Drink, base: Drink | undefined, milk: number | un
     m < p.jugMinMl ? { title: t('rs_jug_min'), detail: t('rs_jug_min_detail', m, p.jugMinMl) }
       : m > p.jugMaxMl ? { title: t('rs_jug_max'), detail: t('rs_jug_max_detail', m, p.jugMaxMl) }
         : { title: t('rs_jug', m), detail: t('rs_jug_detail') };
-  const frothStep = (f: string): Step => ({ title: t('rs_froth', frothName(f)), detail: t('rs_froth_detail'), froth: true });
+  const manualStretch = (f: string): [string, string] =>
+    f === 'steamed' ? ['gs_wand_stretch_steamed', 'gs_wand_stretch_steamed_detail']
+      : f === 'thick' || f === 'extra_thick' ? ['gs_wand_stretch_thick', 'gs_wand_stretch_thick_detail']
+        : ['gs_wand_stretch_thin', 'gs_wand_stretch_thin_detail'];
+  const frothStep = (f: string): Step => {
+    if (p.frothMode === 'manual') {
+      const [tk, dk] = manualStretch(f);
+      return { title: t(tk), detail: [t('gs_wand_purge_detail'), t(dk), t('gs_wand_heat_detail'), t('gs_wand_clean_detail')].join(' '), froth: false };
+    }
+    return { title: t('rs_froth', frothName(f)), detail: t('rs_froth_detail'), froth: true };
+  };
   const pourStep = (m: number): Step => ({ title: t('rs_pour'), detail: m < p.jugMinMl ? t('rs_pour_part', m) : t('rs_pour_detail') });
   const brewOn = (key: string, detail: string): Step => ({ title: t(key, baseName), detail: t(detail), guide: true });
   const pourWith = (detail: string): Step => ({ title: t('rs_pour'), detail: t(detail) });
@@ -63,7 +73,8 @@ export function recipeSteps(d: Drink, base: Drink | undefined, milk: number | un
         case 'BASKET': return { title: t('rs_basket', t(M.baskets[base!.basket!].name).toLowerCase()), detail: t('my_s_basket_detail', baseName) };
         case 'BREW': return brewStep();
         case 'JUG': return jugStep(m.milk);
-        case 'FROTH': return { title: t('rs_froth', frothName(m.froth!)), detail: t(m.plant ? 'my_s_froth_plant' : 'my_s_froth_dairy'), froth: true };
+        case 'FROTH': return p.frothMode === 'manual' ? frothStep(m.froth!)
+          : { title: t('rs_froth', frothName(m.froth!)), detail: t(m.plant ? 'my_s_froth_plant' : 'my_s_froth_dairy'), froth: true };
         case 'POUR': return pourStep(m.milk);
         case 'FINISH': return { title: t('my_s_finish'), detail: cap(m.top.map(extraText).join(', ')) + '.' };
       }
@@ -119,13 +130,32 @@ export function recipeSteps(d: Drink, base: Drink | undefined, milk: number | un
   }
   switch (d.kind) {
     case 'filter': {
-      const out = [s('rs_filter_basket', 'rs_filter_basket_detail'), { title: t('gs_filter_size'), detail: t('gs_filter_size_detail', nameOf(d)) },
-        s('gs_filter_strength', 'gs_filter_strength_detail'), s('gs_filter_grind', 'gs_filter_grind_detail'), s('gs_filter_tamp', 'gs_filter_tamp_detail')];
+      const minK = p.filterSizes[0] ?? 'S';
+      const maxK = p.filterSizes[p.filterSizes.length - 1] ?? 'XL';
+      const minLabel = `${minK} (${M.filterSizesMl[minK] ?? 175} ml)`;
+      const maxLabel = `${maxK} (${M.filterSizesMl[maxK] ?? 530} ml)`;
+      const out = [
+        s('rs_filter_basket', 'rs_filter_basket_detail'),
+        { title: t('gs_filter_size'), detail: t('gs_filter_size_detail_range', nameOf(d), minLabel, maxLabel) },
+        s('gs_filter_strength', 'gs_filter_strength_detail'),
+        s('gs_filter_grind', 'gs_filter_grind_detail'),
+        s('gs_filter_tamp', p.isMini ? 'gs_filter_tamp_detail_mini' : 'gs_filter_tamp_detail'),
+      ];
       if (!d.tempControl) out.push(s('gs_ice', 'gs_ice_detail'));
       out.push({ title: t('gs_filter_brew'), detail: d.tempControl ? t('gs_filter_brew_detail_temp', temp) : t('gs_filter_brew_detail') });
       return out;
     }
     case 'froth':
+      if (p.frothMode === 'manual') {
+        const [tk, dk] = manualStretch(d.froth!);
+        return [
+          s('gs_froth_jug', 'gs_froth_jug_detail'),
+          s('gs_wand_purge', 'gs_wand_purge_detail'),
+          s(tk, dk),
+          s('gs_wand_heat', 'gs_wand_heat_detail'),
+          s('gs_wand_clean', 'gs_wand_clean_detail'),
+        ];
+      }
       return [s('gs_froth_jug', 'gs_froth_jug_detail'), { title: t('gs_froth_type'), detail: t('gs_froth_type_detail', frothName(d.froth!)) },
         { title: t('gs_froth_go'), detail: t(d.froth === 'cold_foam' ? 'gs_froth_go_cold' : 'gs_froth_go_detail'), froth: true }];
     case 'hot_water':

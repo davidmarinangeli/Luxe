@@ -202,9 +202,12 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
             val rows = mutableListOf(SettingEntity(BrewPrefs.tempKey(scope), temp.name))
             // The first bean is the one already in the hopper and already dialled in: no settling.
             if (!first) rows += SettingEntity(BrewPrefs.bagKey(scope), System.currentTimeMillis().toString())
-            if (first) MachineFacts.DRINKS.filter { it.hasBrewGuide }.forEach { d ->
-                BrewPrefs.mine(s, "none", d.id)?.let { rows += SettingEntity(BrewPrefs.mineKey(scope, d.id), it.toString()) }
-                BrewPrefs.rec(s, "none", d.id)?.let { rows += SettingEntity(BrewPrefs.recKey(scope, d.id), it.toString()) }
+            if (first) {
+                val scale = currentProfile().grindMax
+                MachineFacts.DRINKS.filter { it.hasBrewGuide }.forEach { d ->
+                    BrewPrefs.mine(s, "none", d.id, scale)?.let { rows += SettingEntity(BrewPrefs.mineKey(scope, d.id, scale), it.toString()) }
+                    BrewPrefs.rec(s, "none", d.id, scale)?.let { rows += SettingEntity(BrewPrefs.recKey(scope, d.id, scale), it.toString()) }
+                }
             }
             dao.putAll(rows)
         }
@@ -249,10 +252,11 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
             if (next.isNotEmpty()) dao.putAll(next.map { (k, v) -> SettingEntity(k, v) })
             if (taste == "balanced") {
                 val scope = shot.beanId?.toString() ?: "none"
+                val scale = shot.scale
                 dao.putAll(
                     listOf(
-                        SettingEntity(BrewPrefs.goodKey(scope, shot.drinkId), "${shot.grindUsed}|${shot.strengthDots}|${shot.brewTemp.orEmpty()}"),
-                        SettingEntity(BrewPrefs.mineKey(scope, shot.drinkId), shot.grindUsed.toString()),
+                        SettingEntity(BrewPrefs.goodKey(scope, shot.drinkId, scale), "${shot.grindUsed}|${shot.strengthDots}|${shot.brewTemp.orEmpty()}"),
+                        SettingEntity(BrewPrefs.mineKey(scope, shot.drinkId, scale), shot.grindUsed.toString()),
                     ),
                 )
             }
@@ -437,7 +441,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
                 info, a.puck, after?.checks?.lines()?.firstOrNull { it.startsWith("!") }?.drop(1), earlier,
                 profile = profile, lang = lang,
             )
-            val cur = Current(shot.grindUsed, shot.strengthDots, shot.brewTemp?.let { BrewTemp.of(it) })
+            val cur = Current(shot.grindUsed, shot.strengthDots, shot.brewTemp?.let { BrewTemp.of(it) }, grindMax = shot.grindMax ?: profile.grindMax)
             val r = withContext(Dispatchers.IO) {
                 ShotReader.read(prompt, cur, ruleChange(a), key, lang, taste) { p -> viewModelScope.launch { if (gemReads[sig] is GemState.Reading) gemReads[sig] = GemState.Reading(p) } }
             }
@@ -453,11 +457,12 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     /** What Gemini is told for a photo not yet tied to a shot: the brew being set up. */
     private fun puckContext(): String {
         val s = setup ?: return "not set"
+        val profile = currentProfile()
         return listOfNotNull(
-            "machine ${currentProfile().promptDescription}",
+            "machine ${profile.promptDescription}",
             s.drink.basket?.name?.lowercase()?.let { "$it basket" },
             s.drink.doseG?.let { "dose $it g" },
-            "grind ${s.grindUsed}" + (s.grindRec?.let { " (machine RECOMMENDED $it, scale 1 fine – 25 coarse)" } ?: ""),
+            "grind ${s.grindUsed}" + (s.grindRec?.let { " (machine RECOMMENDED $it, scale 1 fine – ${profile.grindMax} coarse)" } ?: ""),
             "strength ${s.strength.dots} dots",
             s.brewTemp?.let { "temp ${it.name}" },
             beanAge(activeBean.value),
@@ -468,11 +473,12 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     private fun shotContext(stage: String, shot: ShotEntity): String {
         val drink = MachineFacts.drink(shot.drinkId)
         val target = drink?.outputMl?.entries?.firstOrNull { it.key.dots == shot.strengthDots }?.value
+        val profile = currentProfile()
         return listOfNotNull(
-            "machine ${currentProfile().promptDescription}",
+            "machine ${profile.promptDescription}",
             drink?.basket?.name?.lowercase()?.let { "$it basket" },
             drink?.doseG?.let { "nominal dose $it g" },
-            "grind ${shot.grindUsed}" + (shot.grindRec?.let { " (machine RECOMMENDED $it, scale 1 fine – 25 coarse)" } ?: ""),
+            "grind ${shot.grindUsed}" + (shot.grindRec?.let { " (machine RECOMMENDED $it, scale 1 fine – ${shot.scale} coarse)" } ?: ""),
             "strength ${shot.strengthDots} dots",
             shot.brewTemp?.let { "temp $it" },
             beanAge(beans.value.firstOrNull { it.id == shot.beanId }),
@@ -886,6 +892,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
             doseG = if (doseTouched) doseG else null,
             recipeId = s.recipe?.id,
             mainStartS = mainStartS?.takeIf { it < elapsedS },
+            grindMax = currentProfile().grindMax,
         )
         viewModelScope.launch {
             val id = dao.insertShot(shot)

@@ -1,8 +1,8 @@
 // Gemini reads the shot: port of app/.../gemini/ShotPrompt.kt + ShotReader.kt and LuxeViewModel.readShot.
 // The rule coach answers first and stays; Gemini agrees or offers ONE change, checked against the machine and the
 // taste. Same prompt, same schema, same rules, same keys (`bean.info.<id>`, `gem.<shotId>`, `gem.<shotId>.pick`).
-import type { CoachAdvice, Reading, Shot, Taste } from './coach';
-import { drinkById, profileOf } from './machine';
+import { shotScale, type CoachAdvice, type Reading, type Shot, type Taste } from './coach';
+import { drinkById, M, profileOf, type Profile } from './machine';
 import { currentLang as lang, langEnglishName } from './i18n';
 import { afterPuck, geminiKey, machineDescription, MODELS } from './puck';
 import { beans, get, set, today, ping } from './store';
@@ -18,14 +18,14 @@ export interface ShotReading {
   compare: Compare | null; tip: Tip | null; puck: string | null;
 }
 export interface BeanInfo { species: string | null; roast: string | null; origin: string | null; notes: string | null; sources: string[] }
-export interface Current { grind: number; strengthDots: number; temp: string | null }
+export interface Current { grind: number; strengthDots: number; temp: string | null; grindMax?: number }
 export type GemState = { kind: 'reading'; partial: ShotReading } | { kind: 'done'; reading: ShotReading } | { kind: 'failed'; why: string };
 
 export const EMPTY: ShotReading = { agrees: null, reading: null, causes: [], change: null, compare: null, tip: null, puck: null };
 const LEVERS: Lever[] = ['grind', 'strength', 'temp'];
 const TEMPS = ['LO', 'M', 'HI'];
 const TEMP_DEFAULT = 'M';
-const GRIND_FINEST = 1, GRIND_COARSEST = 25;
+const GRIND_FINEST = M.grind.finest;
 export const AI_SHOT = 'ai.shot';
 export const aiShotOn = () => get(AI_SHOT) !== 'off';
 
@@ -45,7 +45,7 @@ const f1 = (v: number) => v.toFixed(1);
 const glyph = (n: number) => '•'.repeat(Math.max(0, n));
 const lower = (s: string) => s.toLowerCase();
 
-function stepText(a: CoachAdvice, s: Shot, tamper: boolean): string {
+function stepText(a: CoachAdvice, s: Shot, tamper: boolean, clicks = 1, hasTempButton = false): string {
   const src = a.source === 'COMMUNITY' ? 'community rule of thumb' : "manual's order of levers";
   const tampHint = tamper ? 'pull the integrated tamper lever evenly, clean rim' : 'level, tamp until the tamper meets the funnel, clean rim';
   const why = lower(a.reason);
@@ -56,9 +56,9 @@ function stepText(a: CoachAdvice, s: Shot, tamper: boolean): string {
     case 'DONE_ALL': return 'every lever has been tried for this taste; no change';
     case 'MATCH_GRIND': return `grind ${s.grindUsed} -> ${a.grindTo}, matching the machine's RECOMMENDED value (${src})`;
     case 'CONFLICT': return `grind ${s.grindUsed} -> ${a.grindTo} to match RECOMMENDED, although the taste points the other way (${src})`;
-    case 'GRIND_NUDGE': return `grind ${s.grindUsed} -> ${a.grindTo}, one click (${why}) (${src})`;
+    case 'GRIND_NUDGE': return `grind ${s.grindUsed} -> ${a.grindTo}, ${clicks === 1 ? 'one click' : `${clicks} clicks`} (${why}) (${src})`;
     case 'STRENGTH': return `intensity ${glyph(s.strengthDots)} -> ${glyph(a.strengthTo ?? 0)} (${why}) (${src})`;
-    case 'TEMP': return `brew temperature _h06 ${s.brewTemp ?? 'M'} -> ${a.tempTo} (${why}) (${src})`;
+    case 'TEMP': return `brew temperature ${hasTempButton ? 'TEMP/STRENGTH (_h06)' : '_h06'} ${s.brewTemp ?? 'M'} -> ${a.tempTo} (${why}) (${src})`;
   }
 }
 
@@ -70,11 +70,15 @@ export function beanFacts(i: BeanInfo): string {
 export function shotPrompt(
   shot: Shot, taste: Taste, r: Reading, advice: CoachAdvice, beanName: string | null, beanDays: number | null,
   info: BeanInfo | null, puck: string | null, puckLine: string | null, earlier: Shot[], l: string,
-  machine = machineDescription(), tamper = false,
+  machine = machineDescription(), tamper = false, profile?: Profile,
 ): string {
   const drink = drinkById(shot.drinkId);
   const ratio = ({ 1: 4.0, 2: 2.5, 3: 2.0 } as Record<number, number>)[shot.strengthDots];
   const outLang = langEnglishName(l);
+  const grindMax = shot.grindMax ?? profile?.grindMax ?? M.grind.coarsest;
+  const hasTempButton = profile?.hasTempButton ?? false;
+  const isMini = profile?.isMini ?? grindMax > M.grind.coarsest;
+  const clicks = profile?.grindNudgeClicks ?? (grindMax > M.grind.coarsest ? 2 : 1);
   const sampleCause = l === 'it'
     ? '"più lento dei tuoi bilanciati", "100% arabica", "puck bagnato"'
     : l === 'de'
@@ -88,8 +92,11 @@ export function shotPrompt(
             : l === 'fr'
               ? '"plus lent que tes shots équilibrés", "100% arabica", "galette humide"'
               : '"slower than your balanced shots", "100% arabica", "wet puck"';
+  const tempHow = hasTempButton ? 'hold TEMP/STRENGTH 3 s or hidden menu _h06' : 'hidden menu _h06';
+  const preInfusion = isMini ? 'Each shot starts with a pre-infusion phase before the main run.'
+    : 'Each shot starts with ~1.3 s of pump, a ~9 s pause (pre-infusion), then the main run.';
   const lines: string[] = [];
-  lines.push(`Machine: ${machine}. Built-in grinder, grind 1 (finest) to 25 (coarsest); the machine shows a RECOMMENDED grind next to the one set. Intensity (STRENGTH) 1-3 dots sets the ratio of espresso to coffee (• 4:1 longer, •• 2.5:1, ••• 2:1 shorter); the machine doses the water itself. Brew temperature is hidden menu _h06: LO, M (default), HI. Each shot starts with ~1.3 s of pump, a ~9 s pause (pre-infusion), then the main run.`);
+  lines.push(`Machine: ${machine}. Built-in grinder, grind 1 (finest) to ${grindMax} (coarsest); the machine shows a RECOMMENDED grind next to the one set. Intensity (STRENGTH) 1-3 dots sets the ratio of espresso to coffee (• 4:1 longer, •• 2.5:1, ••• 2:1 shorter); the machine doses the water itself. Brew temperature is ${tempHow}: LO, M (default), HI. ${preInfusion}`);
   lines.push(`Drink: ${drink?.id ?? shot.drinkId}` + (drink?.basket ? `, ${lower(drink.basket)} basket` : '') + (drink?.doseG != null ? `, nominal dose ${drink.doseG} g` : '')
     + (r.targetMl != null ? `, the manual's nominal output ${f1(r.targetMl)} ml (NOT a target: this machine meters its own water and real cups weigh more; never call a yield high or low against this number)` : ''));
   const facts = info ? beanFacts(info) : '';
@@ -120,11 +127,12 @@ export function shotPrompt(
   }
   lines.push(`Taste reported by the owner: ${taste}` + (shot.recipeId ? ` (tasted inside a milk drink, ${shot.recipeId}: milk hides sourness).` : ', tasted neat.'));
   lines.push('Puck after brewing: ' + (puck ?? 'not photographed') + (puckLine ? ` (${puckLine})` : ''));
-  if (earlier.length) {
-    lines.push('Earlier shots of this coffee and drink, newest first: ' + earlier.slice(0, 3).map((e) =>
+  const sameScaleEarlier = earlier.filter((e) => shotScale(e) === grindMax);
+  if (sameScaleEarlier.length) {
+    lines.push('Earlier shots of this coffee and drink, newest first: ' + sameScaleEarlier.slice(0, 3).map((e) =>
       `grind ${e.grindUsed}, intensity ${e.strengthDots} dots, temp ${e.brewTemp ?? 'M'}, ${f1(e.seconds)} s total` + (e.yieldMl != null ? `, ${f1(e.yieldMl)} g` : '') + `, taste ${e.taste ?? 'not rated'}`).join('; '));
   }
-  lines.push(`The app's rule coach suggests for the next shot: ${stepText(advice, shot, tamper)}.`);
+  lines.push(`The app's rule coach suggests for the next shot: ${stepText(advice, shot, tamper, clicks, hasTempButton)}.`);
   return `You help one person dial in espresso on their home machine. Read the shot below and say, in ${outLang}, why it tasted the way it did.
 
 ${lines.join('\n')}
@@ -136,7 +144,7 @@ Answer with the JSON schema given:
 - agrees: true if the coach's suggestion is a sensible next step; false only if a different single change is clearly better.
 - reading: one or two short ${outLang} sentences (at most 140 characters) on why it tasted so, plain words, no lists.
 - causes: 0 to 3 short ${outLang} labels of what drove it (e.g. ${sampleCause}); warn true when it is off.
-- change: only when agrees is false: ONE setting, lever "grind" (to: 1-25), "strength" (to: 1-3 dots) or "temp" (to: LO, M or HI). Nothing else exists on this machine.
+- change: only when agrees is false: ONE setting, lever "grind" (to: 1-${grindMax}), "strength" (to: 1-3 dots) or "temp" (to: LO, M or HI). Nothing else exists on this machine.
 - compare: optional, the main run against the range given above (metric "time") or the yield against the usual (metric "yield"), with value, low and high.
 - tip: optional, one short ${outLang} tip that is not a setting (prep, cup, milk), with source "Gemini" or "Community".
 - puck: optional, one short ${outLang} line about the puck when it matters.
@@ -170,8 +178,9 @@ export function valid(c: Change, cur: Current): Change | null {
   const to = c.to.trim();
   switch (c.lever) {
     case 'grind': {
+      const max = cur.grindMax ?? M.grind.coarsest;
       const n = /^-?\d+$/.test(to) ? parseInt(to, 10) : NaN;
-      return Number.isInteger(n) && n >= GRIND_FINEST && n <= GRIND_COARSEST && n !== cur.grind ? { lever: 'grind', to: String(n) } : null;
+      return Number.isInteger(n) && n >= GRIND_FINEST && n <= max && n !== cur.grind ? { lever: 'grind', to: String(n) } : null;
     }
     case 'strength': {
       const dots = [...to].filter((ch) => ch === '•').length;
@@ -464,9 +473,9 @@ export async function readShot(shot: Shot, taste: Taste, a: CoachAdvice, history
   const p = profileOf(model(), get('machine.region') || 'eu');
   const prompt = shotPrompt(
     shot, taste, a.reading, a, bean?.name ?? null, bean && bean.roastEpochDay >= 0 ? today() - bean.roastEpochDay : null,
-    info, a.puck, after?.checks?.split('\n').find((x) => x.startsWith('!'))?.slice(1) ?? null, earlier, l, machineDescription(), p.integratedTamper,
+    info, a.puck, after?.checks?.split('\n').find((x) => x.startsWith('!'))?.slice(1) ?? null, earlier, l, machineDescription(), p.integratedTamper, p,
   );
-  const cur: Current = { grind: shot.grindUsed, strengthDots: shot.strengthDots, temp: shot.brewTemp };
+  const cur: Current = { grind: shot.grindUsed, strengthDots: shot.strengthDots, temp: shot.brewTemp, grindMax: shot.grindMax ?? p.grindMax };
   const r = await readPrompt(prompt, cur, ruleChange(a), key, taste, (part) => { if (reads.get(sig)?.kind === 'reading') put(sig, { kind: 'reading', partial: part }); });
   if (r) {
     put(sig, { kind: 'done', reading: r });

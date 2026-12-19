@@ -5,7 +5,7 @@ import com.luxe.companion.R
 
 /*
  * Every machine value in the app lives in this file.
- * Source of truth: docs/es601eu-manual-facts.md (official ES600EU series manual).
+ * Source of truth: docs/es601eu-manual-facts.md (ES600EU manual) and docs/luxe-mini-facts.md (Mini ES301/ES351/ES352).
  * Do not add community advice here: that goes in CommunityAdvice.kt.
  * A null value means "the manual does not state it" (VERIFY), never a guess.
  */
@@ -103,9 +103,10 @@ class CommunityRecipe(
 class OfficialRecipe(val base: String, val milkMl: Int?, val froth: Froth, val creamMl: Int? = null)
 
 object MachineFacts {
-    /** Side grind dial: 1 is finest, 25 is coarsest. */
+    /** Side grind dial: 1 is finest; coarsest is 25 on full-size (ES501/601/701) and 60 on Mini (ES301/351). Read via MachineProfile.grindMax. */
     const val GRIND_FINEST = 1
     const val GRIND_COARSEST = 25
+    const val GRIND_COARSEST_MINI = 60
 
     /** "Use within 20 days of roast date." */
     const val BEAN_FRESH_DAYS = 20
