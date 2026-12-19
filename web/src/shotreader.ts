@@ -58,7 +58,7 @@ function stepText(a: CoachAdvice, s: Shot, tamper: boolean, clicks = 1, hasTempB
     case 'CONFLICT': return `grind ${s.grindUsed} -> ${a.grindTo} to match RECOMMENDED, although the taste points the other way (${src})`;
     case 'GRIND_NUDGE': return `grind ${s.grindUsed} -> ${a.grindTo}, ${clicks === 1 ? 'one click' : `${clicks} clicks`} (${why}) (${src})`;
     case 'STRENGTH': return `intensity ${glyph(s.strengthDots)} -> ${glyph(a.strengthTo ?? 0)} (${why}) (${src})`;
-    case 'TEMP': return `brew temperature ${hasTempButton ? 'TEMP/STRENGTH (_h06)' : '_h06'} ${s.brewTemp ?? 'M'} -> ${a.tempTo} (${why}) (${src})`;
+    case 'TEMP': return `brew temperature ${hasTempButton ? 'TEMP/STRENGTH' : '_h06'} ${s.brewTemp ?? 'M'} -> ${a.tempTo} (${why}) (${src})`;
   }
 }
 
@@ -92,7 +92,7 @@ export function shotPrompt(
             : l === 'fr'
               ? '"plus lent que tes shots équilibrés", "100% arabica", "galette humide"'
               : '"slower than your balanced shots", "100% arabica", "wet puck"';
-  const tempHow = hasTempButton ? 'hold TEMP/STRENGTH 3 s or hidden menu _h06' : 'hidden menu _h06';
+  const tempHow = hasTempButton ? 'hold TEMP/STRENGTH 3 s (not in the hidden menu on this model)' : 'hidden menu _h06';
   const preInfusion = isMini ? 'Each shot starts with a pre-infusion phase before the main run.'
     : 'Each shot starts with ~1.3 s of pump, a ~9 s pause (pre-infusion), then the main run.';
   const lines: string[] = [];

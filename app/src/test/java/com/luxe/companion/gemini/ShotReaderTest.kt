@@ -82,7 +82,7 @@ class ShotReaderTest {
         assertNull(ShotReader.valid(Change(Lever.GRIND, "26"), cur))
 
         val miniProfile = com.luxe.companion.data.machine.MachineProfile(
-            com.luxe.companion.data.machine.MachineModel.ES351,
+            com.luxe.companion.data.machine.MachineModel.ES352,
             com.luxe.companion.data.machine.MachineRegion.EU_UK,
         )
         val shot = com.luxe.companion.data.db.ShotEntity(

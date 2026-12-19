@@ -214,7 +214,7 @@ private fun CurrentBean(vm: LuxeViewModel, active: BeanEntity?, settings: Map<St
         Spacer(Modifier.weight(1f))
         val scope = BrewPrefs.scope(active)
         val profile = LocalMachineProfile.current
-        Lab(stringResource(R.string.beans_temp), Modifier.padding(bottom = 8.dp))
+        Lab(profile.codes(stringResource(R.string.beans_temp)), Modifier.padding(bottom = 8.dp))
         TempPills(BrewPrefs.temp(settings, scope)) { vm.put(BrewPrefs.tempKey(scope), it.name) }
         Txt(
             stringResource(if (profile.hasTempButton) R.string.brew_temp_how_button else R.string.beans_temp_hint),
@@ -495,7 +495,7 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
                 }
             }
             if (e is BeanEdit.New) {
-                Field(stringResource(R.string.beans_temp)) {
+                Field(LocalMachineProfile.current.codes(stringResource(R.string.beans_temp))) {
                     TempPills(temp) { temp = it }
                 }
             }

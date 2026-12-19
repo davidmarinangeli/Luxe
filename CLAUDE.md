@@ -68,12 +68,16 @@ everything is still open.
   `tools/dock/dt2w.sh` sets it to 1 at boot (installed 2026-11-12 as `/data/adb/service.d/luxe-dt2w.sh`; physical double tap not tested remotely).
 - Room is at v7 (migrations: v2 `shot.recipeId`, v3 `puck` table, v4 `shot.mainStartS`, v5 `puck.issue`, v6 `shot.doseG`, v7 `shot.grindMax` for 25- vs 60-step grinders). Keep adding migrations, never
   destructive fallback: the owner's log lives there.
-- Ninja Luxe Café Mini (`ES301`) & Mini Plus (`ES351` US / `ES352` EU/UK) support (2026-12-19, facts/VERIFY log in `docs/luxe-mini-facts.md`):
-  two `MachineModel` entries with regional code display (`profile.code` → `ES352` in EU/UK), `grindMax = 60` (`grindNudgeClicks = 2`),
-  scale-isolated `BrewPrefs` keys (`@60` suffix), `FrothMode.MANUAL` on `ES301` (`frothChoices` keeps hot milk recipes with manual-wand
-  steps and suppresses AutoFroth clips/beep-ear; `frothPresets` stays empty), `hasQuadBasket = false`, `filterSizes` capped at `M+` (12 oz),
-  `hasTempButton` (`TEMP/STRENGTH` 3 s hold), `_h07` gated on `hasMilkTempSetting`, family segmented control (`Luxe Café` · `Luxe Café Mini`)
-  in Onboarding/Settings/Web, and full web parity (`web/src/machine.ts`, `Dial`, `steps.ts`, `coach.ts`, `shotreader.ts`, `puck.ts`).
+- Ninja Luxe Café Mini (`ES301`) & Mini Plus (`ES351`, `ES352` = EU/UK with hot water) support (2026-12-19; sources and
+  VERIFY list in `docs/luxe-mini-facts.md`, checked against Ninja's ES301UK / ES350UK guides and product pages):
+  three `MachineModel` entries, `grindMax = 60` (`grindNudgeClicks = 2`, `@60` BrewPrefs keys, Room v7 `shot.grindMax`).
+  Baskets: EU/UK ES301 double only, EU/UK Mini Plus single + double, US/CA Minis double + Luxe (`hasLuxeBasket`), no
+  quad. Filter: EU/UK 175 / 235 ml in the double basket (tamped), US 6–12 oz (10–12 oz Luxe); sizes shown as volumes.
+  No americano on any Mini; hot water only on ES352. Brew temperature = TEMP/STRENGTH button; hidden menu shifts
+  (_h06 froth temp, _h07 hardness, _h08 froth volume on Mini Plus): `MachineProfile.codes()` rewrites full-size texts,
+  Care shows the Mini rows and how to open the menu (ES301: hold DESCALE; Plus: MENU). ES301 manual-wand steps follow
+  IB301 (PRE-HEAT, STEAM/BREW valve, 5–7 / 8–12 s). Minis hide the setup guide and the water filter card (full-size
+  procedures). Renders: `-Pscreens=m301eu_care,m352eu_froth_go,m301us_filter,…` (prefix `m<model><eu|us>_`).
 - Log + coach (`LogScreen.kt`, `CoachScreen.kt`, rules in `data/Coach.kt`): timer → "Valuta il
   gusto" → coach for that shot; any log row reopens it. Coach order from the manual: match
   recommended grind → strength → _h06, one step at a time (it looks at earlier shots of the same

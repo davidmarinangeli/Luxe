@@ -141,7 +141,8 @@ fun MainScreen(
     var counter by rememberSaveable { mutableStateOf(startCategory == null && !startMenu) }
     if (category !in categories) category = categories.firstOrNull() ?: Category.ESPRESSO
     // Until the first shot (and while the guide was never finished) the setup banner sits above the drinks.
-    val firstTime = shots.isEmpty() && settings[SETUP_DONE_KEY] == null
+    // The setup guide follows the full-size manual (water filter, M+ flush), so the Minis do not get it yet.
+    val firstTime = shots.isEmpty() && settings[SETUP_DONE_KEY] == null && !profile.isMini
     val made = settings[Usual.MADE_KEY]
     val picks = remember(shots, made, profile, MyDrinks.all) { Usual.picks(shots, Usual.parseMade(made), now, profile) }
     val menuAll = menuDrinks()
@@ -606,7 +607,7 @@ fun tileSpec(d: Drink): AnnotatedString {
             withStyle(amber) { append(stringResource(R.string.spec_ml, MachineFacts.HOT_WATER_ML.toString())) }
             append(" · " + stringResource(R.string.spec_hot_water))
         }
-        DrinkKind.FROTH -> AnnotatedString(stringResource(R.string.spec_froth))
+        DrinkKind.FROTH -> AnnotatedString(stringResource(if (LocalMachineProfile.current.isMini) R.string.spec_froth_mini else R.string.spec_froth))
         DrinkKind.RECIPE -> {
             val r = d.recipe
             val m = d.community

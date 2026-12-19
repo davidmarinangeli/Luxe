@@ -91,7 +91,9 @@ class MachineProfileTest {
         assertFalse(us.hasHotWater)
         assertFalse(us.hasAmericano)
         assertTrue(us.hasTempButton)
-        assertFalse(us.hasMilkTempSetting)
+        assertEquals("_h06", us.frothTempCode)
+        assertEquals("_h07", us.hardnessCode)
+        assertTrue(us.hasLuxeBasket)
         assertEquals(listOf("S", "S+", "M", "M+"), us.filterSizes)
 
         val recipes = MachineFacts.drinksIn(Category.RECIPES, us).map { it.id }
@@ -122,26 +124,61 @@ class MachineProfileTest {
         assertFalse("filter_cold_brew" in cold)
     }
 
-    @Test fun miniPlusAutoFrothAndRegionalCode() {
+    /** ES301UK guide: double basket only, coffee 175 / 235 ml in it, no hot water, no americano. */
+    @Test fun miniEuHasOnlyTheDoubleBasket() {
+        val eu = MachineProfile(MachineModel.ES301, MachineRegion.EU_UK)
+        assertFalse(eu.hasSingleBasket)
+        assertFalse(eu.hasLuxeBasket)
+        assertFalse(eu.hasHotWater)
+        assertEquals(listOf("S", "S+"), eu.filterSizes)
+        assertEquals(listOf(175, 235), eu.filterSizes.map { MachineFacts.FILTER_SIZES_ML.getValue(it) })
+        val all = MachineFacts.DRINKS + CommunityAdvice.RECIPES
+        val ids = all.filter { eu.supports(it) }.map { it.id }
+        assertTrue("espresso_double" in ids)
+        assertTrue("filter_classic" in ids)
+        assertFalse("espresso_single" in ids)
+        assertFalse("americano_double" in ids)
+        assertFalse("hot_water" in ids)
+        assertEquals("espresso_double", MachineFacts.defaultDrink(eu).id)
+    }
+
+    /** Mini Plus: ES351 everywhere (no hot water), ES352 in the EU/UK with hot water; single basket only in the EU/UK. */
+    @Test fun miniPlusAutoFrothAndHotWaterModel() {
         val us = MachineProfile(MachineModel.ES351, MachineRegion.US_CA)
         assertEquals("ES351", us.code)
         assertEquals(FrothMode.AUTO, us.frothMode)
         assertEquals(setOf(Froth.STEAMED, Froth.THIN, Froth.THICK), us.frothPresets)
-        assertTrue(us.hasMilkTempSetting)
         assertFalse(us.hasSingleBasket)
+        assertTrue(us.hasLuxeBasket)
         assertFalse(us.hasAmericano)
         assertFalse(us.hasHotWater)
         assertTrue(us.copy(singleBasketOverride = true).hasSingleBasket)
 
         val eu = MachineProfile(MachineModel.ES351, MachineRegion.EU_UK)
-        assertEquals("ES352", eu.code)
+        assertEquals("ES351", eu.code)
         assertEquals(50.0, eu.mainsHz, 0.01)
         assertTrue(eu.hasSingleBasket)
-        assertTrue(eu.hasHotWater)
-        assertTrue(eu.hasAmericano)
+        assertFalse(eu.hasLuxeBasket)
+        assertFalse(eu.hasHotWater)
+        assertFalse(eu.hasAmericano)
+        assertEquals(listOf("S", "S+"), eu.filterSizes)
         assertEquals(60, eu.grindMax)
         assertEquals("espresso_single", MachineFacts.defaultDrink(eu).id)
         assertEquals("espresso_double", MachineFacts.defaultDrink(us).id)
+
+        val hw = MachineProfile(MachineModel.ES352, MachineRegion.EU_UK)
+        assertEquals("ES352", hw.code)
+        assertTrue(hw.hasHotWater)
+        assertTrue(hw.hasSingleBasket)
+        assertTrue(hw.promptDescription.contains("Mini Plus ES352"))
+    }
+
+    @Test fun miniMenuCodesAreRewritten() {
+        val mini = MachineProfile(MachineModel.ES352, MachineRegion.EU_UK)
+        assertEquals("Temperature · TEMP", mini.codes("Temperature · _h06"))
+        assertEquals("Froth temp: _h06.", mini.codes("Froth temp: _h07."))
+        val full = MachineProfile(MachineModel.ES601, MachineRegion.EU_UK)
+        assertEquals("Temperature · _h06", full.codes("Temperature · _h06"))
     }
 
     @Test fun noRecipeRequiresExtraThickFroth() {

@@ -381,6 +381,7 @@ private fun MachineHeroCard(
     val tagRes = when (model) {
         MachineModel.ES301 -> R.string.model_es301_tag
         MachineModel.ES351 -> R.string.model_es351_tag
+        MachineModel.ES352 -> R.string.model_es352_tag
         MachineModel.ES501 -> R.string.model_es501_tag
         MachineModel.ES601 -> R.string.model_es601_tag
         MachineModel.ES701 -> R.string.model_es701_tag
@@ -421,7 +422,7 @@ private fun MachineHeroCard(
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Lab(model.codeFor(region), color = if (selected) c.acc else c.mute)
+            Lab(model.code, color = if (selected) c.acc else c.mute)
             if (selected) {
                 Box(Modifier.size(20.dp).clip(CircleShape).background(c.fill), contentAlignment = Alignment.Center) {
                     LuxeIcon(Icons.Check, 12.dp, c.onFill)
@@ -486,7 +487,7 @@ private fun NinjaMachineArt(
         }
 
         val bodyW = h * when (model) {
-            MachineModel.ES301, MachineModel.ES351 -> .78f
+            MachineModel.ES301, MachineModel.ES351, MachineModel.ES352 -> .78f
             MachineModel.ES501 -> .84f
             MachineModel.ES601 -> .98f
             MachineModel.ES701 -> 1.04f
@@ -613,7 +614,7 @@ private fun NinjaMachineArt(
             Offset(wandX + 2f, bayTop + bayH * .58f),
             strokeWidth = 2.4f, cap = StrokeCap.Round,
         )
-        if (model != MachineModel.ES501 && model != MachineModel.ES301) {
+        if (model != MachineModel.ES501) {
             val jugH = bayH * (if (model == MachineModel.ES701) .64f else .48f)
             val jugW = bodyW * (if (model == MachineModel.ES701) .23f else .19f)
             val jugX = left + bodyW * .71f

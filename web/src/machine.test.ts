@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drinkById, profileOf } from './machine';
+import { codes, drinkById, profileOf } from './machine';
 import { recipeSteps } from './steps';
 
 describe('Ninja Luxe Café Mini profiles', () => {
@@ -16,7 +16,9 @@ describe('Ninja Luxe Café Mini profiles', () => {
     expect(p.quadBasket).toBe(false);
     expect(p.hasAmericano).toBe(false);
     expect(p.hasTempButton).toBe(true);
-    expect(p.hasMilkTempSetting).toBe(false);
+    expect(p.frothTempCode).toBe('_h06');
+    expect(p.hardnessCode).toBe('_h07');
+    expect(p.luxeBasket).toBe(true);
     expect(p.filterSizes).toEqual(['S', 'S+', 'M', 'M+']);
 
     expect(p.drinks).toContain('recipe_cappuccino');
@@ -38,19 +40,41 @@ describe('Ninja Luxe Café Mini profiles', () => {
     expect(frothGuide.every((s) => !s.froth)).toBe(true);
   });
 
-  it('ES351 uses ES352 code in EU/UK and exposes 3 AutoFroth presets', () => {
+  it('ES301 EU/UK has only the double basket and 175 / 235 ml coffee in it', () => {
+    const p = profileOf('es301', 'eu');
+    expect(p.singleBasket).toBe(false);
+    expect(p.luxeBasket).toBe(false);
+    expect(p.filterSizes).toEqual(['S', 'S+']);
+    expect(p.drinks).not.toContain('espresso_single');
+    expect(p.drinks).not.toContain('hot_water');
+    const steps = recipeSteps(drinkById('filter_classic')!, undefined, undefined, 20, 'M', p);
+    expect(steps[0].detail).toContain('175');
+    expect(steps[1].detail).toContain('235 ml');
+    expect(steps[1].detail).not.toContain('S+');
+  });
+
+  it('Mini Plus: ES351 has no hot water, ES352 (EU/UK) has; single basket only in the EU/UK', () => {
     const eu = profileOf('es351', 'eu');
-    expect(eu.code).toBe('ES352');
+    expect(eu.code).toBe('ES351');
     expect(eu.grindMax).toBe(60);
     expect(eu.frothMode).toBe('auto');
     expect(eu.froths).toEqual(['steamed', 'thin', 'thick']);
     expect(eu.singleBasket).toBe(true);
-    expect(eu.hasAmericano).toBe(true);
-    expect(eu.hasMilkTempSetting).toBe(true);
+    expect(eu.hasAmericano).toBe(false);
+    expect(eu.drinks).not.toContain('hot_water');
+
+    const hw = profileOf('es352', 'eu');
+    expect(hw.code).toBe('ES352');
+    expect(hw.drinks).toContain('hot_water');
 
     const us = profileOf('es351', 'us');
     expect(us.code).toBe('ES351');
     expect(us.singleBasket).toBe(false);
     expect(us.hasAmericano).toBe(false);
+  });
+
+  it('rewrites hidden-menu codes on a Mini', () => {
+    expect(codes(profileOf('es352', 'eu'), 'Temp _h06, froth _h07')).toBe('Temp TEMP, froth _h06');
+    expect(codes(profileOf('es601', 'eu'), 'Temp _h06')).toBe('Temp _h06');
   });
 });

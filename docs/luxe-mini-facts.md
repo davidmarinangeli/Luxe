@@ -1,95 +1,93 @@
 # Ninja Luxe Café Mini (ES301) & Mini Plus (ES351 / ES352) machine facts
 
-Status: Compiled on 2026-12-19 from official SharkNinja/Ninja product listings (`ninjakitchen.com`, `ninjakitchen.co.uk`, `ninjakitchen.ie`, `sharkninja.it`), hardware reviews, and `r/NinjaLuxeCafe` owner reports.
+Checked 2026-12-19 against Ninja's own documents. Anything not in one of them is marked **VERIFY**, and the
+app does not act on it. Community notes are labelled as such and live in the community layer only.
 
-**IMPORTANT:** The full printed ES301 / ES351 / ES352 Owner's Guides have not yet been read page by page. Every figure below is tagged with its current verification status; items marked **VERIFY** must be checked against the official PDF manual or a real unit before removing the tag. Never invent or guess unconfirmed presets in `MachineFacts.kt`.
+## Sources
 
----
+| Ref | Document | Covers |
+| --- | --- | --- |
+| IB301 | ES301UK Series Owner's Guide (`ES301UKSeries_IB_MP`, ninjakitchen.ie) | ES301UK, 220–240 V |
+| IG301 | ES301UK Quick Start Guide (`ES301UK_IG_MP_Mv3`, ninjakitchen.ie) | ES301UK |
+| IG350 | ES350UK Series guide (Amazon-hosted PDF `C1a32X67qOL.pdf`) | ES351UK, ES352UK ("specific to ES352" steps marked) |
+| RB352 | ES351EU / ES352EU recipe + quick guide booklet (manuals.coolblue.nl) | ES351EU, ES352EU |
+| SN301 | sharkninja.com ES301 product page ("In the box") | ES301 US |
+| SN351 | sharkninja.com ES351 product page ("In the box") | ES351 US |
+| SNUK | sharkninja.co.uk ES351UK / ES352UK product pages | ES351UK, ES352UK |
+| CC | coffeecorner.com Mini review (third party) | US drip sizes per basket only |
 
-## Models & Regional SKUs
+## Models in the app
 
-| Model in app | Hardware tier | US / CA code (120 V, 60 Hz) | EU / UK code (220–240 V, 50 Hz) | Frothing system |
-| --- | --- | --- | --- | --- |
-| `ES301` | Ninja Luxe Café Mini | `ES301` | `ES301EU` / `ES301UK` | **Manual steam wand only** (no AutoFroth presets, no magnetic whisk) |
-| `ES351` | Ninja Luxe Café Mini Plus | `ES351` | `ES352EU` / `ES352UK` | **Hands-free AutoFroth** wand with tip temperature sensor (**no magnetic whisk**) |
+| `MachineModel` | Sold as | Froth | Hot water |
+| --- | --- | --- | --- |
+| `ES301` | Mini: ES301 (US/CA), ES301EU, ES301UK | Manual steam wand with a STEAM / BREW valve (IB301) | No |
+| `ES351` | Mini Plus: ES351 (US/CA), ES351EU, ES351UK | 3 hands-free presets: steamed, thin, thick, plus a MANUAL mode (IG350) | No (SNUK, SN351) |
+| `ES352` | Mini Plus with hot water: ES352EU, ES352UK | as ES351 | Yes, 200 ml if not stopped, TEMP sets its temperature (IG350) |
 
-*(Note: `ES655` / `ES655CO` is a retail/Costco variant of the full-size Premier `ES601` bundled with a single basket and minor wand-tip tweak — covered by `ES601` + single-basket override, not a Mini tier.)*
-
----
-
-## Physical & Core Specs
-
-- **Footprint:** ~30% more compact than full-size ES601 / ES701 (~34.1 cm H × 30.9 cm W × 26 cm D, ~8.8 kg).
-- **Power:** 1650 W.
-- **Water reservoir:** ~1.3 L (44 fl oz).
-- **Bean hopper:** ~250 g.
-- **Portafilter:** 53 mm (single-outlet centre spout).
-- **Tamper:** Separate assisted tamper + dosing funnel (not an integrated lever tamper like ES701). **VERIFY** dosing funnel inclusion across all SKUs.
-
----
-
-## Grinder (`1–60`)
-
-- **Steps:** **60 stepped grind settings** (`1` finest – `60` coarsest), upgraded from the 25-step grinder on ES501 / ES601 / ES701. **VERIFY** exact range on both `ES301` and `ES351`/`ES352` printed manuals.
-- **Barista Assist (Grind IQ):** Built-in scale in the grinding cradle doses by weight and displays `RECOMMENDED` beside the current grind.
-- **Typical community ranges (`r/NinjaLuxeCafe`):** Espresso roughly `8–18`, filter/drip roughly `22–47+` (individual units vary due to factory burr shims — never copy absolute grind numbers across machines).
-- **Coach nudge:** Because 1 click on a 60-step grinder is ~0.4× of a 25-step click, the coach nudges by **2 clicks** on 60-step profiles (`MachineProfile.grindNudgeClicks = 2`).
-- **App key isolation:** Per-bean grind settings for 60-step models are stored with an `@60` suffix (`grind.mine.<scope>.<drink>@60`), and Room v7 stores `shot.grindMax` so switching between 25-step and 60-step machines never mixes or overwrites prior grind logs.
-
----
+No Mini has cold brew, cold-pressed, ristretto / lungo, cold foam or extra-thick froth. No Mini document lists an
+americano, so the app offers none on a Mini.
 
 ## Baskets
 
-| Basket | Nominal dose | Availability | Notes |
-| --- | --- | --- | --- |
-| Single | ~9 g (7–9 g) | EU/UK default (`ES352EU`/`ES352UK`, **VERIFY** `ES301EU`/`ES301UK`); omitted in US/CA by default (`singleBasketOverride` available) | Espresso |
-| Double | ~18 g (17–19 g) | All SKUs | Espresso (and Café Crema on EU `ES352`, **VERIFY**) |
-| Luxe (Mini / Triple) | ~27 g max (**VERIFY**) | Filter / drip coffee up to 12 oz (~355 ml) | **NO 40 g Quad basket** (`hasQuadBasket = false`). **VERIFY** exact box inclusion on EU `ES352`, basket name, and whether a dial "Triple Espresso" exists (deferred from `MachineFacts` until confirmed). |
+| Region | ES301 | ES351 / ES352 |
+| --- | --- | --- |
+| EU / UK | Double only (IB301 accessories, IG301) | Single + double (IG350, SNUK, RB352) |
+| US / CA | Double + Luxe (SN301) | Double + Luxe (SN351) |
 
----
+- Single espresso: 9 g → 22.5 ml. Double espresso: 18 g → 45 ml. Outputs ±10 % (IB301, IG350).
+- The Mini's Luxe basket is not a quad basket: no Mini guide lists a quad or triple espresso. Its dose: **VERIFY**.
+- Strength: 4:1 / 2.5:1 (default) / 2:1 water to grounds, coffee Mild / Default / Bold (IB301, IG301).
 
-## Supported & Omitted Drinks
+## Filter coffee
 
-### Supported
-- **Espresso:** Double espresso (all regions), Single espresso (EU/UK default / override).
-- **Filter / Drip Coffee:** Classic, Rich, Over Ice — capped at **12 oz (~355 ml)** (`S` 175 ml, `S+` 235 ml, `M` 295 ml, `M+` 355 ml; **no `L / L+ / XL`**). **VERIFY** exact size codes shown on the Mini display and which sizes each style permits.
-- **Americano & Hot Water (regional split — VERIFY):** Enabled for EU/UK (`ES301`/`ES352`), omitted on US/CA (`ES301`/`ES351`).
+- EU / UK: Classic, Rich and Over Ice in **175 ml or 235 ml**, brewed in the **double basket**; tamp them like
+  espresso so the grounds do not spill (IB301, IG301, IG350). Over Ice: fill the cup with ice first.
+- US / CA: 6, 8, 10 and 12 oz; 6 and 8 oz in the double basket, 10 and 12 oz in the Luxe basket (CC, third party;
+  **VERIFY** in a US guide). The app maps them to 175 / 235 / 295 / 355 ml.
+- The guides name sizes by volume, so the app shows volumes, not the full-size S…XL letters.
 
-### Omitted on Mini / Mini Plus
-- **NO Cold Brew** (`hasColdBrew = false`)
-- **NO Cold-Pressed Espresso** (`hasColdPressed = false`)
-- **NO Ristretto / Lungo** (`hasRistrettoLungo = false`, Pro ES701 only)
-- **NO 40 g Quad Espresso** (`hasQuadBasket = false`)
-- **NO Cold Foam** & **NO Extra-Thick Froth** & **NO magnetic jug whisk**
+## Grinder, temperature, timing
 
-### Deferred Until Manual Confirms
-- **Café Crema** (reported on EU `ES352`: ~18 g double basket → ~150 ml / ~5 oz) — **VERIFY** exact menu name, strength behaviour, and output volume.
-- **Triple Espresso** (~27 g Luxe basket) — **VERIFY** whether it is an espresso dial mode and its preset volume.
+- Grind 1 (finest) to 60 (coarsest) (IB301, IG350). The coach nudges by 2 clicks; grind settings are kept apart
+  from 25-step machines (`@60` keys, `shot.grindMax`).
+- Brew temperature: hold TEMP/STRENGTH 3 s until TEMP lights, then LO / M / HI (IB301, IG350). It is **not** in
+  the hidden menu on the Minis.
+- IB301 extraction guide: under 20 s under-extracted; **28–38 s optimum**; over 38 s over-extracted. The app passes
+  this to Gemini; the coach's own window is unchanged (it judges the main run after pre-infusion, not total time).
 
----
+## Hidden menu ("additional settings")
 
-## Milk Frothing & Jug
+Open: ES301 hold DESCALE 3 s (IB301); Mini Plus press MENU, press again to leave (IG350). Turn the centre dial,
+START BREW to select.
 
-- **ES301 (Mini):** Manual steam wand only (`frothMode = MANUAL`, `frothPresets = emptySet()`, `frothChoices = {STEAMED, THIN, THICK}`). Hot milk recipes (Flat White, Cappuccino, Latte, Cortado, Mocha, Hot Cocoa, etc.) remain available using manual-wand steps; Cold Foam recipes are hidden. **VERIFY** whether a stainless steel milk jug ships in the `ES301` box.
-- **ES351 / ES352 (Mini Plus):** Hands-free AutoFroth steam wand with tip temperature sensor (`frothMode = AUTO`, `frothPresets = {STEAMED, THIN, THICK}`). No magnetic whisk, no Cold Foam, no Extra-Thick.
-- **Jug fill lines:** Currently uses standard `65–235 ml` (`MachineFacts.JUG_MIN_ML` / `JUG_MAX_ML`) — **VERIFY** exact engraved MIN / MAX volumes on the Mini Plus pitcher.
+| Code | Mini / Mini Plus | Full-size (for comparison) |
+| --- | --- | --- |
+| _h01–_h05 | beeps, eco, recommended grind, Barista Assist reset, factory reset | same |
+| _h06 | **froth temperature** LO / M / HI | brew temperature |
+| _h07 | **water hardness** hd 0–5 | froth temperature |
+| _h08 | froth volume + ON / OFF (Mini Plus only) | water hardness |
 
----
+`MachineProfile.codes()` rewrites full-size texts on a Mini (_h06 → TEMP, _h07 → _h06).
 
-## Temperature, Strength & Hidden Menu
+## Milk
 
-- **Strength:** Same 3 espresso levels (`•` 4:1, `••` 2.5:1 default, `•••` 2:1); filter adjusts ground dose (Mild / Default / Bold).
-- **Brew Temperature (`LO / M / HI`):** Directly accessible via **long-press `TEMP/STRENGTH` for ~3 s** (except Over Ice) **VERIFY** on both `ES301` and `ES351`/`ES352`, in addition to hidden menu `_h06`.
-- **Hidden Menu (`_h01`–`_h08`, VERIFY exact codes on Mini):** Hold `SIZE` for 3 s; `_h04` resets Barista Assist, `_h06` brew temp, `_h07` milk/froth temperature (`LO / M / HI`, AutoFroth models only).
+- ES301 manual frothing (IB301): PRE-HEAT until the check mark lights; tip between 2 and 4 o'clock, a finger from
+  the wall, just under the surface; valve to STEAM; thin froth 5–7 s, thick 8–12 s near the surface (gentle
+  paper-tearing sound); lower the jug and heat until too hot to touch; valve to BREW before removing; wipe, wand
+  down, STEAM 10 s, back to BREW.
+- Mini Plus (IG350): dry jug, wand in, MILK TYPE (dairy / plant), FROTH, pick the preset on the froth dial; pushing
+  the wand down purges. No whisk is mentioned.
+- Jug fill lines: "between MIN and MAX" (IG350). Volumes in ml: **VERIFY** (the app still uses 65 / 235 ml).
 
----
+## Not in the app for the Minis yet
 
-## Community Notes & Disagreements (`r/NinjaLuxeCafe`)
+- First-time setup guide: it follows the full-size manual (water filter, M+ flush), so it is hidden on the Minis.
+- Water filter card in Care: no Mini guide lists a filter (**VERIFY**), so it is hidden on the Minis.
+- Descale: the Mini guides use 475 ml white vinegar or Ninja powder in 1.1 L water (ES352); the app shows that and
+  points to the guide for the rest.
+- Official getting-started video: none found; the QR / link opens Ninja's product page for the model.
+- Pump and grinder sound on the Minis are unmeasured.
 
-| Topic | Marketing / generic summaries | Reddit (`r/NinjaLuxeCafe`) / owner findings | App handling |
-| --- | --- | --- | --- |
-| Grinder steps | Some listings confuse Mini with ES601's 25 steps | Confirmed **60 precision grind settings** (`1–60`) | `grindMax = 60`, `grindNudgeClicks = 2`, `@60` key namespace |
-| Cold foam / whisk | Some third-party sites copy ES601's DualFroth text | **No magnetic whisk, no Cold Foam, no Cold Brew / Cold-Pressed** | Omitted in `MachineProfile`; `ES351` limited to 3 hot AutoFroth presets |
-| Luxe basket | Often grouped with ES601's 40 g Quad basket | Smaller **~27 g** Luxe basket; no 40 g Quad; filter caps at 12 oz | `hasQuadBasket = false`, `filterSizes = [S, S+, M, M+]` |
-| Lukewarm AutoFroth milk | Spec sheets do not mention temperature quirks | Owners recommend raising `_h07` to `HI` and wiping the wand tip sensor after every use | Community tip shown in Care (`care_h07_tip`) |
-| Pump & grinder audio | No specs published | Pre-infusion timing & 60-step grinder acoustics unmeasured | `mainsHz` follows region; pump/grinder tuning marked **VERIFY** in backlog |
+## Community (labelled in the app)
+
+- Lukewarm Mini Plus milk: raise _h06 (froth temperature) to HI and wipe the wand's sensor (Reddit, unverified).

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { LANGS, t, currentLang, setLang, type Lang } from './i18n';
 import { DOCK_KEEP_ON, DOCK_SHELF, DOCK_SHELF_MIN, SHELF_MINUTES, createIdleController, createWakeLock, shelfTimeoutMs } from './dock';
-import { M, drinkById, modelCode, profileOf } from './machine';
+import { M, drinkById, profileOf } from './machine';
 import { backupJson, restoreJson, useSetting } from './store';
 import { BackButton, Cta, Ghost, Icon, Lab, TabBar } from './ui';
 import type { Go, Route } from './nav';
@@ -156,7 +156,7 @@ function Setup(props: {
       <div class="machines">
         {familyModels.map((m) => (
           <button class={`glass card machine ${props.model === m.id ? 'sel' : ''}`} onClick={() => pick(m.id)}>
-            <span class="code">{modelCode(m, props.region)}</span>
+            <span class="code">{m.code}</span>
             <span class="h head">{t(m.name)}</span>
             <span class="caption">{t(m.summary)}</span>
           </button>

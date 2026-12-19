@@ -16,8 +16,11 @@ export interface Drink {
 export interface Ingredient { id: string; name: string; shelf: string; default: boolean }
 export interface Profile {
   code: string; isMini: boolean; grindMax: number; grindDefault: number; grindNudgeClicks: number;
-  drinks: string[]; singleBasket: boolean; quadBasket: boolean; luxeBasketG: number;
+  drinks: string[]; singleBasket: boolean; quadBasket: boolean; luxeBasket: boolean;
   hasAmericano: boolean; hasTempButton: boolean; hasMilkTempSetting: boolean; integratedTamper: boolean;
+  /** Hidden-menu codes: froth temperature and water hardness (they moved down one on the Minis). */
+  frothTempCode: string; hardnessCode: string;
+
   jugMinMl: number; jugMaxMl: number; mainsHz: number;
   frothMode: 'auto' | 'manual'; froths: string[]; frothChoices: string[]; filterSizes: string[];
 }
@@ -41,7 +44,9 @@ export const M = data as unknown as {
   sources: Record<string, string>;
 };
 
-export const modelCode = (m: Model, region: string) => (m.id === 'es351' && region === 'eu' ? 'ES352' : m.code);
+/** MachineProfile.codes on the phone: on a Mini, brew temperature is the TEMP button and froth temperature is _h06. */
+export const codes = (p: Profile, text: string) => (!p.isMini ? text
+  : text.replace(/_h06/g, '\u0000').replace(/_h07/g, '_h06').replace(/\u0000/g, 'TEMP'));
 
 // Drinks that live in the store (the owner's own, mine.ts), registered at start so every screen finds them by id.
 let extra: () => Drink[] = () => [];

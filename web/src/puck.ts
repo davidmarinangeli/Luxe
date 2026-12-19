@@ -208,12 +208,10 @@ export function machineDescription() {
   const model = get('machine.model') || 'es601';
   const region = get('machine.region') || 'eu';
   const p = profileOf(model, region);
-  const name = model === 'es301' ? 'Mini ES301'
-    : model === 'es351' ? `Mini Plus ${p.code}`
-      : M.models.find((m) => m.id === model)?.promptName ?? 'Premier ES601';
+  const name = M.models.find((m) => m.id === model)?.promptName ?? 'Premier ES601';
   return `Ninja Luxe Café ${name}${region === 'eu' ? ' (EU/UK, 50 Hz)' : ' (US/CA, 60 Hz)'}`
-    + (p.isMini ? ', 60-step grinder, no quad basket' : '')
-    + (p.frothMode === 'manual' ? ', manual steam wand' : '')
+    + (p.isMini ? ', 60-step grinder, no quad basket, brew temperature on the TEMP/STRENGTH button; its manual calls a 28–38 s shot optimum' : '')
+    + (p.frothMode === 'manual' ? ', manual steam wand with a STEAM/BREW valve' : '')
     + (p.integratedTamper ? ', integrated lever tamper' : '')
     + (p.drinks.some((d) => d.startsWith('ristretto_') || d.startsWith('lungo_')) ? ', supports ristretto and lungo' : '');
 }

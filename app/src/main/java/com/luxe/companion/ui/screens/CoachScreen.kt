@@ -118,6 +118,7 @@ import androidx.compose.ui.semantics.semantics
 import com.luxe.companion.ui.components.steel
 import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalLuxe
+import com.luxe.companion.ui.theme.LocalMachineProfile
 import com.luxe.companion.ui.components.Gap
 import com.luxe.companion.ui.components.fadeBottom
 import java.util.Locale
@@ -524,7 +525,7 @@ private fun nextText(taste: Taste, a: CoachAdvice): String {
         CoachStep.REPEAT -> stringResource(R.string.coach_repeat_next, w)
         CoachStep.MATCH_GRIND, CoachStep.GRIND_NUDGE -> stringResource(R.string.coach_next_strength, w)
         CoachStep.CONFLICT -> stringResource(R.string.coach_conflict_next, w)
-        CoachStep.STRENGTH -> stringResource(R.string.coach_next_temp, w)
+        CoachStep.STRENGTH -> LocalMachineProfile.current.codes(stringResource(R.string.coach_next_temp, w))
         CoachStep.TEMP -> stringResource(R.string.coach_next_grind, w)
         CoachStep.DONE_ALL -> stringResource(R.string.coach_done_next)
         CoachStep.KEEP -> stringResource(R.string.coach_keep_next)

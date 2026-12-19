@@ -66,15 +66,27 @@ export function Care({ p, topic, go }: { p: Profile; topic?: CareTopic; go: Go }
   const hd = num(CARE.HD);
   const cycle = (key: string, opts: string[], def: string) => { const cur = get(key) ?? def; set(key, opts[(opts.indexOf(cur) + 1) % opts.length]); };
   const help = (x: CareTopic) => go({ name: 'care', topic: x });
-  const rows: [number, string, string, (() => void) | null][] = [
+  type Row = [number, string, string, (() => void) | null];
+  const frothTemp = () => cycle(CARE.h(7), ['LO', 'M', 'HI'], 'M');
+  const hardness = () => set(CARE.HD, String(((hd ?? -1) + 1) % 6));
+  const hdLabel = hd != null ? `hd ${hd}` : '—';
+  const rows: Row[] = [
     [1, 'h01', get(CARE.h(1)) ?? 'ON', () => cycle(CARE.h(1), ['ON', 'OFF'], 'ON')],
     [2, 'h02', get(CARE.h(2)) ?? 'OFF', () => cycle(CARE.h(2), ['OFF', 'ON'], 'OFF')],
     [3, 'h03', get(CARE.h(3)) ?? 'ON', () => cycle(CARE.h(3), ['ON', 'OFF'], 'ON')],
     [4, 'h04', 'NO', null],
     [5, 'h05', 'NO', null],
-    [6, 'h06', get(tempKey()) ?? 'M', null],
-    ...(p.hasMilkTempSetting ? [[7, 'h07', get(CARE.h(7)) ?? 'M', () => cycle(CARE.h(7), ['LO', 'M', 'HI'], 'M')] as [number, string, string, (() => void) | null]] : []),
-    [8, 'h08', hd != null ? `hd ${hd}` : '—', () => set(CARE.HD, String(((hd ?? -1) + 1) % 6))],
+    // Mini menu (ES301UK / ES350UK guides): _h06 froth temperature, _h07 hardness, _h08 froth volume (Mini Plus).
+    // Brew temperature is the TEMP/STRENGTH button there. Froth temperature keeps its full-size key.
+    ...(p.isMini ? [
+      [6, 'h07', get(CARE.h(7)) ?? 'M', frothTemp],
+      [7, 'h08', hdLabel, hardness],
+      ...(p.frothMode === 'auto' ? [[8, 'h_froth_volume', get(CARE.h(8)) ?? 'OFF', () => cycle(CARE.h(8), ['OFF', 'ON'], 'OFF')] as Row] : []),
+    ] as Row[] : [
+      [6, 'h06', get(tempKey()) ?? 'M', null],
+      [7, 'h07', get(CARE.h(7)) ?? 'M', frothTemp],
+      [8, 'h08', hdLabel, hardness],
+    ] as Row[]),
   ];
   return (
     <main class="page care">
@@ -85,20 +97,21 @@ export function Care({ p, topic, go }: { p: Profile; topic?: CareTopic; go: Go }
             <p class="caption">{t('care_lights')}</p>
             <Ghost icon="Dial" label={t('nav_settings')} onClick={() => go({ name: 'setup' })} />
           </header>
-          <CareCard title={t('care_filter')}
+          {/* Neither Mini guide lists a water filter, so the Minis get no filter card (VERIFY). */}
+          {p.isMini ? null : <CareCard title={t('care_filter')}
             how={fitted == null ? t('care_filter_none') : late ? t('care_filter_late', roastLabel(fitted)) : t('care_filter_on', roastLabel(fitted))}
             done={fitted === now} doneLabel={t('care_replaced_today')} onDone={() => toggleToday(CARE.FILTER)} onHelp={() => help('filter')}
             status={fitted != null && due != null ? (
               <span class="row tight"><FreshRing fraction={(now - fitted) / (due - fitted)} size={22} stale={late} />
                 <Status label={t(late ? 'care_st_expired' : 'care_st_change')} value={roastLabel(due)} warn={late} /></span>
-            ) : <Status label={t('care_st_fitted')} value="—" dim />} />
+            ) : <Status label={t('care_st_fitted')} value="—" dim />} />}
           <Logged k={CARE.CLEAN} title="care_clean" how="care_clean_how" go={() => help('clean')} />
-          <Logged k={CARE.DESCALE} title="care_descale" how="care_descale_how" go={() => help('descale')} />
+          <Logged k={CARE.DESCALE} title="care_descale" how={p.isMini ? 'care_descale_how_mini' : 'care_descale_how'} go={() => help('descale')} />
         </div>
         <section class="glass card hidden-menu">
           <div class="card-head"><Lab>{t('care_menu')}</Lab>
             <button class="round-ic glass help" aria-label={t('care_help')} onClick={() => help('menu')}><Icon name="Help" size={20} /></button></div>
-          <p class="caption soft">{t('care_menu_hint')}</p>
+          <p class="caption soft">{t(p.code === 'ES301' ? 'care_menu_hint_es301' : p.isMini ? 'care_menu_hint_plus' : 'care_menu_hint')}</p>
           <div class="menu-rows">
             {rows.map(([n, label, value, on]) => (
               <button class={`menu-row ${on ? '' : 'fixed'}`} onClick={on ?? undefined} disabled={!on}>
@@ -116,14 +129,17 @@ export function Care({ p, topic, go }: { p: Profile; topic?: CareTopic; go: Go }
 function CareHelp({ p, topic, go }: { p: Profile; topic: CareTopic; go: Go }) {
   const due = new Date(plusMonths(today(), 2) * 86_400_000).toLocaleDateString(localeTag(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const menuSteps = [
-    ...[1, 2, 3, 4].map((i) => t(`care_menu_${i}`)),
+    ...(p.code === 'ES301' ? [t('care_menu_1_es301'), t('care_menu_2_mini', 7)]
+      : p.isMini ? [t('care_menu_1_plus'), t('care_menu_2_mini', 8)]
+        : [t('care_menu_1'), t('care_menu_2')]),
+    t('care_menu_3'), t('care_menu_4'),
     ...(p.hasTempButton ? [t('care_h06_button_hint')] : []),
-    ...(p.isMini && p.hasMilkTempSetting ? [t('care_h07_tip')] : []),
+    ...(p.isMini && p.frothMode === 'auto' ? [t('care_froth_temp_tip')] : []),
   ];
   const [title, steps]: [string, string[]] =
     topic === 'filter' ? [t('care_filter'), [t('ob_filter_1'), t('ob_filter_2'), t('ob_filter_3'), t('ob_date_1', due), t('ob_date_2')]]
       : topic === 'clean' ? [t('care_clean'), [1, 2, 3, 4].map((i) => t(`care_clean_${i}`))]
-        : topic === 'descale' ? [t('care_descale'), [1, 2, 3, 4, 5].map((i) => t(`care_descale_${i}`))]
+        : topic === 'descale' ? [t('care_descale'), (p.isMini ? ['care_descale_1', 'care_descale_2_mini', 'care_descale_3_mini'] : [1, 2, 3, 4, 5].map((i) => `care_descale_${i}`)).map((k) => t(k))]
           : [t('care_menu'), menuSteps];
   const key = topic === 'filter' ? CARE.FILTER : topic === 'clean' ? CARE.CLEAN : topic === 'descale' ? CARE.DESCALE : null;
   const doneToday = key != null && num(key) === today();

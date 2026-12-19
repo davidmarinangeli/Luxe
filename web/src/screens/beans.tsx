@@ -2,7 +2,7 @@
 // and basket, the other coffees; an editor for a new coffee, a new bag, an edit, or a switch back to an older coffee.
 import { useState } from 'preact/hooks';
 import { t, tp, localeTag } from '../i18n';
-import { M, drinkById, type Drink, type Profile } from '../machine';
+import { M, drinkById, codes, type Drink, type Profile } from '../machine';
 import {
   BEAN_OK_DAYS, ROAST_UNKNOWN, SETTLING_SHOTS, activeBean, addBean, beanDay, beans, deleteBean, editBean, get, mineKey, newBag,
   recKey, scopeOf, set, settlingDone, switchTo, tempKey, today, useStore, type Bean,
@@ -96,7 +96,7 @@ function CurrentBean({ p, bean, onEdit }: { p: Profile; bean: Bean | null; onEdi
         </div>
       </div>
       <div class="grow" />
-      <Lab>{t('beans_temp')}</Lab>
+      <Lab>{codes(p, t('beans_temp'))}</Lab>
       <Segmented fill items={TEMPS} at={Math.max(0, TEMPS.indexOf(temp))} onPick={(i) => set(tempKey(sc), TEMPS[i])} />
       <p class="caption">{t(p.hasTempButton ? 'brew_temp_how_button' : 'beans_temp_hint')}</p>
     </section>
@@ -216,7 +216,7 @@ function Editor({ p, kind, bean, canCancel, go }: { p: Profile; kind: BeanEditKi
             </div>
           )}
           {kind === 'new' ? (
-            <div class="field"><Lab>{t('beans_temp')}</Lab><Segmented fill items={TEMPS} at={Math.max(0, TEMPS.indexOf(temp))} onPick={(i) => setTemp(TEMPS[i])} /></div>
+            <div class="field"><Lab>{codes(p, t('beans_temp'))}</Lab><Segmented fill items={TEMPS} at={Math.max(0, TEMPS.indexOf(temp))} onPick={(i) => setTemp(TEMPS[i])} /></div>
           ) : null}
           <div class="grow" />
           <div class="edit-actions">

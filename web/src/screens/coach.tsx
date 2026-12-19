@@ -2,11 +2,11 @@
 // The rules are coach.ts (a port of Coach.kt). The after-brew puck photo (puck.ts) feeds the rules as on the phone.
 import { useEffect, useState } from 'preact/hooks';
 import { t, num } from '../i18n';
-import { M, drinkById, drinkName } from '../machine';
+import { M, drinkById, drinkName, codes, profileOf } from '../machine';
 import { advise, read, shotScale, type CoachAdvice, type PuckIssue, type Reading, type Shot, type Taste } from '../coach';
 import { afterPuck, analyse, geminiKey, shotContext, type Puck } from '../puck';
 import { usePhoto } from './puck';
-import { BEAN_OK_DAYS, beanDay, beans, deleteShot, goodKey, mineKey, recKey, scopeOf, set, settlingDone, shots, tempKey, updateShot, useStore, num0 } from '../store';
+import { BEAN_OK_DAYS, beanDay, beans, deleteShot, get, goodKey, mineKey, recKey, scopeOf, set, settlingDone, shots, tempKey, updateShot, useStore, num0 } from '../store';
 import { BackButton, Bar, Cta, FromTo, Icon, Lab, LinkAction, TasteKnob } from '../ui';
 import { glyph, s1, whenLabel, type Go } from '../nav';
 import { beanInfo, gemFor, gemSig, readShot, type BeanInfo, type Change, type Compare, type GemState } from '../shotreader';
@@ -56,7 +56,7 @@ function nextText(taste: Taste, a: CoachAdvice) {
   const w = tasteLabel(taste).toLowerCase();
   return ({
     PUCK_PREP: t('coach_prep_next', w), REPEAT: t('coach_repeat_next', w), MATCH_GRIND: t('coach_next_strength', w), GRIND_NUDGE: t('coach_next_strength', w),
-    CONFLICT: t('coach_conflict_next', w), STRENGTH: t('coach_next_temp', w), TEMP: t('coach_next_grind', w), DONE_ALL: t('coach_done_next'), KEEP: t('coach_keep_next'),
+    CONFLICT: t('coach_conflict_next', w), STRENGTH: codes(profileOf(get('machine.model') || 'es601', get('machine.region') || 'eu'), t('coach_next_temp', w)), TEMP: t('coach_next_grind', w), DONE_ALL: t('coach_done_next'), KEEP: t('coach_keep_next'),
   } as Record<string, string>)[a.step];
 }
 function notes(s: Shot, taste: Taste, a: CoachAdvice): string[] {

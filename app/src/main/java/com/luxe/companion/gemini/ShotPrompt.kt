@@ -38,7 +38,7 @@ private fun stepText(a: CoachAdvice, shot: ShotEntity, profile: MachineProfile):
         CoachStep.CONFLICT -> "grind ${shot.grindUsed} -> ${a.grindTo} to match RECOMMENDED, although the taste points the other way ($src)"
         CoachStep.GRIND_NUDGE -> "grind ${shot.grindUsed} -> ${a.grindTo}, ${if (profile.grindNudgeClicks == 1) "one click" else "${profile.grindNudgeClicks} clicks"} (${a.reason.name.lowercase()}) ($src)"
         CoachStep.STRENGTH -> "intensity ${"•".repeat(shot.strengthDots)} -> ${a.strengthTo?.glyph} (${a.reason.name.lowercase()}) ($src)"
-        CoachStep.TEMP -> "brew temperature ${if (profile.hasTempButton) "TEMP/STRENGTH (_h06)" else "_h06"} ${shot.brewTemp ?: "M"} -> ${a.tempTo?.name} (${a.reason.name.lowercase()}) ($src)"
+        CoachStep.TEMP -> "brew temperature ${if (profile.hasTempButton) "TEMP/STRENGTH" else "_h06"} ${shot.brewTemp ?: "M"} -> ${a.tempTo?.name} (${a.reason.name.lowercase()}) ($src)"
     }
 }
 
@@ -64,7 +64,7 @@ fun shotPrompt(
         else -> "\"slower than your balanced shots\", \"100% arabica\", \"wet puck\""
     }
     val grindMax = shot.grindMax ?: profile.grindMax
-    val tempHow = if (profile.hasTempButton) "hold TEMP/STRENGTH 3 s or hidden menu _h06" else "hidden menu _h06"
+    val tempHow = if (profile.hasTempButton) "hold TEMP/STRENGTH 3 s (not in the hidden menu on this model)" else "hidden menu _h06"
     val preInfusion = if (profile.isMini) "Each shot starts with a pre-infusion phase before the main run."
     else "Each shot starts with ~1.3 s of pump, a ~9 s pause (pre-infusion), then the main run."
     val lines = buildList {

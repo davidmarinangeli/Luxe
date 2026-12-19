@@ -144,11 +144,8 @@ private val STEPS = listOf(
 private fun accessoriesFor(profile: MachineProfile): List<Int> = buildList {
     if (profile.hasSingleBasket) add(R.string.ob_acc_single)
     add(R.string.ob_acc_double)
-    add(if (profile.isMini) R.string.ob_acc_triple else R.string.ob_acc_luxe)
+    if (profile.hasLuxeBasket) add(R.string.ob_acc_luxe)
     add(R.string.ob_acc_portafilter)
-    if (profile.frothMode == com.luxe.companion.data.machine.FrothMode.MANUAL) {
-        add(R.string.ob_acc_wand_manual)
-    }
     if (profile.hasIntegratedTamper) {
         add(R.string.ob_acc_tamper_pro)
         add(R.string.ob_acc_jug_xl)

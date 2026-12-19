@@ -176,7 +176,7 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Lab(m.codeFor(profile.region), color = if (on) c.acc else c.mute)
+                        Lab(m.code, color = if (on) c.acc else c.mute)
                         if (on) {
                             Box(Modifier.size(20.dp).clip(CircleShape).background(c.fill), contentAlignment = Alignment.Center) {
                                 LuxeIcon(Icons.Check, 12.dp, c.onFill)
