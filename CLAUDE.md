@@ -251,7 +251,9 @@ everything is still open.
   fine-grained read token (`github.token` in `local.properties` → `BuildConfig.UPDATE_TOKEN`, secret `UPDATE_TOKEN`
   in CI) every 4 h from the idle loop and on Cura → "Cerca aggiornamenti", downloads to `cacheDir/update`,
   installs with PackageInstaller (silent as device owner) only while the shelf shows and no shot runs, or on
-  "Installa ora". Keys `update.checked|pending|done|failed|tokenExp`. A failed version is not auto-retried.
+  "Installa ora". Keys `update.checked|pending|done|failed|tokenExp`. Since 2026-12-19 (issue #20, Play Protect "harmful app"): no `REQUEST_INSTALL_PACKAGES`; only the device-owner dock
+  downloads and installs (Android waives the permission for a device owner); any other phone gets "Download", which opens the
+  APK in the browser. release.yml fails if an install permission comes back. A failed version is not auto-retried.
   First release build-25 (2026-12-11, workflow green): on 0.1.21 and 0.1.25, Care crashed as soon as the download was
   ready (the 40 dp "Installa ora" Cta got a negative end padding); fixed in the next build (`UpdateRowTest`). An auto check
   that lands while Care is closed still installs on the shelf, so 25 can reach 26 by itself. Build-31 was refused as

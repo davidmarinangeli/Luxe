@@ -429,6 +429,7 @@ private fun UpdateRow(s: Map<String, String>) {
             ?: stringResource(R.string.upd_idle)
         UpdateState.Checking -> stringResource(R.string.upd_checking)
         is UpdateState.UpToDate -> stringResource(R.string.upd_up_to_date, clock(u.atMs))
+        is UpdateState.Available -> stringResource(R.string.upd_available, versionLabel(u.release.code))
         is UpdateState.Downloading -> stringResource(R.string.upd_downloading, versionLabel(u.release.code), (u.progress * 100).toInt())
         is UpdateState.Ready -> stringResource(R.string.upd_ready, versionLabel(u.release.code))
         is UpdateState.Installing -> stringResource(R.string.upd_installing, versionLabel(u.release.code))
@@ -436,7 +437,7 @@ private fun UpdateRow(s: Map<String, String>) {
     }
     // First, so the row never cuts it off.
     if (tokenExp != null) line = stringResource(R.string.upd_token_exp, roastLabel(tokenExp.toEpochDay())) + " · " + line
-    val warn = state is UpdateState.Failed || state is UpdateState.Ready || tokenExp != null
+    val warn = state is UpdateState.Failed || state is UpdateState.Ready || state is UpdateState.Available || tokenExp != null
 
     Row(
         Modifier.fillMaxWidth().height(52.dp).glass(22.dp).padding(start = 18.dp, end = 6.dp),
@@ -448,7 +449,10 @@ private fun UpdateRow(s: Map<String, String>) {
             Txt(line, size = 14.sp, color = if (warn) c.acc else c.mute, maxLines = 1, minSize = 11.sp)
         }
         val ready = (state as? UpdateState.Ready) ?: (state as? UpdateState.Failed)?.ready
-        if (ready != null) {
+        val available = state as? UpdateState.Available
+        if (available != null) {
+            Cta(stringResource(R.string.upd_download), Modifier.width(196.dp), height = 40.dp, fontSize = 15.sp) { Updater.openInBrowser(ctx, available.release) }
+        } else if (ready != null) {
             Cta(stringResource(R.string.upd_install), Modifier.width(196.dp), height = 40.dp, fontSize = 15.sp) { Updater.install(ctx, ready) }
         } else {
             val busy = state is UpdateState.Checking || state is UpdateState.Downloading || state is UpdateState.Installing

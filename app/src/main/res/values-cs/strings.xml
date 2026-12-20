@@ -493,6 +493,8 @@
     <string name="upd_done">Aktualizováno %1$s v %2$s</string>
     <string name="upd_checking">Kontroluji GitHub…</string>
     <string name="upd_up_to_date">Aktuální · ověřeno v %1$s</string>
+    <string name="upd_available">Je venku %1$s · stáhněte ji v prohlížeči</string>
+    <string name="upd_download">Stáhnout</string>
     <string name="upd_downloading">Stahuji %1$s · %2$d %%</string>
     <string name="upd_ready">%1$s připraveno · nainstaluje se automaticky v pohotovosti</string>
     <string name="upd_installing">Instaluji %1$s · aplikace se restartuje</string>

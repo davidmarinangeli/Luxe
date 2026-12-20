@@ -490,6 +490,8 @@
     <string name="upd_done">Aggiornata il %1$s alle %2$s</string>
     <string name="upd_checking">Controllo su GitHub…</string>
     <string name="upd_up_to_date">Nessun aggiornamento · controllato alle %1$s</string>
+    <string name="upd_available">È uscita la %1$s · scaricala dal browser</string>
+    <string name="upd_download">Scarica</string>
     <string name="upd_downloading">Scarico la %1$s · %2$d %%</string>
     <string name="upd_ready">La %1$s è pronta · si installa da sola a dock inattivo</string>
     <string name="upd_installing">Installo la %1$s · l\'app si riavvia</string>
