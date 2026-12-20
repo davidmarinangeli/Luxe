@@ -417,6 +417,7 @@
     <string name="coach_chip_puck_busy">Galette : analyse…</string>
     <string name="coach_puck_retry">Réanalyser</string>
     <string name="coach_chip_no_puck">Pas de photo galette</string>
+    <string name="coach_puck_add">Prendre photo</string>
     <string name="coach_puck_ok">propre</string>
     <string name="coach_puck_channeling">channeling</string>
     <string name="coach_puck_uneven">tassage inégal</string>

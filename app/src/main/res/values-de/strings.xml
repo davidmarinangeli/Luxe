@@ -417,6 +417,7 @@
     <string name="coach_chip_puck_busy">Puck: analysiere…</string>
     <string name="coach_puck_retry">Neu analysieren</string>
     <string name="coach_chip_no_puck">Kein Puck-Foto</string>
+    <string name="coach_puck_add">Foto machen</string>
     <string name="coach_puck_ok">sauber</string>
     <string name="coach_puck_channeling">Channeling</string>
     <string name="coach_puck_uneven">schiefer Tamp</string>

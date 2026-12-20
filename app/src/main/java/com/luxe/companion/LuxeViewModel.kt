@@ -331,9 +331,15 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Stores the photo's row and analyses it. An after-brew photo belongs to the shot just timed; a before-brew one is attached when the shot is saved. */
+    /**
+     * The shot an after-brew photo goes to when the puck screen was opened for one (the coach's "Take photo", issue #25:
+     * a shot already left behind, or reopened from the log). Null: the shot just timed.
+     */
+    var puckShot: Long? = null
+
+    /** Stores the photo's row and analyses it. An after-brew photo belongs to [puckShot] or the shot just timed; a before-brew one is attached when the shot is saved. */
     private suspend fun savePuck(stage: String, file: File): PuckEntity? {
-        val linkTo = if (stage == "after") shotId else null
+        val linkTo = if (stage == "after") puckShot ?: shotId else null
         val p = PuckEntity(atMillis = System.currentTimeMillis(), shotId = linkTo, stage = stage, path = file.path)
         val row = p.copy(id = dao.insertPuck(p))
         puckIncoming.value = null

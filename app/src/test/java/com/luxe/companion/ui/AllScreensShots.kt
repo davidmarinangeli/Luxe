@@ -216,11 +216,11 @@ class AllScreensShots {
                                     "beans_new" -> BeansScreen(vm, startIn = "new") {}
                                     "beans_edit" -> BeansScreen(vm, startIn = "edit") {}
                                     "log" -> LogScreen(vm) {}
-                                    "coach_ask" -> CoachScreen(vm, shotId, {}, {})
-                                    "coach" -> CoachScreen(vm, shotId - 1, {}, {})
-                                    "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail" -> CoachScreen(vm, shotId - 1, {}, {})
-                                    "coach_bitter", "coach_bitter_differ" -> CoachScreen(vm, shotId - 3, {}, {})
-                                    "coach_details" -> CoachScreen(vm, shotId - 3, {}, {}, startDetails = true)
+                                    "coach_ask" -> CoachScreen(vm, shotId, {}, {}, onPuck = {})
+                                    "coach" -> CoachScreen(vm, shotId - 1, {}, {}, onPuck = {})
+                                    "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail" -> CoachScreen(vm, shotId - 1, {}, {}, onPuck = {})
+                                    "coach_bitter", "coach_bitter_differ" -> CoachScreen(vm, shotId - 3, {}, {}, onPuck = {})
+                                    "coach_details" -> CoachScreen(vm, shotId - 3, {}, {}, startDetails = true, onPuck = {})
                                     "care" -> CareScreen(vm)
                                     "care_filter" -> CareScreen(vm, startHelp = "filter")
                                     "care_clean" -> CareScreen(vm, startHelp = "clean")
