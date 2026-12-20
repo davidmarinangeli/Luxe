@@ -5,10 +5,11 @@ import cs from './gen/strings.cs.json';
 import es from './gen/strings.es.json';
 import pt from './gen/strings.pt.json';
 import fr from './gen/strings.fr.json';
+import sv from './gen/strings.sv.json';
 import { WEB_STRINGS } from './web-strings';
 
-export type Lang = 'en' | 'it' | 'de' | 'cs' | 'es' | 'pt' | 'fr';
-export const LANGS: Lang[] = ['en', 'it', 'de', 'cs', 'es', 'pt', 'fr'];
+export type Lang = 'en' | 'it' | 'de' | 'cs' | 'es' | 'pt' | 'fr' | 'sv';
+export const LANGS: Lang[] = ['en', 'it', 'de', 'cs', 'es', 'pt', 'fr', 'sv'];
 const tables: Record<Lang, Record<string, string>> = {
   en: { ...en, ...WEB_STRINGS.en },
   it: { ...it, ...WEB_STRINGS.it },
@@ -17,24 +18,26 @@ const tables: Record<Lang, Record<string, string>> = {
   es: { ...es, ...WEB_STRINGS.es },
   pt: { ...pt, ...WEB_STRINGS.pt },
   fr: { ...fr, ...WEB_STRINGS.fr },
+  sv: { ...sv, ...WEB_STRINGS.sv },
 };
 
 const LOCALES: Record<Lang, string> = {
-  en: 'en-GB', it: 'it-IT', de: 'de-DE', cs: 'cs-CZ', es: 'es-ES', pt: 'pt-PT', fr: 'fr-FR',
+  en: 'en-GB', it: 'it-IT', de: 'de-DE', cs: 'cs-CZ', es: 'es-ES', pt: 'pt-PT', fr: 'fr-FR', sv: 'sv-SE',
 };
 const NAMES: Record<Lang, string> = {
-  en: 'English', it: 'Italian', de: 'German', cs: 'Czech', es: 'Spanish', pt: 'Portuguese', fr: 'French',
+  en: 'English', it: 'Italian', de: 'German', cs: 'Czech', es: 'Spanish', pt: 'Portuguese', fr: 'French', sv: 'Swedish',
 };
 
 export function parseLang(code: string | null | undefined): Lang | null {
   const c = (code ?? '').toLowerCase();
-  if (c === 'en' || c === 'it' || c === 'de' || c === 'cs' || c === 'es' || c === 'pt' || c === 'fr') return c;
+  if (c === 'en' || c === 'it' || c === 'de' || c === 'cs' || c === 'es' || c === 'pt' || c === 'fr' || c === 'sv') return c;
   if (c.startsWith('it')) return 'it';
   if (c.startsWith('de')) return 'de';
   if (c.startsWith('cs') || c.startsWith('cz')) return 'cs';
   if (c.startsWith('es')) return 'es';
   if (c.startsWith('pt')) return 'pt';
   if (c.startsWith('fr')) return 'fr';
+  if (c.startsWith('sv')) return 'sv';
   if (c.startsWith('en')) return 'en';
   return null;
 }

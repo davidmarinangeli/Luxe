@@ -28,6 +28,7 @@ fun appLocaleFor(langCode: String): Locale = when (langCode) {
     "es" -> Locale.forLanguageTag("es-ES")
     "pt" -> Locale.forLanguageTag("pt-PT")
     "fr" -> Locale.FRANCE
+    "sv" -> Locale.forLanguageTag("sv-SE")
     else -> Locale.US
 }
 
@@ -38,6 +39,7 @@ fun langEnglishName(langCode: String): String = when (langCode) {
     "es" -> "Spanish"
     "pt" -> "Portuguese"
     "fr" -> "French"
+    "sv" -> "Swedish"
     else -> "English"
 }
 

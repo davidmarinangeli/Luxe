@@ -1012,6 +1012,7 @@
     <string name="onb_lang_es">Español</string>
     <string name="onb_lang_pt">Português</string>
     <string name="onb_lang_fr">Français</string>
+    <string name="onb_lang_sv">Svenska</string>
     <string name="onb_machine_title">Quale Ninja Luxe Café hai?</string>
     <string name="onb_machine_body">Adattiamo bevande, filtri, pressatura, lattiera e frequenza della pompa (50 Hz EU/UK o 60 Hz US/CA) al tuo modello.</string>
     <string name="onb_region_label">Regione e rete elettrica</string>

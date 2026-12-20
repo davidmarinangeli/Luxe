@@ -61,6 +61,7 @@ fun shotPrompt(
         "es" -> "\"más lento que tus shots equilibrados\", \"100% arábica\", \"puck húmedo\""
         "pt" -> "\"mais lento que os teus shots equilibrados\", \"100% arábica\", \"puck húmido\""
         "fr" -> "\"plus lent que tes shots équilibrés\", \"100% arabica\", \"galette humide\""
+        "sv" -> "\"långsammare än dina balanserade shots\", \"100% arabica\", \"blöt puck\""
         else -> "\"slower than your balanced shots\", \"100% arabica\", \"wet puck\""
     }
     val lines = buildList {

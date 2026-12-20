@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { LANGS, currentLang, langEnglishName, localeTag, parseLang, setLang, t, tp } from './i18n';
 import { WEB_STRINGS } from './web-strings';
 
-describe('i18n (en, it, de, cs, es, pt, fr)', () => {
+describe('i18n (en, it, de, cs, es, pt, fr, sv)', () => {
   afterEach(() => { setLang('en'); });
 
   it('parses browser and saved language codes cleanly', () => {
@@ -13,6 +13,7 @@ describe('i18n (en, it, de, cs, es, pt, fr)', () => {
     expect(parseLang('es-MX')).toBe('es');
     expect(parseLang('pt-BR')).toBe('pt');
     expect(parseLang('fr-CA')).toBe('fr');
+    expect(parseLang('sv-SE')).toBe('sv');
     expect(parseLang('it-CH')).toBe('it');
     expect(parseLang('en-US')).toBe('en');
     expect(parseLang('ja-JP')).toBeNull();
@@ -33,17 +34,19 @@ describe('i18n (en, it, de, cs, es, pt, fr)', () => {
     expect(localeTag('es')).toBe('es-ES');
     expect(localeTag('pt')).toBe('pt-PT');
     expect(localeTag('fr')).toBe('fr-FR');
+    expect(localeTag('sv')).toBe('sv-SE');
     expect(langEnglishName('de')).toBe('German');
     expect(langEnglishName('cs')).toBe('Czech');
     expect(langEnglishName('es')).toBe('Spanish');
     expect(langEnglishName('pt')).toBe('Portuguese');
     expect(langEnglishName('fr')).toBe('French');
+    expect(langEnglishName('sv')).toBe('Swedish');
   });
 
-  it('formats all 7 languages and locale-specific plural rules', () => {
+  it('formats all 8 languages and locale-specific plural rules', () => {
     for (const [code, label] of [
       ['en', 'English'], ['it', 'Italiano'], ['de', 'Deutsch'], ['cs', 'Čeština'],
-      ['es', 'Español'], ['pt', 'Português'], ['fr', 'Français'],
+      ['es', 'Español'], ['pt', 'Português'], ['fr', 'Français'], ['sv', 'Svenska'],
     ] as const) {
       setLang(code);
       expect(currentLang()).toBe(code);

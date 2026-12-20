@@ -216,7 +216,7 @@ private fun StepLanguage(current: String, onPick: (String) -> Unit) {
             LangCard("Español", "ES", selected = current == "es", Modifier.weight(1f)) { onPick("es") }
             LangCard("Português", "PT", selected = current == "pt", Modifier.weight(1f)) { onPick("pt") }
             LangCard("Français", "FR", selected = current == "fr", Modifier.weight(1f)) { onPick("fr") }
-            Spacer(Modifier.weight(1f))
+            LangCard("Svenska", "SV", selected = current == "sv", Modifier.weight(1f)) { onPick("sv") }
         }
     }
 }
