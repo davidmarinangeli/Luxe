@@ -417,6 +417,7 @@
     <string name="coach_chip_puck_busy">Pastilha: analisando…</string>
     <string name="coach_puck_retry">Reanalisar</string>
     <string name="coach_chip_no_puck">Sem foto da pastilha</string>
+    <string name="coach_puck_add">Tirar foto</string>
     <string name="coach_puck_ok">limpa</string>
     <string name="coach_puck_channeling">canalização</string>
     <string name="coach_puck_uneven">compactação irregular</string>

@@ -47,7 +47,9 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
+import androidx.navigation.navArgument
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -334,8 +336,14 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         composable("setup") { SetupScreen(vm, onExit = { home() }, onAddBean = { home(); beansRoute() }) }
-                        composable("puck/{after}") { e ->
-                            PuckScreen(vm, afterShot = e.arguments?.getString("after") == "true", onContinue = { nav.popBackStack() })
+                        composable(
+                            "puck/{after}?shot={shot}",
+                            arguments = listOf(navArgument("shot") { type = NavType.StringType; nullable = true; defaultValue = null }),
+                        ) { e ->
+                            PuckScreen(
+                                vm, afterShot = e.arguments?.getString("after") == "true", onContinue = { nav.popBackStack() },
+                                forShot = e.arguments?.getString("shot")?.toLongOrNull(),
+                            )
                         }
                         composable("recipe/{id}") { e ->
                             val r = MachineFacts.drink(e.arguments?.getString("id"))
@@ -351,6 +359,7 @@ class MainActivity : ComponentActivity() {
                                 vm, id,
                                 onSaved = { home(); logRoute() },
                                 onGone = { home(); logRoute() },
+                                onPuck = { nav.navigate("puck/true?shot=$id") },
                             )
                         }
                         composable("soon/{section}/{title}") { e ->

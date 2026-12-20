@@ -105,7 +105,7 @@ private val HM = DateTimeFormatter.ofPattern("HH:mm")
  * the verdict. Leaving is the round back button, not an action. The upload server runs only while this screen is open.
  */
 @Composable
-fun PuckScreen(vm: LuxeViewModel, afterShot: Boolean, onContinue: () -> Unit) {
+fun PuckScreen(vm: LuxeViewModel, afterShot: Boolean, forShot: Long? = null, onContinue: () -> Unit) {
     val c = LocalLuxe.current
     val pucks by vm.pucks.collectAsState()
     val settings by vm.settings.collectAsState()
@@ -115,8 +115,10 @@ fun PuckScreen(vm: LuxeViewModel, afterShot: Boolean, onContinue: () -> Unit) {
     val stage = if (afterShot) "after" else "before"
 
     DisposableEffect(Unit) {
+        // Opened for an earlier shot (the coach's "Take photo"): the after photo goes to that shot, not the one just timed.
+        vm.puckShot = forShot
         vm.startPuckServer()
-        onDispose { vm.stopPuckServer() }
+        onDispose { vm.stopPuckServer(); vm.puckShot = null }
     }
     val cur = pucks.firstOrNull { it.atMillis >= opened && it.stage == stage }
     // A new URL whenever the last one was used.
