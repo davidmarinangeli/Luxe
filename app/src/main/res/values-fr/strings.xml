@@ -1057,6 +1057,9 @@
     <string name="set_audio_grind">Étape suivante auto à l\'arrêt du moulin</string>
     <string name="set_audio_beep">Détecter le bip de fin du mousseur</string>
     <string name="set_audio_debug">Enregistrer clips WAV et capteurs (avancé)</string>
+    <string name="set_audio_share">Partager les enregistrements (%1$d)</string>
+    <string name="set_audio_sharing">Compression…</string>
+    <string name="set_audio_share_hint">Enregistrements à envoyer pour réglage</string>
     <string name="set_ai_sec">Gemini IA (facultatif)</string>
     <string name="set_ai_key">Clé API Gemini</string>
     <string name="set_ai_key_unset">Non définie · l\'app tourne 100 % hors ligne</string>

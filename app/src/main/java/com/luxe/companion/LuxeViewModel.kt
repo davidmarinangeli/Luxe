@@ -38,6 +38,7 @@ import com.luxe.companion.audio.GrindDetector
 import com.luxe.companion.audio.BeepDetector
 import com.luxe.companion.audio.MicDetector
 import com.luxe.companion.audio.MotionLog
+import com.luxe.companion.audio.debugJson
 import com.luxe.companion.audio.PumpDetector
 import com.luxe.companion.audio.PumpProbe
 import com.luxe.companion.puck.PuckCheck
@@ -58,6 +59,8 @@ import kotlinx.coroutines.launch
 /** What the brew guide hands to the timer. */
 /** A beep and the noise's end within this time are one grind ending, not two. */
 private const val SAME_END_MS = 3000L
+/** Recordings in one "Share recordings" zip (a grind is ~1 MB of WAV). */
+private const val SHARE_MAX = 20
 /** "Macino…" shows once a heard grind has lasted this long past the detector's on-edge (phantom starts are 0.7–1.6 s). */
 private const val GRIND_SHOW_MS = 1000L
 /** A grinder beep heard sooner than this after the grinder started is the START GRIND press, not the end. */
@@ -522,9 +525,49 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
             val beep = BeepDetector { _, _ -> viewModelScope.launch { onGrindBeep() } }
             object : MicDetector {
                 override fun feed(buf: ShortArray, n: Int) { noise.feed(buf, n); beep.feed(buf, n) }
+                override fun debug() = noise.debugJson()
             }
         },
+        tags = { recordingTags() },
     ) { on, at -> viewModelScope.launch { onGrind(on, at) } }
+
+    /** Machine and settings, written into each saved recording (issue #24: tuning on other people's machines). */
+    private fun recordingTags(): Map<String, String> {
+        val p = currentProfile()
+        val s = settings.value
+        return mapOf(
+            "machine" to p.model.id, "mainsHz" to p.mainsHz.toString(), "app" to com.luxe.companion.BuildConfig.VERSION_NAME,
+            "grindEar" to AppPrefs.audioGrindOn(s).toString(), "beep" to AppPrefs.audioBeepOn(s).toString(),
+        )
+    }
+
+    /**
+     * The saved debug recordings (newest [SHARE_MAX] of them, with their JSON and motion logs) zipped in the cache,
+     * for "Share recordings" in Settings: a release build's files are private, so this is how they leave the phone.
+     */
+    fun recordingsZip(): File? {
+        val app = getApplication<Application>()
+        val dir = File(app.filesDir, "audio")
+        val wavs = dir.listFiles { f -> f.name.endsWith(".wav") }?.sortedByDescending { it.lastModified() }?.take(SHARE_MAX) ?: return null
+        if (wavs.isEmpty()) return null
+        val out = File(app.cacheDir, "share").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+        val zip = File(out, "luxe-recordings-${System.currentTimeMillis()}.zip")
+        java.util.zip.ZipOutputStream(zip.outputStream().buffered()).use { z ->
+            wavs.forEach { w ->
+                val base = w.name.removeSuffix(".wav")
+                dir.listFiles { f -> f.name.startsWith("$base.") }?.forEach { f ->
+                    z.putNextEntry(java.util.zip.ZipEntry(f.name))
+                    f.inputStream().use { it.copyTo(z) }
+                    z.closeEntry()
+                }
+            }
+        }
+        return zip
+    }
+
+    /** How many debug recordings are saved (Settings shows "Share recordings (N)"). */
+    fun recordingsCount(): Int =
+        File(getApplication<Application>().filesDir, "audio").listFiles { f -> f.name.endsWith(".wav") }?.size ?: 0
 
     /** When the last grind was counted as finished (elapsedRealtime): a beep and the noise's end count once. */
     private var grindEndedAt = 0L

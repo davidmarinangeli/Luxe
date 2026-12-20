@@ -1060,6 +1060,9 @@
     <string name="set_audio_grind">Auto-posun po skončení mletí</string>
     <string name="set_audio_beep">Detekce pípnutí napěňovače</string>
     <string name="set_audio_debug">Ukládat WAV a ladicí klipy senzorů (pokročilé)</string>
+    <string name="set_audio_share">Sdílet nahrávky (%1$d)</string>
+    <string name="set_audio_sharing">Balím…</string>
+    <string name="set_audio_share_hint">Nahrávky k odeslání pro ladění</string>
     <string name="set_ai_sec">Gemini AI (volitelné)</string>
     <string name="set_ai_key">Gemini API klíč</string>
     <string name="set_ai_key_unset">Nenastaveno · aplikace běží 100% offline</string>

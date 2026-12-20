@@ -37,6 +37,8 @@ class PumpProbe(
      * Given the probe's [vibrationMark], it marks the pump felt through the accelerometer (`vibe_on`/`vibe_off`).
      */
     motion: ((PumpProbe) -> MotionLog)? = null,
+    /** Written into the recording's JSON: which machine, region etc. (tuning on other people's machines). */
+    private val tags: () -> Map<String, String> = { emptyMap() },
     private val listener: (on: Boolean, atElapsed: Long) -> Unit,
 ) {
     private val motion: MotionLog? = motion?.invoke(this)
@@ -47,6 +49,7 @@ class PumpProbe(
     private var startedAt = 0L
     private var file: File? = null
     private val marks = mutableListOf<Pair<String, Long>>()
+    private var heard: MicDetector? = null
 
     @SuppressLint("MissingPermission") // granted with adb / device owner; failure just means no recording
     private var keep = true
@@ -80,6 +83,7 @@ class PumpProbe(
             synchronized(marks) { marks += (if (on) "${event}_on" else "${event}_off") to sample }
             listener(on, t0 + sample * 1000 / RATE)
         }
+        heard = detector
         worker = thread(name = "$prefix-probe", isDaemon = true) {
             val out = if (keep) RandomAccessFile(f, "rw").apply { setLength(0); write(ByteArray(44)) } else null // header on stop
             val buf = ShortArray(RATE / 10)
@@ -134,6 +138,9 @@ class PumpProbe(
             .put("rate", RATE)
             .put("samples", samples)
             .put("motion", sensors)
+            .put("device", "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (API ${android.os.Build.VERSION.SDK_INT})")
+            .put("tags", JSONObject(tags() as Map<*, *>))
+            .put("detector", runCatching { heard?.debug() }.getOrNull())
             .put("marks", JSONArray().apply { m.forEach { (w, s) -> put(JSONObject().put("what", w).put("sample", s).put("s", s / RATE.toDouble())) } })
         File(f.path.removeSuffix(".wav") + ".json").writeText(json.toString(1))
     }
