@@ -420,6 +420,7 @@
     <string name="coach_chip_puck_busy">Puk: analyzuji…</string>
     <string name="coach_puck_retry">Analyzovat znovu</string>
     <string name="coach_chip_no_puck">Bez fotky puku</string>
+    <string name="coach_puck_add">Vyfotit</string>
     <string name="coach_puck_ok">čistý</string>
     <string name="coach_puck_channeling">kanálkování</string>
     <string name="coach_puck_uneven">nerovný tamp</string>

@@ -417,6 +417,7 @@
     <string name="coach_chip_puck_busy">Puck: in analisi…</string>
     <string name="coach_puck_retry">Rianalizza</string>
     <string name="coach_chip_no_puck">Puck non fotografato</string>
+    <string name="coach_puck_add">Fotografa</string>
     <string name="coach_puck_ok">regolare</string>
     <string name="coach_puck_channeling">channeling</string>
     <string name="coach_puck_uneven">pressato storto</string>

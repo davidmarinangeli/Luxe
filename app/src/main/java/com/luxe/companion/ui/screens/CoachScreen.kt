@@ -126,7 +126,10 @@ import kotlin.math.roundToInt
 
 /** Rate a shot and get one next step (manual first, community tip apart). */
 @Composable
-fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: () -> Unit, startDetails: Boolean = false) {
+fun CoachScreen(
+    vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: () -> Unit, startDetails: Boolean = false,
+    onPuck: (() -> Unit)? = null,
+) {
     val shots by vm.shots.collectAsState()
     val pucks by vm.pucks.collectAsState()
     val beans by vm.beans.collectAsState()
@@ -210,7 +213,7 @@ fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: ()
                     if (open) {
                         Details(
                             vm, shot, label, reading, taste, advice, bean, gem, beanInfo, after, retry,
-                            onBack = { details = false }, onGone = onGone,
+                            onBack = { details = false }, onGone = onGone, onPuck = onPuck,
                         )
                     } else {
                         Verdict(
@@ -219,6 +222,7 @@ fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: ()
                             saveLabel = stringResource(if (next.isNotEmpty()) R.string.coach_save_apply else R.string.coach_save),
                             onChange = { evaluated = false }, onDetails = { details = true }, onSave = save,
                             setStrength = { dots -> vm.setShotStrength(shot.id, dots) }, reanalyse = { vm.reanalyse(it) },
+                            onPuck = onPuck,
                         )
                     }
                 }
@@ -237,7 +241,7 @@ private fun Verdict(
     shot: ShotEntity, label: String, r: Reading, taste: Taste?, a: CoachAdvice?, bean: BeanEntity?,
     gem: GemState?, useGemini: Boolean, onUse: (Boolean) -> Unit, puck: PuckEntity?, analysing: Boolean, t: Float,
     saveLabel: String, onChange: () -> Unit, onDetails: () -> Unit, onSave: () -> Unit,
-    setStrength: (Int) -> Unit, reanalyse: (PuckEntity) -> Unit,
+    setStrength: (Int) -> Unit, reanalyse: (PuckEntity) -> Unit, onPuck: (() -> Unit)?,
 ) {
     val c = LocalLuxe.current
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -258,7 +262,7 @@ private fun Verdict(
             Measure(r, calm = taste == Taste.BALANCED, modifier = Modifier.rise(t, 1))
             if (taste != null) {
                 Summary(shot, r, t, calm = taste == Taste.BALANCED, setStrength = setStrength)
-                PuckTile(puck, analysing, Modifier.rise(t, 3), reanalyse)
+                PuckTile(puck, analysing, Modifier.rise(t, 3), reanalyse, onPuck)
             } else {
                 Txt(facts(shot, r), Modifier.rise(t, 2).padding(start = 4.dp), size = 14.sp, color = c.mute, maxLines = 2, lineHeight = 19.sp)
             }
@@ -465,6 +469,7 @@ private fun FromTo(from: String, to: String, word: String) {
 private fun Details(
     vm: LuxeViewModel, shot: ShotEntity, label: String, r: Reading, taste: Taste?, a: CoachAdvice?, bean: BeanEntity?,
     gem: GemState?, beanInfo: BeanInfo?, puck: PuckEntity?, onRetry: () -> Unit, onBack: () -> Unit, onGone: () -> Unit,
+    onPuck: (() -> Unit)?,
 ) {
     val c = LocalLuxe.current
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -474,7 +479,7 @@ private fun Details(
                 Txt(label, Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, color = c.soft, maxLines = 2, lineHeight = 18.sp)
             }
             Summary(shot, r, 1f, calm = taste == Taste.BALANCED) { dots -> vm.setShotStrength(shot.id, dots) }
-            PuckTile(puck, puck != null && puck.id in vm.analysing, Modifier) { vm.reanalyse(it) }
+            PuckTile(puck, puck != null && puck.id in vm.analysing, Modifier, { vm.reanalyse(it) }, onPuck)
             DeleteLink(onDelete = { vm.deleteShot(shot); onGone() })
         }
         val scroll = rememberScrollState()
@@ -765,10 +770,11 @@ private fun WindowBar(s: Double, off: Boolean, low: Double, high: Double) {
 
 /**
  * The after-brew puck: photo, Gemini's class, its first warning (e.g. "troppo fine"), and "Rianalizza"
- * when the photo has no class yet (an older photo, or a Gemini call that failed).
+ * when the photo has no class yet (an older photo, or a Gemini call that failed). With no photo, [onAdd] offers
+ * "Take photo": the puck screen for this shot (issue #25: the after photo was missed and the timer left behind).
  */
 @Composable
-private fun PuckTile(p: PuckEntity?, analysing: Boolean, modifier: Modifier, reanalyse: (PuckEntity) -> Unit) {
+private fun PuckTile(p: PuckEntity?, analysing: Boolean, modifier: Modifier, reanalyse: (PuckEntity) -> Unit, onAdd: (() -> Unit)? = null) {
     val c = LocalLuxe.current
     val issue = PuckIssue.of(p?.issue)
     val off = issue?.badPrep == true || issue == PuckIssue.WET
@@ -792,7 +798,9 @@ private fun PuckTile(p: PuckEntity?, analysing: Boolean, modifier: Modifier, rea
     val canRetry = !analysing && p != null && p.issue == null && p.verdict != null && remember(p.path) { p.file(filesDir).exists() }
     val shape = RoundedCornerShape(18.dp)
     Row(
-        modifier.fillMaxWidth().glass(shape).then(if (off) Modifier.border(1.dp, c.fill, shape) else Modifier).padding(horizontal = 12.dp, vertical = 8.dp),
+        modifier.fillMaxWidth().glass(shape).then(if (off) Modifier.border(1.dp, c.fill, shape) else Modifier)
+            .then(if (p == null && onAdd != null) Modifier.press(onClick = onAdd) else Modifier)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.size(46.dp).steel(), contentAlignment = Alignment.Center) {
@@ -808,6 +816,12 @@ private fun PuckTile(p: PuckEntity?, analysing: Boolean, modifier: Modifier, rea
         if (canRetry) {
             Txt(
                 stringResource(R.string.coach_puck_retry), Modifier.press { reanalyse(p!!) }.padding(vertical = 6.dp),
+                size = 14.sp, weight = FontWeight.Bold, color = c.acc, maxLines = 1,
+            )
+        }
+        if (p == null && onAdd != null) {
+            Txt(
+                stringResource(R.string.coach_puck_add), Modifier.press(onClick = onAdd).padding(vertical = 6.dp),
                 size = 14.sp, weight = FontWeight.Bold, color = c.acc, maxLines = 1,
             )
         }
