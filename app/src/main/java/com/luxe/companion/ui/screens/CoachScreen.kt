@@ -118,6 +118,7 @@ import androidx.compose.ui.semantics.semantics
 import com.luxe.companion.ui.components.steel
 import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalLuxe
+import com.luxe.companion.ui.theme.LocalMachineProfile
 import com.luxe.companion.ui.components.Gap
 import com.luxe.companion.ui.components.fadeBottom
 import java.util.Locale
@@ -144,7 +145,8 @@ fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: ()
     val earlier = shots.filter { it.beanId == shot.beanId && it.drinkId == shot.drinkId && it.atMillis < shot.atMillis }
     // For the newest shot of this coffee and drink, the machine's RECOMMENDED value entered since then wins.
     val newest = shots.none { it.beanId == shot.beanId && it.drinkId == shot.drinkId && it.atMillis > shot.atMillis }
-    val recNow = if (newest) BrewPrefs.rec(settings, shot.beanId?.toString() ?: "none", shot.drinkId) else null
+    val scale = shot.scale
+    val recNow = if (newest) BrewPrefs.rec(settings, shot.beanId?.toString() ?: "none", shot.drinkId, scale) else null
     // The after-brew puck photo of this shot: its class counts in the advice, and updates it when Gemini answers.
     val after = pucks.filter { it.shotId == shot.id && it.stage == "after" }.maxByOrNull { it.atMillis }
     val puck = PuckIssue.of(after?.issue)
@@ -157,6 +159,8 @@ fun CoachScreen(vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: ()
             recNow = recNow,
             history = shots,
             puck = puck,
+            grindMax = scale,
+            clicks = if (scale > MachineFacts.GRIND_COARSEST) 2 else 1,
         )
     }
     val just = System.currentTimeMillis() - shot.atMillis < 10 * 60_000
@@ -521,7 +525,7 @@ private fun nextText(taste: Taste, a: CoachAdvice): String {
         CoachStep.REPEAT -> stringResource(R.string.coach_repeat_next, w)
         CoachStep.MATCH_GRIND, CoachStep.GRIND_NUDGE -> stringResource(R.string.coach_next_strength, w)
         CoachStep.CONFLICT -> stringResource(R.string.coach_conflict_next, w)
-        CoachStep.STRENGTH -> stringResource(R.string.coach_next_temp, w)
+        CoachStep.STRENGTH -> LocalMachineProfile.current.codes(stringResource(R.string.coach_next_temp, w))
         CoachStep.TEMP -> stringResource(R.string.coach_next_grind, w)
         CoachStep.DONE_ALL -> stringResource(R.string.coach_done_next)
         CoachStep.KEEP -> stringResource(R.string.coach_keep_next)
@@ -533,7 +537,7 @@ private fun nextSettings(a: CoachAdvice, shot: ShotEntity): List<Pair<String, St
     val scope = shot.beanId?.toString() ?: "none"
     return when (a.step) {
         CoachStep.MATCH_GRIND, CoachStep.GRIND_NUDGE, CoachStep.CONFLICT ->
-            listOfNotNull(a.grindTo?.let { BrewPrefs.mineKey(scope, shot.drinkId) to it.toString() })
+            listOfNotNull(a.grindTo?.let { BrewPrefs.mineKey(scope, shot.drinkId, shot.scale) to it.toString() })
         CoachStep.STRENGTH -> listOfNotNull(a.strengthTo?.let { "strength.${shot.drinkId}" to it.dots.toString() })
         CoachStep.TEMP -> listOfNotNull(a.tempTo?.let { BrewPrefs.tempKey(scope) to it.name })
         else -> emptyList()

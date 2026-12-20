@@ -2,7 +2,7 @@
 // and basket, the other coffees; an editor for a new coffee, a new bag, an edit, or a switch back to an older coffee.
 import { useState } from 'preact/hooks';
 import { t, tp, localeTag } from '../i18n';
-import { M, drinkById, type Drink, type Profile } from '../machine';
+import { M, drinkById, codes, type Drink, type Profile } from '../machine';
 import {
   BEAN_OK_DAYS, ROAST_UNKNOWN, SETTLING_SHOTS, activeBean, addBean, beanDay, beans, deleteBean, editBean, get, mineKey, newBag,
   recKey, scopeOf, set, settlingDone, switchTo, tempKey, today, useStore, type Bean,
@@ -47,7 +47,7 @@ export function Beans({ p, edit, id, go }: { p: Profile; edit?: BeanEditKind; id
   return (
     <main class="page beans">
       <div class="beans-top">
-        <CurrentBean bean={active} onEdit={() => open(active ? 'edit' : 'new', active ?? undefined)} />
+        <CurrentBean p={p} bean={active} onEdit={() => open(active ? 'edit' : 'new', active ?? undefined)} />
         <GrindGrid p={p} bean={active} go={go} />
       </div>
       <section class="glass card bean-list">
@@ -64,7 +64,7 @@ export function Beans({ p, edit, id, go }: { p: Profile; edit?: BeanEditKind; id
 }
 
 /** Hero card of the coffee in the hopper: name, freshness ring, its _h06. */
-function CurrentBean({ bean, onEdit }: { bean: Bean | null; onEdit: () => void }) {
+function CurrentBean({ p, bean, onEdit }: { p: Profile; bean: Bean | null; onEdit: () => void }) {
   if (!bean) {
     return (
       <section class="glass card current-bean">
@@ -96,9 +96,9 @@ function CurrentBean({ bean, onEdit }: { bean: Bean | null; onEdit: () => void }
         </div>
       </div>
       <div class="grow" />
-      <Lab>{t('beans_temp')}</Lab>
+      <Lab>{codes(p, t('beans_temp'))}</Lab>
       <Segmented fill items={TEMPS} at={Math.max(0, TEMPS.indexOf(temp))} onPick={(i) => set(tempKey(sc), TEMPS[i])} />
-      <p class="caption">{t('beans_temp_hint')}</p>
+      <p class="caption">{t(p.hasTempButton ? 'brew_temp_how_button' : 'beans_temp_hint')}</p>
     </section>
   );
 }
@@ -109,9 +109,14 @@ function CurrentBean({ bean, onEdit }: { bean: Bean | null; onEdit: () => void }
  */
 function GrindGrid({ p, bean, go }: { p: Profile; bean: Bean | null; go: Go }) {
   const sc = scopeOf(bean?.id);
-  const fams: [string, string][] = [['beans_fam_espresso', 'espresso'], ['beans_fam_americano', 'americano']];
+  const fams: [string, string][] = [['beans_fam_espresso', 'espresso']];
+  if (p.hasAmericano) fams.push(['beans_fam_americano', 'americano']);
   if (M.drinks.some((d) => d.kind === 'cold_pressed' && p.drinks.includes(d.id))) fams.push(['beans_fam_cold', 'cold_pressed']);
-  const cols: [string, string][] = [...(p.singleBasket ? [['single', 'beans_col_single'] as [string, string]] : []), ['double', 'beans_col_double'], ['luxe', 'beans_col_quad']];
+  const cols: [string, string][] = [
+    ...(p.singleBasket ? [['single', 'beans_col_single'] as [string, string]] : []),
+    ['double', 'beans_col_double'],
+    ...(p.quadBasket ? [['luxe', 'beans_col_quad'] as [string, string]] : []),
+  ];
   const settled = bean ? settlingDone(bean, (id) => drinkById(id)?.kind === 'espresso') : null;
   const drinkAt = (kind: string, basket: string): Drink | undefined => M.drinks.find((d) =>
     d.kind === kind && d.basket === basket && !d.id.startsWith('ristretto_') && !d.id.startsWith('lungo_') && p.drinks.includes(d.id));
@@ -127,7 +132,7 @@ function GrindGrid({ p, bean, go }: { p: Profile; bean: Bean | null; go: Go }) {
             {cols.map(([basket]) => {
               const d = drinkAt(kind, basket);
               if (!d) return <span />;
-              const mine = get(mineKey(d.id, sc)), rec = get(recKey(d.id, sc));
+              const mine = get(mineKey(d.id, sc, p.grindMax)), rec = get(recKey(d.id, sc, p.grindMax));
               const isSet = mine != null || rec != null;
               return (
                 <button class={`gg-cell ${isSet ? 'set' : ''}`} onClick={() => go({ name: 'brew', id: d.id })}>
@@ -173,7 +178,7 @@ function Editor({ p, kind, bean, canCancel, go }: { p: Profile; kind: BeanEditKi
   const canSave = (kind !== 'new' && kind !== 'edit') || name.trim().length > 0;
   const done = () => go({ name: 'beans' }, true);
   const save = () => {
-    if (kind === 'new') addBean(name, roastValue, temp, M.drinks.filter((d) => ['espresso', 'americano', 'cold_pressed'].includes(d.kind)).map((d) => d.id));
+    if (kind === 'new') addBean(name, roastValue, temp, M.drinks.filter((d) => ['espresso', 'americano', 'cold_pressed'].includes(d.kind)).map((d) => d.id), p.grindMax);
     else if (kind === 'bag') newBag(bean!, roastValue);
     else if (kind === 'edit') editBean(bean!, name, roastValue);
     else switchTo(bean!);
@@ -211,7 +216,7 @@ function Editor({ p, kind, bean, canCancel, go }: { p: Profile; kind: BeanEditKi
             </div>
           )}
           {kind === 'new' ? (
-            <div class="field"><Lab>{t('beans_temp')}</Lab><Segmented fill items={TEMPS} at={Math.max(0, TEMPS.indexOf(temp))} onPick={(i) => setTemp(TEMPS[i])} /></div>
+            <div class="field"><Lab>{codes(p, t('beans_temp'))}</Lab><Segmented fill items={TEMPS} at={Math.max(0, TEMPS.indexOf(temp))} onPick={(i) => setTemp(TEMPS[i])} /></div>
           ) : null}
           <div class="grow" />
           <div class="edit-actions">

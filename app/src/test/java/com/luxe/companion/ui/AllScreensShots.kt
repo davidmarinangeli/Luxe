@@ -149,15 +149,20 @@ class AllScreensShots {
         var light by mutableStateOf(false)
         rule.mainClock.autoAdvance = false
         rule.setContent {
+            // Mini renders: "m301eu_care" is the care screen on an ES301 set to EU/UK (m351us_, m352eu_ …).
+            val mini = Regex("^m(301|351|352)(eu|us)_").find(screen)
+            val base = if (mini != null) screen.substring(mini.value.length) else screen
             // Mic granted, as on a set-up dock: no "Enable microphone" prompts in the renders.
             androidx.compose.runtime.CompositionLocalProvider(
                 com.luxe.companion.ui.theme.LocalMicGranted provides true,
                 com.luxe.companion.ui.theme.LocalMachineProfile provides com.luxe.companion.data.machine.MachineProfile(
                     when {
+                        mini != null -> com.luxe.companion.data.machine.MachineModel.of("es" + mini.groupValues[1])
                         screen.endsWith("_es701") -> com.luxe.companion.data.machine.MachineModel.ES701
                         screen.endsWith("_es501") -> com.luxe.companion.data.machine.MachineModel.ES501
                         else -> com.luxe.companion.data.machine.MachineModel.ES601
                     },
+                    if (mini?.groupValues?.get(2) == "us") com.luxe.companion.data.machine.MachineRegion.US_CA else com.luxe.companion.data.machine.MachineRegion.EU_UK,
                 ),
             ) {
             LuxeTheme(light) {
@@ -165,7 +170,7 @@ class AllScreensShots {
                 Box(Modifier.size(829.dp, 393.dp).luxeBackground(c)) {
                     if (screen == "shelf") ShelfScreen(vm)
                     else Row {
-                        val section = when (screen) {
+                        val section = when (base) {
                             "beans", "beans_bag", "beans_new", "beans_edit" -> Section.BEANS
                             "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details" -> Section.LOG
                             "care", "care_filter", "care_clean", "care_menu" -> Section.CARE
@@ -175,7 +180,7 @@ class AllScreensShots {
                         if (!editor) NavRail(section, emptyMap()) {}
                         Box(Modifier.weight(1f).fillMaxHeight().padding(start = if (editor) 34.dp else 10.dp, top = 16.dp, end = 20.dp, bottom = 16.dp)) {
                             androidx.compose.runtime.key(screen) {
-                                when (screen) {
+                                when (base) {
                                     "main", "main_es701" -> MainScreen(vm, {}, {}, {})
                                     "home_iced" -> MainScreen(vm, {}, {}, {}, startCategory = com.luxe.companion.data.machine.Category.COLD)
                                     "mine_new" -> MyDrinkScreen(vm, null, {}, {}, {})
@@ -264,7 +269,7 @@ class AllScreensShots {
             rule.runOnUiThread { view.draw(Canvas(bmp)) }
             File(out, "all_${name}_${if (light) "light" else "dark"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        val screens = listOf("main", "main_es701", "home_iced", "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name", "mine_recipe", "mine_recipe_froth", "mine_iced", "brew", "brew_basket_photo", "brew_basket_photo_es701", "brew_grind", "brew_grind_photo", "brew_grind_photo_es701", "brew_tamp_photo", "brew_tamp_photo_es701", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_lock_photo", "brew_lock_photo_es701", "brew_lock_photo_es501", "brew_select_photo", "brew_select_photo_es701", "brew_select_photo_es501", "brew_pour_photo", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details", "care", "care_filter", "care_clean", "care_menu", "recipe", "community", "menu", "unlock", "inventory", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "puck_cam", "puck_after", "puck_receiving", "puck_nokey", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf")
+        val screens = listOf("main", "main_es701", "home_iced", "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name", "mine_recipe", "mine_recipe_froth", "mine_iced", "brew", "brew_basket_photo", "brew_basket_photo_es701", "brew_grind", "brew_grind_photo", "brew_grind_photo_es701", "brew_tamp_photo", "brew_tamp_photo_es701", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_lock_photo", "brew_lock_photo_es701", "brew_lock_photo_es501", "brew_select_photo", "brew_select_photo_es701", "brew_select_photo_es501", "brew_pour_photo", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details", "care", "care_filter", "care_clean", "care_menu", "recipe", "community", "menu", "unlock", "inventory", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "puck_cam", "puck_after", "puck_receiving", "puck_nokey", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf") + MINI
         val only = System.getProperty("luxe.screens")?.split(",")?.map { it.trim() }
         for (l in listOf(false, true)) {
             light = l
@@ -334,6 +339,12 @@ class AllScreensShots {
 private val MY_LATTE = com.luxe.companion.data.machine.MyDrink(
     "my_c", "Vanilla oat latte", "espresso_double", 180, com.luxe.companion.data.machine.Froth.STEAMED,
     plant = true, cup = listOf(com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.VANILLA_SYRUP, 1)), top = listOf(com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.CINNAMON)),
+)
+
+/** The Ninja Luxe Café Mini screens that differ from the full-size ones, per model and region. */
+private val MINI = listOf(
+    "m301eu_main", "m301eu_care", "m301eu_care_menu", "m301eu_filter", "m301eu_froth", "m301eu_froth_go", "m301eu_recipe_froth", "m301eu_brew_grind", "m301eu_beans",
+    "m301us_filter", "m352eu_main", "m352eu_care", "m352eu_care_menu", "m352eu_froth_go", "m352eu_recipe", "m352eu_filter", "m351us_care",
 )
 
 /** The drink editor's screens: no rail, as in the app. */

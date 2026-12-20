@@ -14,11 +14,21 @@ export interface Drink {
   label?: string; mine?: import('./mine').MyDrink;
 }
 export interface Ingredient { id: string; name: string; shelf: string; default: boolean }
-export interface Profile { drinks: string[]; singleBasket: boolean; integratedTamper: boolean; jugMinMl: number; jugMaxMl: number; mainsHz: number; froths: string[] }
-export interface Model { id: string; code: string; name: string; short: string; summary: string }
+export interface Profile {
+  code: string; isMini: boolean; grindMax: number; grindDefault: number; grindNudgeClicks: number;
+  drinks: string[]; singleBasket: boolean; quadBasket: boolean; luxeBasket: boolean;
+  hasAmericano: boolean; hasTempButton: boolean; hasMilkTempSetting: boolean; integratedTamper: boolean;
+  /** Hidden-menu codes: froth temperature and water hardness (they moved down one on the Minis). */
+  frothTempCode: string; hardnessCode: string;
+
+  jugMinMl: number; jugMaxMl: number; mainsHz: number;
+  frothMode: 'auto' | 'manual'; froths: string[]; frothChoices: string[]; filterSizes: string[];
+}
+export interface Model { id: string; code: string; promptName: string; isMini: boolean; name: string; short: string; summary: string }
 
 export const M = data as unknown as {
   grind: { finest: number; coarsest: number };
+  filterSizesMl: Record<string, number>;
   baskets: Record<string, { name: string; short: string }>;
   froths: Record<string, string>;
   categories: Record<string, string>;
@@ -33,6 +43,10 @@ export const M = data as unknown as {
   menuKinds: Record<string, string>;
   sources: Record<string, string>;
 };
+
+/** MachineProfile.codes on the phone: on a Mini, brew temperature is the TEMP button and froth temperature is _h06. */
+export const codes = (p: Profile, text: string) => (!p.isMini ? text
+  : text.replace(/_h06/g, '\u0000').replace(/_h07/g, '_h06').replace(/\u0000/g, 'TEMP'));
 
 // Drinks that live in the store (the owner's own, mine.ts), registered at start so every screen finds them by id.
 let extra: () => Drink[] = () => [];

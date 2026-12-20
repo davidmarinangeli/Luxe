@@ -51,10 +51,11 @@ export function BrewTags({ d, cycle = true, grind }: { d: Drink; cycle?: boolean
 const SHORT = ['step_short_basket', 'step_short_grind', 'step_short_tamp', 'step_short_lock', 'step_short_select', 'step_short_brew'];
 
 export function Brew({ d, p, from, step = 0, go }: { d: Drink; p: Profile; from?: string; step?: number; go: Go }) {
-  const rec = num0(recKey(d.id));
-  const [mineS, setMine] = useSetting(mineKey(d.id), String(rec ?? DEFAULT_GRIND));
+  const scale = p.grindMax;
+  const rec = num0(recKey(d.id, undefined, scale));
+  const [mineS, setMine] = useSetting(mineKey(d.id, undefined, scale), String(rec ?? p.grindDefault));
   const [strS] = useSetting(`strength.${d.id}`, String(d.defaultStrength));
-  const mine = Number(mineS);
+  const mine = Math.max(M.grind.finest, Math.min(scale, Number(mineS)));
   const skip = from ? 1 : 0; // a recipe's own first step already fitted the basket
   const steps = brewSteps(d, Number(strS), mine, rec, p).slice(skip);
   const short = SHORT.slice(skip).map((k) => t(k, mine));
@@ -70,15 +71,25 @@ export function Brew({ d, p, from, step = 0, go }: { d: Drink; p: Profile; from?
   const stepNo = open + 1 + skip;
   const spot = brewSpot(model, stepNo);
   const clip = brewClip(model, stepNo);
-  const dial = (v: number) => (editRec ? set(recKey(d.id), String(v)) : setMine(String(v)));
+  const dial = (v: number) => {
+    const c = Math.max(M.grind.finest, Math.min(scale, v));
+    if (editRec) set(recKey(d.id, undefined, scale), String(c)); else setMine(String(c));
+  };
+  const dialVal = editRec ? rec ?? mine : mine;
   const dock = useDock();
   const hint = editRec ? t('hint_rec_editing') : rec == null ? t('hint_rec_unknown') : rec === mine ? t('hint_same')
     : mine > rec ? tp('hint_coarser_than', mine - rec) : tp('hint_finer_than', rec - mine);
   const dialArea = (
     <div class="dial-area">
-      <Dial value={editRec ? rec ?? mine : mine} min={M.grind.finest} max={M.grind.coarsest} onChange={dial} sub={editRec ? t('dial_rec') : t('dial_mine')}
+      <Dial value={dialVal} min={M.grind.finest} max={scale} onChange={dial} sub={editRec ? t('dial_rec') : t('dial_mine')}
         rec={rec} mine={mine} accent={editRec} />
-      <Lab>{t('dial_label')}</Lab>
+      {scale > M.grind.coarsest ? (
+        <div class="dial-step-row">
+          <button class="dial-step-btn" disabled={dialVal <= M.grind.finest} onClick={() => dial(dialVal - 1)} aria-label="−">−</button>
+          <Lab>{t('dial_label')}</Lab>
+          <button class="dial-step-btn" disabled={dialVal >= scale} onClick={() => dial(dialVal + 1)} aria-label="+">+</button>
+        </div>
+      ) : <Lab>{t('dial_label')}</Lab>}
       <p class="caption center">{hint}</p>
     </div>
   );
@@ -137,7 +148,7 @@ export function Recipe({ d, p, start, go }: { d: Drink; p: Profile; start: numbe
   const base = isSingle ? drinkById('espresso_single') : dbl;
   const m0 = baseMilk(d);
   const milk = m0 != null && isSingle ? Math.round(m0 / 2) : m0;
-  const grind = base ? num0(mineKey(base.id)) ?? num0(recKey(base.id)) : null;
+  const grind = base ? num0(mineKey(base.id, undefined, p.grindMax)) ?? num0(recKey(base.id, undefined, p.grindMax)) : null;
   const steps: Step[] = recipeSteps(d, base, milk, grind, get(tempKey()) ?? 'M', p);
   // -1: back from the brew guide's timer: open the step after the espresso, no showcase.
   const back = start < 0;

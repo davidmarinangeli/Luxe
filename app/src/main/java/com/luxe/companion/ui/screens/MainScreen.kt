@@ -141,7 +141,8 @@ fun MainScreen(
     var counter by rememberSaveable { mutableStateOf(startCategory == null && !startMenu) }
     if (category !in categories) category = categories.firstOrNull() ?: Category.ESPRESSO
     // Until the first shot (and while the guide was never finished) the setup banner sits above the drinks.
-    val firstTime = shots.isEmpty() && settings[SETUP_DONE_KEY] == null
+    // The setup guide follows the full-size manual (water filter, M+ flush), so the Minis do not get it yet.
+    val firstTime = shots.isEmpty() && settings[SETUP_DONE_KEY] == null && !profile.isMini
     val made = settings[Usual.MADE_KEY]
     val picks = remember(shots, made, profile, MyDrinks.all) { Usual.picks(shots, Usual.parseMade(made), now, profile) }
     val menuAll = menuDrinks()
@@ -541,6 +542,8 @@ internal fun DrinkTile(
     onClick: () -> Unit,
 ) {
     val c = LocalLuxe.current
+    val profile = LocalMachineProfile.current
+    val unsupported = drink.mine != null && !profile.supports(drink)
     val enter = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         delay(50L * index)
@@ -549,7 +552,7 @@ internal fun DrinkTile(
     Column(
         modifier
             .graphicsLayer {
-                alpha = enter.value.coerceIn(0f, 1f)
+                alpha = enter.value.coerceIn(0f, 1f) * if (unsupported) .48f else 1f
                 translationY = (1f - enter.value) * 18.dp.toPx()
                 val s = .94f + .06f * enter.value
                 scaleX = s
@@ -568,7 +571,8 @@ internal fun DrinkTile(
         TileName(drinkName(drink), nameSize, nameLines)
         Spacer(Modifier.height(3.dp))
         Txt(
-            tileSpec(drink), size = specSize, color = c.soft, weight = FontWeight.Medium,
+            if (unsupported) AnnotatedString(stringResource(R.string.my_base_unsupported)) else tileSpec(drink),
+            size = specSize, color = c.soft, weight = FontWeight.Medium,
             lineHeight = specSize * 1.25f, maxLines = specLines,
         )
         if (meta != null) {
@@ -603,7 +607,7 @@ fun tileSpec(d: Drink): AnnotatedString {
             withStyle(amber) { append(stringResource(R.string.spec_ml, MachineFacts.HOT_WATER_ML.toString())) }
             append(" · " + stringResource(R.string.spec_hot_water))
         }
-        DrinkKind.FROTH -> AnnotatedString(stringResource(R.string.spec_froth))
+        DrinkKind.FROTH -> AnnotatedString(stringResource(if (LocalMachineProfile.current.isMini) R.string.spec_froth_mini else R.string.spec_froth))
         DrinkKind.RECIPE -> {
             val r = d.recipe
             val m = d.community

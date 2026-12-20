@@ -174,7 +174,8 @@ export function Dial({ value, min, max, onChange, sub, rec, mine, accent }: {
   rec?: number | null; mine?: number; accent?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const step = 270 / (max - min);
+  const step = 270 / Math.max(1, max - min);
+  const dragDeg = Math.max(step, 9);
   const ang = (v: number) => -135 + (v - min) * step;
   const drag = useRef<{ last: number; turned: number; from: number } | null>(null);
   const [free, setFree] = useState<number | null>(null); // the knob's angle under the finger
@@ -195,13 +196,14 @@ export function Dial({ value, min, max, onChange, sub, rec, mine, accent }: {
     if (d > 180) d -= 360; if (d < -180) d += 360;
     g.last = a;
     g.turned += d;
-    const raw = Math.max(min, Math.min(max, g.from + g.turned / step));
+    const raw = Math.max(min, Math.min(max, g.from + g.turned / dragDeg));
     setFree(ang(raw));
     const v = Math.round(raw);
     if (v !== value) { onChange(v); navigator.vibrate?.(6); }
   };
   const end = () => { drag.current = null; setFree(null); };
   const c = 107, top = c - 17;
+  const dense = max - min > 25;
   return (
     <div class={`dial-wrap ${free != null ? 'turning' : ''}`} ref={ref} onPointerDown={onDown as any} onPointerMove={onMove as any} onPointerUp={end} onPointerCancel={end}>
       <svg viewBox="0 0 214 214" class="dial-face" aria-hidden="true">
@@ -209,10 +211,12 @@ export function Dial({ value, min, max, onChange, sub, rec, mine, accent }: {
         <circle cx={c} cy={c} r={c - 10} fill="url(#dl-face)" />
         <circle cx={c} cy={c} r={c - 11} class="tr-face-edge" />
         {Array.from({ length: max - min + 1 }, (_, i) => i + min).map((v) => {
-          const isRec = v === rec, isMine = !!accent && v === mine, major = v === 1 || v % 5 === 0;
-          const h = isRec || isMine ? 14 : major ? 9 : 5;
+          const isRec = v === rec, isMine = !!accent && v === mine;
+          const major = dense ? (v === 1 || v % 10 === 0) : (v === 1 || v % 5 === 0);
+          const mid = dense && !major && v % 5 === 0;
+          const h = isRec || isMine ? 14 : major ? 9 : mid ? 6.5 : dense ? 4 : 5;
           return <line x1={c} x2={c} y1={c - top} y2={c - top + h} transform={`rotate(${ang(v)} ${c} ${c})`}
-            class={`dl-tick ${isRec ? 'rec' : isMine ? 'mine' : major ? 'major' : ''}`} />;
+            class={`dl-tick ${isRec ? 'rec' : isMine ? 'mine' : major ? 'major' : mid ? 'mid' : dense ? 'dim' : ''}`} />;
         })}
       </svg>
       <div class="dial-knob steel" style={{ transform: `rotate(${free ?? ang(value)}deg)` }}><i class="mark" /></div>
