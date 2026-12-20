@@ -1,6 +1,6 @@
 // Step lists, ported from BrewScreen.brewSteps and RecipeScreen.recipeSteps (same string keys).
 import { t, num } from './i18n';
-import { drinkById, type Drink, type Profile, M, drinkName } from './machine';
+import { drinkById, type Drink, type Profile, M, drinkName, codes } from './machine';
 import { cap, extraText, steps as mySteps } from './mine';
 
 export interface Step { title: string; detail: string; guide?: boolean; froth?: boolean; grind?: boolean; tamp?: boolean }
@@ -47,9 +47,23 @@ export function recipeSteps(d: Drink, base: Drink | undefined, milk: number | un
   const brewStep = (): Step => ({ title: t('rs_brew', baseName), detail: grind != null ? t('rs_brew_detail', String(grind)) : t('rs_brew_detail_nogrind'), guide: true });
   const jugStep = (m: number): Step =>
     m < p.jugMinMl ? { title: t('rs_jug_min'), detail: t('rs_jug_min_detail', m, p.jugMinMl) }
-      : m > p.jugMaxMl ? { title: t('rs_jug_max'), detail: t('rs_jug_max_detail', m, p.jugMaxMl) }
-        : { title: t('rs_jug', m), detail: t('rs_jug_detail') };
-  const frothStep = (f: string): Step => ({ title: t('rs_froth', frothName(f)), detail: t('rs_froth_detail'), froth: true });
+      : m > p.jugMaxMl ? { title: t('rs_jug_max'), detail: t(p.isMini ? 'rs_jug_max_detail_mini' : 'rs_jug_max_detail', m, p.jugMaxMl) }
+        : { title: t('rs_jug', m), detail: t(p.isMini ? 'gs_froth_jug_detail_mini' : 'rs_jug_detail') };
+  /** Filter coffee's basket: the Luxe basket on full-size models; on the Minis the double (and Luxe for 10–12 oz in the US). */
+  const filterBasketStep = (): Step => (!p.isMini ? s('rs_filter_basket', 'rs_filter_basket_detail')
+    : p.luxeBasket ? s('rs_filter_basket_size', 'rs_filter_basket_detail_mini_us')
+      : { title: t('rs_basket', t(M.baskets.double.name).toLowerCase()), detail: t('rs_filter_basket_detail_mini_eu') });
+  const manualStretch = (f: string): [string, string] =>
+    f === 'steamed' ? ['gs_wand_stretch_steamed', 'gs_wand_stretch_steamed_detail']
+      : f === 'thick' || f === 'extra_thick' ? ['gs_wand_stretch_thick', 'gs_wand_stretch_thick_detail']
+        : ['gs_wand_stretch_thin', 'gs_wand_stretch_thin_detail'];
+  const frothStep = (f: string): Step => {
+    if (p.frothMode === 'manual') {
+      const [tk, dk] = manualStretch(f);
+      return { title: t(tk), detail: [t('gs_wand_purge_detail'), t(dk), t('gs_wand_heat_detail'), t('gs_wand_clean_detail')].join(' '), froth: false };
+    }
+    return { title: t('rs_froth', frothName(f)), detail: t(p.isMini ? 'rs_froth_detail_plus' : 'rs_froth_detail'), froth: true };
+  };
   const pourStep = (m: number): Step => ({ title: t('rs_pour'), detail: m < p.jugMinMl ? t('rs_pour_part', m) : t('rs_pour_detail') });
   const brewOn = (key: string, detail: string): Step => ({ title: t(key, baseName), detail: t(detail), guide: true });
   const pourWith = (detail: string): Step => ({ title: t('rs_pour'), detail: t(detail) });
@@ -63,7 +77,8 @@ export function recipeSteps(d: Drink, base: Drink | undefined, milk: number | un
         case 'BASKET': return { title: t('rs_basket', t(M.baskets[base!.basket!].name).toLowerCase()), detail: t('my_s_basket_detail', baseName) };
         case 'BREW': return brewStep();
         case 'JUG': return jugStep(m.milk);
-        case 'FROTH': return { title: t('rs_froth', frothName(m.froth!)), detail: t(m.plant ? 'my_s_froth_plant' : 'my_s_froth_dairy'), froth: true };
+        case 'FROTH': return p.frothMode === 'manual' ? frothStep(m.froth!)
+          : { title: t('rs_froth', frothName(m.froth!)), detail: t(m.plant ? 'my_s_froth_plant' : 'my_s_froth_dairy'), froth: true };
         case 'POUR': return pourStep(m.milk);
         case 'FINISH': return { title: t('my_s_finish'), detail: cap(m.top.map(extraText).join(', ')) + '.' };
       }
@@ -73,9 +88,9 @@ export function recipeSteps(d: Drink, base: Drink | undefined, milk: number | un
     case 'recipe_flat_white': case 'recipe_cappuccino': case 'recipe_latte':
       return [basketStep(), brewStep(), jugStep(milk!), frothStep(d.froth!), pourStep(milk!)];
     case 'recipe_cafe_au_lait':
-      return [s('rs_filter_basket', 'rs_filter_basket_detail'), s('rs_filter_classic', 'rs_filter_classic_detail'), s('rs_aulait_jug', 'rs_aulait_jug_detail'), frothStep('steamed'), pourWith('rs_aulait_pour_detail')];
+      return [filterBasketStep(), s('rs_filter_classic', 'rs_filter_classic_detail'), s('rs_aulait_jug', p.isMini ? 'rs_aulait_jug_detail_mini' : 'rs_aulait_jug_detail'), frothStep('steamed'), pourWith('rs_aulait_pour_detail')];
     case 'recipe_cold_brew_foam':
-      return [s('rs_filter_basket', 'rs_filter_basket_detail'), s('rs_coldbrew', 'rs_coldbrew_detail'), s('rs_cream_jug', 'rs_cream_jug_detail'), frothStep('cold_foam'), pourWith('rs_foam_top')];
+      return [filterBasketStep(), s('rs_coldbrew', 'rs_coldbrew_detail'), s('rs_cream_jug', 'rs_cream_jug_detail'), frothStep('cold_foam'), pourWith('rs_foam_top')];
     case 'recipe_hot_cocoa':
       return [s('rs_cocoa_cup', 'rs_cocoa_cup_detail'), { title: t('rs_jug', 150), detail: t('rs_jug_detail') }, frothStep('thick'), pourWith('rs_cocoa_pour')];
     case 'cr_cortado':
@@ -115,19 +130,41 @@ export function recipeSteps(d: Drink, base: Drink | undefined, milk: number | un
     case 'cr_sweet_cream':
       return [s('cs_sc_jug', 'cs_sc_jug_detail'), frothStep('cold_foam'), pourWith('cs_on_top'), s('cs_sc_clean', 'cs_sc_clean_detail')];
     case 'cr_ice_cubes':
-      return [s('rs_filter_basket', 'rs_filter_basket_detail'), s('cs_ice_brew', 'cs_ice_brew_detail'), s('cs_ice_tray', 'cs_ice_tray_detail')];
+      return [filterBasketStep(), s('cs_ice_brew', 'cs_ice_brew_detail'), s('cs_ice_tray', 'cs_ice_tray_detail')];
   }
   switch (d.kind) {
     case 'filter': {
-      const out = [s('rs_filter_basket', 'rs_filter_basket_detail'), { title: t('gs_filter_size'), detail: t('gs_filter_size_detail', nameOf(d)) },
-        s('gs_filter_strength', 'gs_filter_strength_detail'), s('gs_filter_grind', 'gs_filter_grind_detail'), s('gs_filter_tamp', 'gs_filter_tamp_detail')];
+      const minK = p.filterSizes[0] ?? 'S';
+      const maxK = p.filterSizes[p.filterSizes.length - 1] ?? 'XL';
+      // The Mini guides name sizes by volume only (175 / 235 ml), not by the full-size S…XL letters.
+      const label = (k: string) => (p.isMini ? `${M.filterSizesMl[k]} ml` : `${k} (${M.filterSizesMl[k]} ml)`);
+      const minLabel = label(minK);
+      const maxLabel = label(maxK);
+      const out = [
+        filterBasketStep(),
+        { title: t('gs_filter_size'), detail: t('gs_filter_size_detail_range', nameOf(d), minLabel, maxLabel) },
+        s('gs_filter_strength', 'gs_filter_strength_detail'),
+        s('gs_filter_grind', 'gs_filter_grind_detail'),
+        s('gs_filter_tamp', p.isMini ? 'gs_filter_tamp_detail_mini' : 'gs_filter_tamp_detail'),
+      ];
       if (!d.tempControl) out.push(s('gs_ice', 'gs_ice_detail'));
-      out.push({ title: t('gs_filter_brew'), detail: d.tempControl ? t('gs_filter_brew_detail_temp', temp) : t('gs_filter_brew_detail') });
+      out.push({ title: t('gs_filter_brew'), detail: d.tempControl ? codes(p, t('gs_filter_brew_detail_temp', temp)) : t('gs_filter_brew_detail') });
       return out;
     }
     case 'froth':
-      return [s('gs_froth_jug', 'gs_froth_jug_detail'), { title: t('gs_froth_type'), detail: t('gs_froth_type_detail', frothName(d.froth!)) },
-        { title: t('gs_froth_go'), detail: t(d.froth === 'cold_foam' ? 'gs_froth_go_cold' : 'gs_froth_go_detail'), froth: true }];
+      if (p.frothMode === 'manual') {
+        const [tk, dk] = manualStretch(d.froth!);
+        return [
+          s('gs_froth_jug', 'gs_froth_jug_detail_mini'),
+          s('gs_wand_purge', 'gs_wand_purge_detail'),
+          s(tk, dk),
+          s('gs_wand_heat', 'gs_wand_heat_detail'),
+          s('gs_wand_clean', 'gs_wand_clean_detail'),
+        ];
+      }
+      // Mini Plus: no whisk, FROTH button, froth temperature on _h06.
+      return [s('gs_froth_jug', p.isMini ? 'gs_froth_jug_detail_mini' : 'gs_froth_jug_detail'), { title: t('gs_froth_type'), detail: t('gs_froth_type_detail', frothName(d.froth!)) },
+        { title: t(p.isMini ? 'gs_froth_go_plus' : 'gs_froth_go'), detail: t(d.froth === 'cold_foam' ? 'gs_froth_go_cold' : p.isMini ? 'gs_froth_go_detail_plus' : 'gs_froth_go_detail'), froth: true }];
     case 'hot_water':
       return [s('gs_hw_cup', 'gs_hw_cup_detail'), s('gs_hw_temp', 'gs_hw_temp_detail'), s('gs_hw_go', 'gs_hw_go_detail')];
   }

@@ -297,16 +297,18 @@ object Coach {
     fun advise(
         shot: ShotEntity, taste: Taste, earlier: List<ShotEntity>, settlingDone: Int?, beanDay: Int?,
         kind: DrinkKind?, recNow: Int? = null, history: List<ShotEntity> = earlier, puck: PuckIssue? = null,
+        grindMax: Int = shot.scale, clicks: Int = if (grindMax > MachineFacts.GRIND_COARSEST) 2 else 1,
     ): CoachAdvice {
         val r = read(shot, history)
         val sour = taste == Taste.SOUR
         // A channeled or unevenly tamped puck: fix the prep before reading time and taste as a grind problem.
         val prepFirst = taste != Taste.BALANCED && puck?.badPrep == true
-        // 1 = finest, 25 = coarsest. Sour wants finer (lower), bitter coarser (higher).
+        // 1 = finest, grindMax = coarsest (25 full-size, 60 Mini). Sour wants finer (lower), bitter coarser (higher).
         val finer = sour
-        val nudge = (shot.grindUsed + if (finer) -1 else 1).coerceIn(MachineFacts.GRIND_FINEST, MachineFacts.GRIND_COARSEST)
+        val nudge = (shot.grindUsed + if (finer) -clicks else clicks).coerceIn(MachineFacts.GRIND_FINEST, grindMax)
         val opposite = if (sour) Taste.BITTER else Taste.SOUR
-        val nudgeTried = earlier.any { it.grindUsed == nudge && Taste.of(it.taste) == opposite }
+        val sameScaleEarlier = earlier.filter { it.scale == grindMax }
+        val nudgeTried = sameScaleEarlier.any { it.grindUsed == nudge && Taste.of(it.taste) == opposite }
         // A wet, soft puck reads as "ground too fine" (community), like a slow shot. Manual: water on a
         // quad (luxe basket) puck is normal, so it says nothing there.
         val wetFine = puck == PuckIssue.WET && MachineFacts.drink(shot.drinkId)?.basket != Basket.LUXE

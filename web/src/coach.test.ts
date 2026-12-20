@@ -33,3 +33,30 @@ describe('coach parity with the phone', () => {
     });
   }
 });
+
+describe('coach 60-step Mini grind scale', () => {
+  const mk = (overrides: Partial<Shot> = {}): Shot => ({
+    id: 1, atMillis: 10_000, drinkId: 'espresso_double', beanId: 1,
+    grindUsed: 18, grindRec: 18, strengthDots: 2, brewTemp: 'M',
+    seconds: 46, firstDripSeconds: 12, yieldMl: null, mainStartS: 10, grindMax: 60,
+    ...overrides,
+  });
+
+  it('nudges by 2 clicks and clamps at 60', () => {
+    const a1 = advise(mk({ grindUsed: 18, grindRec: 18 }), 'bitter', [], null, 10, 'espresso', null, [], null, 60, 2);
+    expect(a1.step).toBe('GRIND_NUDGE');
+    expect(a1.grindTo).toBe(20);
+
+    const a2 = advise(mk({ grindUsed: 59, grindRec: 59 }), 'bitter', [], null, 10, 'espresso', null, [], null, 60, 2);
+    expect(a2.step).toBe('GRIND_NUDGE');
+    expect(a2.grindTo).toBe(60);
+  });
+
+  it('ignores 25-scale history when checking nudgeTried on 60-scale', () => {
+    const old25 = mk({ id: 1, atMillis: 5_000, grindUsed: 20, grindRec: 20, taste: 'sour', grindMax: null });
+    const cur60 = mk({ id: 2, atMillis: 10_000, grindUsed: 18, grindRec: 18, grindMax: 60 });
+    const a = advise(cur60, 'bitter', [old25], null, 10, 'espresso', null, [old25, cur60], null, 60, 2);
+    expect(a.step).toBe('GRIND_NUDGE');
+    expect(a.grindTo).toBe(20);
+  });
+});

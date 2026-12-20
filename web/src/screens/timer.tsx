@@ -5,7 +5,7 @@
 import { geminiKey } from '../puck';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t, num } from '../i18n';
-import { drinkById, M, type Drink, drinkName } from '../machine';
+import { drinkById, M, type Drink, type Profile, drinkName } from '../machine';
 import { PRE_INFUSION_S, expectedSeconds, timeBand, usualYield, target, type Shot } from '../coach';
 import { activeBean, addMade, addShot, get, mineKey, num0, recKey, shots, tempKey, updateShot, DEFAULT_GRIND } from '../store';
 import { Cta, EarRow, Ghost, Icon, Lab } from '../ui';
@@ -101,7 +101,7 @@ function DripButton({ marked, onClick }: { marked: boolean; onClick: () => void 
   );
 }
 
-export function Timer({ d, from, go, mainsHz }: { d: Drink; from?: string; go: Go; mainsHz: number }) {
+export function Timer({ d, p, from, go, mainsHz }: { d: Drink; p: Profile; from?: string; go: Go; mainsHz: number }) {
   const [startAt, setStartAt] = useState<number | null>(null);
   const [dripAt, setDripAt] = useState<number | null>(null);
   const [stopAt, setStopAt] = useState<number | null>(null);
@@ -172,7 +172,8 @@ export function Timer({ d, from, go, mainsHz }: { d: Drink; from?: string; go: G
   const drip = startAt != null && dripAt != null ? (dripAt - startAt) / 1000 : null;
   const timed = d.kind === 'espresso'; // the time window is about espresso shots only
   const dots = Number(get(`strength.${d.id}`) ?? d.defaultStrength);
-  const grind = num0(mineKey(d.id)) ?? num0(recKey(d.id)) ?? DEFAULT_GRIND;
+  const scale = p.grindMax;
+  const grind = num0(mineKey(d.id, undefined, scale)) ?? num0(recKey(d.id, undefined, scale)) ?? p.grindDefault;
   const history = useMemo(() => shots(), [shot?.id]);
   const beanId = activeBean()?.id ?? null;
   const usual = usualYield(history, d.id, dots);
@@ -197,10 +198,11 @@ export function Timer({ d, from, go, mainsHz }: { d: Drink; from?: string; go: G
     const sec = (at - startAt) / 1000;
     const drip = dripAt != null ? (dripAt - startAt) / 1000 : null;
     const saved = addShot({
-      atMillis: Date.now(), drinkId: d.id, beanId, grindUsed: grind, grindRec: num0(recKey(d.id)),
+      atMillis: Date.now(), drinkId: d.id, beanId, grindUsed: grind, grindRec: num0(recKey(d.id, undefined, scale)),
       strengthDots: dots, brewTemp: d.tempControl === false ? null : get(tempKey()) ?? 'M',
       seconds: Math.round(sec * 10) / 10, firstDripSeconds: drip != null ? Math.round(drip * 10) / 10 : null,
       yieldMl: null, taste: null, recipeId: from ?? null, mainStartS: L.main != null ? Math.round(L.main * 10) / 10 : null, doseG: null,
+      grindMax: scale,
     });
     if (from) addMade(from);
     linkBefore(saved.id);

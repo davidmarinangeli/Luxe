@@ -69,7 +69,7 @@ export function App() {
   // Ninja's photos for this machine, fetched as soon as it is picked so the guide never waits (the phone's onboarding).
   useEffect(() => { if (model) prefetchPhotos(model); }, [model]);
   const p = profileOf(model || 'es601', region);
-  const code = M.models.find((m) => m.id === model)?.code ?? 'ES601';
+  const code = p.code;
   const top = (
     <div class="top-actions">
       <InstallChip where="top" />
@@ -101,11 +101,11 @@ export function App() {
       {route.name === 'home' && <Home p={p} cat={route.cat} go={go} top={top} />}
       {route.name === 'brew' && d && <Brew key={d.id} d={d} p={p} from={route.from} step={route.step} go={go} />}
       {route.name === 'recipe' && d && <Recipe key={d.id} d={d} p={p} start={route.step ?? 0} go={go} />}
-      {route.name === 'timer' && d && <Timer d={d} from={route.from} go={go} mainsHz={p.mainsHz} />}
-      {route.name === 'puck' && <PuckCheck key={`${route.shot}-${route.id}`} shot={route.shot} id={route.id} go={go} />}
+      {route.name === 'timer' && d && <Timer d={d} p={p} from={route.from} go={go} mainsHz={p.mainsHz} />}
+      {route.name === 'puck' && <PuckCheck key={`${route.shot}-${route.id}`} p={p} shot={route.shot} id={route.id} go={go} />}
       {route.name === 'coach' && <Coach key={route.shot} id={route.shot} startDetails={route.details} go={go} />}
-      {route.name === 'log' && <Log go={go} />}
-      {route.name === 'care' && <Care key={route.topic} topic={route.topic} go={go} />}
+      {route.name === 'log' && <Log p={p} go={go} />}
+      {route.name === 'care' && <Care key={route.topic} p={p} topic={route.topic} go={go} />}
       {route.name === 'inventory' && <Inventory go={go} />}
       {route.name === 'unlock' && <Unlock p={p} go={go} />}
       {route.name === 'mine' && <MyDrinkEditor key={`${route.id}-${route.page}`} p={p} id={route.id} page={route.page} go={go} />}
@@ -122,6 +122,16 @@ function Setup(props: {
   onPick: (m: string) => void; onDone?: () => void; onOpenClock: () => void; wakeSupported: boolean;
 }) {
   const [msg, setMsg] = useState('');
+  const curIsMini = M.models.find((m) => m.id === props.model)?.isMini ?? false;
+  const [familyMini, setFamilyMini] = useState(curIsMini);
+  const [scaleNote, setScaleNote] = useState(false);
+  useEffect(() => { if (props.model) setFamilyMini(curIsMini); }, [props.model, curIsMini]);
+  const familyModels = M.models.filter((m) => m.isMini === familyMini);
+  const pick = (id: string) => {
+    const nextMini = M.models.find((m) => m.id === id)?.isMini ?? false;
+    if (props.model && nextMini !== curIsMini) setScaleNote(true);
+    props.onPick(id);
+  };
   const save = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([backupJson()], { type: 'application/json' }));
@@ -139,15 +149,20 @@ function Setup(props: {
           <button class={props.lang === l ? 'on' : ''} onClick={() => props.onLang(l)}>{t(`onb_lang_${l}`)}</button>
         ))}
       </div>
+      <div class="segmented">
+        <button class={!familyMini ? 'on' : ''} onClick={() => { setFamilyMini(false); if (props.model && curIsMini) pick('es601'); }}>{t('onb_family_full')}</button>
+        <button class={familyMini ? 'on' : ''} onClick={() => { setFamilyMini(true); if (props.model && !curIsMini) pick('es351'); }}>{t('onb_family_mini')}</button>
+      </div>
       <div class="machines">
-        {M.models.map((m) => (
-          <button class={`glass card machine ${props.model === m.id ? 'sel' : ''}`} onClick={() => props.onPick(m.id)}>
+        {familyModels.map((m) => (
+          <button class={`glass card machine ${props.model === m.id ? 'sel' : ''}`} onClick={() => pick(m.id)}>
             <span class="code">{m.code}</span>
             <span class="h head">{t(m.name)}</span>
             <span class="caption">{t(m.summary)}</span>
           </button>
         ))}
       </div>
+      {scaleNote ? <p class="note-card inline">{t('set_grind_scale_note')}</p> : null}
       <Lab>{t('onb_region_label')}</Lab>
       <div class="segmented">
         {['eu', 'us'].map((r) => (

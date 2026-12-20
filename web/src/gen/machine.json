@@ -56,8 +56,37 @@
  },
  "models": [
   {
+   "id": "es301",
+   "code": "ES301",
+   "promptName": "Mini ES301",
+   "isMini": true,
+   "name": "model_es301_name",
+   "short": "model_es301_short",
+   "summary": "model_es301_summary"
+  },
+  {
+   "id": "es351",
+   "code": "ES351",
+   "promptName": "Mini Plus ES351",
+   "isMini": true,
+   "name": "model_es351_name",
+   "short": "model_es351_short",
+   "summary": "model_es351_summary"
+  },
+  {
+   "id": "es352",
+   "code": "ES352",
+   "promptName": "Mini Plus ES352",
+   "isMini": true,
+   "name": "model_es352_name",
+   "short": "model_es352_short",
+   "summary": "model_es352_summary"
+  },
+  {
    "id": "es501",
    "code": "ES501",
+   "promptName": "Essential ES501",
+   "isMini": false,
    "name": "model_es501_name",
    "short": "model_es501_short",
    "summary": "model_es501_summary"
@@ -65,6 +94,8 @@
   {
    "id": "es601",
    "code": "ES601",
+   "promptName": "Premier ES601",
+   "isMini": false,
    "name": "model_es601_name",
    "short": "model_es601_short",
    "summary": "model_es601_summary"
@@ -72,6 +103,8 @@
   {
    "id": "es701",
    "code": "ES701",
+   "promptName": "Pro ES701",
+   "isMini": false,
    "name": "model_es701_name",
    "short": "model_es701_short",
    "summary": "model_es701_summary"
@@ -1232,7 +1265,382 @@
   }
  ],
  "profiles": {
+  "es301-eu": {
+   "code": "ES301",
+   "isMini": true,
+   "grindMax": 60,
+   "grindDefault": 13,
+   "grindNudgeClicks": 2,
+   "drinks": [
+    "espresso_double",
+    "filter_classic",
+    "filter_rich",
+    "froth_steamed",
+    "froth_thin",
+    "froth_thick",
+    "filter_over_ice",
+    "recipe_flat_white",
+    "recipe_cappuccino",
+    "recipe_latte",
+    "recipe_cafe_au_lait",
+    "recipe_hot_cocoa",
+    "cr_cortado",
+    "cr_marocchino",
+    "cr_mocha",
+    "cr_honey_cinnamon",
+    "cr_caramel_macchiato",
+    "cr_affogato",
+    "cr_shakerato",
+    "cr_spanish_latte",
+    "cr_brown_sugar",
+    "cr_espresso_tonic",
+    "cr_dirty_chai",
+    "cr_ice_cubes",
+    "cr_matcha_hot"
+   ],
+   "singleBasket": false,
+   "quadBasket": false,
+   "luxeBasket": false,
+   "hasAmericano": false,
+   "hasTempButton": true,
+   "hasMilkTempSetting": true,
+   "frothTempCode": "_h06",
+   "hardnessCode": "_h07",
+   "integratedTamper": false,
+   "jugMinMl": 65,
+   "jugMaxMl": 235,
+   "mainsHz": 50,
+   "frothMode": "manual",
+   "froths": [],
+   "frothChoices": [
+    "steamed",
+    "thin",
+    "thick"
+   ],
+   "filterSizes": [
+    "S",
+    "S+"
+   ]
+  },
+  "es301-us": {
+   "code": "ES301",
+   "isMini": true,
+   "grindMax": 60,
+   "grindDefault": 13,
+   "grindNudgeClicks": 2,
+   "drinks": [
+    "espresso_double",
+    "filter_classic",
+    "filter_rich",
+    "froth_steamed",
+    "froth_thin",
+    "froth_thick",
+    "filter_over_ice",
+    "recipe_flat_white",
+    "recipe_cappuccino",
+    "recipe_latte",
+    "recipe_cafe_au_lait",
+    "recipe_hot_cocoa",
+    "cr_cortado",
+    "cr_marocchino",
+    "cr_mocha",
+    "cr_honey_cinnamon",
+    "cr_caramel_macchiato",
+    "cr_affogato",
+    "cr_shakerato",
+    "cr_spanish_latte",
+    "cr_brown_sugar",
+    "cr_espresso_tonic",
+    "cr_dirty_chai",
+    "cr_ice_cubes",
+    "cr_matcha_hot"
+   ],
+   "singleBasket": false,
+   "quadBasket": false,
+   "luxeBasket": true,
+   "hasAmericano": false,
+   "hasTempButton": true,
+   "hasMilkTempSetting": true,
+   "frothTempCode": "_h06",
+   "hardnessCode": "_h07",
+   "integratedTamper": false,
+   "jugMinMl": 65,
+   "jugMaxMl": 235,
+   "mainsHz": 60,
+   "frothMode": "manual",
+   "froths": [],
+   "frothChoices": [
+    "steamed",
+    "thin",
+    "thick"
+   ],
+   "filterSizes": [
+    "S",
+    "S+",
+    "M",
+    "M+"
+   ]
+  },
+  "es351-eu": {
+   "code": "ES351",
+   "isMini": true,
+   "grindMax": 60,
+   "grindDefault": 13,
+   "grindNudgeClicks": 2,
+   "drinks": [
+    "espresso_single",
+    "espresso_double",
+    "filter_classic",
+    "filter_rich",
+    "froth_steamed",
+    "froth_thin",
+    "froth_thick",
+    "filter_over_ice",
+    "recipe_flat_white",
+    "recipe_cappuccino",
+    "recipe_latte",
+    "recipe_cafe_au_lait",
+    "recipe_hot_cocoa",
+    "cr_cortado",
+    "cr_marocchino",
+    "cr_mocha",
+    "cr_honey_cinnamon",
+    "cr_caramel_macchiato",
+    "cr_affogato",
+    "cr_shakerato",
+    "cr_spanish_latte",
+    "cr_brown_sugar",
+    "cr_espresso_tonic",
+    "cr_dirty_chai",
+    "cr_ice_cubes",
+    "cr_matcha_hot"
+   ],
+   "singleBasket": true,
+   "quadBasket": false,
+   "luxeBasket": false,
+   "hasAmericano": false,
+   "hasTempButton": true,
+   "hasMilkTempSetting": true,
+   "frothTempCode": "_h06",
+   "hardnessCode": "_h07",
+   "integratedTamper": false,
+   "jugMinMl": 65,
+   "jugMaxMl": 235,
+   "mainsHz": 50,
+   "frothMode": "auto",
+   "froths": [
+    "steamed",
+    "thin",
+    "thick"
+   ],
+   "frothChoices": [
+    "steamed",
+    "thin",
+    "thick"
+   ],
+   "filterSizes": [
+    "S",
+    "S+"
+   ]
+  },
+  "es351-us": {
+   "code": "ES351",
+   "isMini": true,
+   "grindMax": 60,
+   "grindDefault": 13,
+   "grindNudgeClicks": 2,
+   "drinks": [
+    "espresso_double",
+    "filter_classic",
+    "filter_rich",
+    "froth_steamed",
+    "froth_thin",
+    "froth_thick",
+    "filter_over_ice",
+    "recipe_flat_white",
+    "recipe_cappuccino",
+    "recipe_latte",
+    "recipe_cafe_au_lait",
+    "recipe_hot_cocoa",
+    "cr_cortado",
+    "cr_marocchino",
+    "cr_mocha",
+    "cr_honey_cinnamon",
+    "cr_caramel_macchiato",
+    "cr_affogato",
+    "cr_shakerato",
+    "cr_spanish_latte",
+    "cr_brown_sugar",
+    "cr_espresso_tonic",
+    "cr_dirty_chai",
+    "cr_ice_cubes",
+    "cr_matcha_hot"
+   ],
+   "singleBasket": false,
+   "quadBasket": false,
+   "luxeBasket": true,
+   "hasAmericano": false,
+   "hasTempButton": true,
+   "hasMilkTempSetting": true,
+   "frothTempCode": "_h06",
+   "hardnessCode": "_h07",
+   "integratedTamper": false,
+   "jugMinMl": 65,
+   "jugMaxMl": 235,
+   "mainsHz": 60,
+   "frothMode": "auto",
+   "froths": [
+    "steamed",
+    "thin",
+    "thick"
+   ],
+   "frothChoices": [
+    "steamed",
+    "thin",
+    "thick"
+   ],
+   "filterSizes": [
+    "S",
+    "S+",
+    "M",
+    "M+"
+   ]
+  },
+  "es352-eu": {
+   "code": "ES352",
+   "isMini": true,
+   "grindMax": 60,
+   "grindDefault": 13,
+   "grindNudgeClicks": 2,
+   "drinks": [
+    "espresso_single",
+    "espresso_double",
+    "filter_classic",
+    "filter_rich",
+    "hot_water",
+    "froth_steamed",
+    "froth_thin",
+    "froth_thick",
+    "filter_over_ice",
+    "recipe_flat_white",
+    "recipe_cappuccino",
+    "recipe_latte",
+    "recipe_cafe_au_lait",
+    "recipe_hot_cocoa",
+    "cr_cortado",
+    "cr_marocchino",
+    "cr_mocha",
+    "cr_honey_cinnamon",
+    "cr_caramel_macchiato",
+    "cr_affogato",
+    "cr_shakerato",
+    "cr_spanish_latte",
+    "cr_brown_sugar",
+    "cr_espresso_tonic",
+    "cr_dirty_chai",
+    "cr_ice_cubes",
+    "cr_london_fog",
+    "cr_matcha_hot"
+   ],
+   "singleBasket": true,
+   "quadBasket": false,
+   "luxeBasket": false,
+   "hasAmericano": false,
+   "hasTempButton": true,
+   "hasMilkTempSetting": true,
+   "frothTempCode": "_h06",
+   "hardnessCode": "_h07",
+   "integratedTamper": false,
+   "jugMinMl": 65,
+   "jugMaxMl": 235,
+   "mainsHz": 50,
+   "frothMode": "auto",
+   "froths": [
+    "steamed",
+    "thin",
+    "thick"
+   ],
+   "frothChoices": [
+    "steamed",
+    "thin",
+    "thick"
+   ],
+   "filterSizes": [
+    "S",
+    "S+"
+   ]
+  },
+  "es352-us": {
+   "code": "ES352",
+   "isMini": true,
+   "grindMax": 60,
+   "grindDefault": 13,
+   "grindNudgeClicks": 2,
+   "drinks": [
+    "espresso_double",
+    "filter_classic",
+    "filter_rich",
+    "hot_water",
+    "froth_steamed",
+    "froth_thin",
+    "froth_thick",
+    "filter_over_ice",
+    "recipe_flat_white",
+    "recipe_cappuccino",
+    "recipe_latte",
+    "recipe_cafe_au_lait",
+    "recipe_hot_cocoa",
+    "cr_cortado",
+    "cr_marocchino",
+    "cr_mocha",
+    "cr_honey_cinnamon",
+    "cr_caramel_macchiato",
+    "cr_affogato",
+    "cr_shakerato",
+    "cr_spanish_latte",
+    "cr_brown_sugar",
+    "cr_espresso_tonic",
+    "cr_dirty_chai",
+    "cr_ice_cubes",
+    "cr_london_fog",
+    "cr_matcha_hot"
+   ],
+   "singleBasket": false,
+   "quadBasket": false,
+   "luxeBasket": true,
+   "hasAmericano": false,
+   "hasTempButton": true,
+   "hasMilkTempSetting": true,
+   "frothTempCode": "_h06",
+   "hardnessCode": "_h07",
+   "integratedTamper": false,
+   "jugMinMl": 65,
+   "jugMaxMl": 235,
+   "mainsHz": 60,
+   "frothMode": "auto",
+   "froths": [
+    "steamed",
+    "thin",
+    "thick"
+   ],
+   "frothChoices": [
+    "steamed",
+    "thin",
+    "thick"
+   ],
+   "filterSizes": [
+    "S",
+    "S+",
+    "M",
+    "M+"
+   ]
+  },
   "es501-eu": {
+   "code": "ES501",
+   "isMini": false,
+   "grindMax": 25,
+   "grindDefault": 13,
+   "grindNudgeClicks": 1,
    "drinks": [
     "espresso_double",
     "espresso_quad",
@@ -1261,16 +1669,42 @@
     "cr_ice_cubes"
    ],
    "singleBasket": false,
+   "quadBasket": true,
+   "luxeBasket": true,
+   "hasAmericano": true,
+   "hasTempButton": false,
+   "hasMilkTempSetting": true,
+   "frothTempCode": "_h07",
+   "hardnessCode": "_h08",
    "integratedTamper": false,
    "jugMinMl": 65,
    "jugMaxMl": 235,
    "mainsHz": 50,
+   "frothMode": "auto",
    "froths": [
     "thin",
     "thick"
+   ],
+   "frothChoices": [
+    "thin",
+    "thick"
+   ],
+   "filterSizes": [
+    "S",
+    "S+",
+    "M",
+    "M+",
+    "L",
+    "L+",
+    "XL"
    ]
   },
   "es501-us": {
+   "code": "ES501",
+   "isMini": false,
+   "grindMax": 25,
+   "grindDefault": 13,
+   "grindNudgeClicks": 1,
    "drinks": [
     "espresso_double",
     "espresso_quad",
@@ -1299,16 +1733,42 @@
     "cr_ice_cubes"
    ],
    "singleBasket": false,
+   "quadBasket": true,
+   "luxeBasket": true,
+   "hasAmericano": true,
+   "hasTempButton": false,
+   "hasMilkTempSetting": true,
+   "frothTempCode": "_h07",
+   "hardnessCode": "_h08",
    "integratedTamper": false,
    "jugMinMl": 65,
    "jugMaxMl": 235,
    "mainsHz": 60,
+   "frothMode": "auto",
    "froths": [
     "thin",
     "thick"
+   ],
+   "frothChoices": [
+    "thin",
+    "thick"
+   ],
+   "filterSizes": [
+    "S",
+    "S+",
+    "M",
+    "M+",
+    "L",
+    "L+",
+    "XL"
    ]
   },
   "es601-eu": {
+   "code": "ES601",
+   "isMini": false,
+   "grindMax": 25,
+   "grindDefault": 13,
+   "grindNudgeClicks": 1,
    "drinks": [
     "espresso_single",
     "espresso_double",
@@ -1354,18 +1814,46 @@
     "cr_matcha_cloud"
    ],
    "singleBasket": true,
+   "quadBasket": true,
+   "luxeBasket": true,
+   "hasAmericano": true,
+   "hasTempButton": false,
+   "hasMilkTempSetting": true,
+   "frothTempCode": "_h07",
+   "hardnessCode": "_h08",
    "integratedTamper": false,
    "jugMinMl": 65,
    "jugMaxMl": 235,
    "mainsHz": 50,
+   "frothMode": "auto",
    "froths": [
     "steamed",
     "thin",
     "thick",
     "cold_foam"
+   ],
+   "frothChoices": [
+    "steamed",
+    "thin",
+    "thick",
+    "cold_foam"
+   ],
+   "filterSizes": [
+    "S",
+    "S+",
+    "M",
+    "M+",
+    "L",
+    "L+",
+    "XL"
    ]
   },
   "es601-us": {
+   "code": "ES601",
+   "isMini": false,
+   "grindMax": 25,
+   "grindDefault": 13,
+   "grindNudgeClicks": 1,
    "drinks": [
     "espresso_double",
     "espresso_quad",
@@ -1407,18 +1895,46 @@
     "cr_matcha_cloud"
    ],
    "singleBasket": false,
+   "quadBasket": true,
+   "luxeBasket": true,
+   "hasAmericano": true,
+   "hasTempButton": false,
+   "hasMilkTempSetting": true,
+   "frothTempCode": "_h07",
+   "hardnessCode": "_h08",
    "integratedTamper": false,
    "jugMinMl": 65,
    "jugMaxMl": 235,
    "mainsHz": 60,
+   "frothMode": "auto",
    "froths": [
     "steamed",
     "thin",
     "thick",
     "cold_foam"
+   ],
+   "frothChoices": [
+    "steamed",
+    "thin",
+    "thick",
+    "cold_foam"
+   ],
+   "filterSizes": [
+    "S",
+    "S+",
+    "M",
+    "M+",
+    "L",
+    "L+",
+    "XL"
    ]
   },
   "es701-eu": {
+   "code": "ES701",
+   "isMini": false,
+   "grindMax": 25,
+   "grindDefault": 13,
+   "grindNudgeClicks": 1,
    "drinks": [
     "espresso_single",
     "espresso_double",
@@ -1471,19 +1987,48 @@
     "cr_matcha_cloud"
    ],
    "singleBasket": true,
+   "quadBasket": true,
+   "luxeBasket": true,
+   "hasAmericano": true,
+   "hasTempButton": false,
+   "hasMilkTempSetting": true,
+   "frothTempCode": "_h07",
+   "hardnessCode": "_h08",
    "integratedTamper": true,
    "jugMinMl": 65,
    "jugMaxMl": 355,
    "mainsHz": 50,
+   "frothMode": "auto",
    "froths": [
     "steamed",
     "thin",
     "thick",
     "extra_thick",
     "cold_foam"
+   ],
+   "frothChoices": [
+    "steamed",
+    "thin",
+    "thick",
+    "extra_thick",
+    "cold_foam"
+   ],
+   "filterSizes": [
+    "S",
+    "S+",
+    "M",
+    "M+",
+    "L",
+    "L+",
+    "XL"
    ]
   },
   "es701-us": {
+   "code": "ES701",
+   "isMini": false,
+   "grindMax": 25,
+   "grindDefault": 13,
+   "grindNudgeClicks": 1,
    "drinks": [
     "espresso_single",
     "espresso_double",
@@ -1536,20 +2081,56 @@
     "cr_matcha_cloud"
    ],
    "singleBasket": true,
+   "quadBasket": true,
+   "luxeBasket": true,
+   "hasAmericano": true,
+   "hasTempButton": false,
+   "hasMilkTempSetting": true,
+   "frothTempCode": "_h07",
+   "hardnessCode": "_h08",
    "integratedTamper": true,
    "jugMinMl": 65,
    "jugMaxMl": 355,
    "mainsHz": 60,
+   "frothMode": "auto",
    "froths": [
     "steamed",
     "thin",
     "thick",
     "extra_thick",
     "cold_foam"
+   ],
+   "frothChoices": [
+    "steamed",
+    "thin",
+    "thick",
+    "extra_thick",
+    "cold_foam"
+   ],
+   "filterSizes": [
+    "S",
+    "S+",
+    "M",
+    "M+",
+    "L",
+    "L+",
+    "XL"
    ]
   }
  },
  "guidePhotos": {
+  "es301": {
+   "photos": {},
+   "spots": {}
+  },
+  "es351": {
+   "photos": {},
+   "spots": {}
+  },
+  "es352": {
+   "photos": {},
+   "spots": {}
+  },
   "es501": {
    "photos": {
     "es501_01": "https:\/\/assets.sharkninja.com\/image\/upload\/f_jpg,q_auto,w_1600\/SharkNinja-NA\/ES501_01.jpg"

@@ -77,7 +77,7 @@ function Status({ title, hint, busy = true }: { title: string; hint?: string; bu
  * the other stage is never shown. Left: the back button, the title and the framing guide, or the photo once it is in.
  * Right: what is happening (waiting → preparing → analysing → verdict) and the one action, taking the photo.
  */
-export function PuckCheck({ shot: shotId, id, go }: { shot?: number; id?: string; go: Go }) {
+export function PuckCheck({ p: profile, shot: shotId, id, go }: { p: import('../machine').Profile; shot?: number; id?: string; go: Go }) {
   useStore();
   const dock = useDock();
   const afterShot = shotId != null;
@@ -99,7 +99,7 @@ export function PuckCheck({ shot: shotId, id, go }: { shot?: number; id?: string
     if (s) return shotContext(p.stage, s, shots());
     const d = drinkById(id);
     const bean = activeBean();
-    return setupContext(id ?? null, d ? num0(mineKey(d.id)) ?? num0(recKey(d.id)) ?? DEFAULT_GRIND : null, d ? num0(recKey(d.id)) : null,
+    return setupContext(id ?? null, d ? num0(mineKey(d.id, undefined, profile.grindMax)) ?? num0(recKey(d.id, undefined, profile.grindMax)) ?? profile.grindDefault : null, d ? num0(recKey(d.id, undefined, profile.grindMax)) : null,
       d ? Number(get(`strength.${d.id}`) ?? d.defaultStrength) : 2, get(tempKey()), bean?.id ?? null);
   };
   const run = async (p: Puck) => {

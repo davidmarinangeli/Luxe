@@ -77,6 +77,7 @@ import com.luxe.companion.ui.components.glass
 import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalLuxe
+import com.luxe.companion.ui.theme.LocalMachineProfile
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -283,10 +284,16 @@ private fun ShotRow(s: ShotEntity, beanName: String?, puck: PuckEntity?, history
             Modifier.width(78.dp),
             color = if (s.yieldMl == null) c.mute else c.ink,
         )
+        val profile = LocalMachineProfile.current
         val off = s.grindRec != null && s.grindRec != s.grindUsed
+        val oldScale = s.scale != profile.grindMax
+        val grindSub = buildString {
+            append(s.grindRec?.let { stringResource(R.string.log_grind_rec, it) } ?: stringResource(R.string.log_grind_only))
+            if (oldScale) append(" · ").append(stringResource(R.string.log_grind_old_scale, s.scale))
+        }
         BigFigure(
             s.grindUsed.toString(), "",
-            s.grindRec?.let { stringResource(R.string.log_grind_rec, it) } ?: stringResource(R.string.log_grind_only),
+            grindSub,
             Modifier.width(84.dp),
             color = if (off) c.acc else c.ink,
         )
@@ -303,10 +310,11 @@ private fun ShotRow(s: ShotEntity, beanName: String?, puck: PuckEntity?, history
 @Composable
 private fun DriftChart(vm: LuxeViewModel, modifier: Modifier) {
     val c = LocalLuxe.current
+    val profile = LocalMachineProfile.current
     val shots by vm.shots.collectAsState()
     val bean by vm.activeBean.collectAsState()
     val settings by vm.settings.collectAsState()
-    val mine = shots.filter { it.beanId == bean?.id }.reversed() // oldest first
+    val mine = shots.filter { it.beanId == bean?.id && it.scale == profile.grindMax }.reversed() // oldest first
     val drinkId = mine.groupingBy { it.drinkId }.eachCount().maxByOrNull { it.value }?.key
     val series = mine.filter { it.drinkId == drinkId }
     val bag = bean?.let { settings[BrewPrefs.bagKey(it.id.toString())]?.toLongOrNull() }
@@ -326,7 +334,7 @@ private fun DriftChart(vm: LuxeViewModel, modifier: Modifier) {
         } else {
             val values = series.flatMap { listOfNotNull(it.grindUsed, it.grindRec) }
             val lo = (values.min() - 1).coerceAtLeast(MachineFacts.GRIND_FINEST)
-            val hi = (values.max() + 1).coerceAtMost(MachineFacts.GRIND_COARSEST)
+            val hi = (values.max() + 1).coerceAtMost(profile.grindMax)
             val bagLabel = stringResource(R.string.drift_new_bag)
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 Column(Modifier.width(30.dp).fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {

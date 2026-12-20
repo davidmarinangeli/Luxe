@@ -139,7 +139,7 @@ fun ShelfScreen(vm: LuxeViewModel) {
                         }
                     }
                     val usual = MachineFacts.drink(usualId)?.takeIf { profile.supports(it) } ?: MachineFacts.defaultDrink(profile)
-                    val grind = BrewPrefs.mine(settings, scope, usual.id) ?: BrewPrefs.rec(settings, scope, usual.id)
+                    val grind = BrewPrefs.mine(settings, scope, usual.id, profile.grindMax) ?: BrewPrefs.rec(settings, scope, usual.id, profile.grindMax)
                     val temp = BrewPrefs.temp(settings, scope).label
                     Txt(
                         if (grind == null) stringResource(R.string.shelf_usual_nogrind, drinkName(usual), temp)

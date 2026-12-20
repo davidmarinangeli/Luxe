@@ -37,27 +37,28 @@ export const activeBean = () => beans().find((b) => b.active) ?? null;
 /** The settings scope: the active coffee's id, "none" before the first coffee (as on the phone). */
 export const scopeOf = (beanId: number | null | undefined) => (beanId == null ? 'none' : String(beanId));
 export const scope = () => scopeOf(activeBean()?.id);
-export const mineKey = (drink: string, sc = scope()) => `grind.mine.${sc}.${drink}`;
-export const recKey = (drink: string, sc = scope()) => `grind.rec.${sc}.${drink}`;
+const scaleSuffix = (scale = 25) => (scale === 25 ? '' : `@${scale}`);
+export const mineKey = (drink: string, sc = scope(), scale = 25) => `grind.mine.${sc}.${drink}${scaleSuffix(scale)}`;
+export const recKey = (drink: string, sc = scope(), scale = 25) => `grind.rec.${sc}.${drink}${scaleSuffix(scale)}`;
 export const tempKey = (sc = scope()) => `temp.${sc}`;
 export const bagKey = (sc: string) => `bag.${sc}`;
-export const goodKey = (drink: string, sc: string) => `good.${sc}.${drink}`;
+export const goodKey = (drink: string, sc: string, scale = 25) => `good.${sc}.${drink}${scaleSuffix(scale)}`;
 export const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000);
 /** Days since roast, null when the bag gives no date. */
 export const beanDay = (b: Bean) => (b.roastEpochDay < 0 ? null : Math.max(0, today() - b.roastEpochDay));
 
 const activate = (list: Bean[], id: number) => list.map((b) => ({ ...b, active: b.id === id }));
 /** A new coffee becomes the one in use. The first one is the coffee already dialled in: it takes over the grind set before. */
-export function addBean(name: string, roastEpochDay: number, temp: string, drinkIds: string[]) {
+export function addBean(name: string, roastEpochDay: number, temp: string, drinkIds: string[], scale = 25) {
   const list = beans();
   const id = list.reduce((m, b) => Math.max(m, b.id), 0) + 1;
   const sc = String(id);
   set(tempKey(sc), temp);
   if (list.length) set(bagKey(sc), String(Date.now()));
   else drinkIds.forEach((d) => {
-    const m = get(mineKey(d, 'none')), r = get(recKey(d, 'none'));
-    if (m != null) set(mineKey(d, sc), m);
-    if (r != null) set(recKey(d, sc), r);
+    const m = get(mineKey(d, 'none', scale)), r = get(recKey(d, 'none', scale));
+    if (m != null) set(mineKey(d, sc, scale), m);
+    if (r != null) set(recKey(d, sc, scale), r);
   });
   saveBeans(activate([...list, { id, name: name.trim(), roastEpochDay, active: false }], id));
 }

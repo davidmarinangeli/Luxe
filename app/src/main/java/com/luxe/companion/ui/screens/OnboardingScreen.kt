@@ -68,6 +68,7 @@ import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
 import com.luxe.companion.data.machine.AppPrefs
 import com.luxe.companion.data.machine.MachineModel
+import com.luxe.companion.data.machine.MachineProfile
 import com.luxe.companion.data.machine.MachineRegion
 import com.luxe.companion.ui.components.BackNext
 import com.luxe.companion.ui.components.Cta
@@ -267,25 +268,44 @@ private fun StepMachine(
         0f, 1f, infiniteRepeatable(tween(4200, easing = LinearEasing)), label = "phase",
     )
 
+    val familyMini = model.isMini
+    val familyModels = remember(familyMini) { MachineModel.entries.filter { it.isMini == familyMini } }
+
     Column(
         Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Box(
-                Modifier.matchParentSize().drawBehind {
-                    val b = .5f + .5f * sin(2f * PI.toFloat() * phase.value)
-                    val rad = size.height * (1.7f + .6f * b)
-                    drawCircle(
-                        Brush.radialGradient(listOf(c.fillSh.copy(alpha = c.fillSh.alpha * (.45f + .45f * b)), Color.Transparent), center, rad),
-                        rad, center,
-                    )
-                },
-            )
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                H(stringResource(R.string.onb_machine_title), 26.sp, maxLines = 1)
-                Txt(stringResource(R.string.onb_machine_sub), size = 13.sp, color = c.soft, maxLines = 1)
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                Box(
+                    Modifier.matchParentSize().drawBehind {
+                        val b = .5f + .5f * sin(2f * PI.toFloat() * phase.value)
+                        val rad = size.height * (1.7f + .6f * b)
+                        drawCircle(
+                            Brush.radialGradient(listOf(c.fillSh.copy(alpha = c.fillSh.alpha * (.45f + .45f * b)), Color.Transparent), center, rad),
+                            rad, center,
+                        )
+                    },
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    H(stringResource(R.string.onb_machine_title), 24.sp, maxLines = 1)
+                    Txt(stringResource(R.string.onb_machine_sub), size = 13.sp, color = c.soft, maxLines = 1)
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            Segmented(
+                listOf(stringResource(R.string.onb_family_full), stringResource(R.string.onb_family_mini)),
+                if (familyMini) 1 else 0,
+                Modifier.width(260.dp),
+                fill = true,
+            ) { idx ->
+                val wantMini = idx == 1
+                if (wantMini != familyMini) onModel(if (wantMini) MachineModel.ES351 else MachineModel.ES601)
             }
         }
 
@@ -294,9 +314,10 @@ private fun StepMachine(
             horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            MachineModel.entries.forEachIndexed { idx, m ->
+            familyModels.forEachIndexed { idx, m ->
                 MachineHeroCard(
                     model = m,
+                    region = region,
                     phase = phase,
                     index = idx,
                     selected = m == model,
@@ -318,7 +339,7 @@ private fun StepMachine(
                 Modifier.weight(1f),
                 fill = true,
             ) { onRegion(MachineRegion.entries[it]) }
-            if (model == MachineModel.ES501 || (model == MachineModel.ES601 && region == MachineRegion.US_CA) || singleOverride != null) {
+            if (!MachineProfile(model, region).hasSingleBasket || singleOverride != null) {
                 val has = profile.hasSingleBasket
                 val chipShape = RoundedCornerShape(18.dp)
                 Row(
@@ -343,6 +364,7 @@ private fun StepMachine(
 @Composable
 private fun MachineHeroCard(
     model: MachineModel,
+    region: MachineRegion,
     phase: State<Float>,
     index: Int,
     selected: Boolean,
@@ -357,6 +379,9 @@ private fun MachineHeroCard(
     val shape = RoundedCornerShape(24.dp)
 
     val tagRes = when (model) {
+        MachineModel.ES301 -> R.string.model_es301_tag
+        MachineModel.ES351 -> R.string.model_es351_tag
+        MachineModel.ES352 -> R.string.model_es352_tag
         MachineModel.ES501 -> R.string.model_es501_tag
         MachineModel.ES601 -> R.string.model_es601_tag
         MachineModel.ES701 -> R.string.model_es701_tag
@@ -462,6 +487,7 @@ private fun NinjaMachineArt(
         }
 
         val bodyW = h * when (model) {
+            MachineModel.ES301, MachineModel.ES351, MachineModel.ES352 -> .78f
             MachineModel.ES501 -> .84f
             MachineModel.ES601 -> .98f
             MachineModel.ES701 -> 1.04f
@@ -526,7 +552,7 @@ private fun NinjaMachineArt(
         drawCircle(Color(0xFFE5EAF0), dialR * .35f, dialCenter)
 
         // Cold Brew icy-blue shimmer indicator on Premier & Pro
-        if (model != MachineModel.ES501) {
+        if (model == MachineModel.ES601 || model == MachineModel.ES701) {
             val iceAlpha = if (selected) (.55f + .45f * breath) else .30f
             drawCircle(
                 Color(0xFF6EC6FF).copy(alpha = iceAlpha),

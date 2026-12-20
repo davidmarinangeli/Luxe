@@ -57,7 +57,7 @@ export function Shelf({ p, onWake }: { p: Profile; onWake: () => void }) {
   const day = bean ? beanDay(bean) : null;
   const last = shots().at(-1) ?? null;
   const usual = picks(p, now)[0]?.drink;
-  const grind = usual ? (get(mineKey(usual.id, sc)) ?? get(recKey(usual.id, sc))) : null;
+  const grind = usual ? (get(mineKey(usual.id, sc, p.grindMax)) ?? get(recKey(usual.id, sc, p.grindMax))) : null;
   const temp = get(tempKey(sc)) ?? 'M';
 
   const wake = (e: Event) => {

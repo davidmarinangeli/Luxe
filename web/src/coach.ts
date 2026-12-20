@@ -8,7 +8,10 @@ export interface Shot {
   grindUsed: number; grindRec: number | null; strengthDots: number; brewTemp: string | null;
   seconds: number; firstDripSeconds: number | null; yieldMl: number | null;
   taste?: string | null; notes?: string | null; recipeId?: string | null; mainStartS?: number | null; doseG?: number | null;
+  grindMax?: number | null;
 }
+
+export const shotScale = (s: Shot) => s.grindMax ?? M.grind.coarsest;
 
 export type Taste = 'sour' | 'balanced' | 'bitter';
 export type Level = 'LOW' | 'OK' | 'HIGH';
@@ -144,15 +147,17 @@ export function read(s: Shot, history: Shot[] = []): Reading {
 export function advise(
   shot: Shot, taste: Taste, earlier: Shot[], settlingDone: number | null, beanDay: number | null,
   kind: string | undefined, recNow: number | null = null, history: Shot[] = earlier, puck: PuckIssue | null = null,
+  grindMax = shotScale(shot), clicks = grindMax > M.grind.coarsest ? 2 : 1,
 ): CoachAdvice {
   const r = read(shot, history);
   const sour = taste === 'sour';
   const badPrep = puck === 'channeling' || puck === 'uneven';
   const prepFirst = taste !== 'balanced' && badPrep;
   const finer = sour;
-  const nudge = Math.max(M.grind.finest, Math.min(M.grind.coarsest, shot.grindUsed + (finer ? -1 : 1)));
+  const nudge = Math.max(M.grind.finest, Math.min(grindMax, shot.grindUsed + (finer ? -clicks : clicks)));
   const opposite: Taste = sour ? 'bitter' : 'sour';
-  const nudgeTried = earlier.some((s) => s.grindUsed === nudge && s.taste === opposite);
+  const sameScaleEarlier = earlier.filter((s) => shotScale(s) === grindMax);
+  const nudgeTried = sameScaleEarlier.some((s) => s.grindUsed === nudge && s.taste === opposite);
   const wetFine = puck === 'wet' && drinkById(shot.drinkId)?.basket !== 'luxe';
   const wetNudge = wetFine && taste === 'bitter' && !nudgeTried && nudge !== shot.grindUsed;
   const nominalDose = drinkById(shot.drinkId)?.doseG;

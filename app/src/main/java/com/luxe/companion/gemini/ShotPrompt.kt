@@ -36,9 +36,9 @@ private fun stepText(a: CoachAdvice, shot: ShotEntity, profile: MachineProfile):
         CoachStep.DONE_ALL -> "every lever has been tried for this taste; no change"
         CoachStep.MATCH_GRIND -> "grind ${shot.grindUsed} -> ${a.grindTo}, matching the machine's RECOMMENDED value ($src)"
         CoachStep.CONFLICT -> "grind ${shot.grindUsed} -> ${a.grindTo} to match RECOMMENDED, although the taste points the other way ($src)"
-        CoachStep.GRIND_NUDGE -> "grind ${shot.grindUsed} -> ${a.grindTo}, one click (${a.reason.name.lowercase()}) ($src)"
+        CoachStep.GRIND_NUDGE -> "grind ${shot.grindUsed} -> ${a.grindTo}, ${if (profile.grindNudgeClicks == 1) "one click" else "${profile.grindNudgeClicks} clicks"} (${a.reason.name.lowercase()}) ($src)"
         CoachStep.STRENGTH -> "intensity ${"•".repeat(shot.strengthDots)} -> ${a.strengthTo?.glyph} (${a.reason.name.lowercase()}) ($src)"
-        CoachStep.TEMP -> "brew temperature _h06 ${shot.brewTemp ?: "M"} -> ${a.tempTo?.name} (${a.reason.name.lowercase()}) ($src)"
+        CoachStep.TEMP -> "brew temperature ${if (profile.hasTempButton) "TEMP/STRENGTH" else "_h06"} ${shot.brewTemp ?: "M"} -> ${a.tempTo?.name} (${a.reason.name.lowercase()}) ($src)"
     }
 }
 
@@ -63,8 +63,12 @@ fun shotPrompt(
         "fr" -> "\"plus lent que tes shots équilibrés\", \"100% arabica\", \"galette humide\""
         else -> "\"slower than your balanced shots\", \"100% arabica\", \"wet puck\""
     }
+    val grindMax = shot.grindMax ?: profile.grindMax
+    val tempHow = if (profile.hasTempButton) "hold TEMP/STRENGTH 3 s (not in the hidden menu on this model)" else "hidden menu _h06"
+    val preInfusion = if (profile.isMini) "Each shot starts with a pre-infusion phase before the main run."
+    else "Each shot starts with ~1.3 s of pump, a ~9 s pause (pre-infusion), then the main run."
     val lines = buildList {
-        add("Machine: ${profile.promptDescription}. Built-in grinder, grind 1 (finest) to 25 (coarsest); the machine shows a RECOMMENDED grind next to the one set. Intensity (STRENGTH) 1-3 dots sets the ratio of espresso to coffee (• 4:1 longer, •• 2.5:1, ••• 2:1 shorter); the machine doses the water itself. Brew temperature is hidden menu _h06: LO, M (default), HI. Each shot starts with ~1.3 s of pump, a ~9 s pause (pre-infusion), then the main run.")
+        add("Machine: ${profile.promptDescription}. Built-in grinder, grind 1 (finest) to $grindMax (coarsest); the machine shows a RECOMMENDED grind next to the one set. Intensity (STRENGTH) 1-3 dots sets the ratio of espresso to coffee (• 4:1 longer, •• 2.5:1, ••• 2:1 shorter); the machine doses the water itself. Brew temperature is $tempHow: LO, M (default), HI. $preInfusion")
         add("Drink: ${drink?.id ?: shot.drinkId}" + (drink?.basket?.let { ", ${it.name.lowercase()} basket" } ?: "") +
             (drink?.doseG?.let { ", nominal dose $it g" } ?: "") +
             (r.targetMl?.let { ", the manual's nominal output ${f1(it)} ml (NOT a target: this machine meters its own water and real cups weigh more; never call a yield high or low against this number)" } ?: ""))
@@ -100,8 +104,9 @@ fun shotPrompt(
         }
         add("Taste reported by the owner: ${taste.key}" + (if (shot.recipeId != null) " (tasted inside a milk drink, ${shot.recipeId}: milk hides sourness)." else ", tasted neat."))
         add("Puck after brewing: " + (puck?.key ?: "not photographed") + (puckLine?.let { " ($it)" } ?: ""))
-        if (earlier.isNotEmpty()) {
-            add("Earlier shots of this coffee and drink, newest first: " + earlier.take(3).joinToString("; ") { e ->
+        val sameScaleEarlier = earlier.filter { it.scale == grindMax }
+        if (sameScaleEarlier.isNotEmpty()) {
+            add("Earlier shots of this coffee and drink, newest first: " + sameScaleEarlier.take(3).joinToString("; ") { e ->
                 "grind ${e.grindUsed}, intensity ${e.strengthDots} dots, temp ${e.brewTemp ?: "M"}, ${f1(e.seconds)} s total" +
                     (e.yieldMl?.let { ", ${f1(it)} g" } ?: "") + ", taste ${e.taste ?: "not rated"}"
             })
@@ -120,7 +125,7 @@ fun shotPrompt(
         - agrees: true if the coach's suggestion is a sensible next step; false only if a different single change is clearly better.
         - reading: one or two short $outLang sentences (at most 140 characters) on why it tasted so, plain words, no lists.
         - causes: 0 to 3 short $outLang labels of what drove it (e.g. $sampleCause); warn true when it is off.
-        - change: only when agrees is false: ONE setting, lever "grind" (to: 1-25), "strength" (to: 1-3 dots) or "temp" (to: LO, M or HI). Nothing else exists on this machine.
+        - change: only when agrees is false: ONE setting, lever "grind" (to: 1-$grindMax), "strength" (to: 1-3 dots) or "temp" (to: LO, M or HI). Nothing else exists on this machine.
         - compare: optional, the main run against the range given above (metric "time") or the yield against the usual (metric "yield"), with value, low and high.
         - tip: optional, one short $outLang tip that is not a setting (prep, cup, milk), with source "Gemini" or "Community".
         - puck: optional, one short $outLang line about the puck when it matters.

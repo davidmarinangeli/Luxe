@@ -2,8 +2,7 @@
 // hand is the camera, so there is no QR step: the photo is taken here, kept in IndexedDB, checked for exposure and
 // sharpness on the device and, with the owner's own Gemini key, judged by Gemini with the phone's prompt and models.
 // Rows live under `pucks` with PuckEntity's fields, so the coach reads `issue` as it does on the phone.
-import type { Shot } from './coach';
-import { usualYield } from './coach';
+import { shotScale, usualYield, type Shot } from './coach';
 import { drinkById, M, profileOf } from './machine';
 import { currentLang as lang, langEnglishName } from './i18n';
 import { beans, get, set, today } from './store';
@@ -209,8 +208,10 @@ export function machineDescription() {
   const model = get('machine.model') || 'es601';
   const region = get('machine.region') || 'eu';
   const p = profileOf(model, region);
-  const name = model === 'es501' ? 'Essential ES501' : model === 'es701' ? 'Pro ES701' : 'Premier ES601';
+  const name = M.models.find((m) => m.id === model)?.promptName ?? 'Premier ES601';
   return `Ninja Luxe Café ${name}${region === 'eu' ? ' (EU/UK, 50 Hz)' : ' (US/CA, 60 Hz)'}`
+    + (p.isMini ? ', 60-step grinder, no quad basket, brew temperature on the TEMP/STRENGTH button; its manual calls a 28–38 s shot optimum' : '')
+    + (p.frothMode === 'manual' ? ', manual steam wand with a STEAM/BREW valve' : '')
     + (p.integratedTamper ? ', integrated lever tamper' : '')
     + (p.drinks.some((d) => d.startsWith('ristretto_') || d.startsWith('lungo_')) ? ', supports ristretto and lungo' : '');
 }
@@ -224,11 +225,12 @@ function beanAge(id: number | null | undefined) {
 export function shotContext(stage: Stage, shot: Shot, history: Shot[]) {
   const d = drinkById(shot.drinkId);
   const target = d?.outputMl?.[String(shot.strengthDots)] ?? null;
+  const scale = shotScale(shot);
   const parts = [
     `machine ${machineDescription()}`,
     d?.basket ? `${d.basket.toLowerCase()} basket` : null,
     d?.doseG != null ? `nominal dose ${d.doseG} g` : null,
-    `grind ${shot.grindUsed}` + (shot.grindRec != null ? ` (machine RECOMMENDED ${shot.grindRec}, scale 1 fine – 25 coarse)` : ''),
+    `grind ${shot.grindUsed}` + (shot.grindRec != null ? ` (machine RECOMMENDED ${shot.grindRec}, scale 1 fine – ${scale} coarse)` : ''),
     `strength ${shot.strengthDots} dots`,
     shot.brewTemp ? `temp ${shot.brewTemp}` : null,
     beanAge(shot.beanId),
@@ -253,11 +255,12 @@ export function shotContext(stage: Stage, shot: Shot, history: Shot[]) {
 export function setupContext(drinkId: string | null, grind: number | null, rec: number | null, dots: number, temp: string | null, beanId: number | null) {
   const d = drinkById(drinkId);
   if (!d) return 'not set';
+  const scale = profileOf(get('machine.model') || 'es601', get('machine.region') || 'eu').grindMax;
   return [
     `machine ${machineDescription()}`,
     d.basket ? `${d.basket.toLowerCase()} basket` : null,
     d.doseG != null ? `dose ${d.doseG} g` : null,
-    grind != null ? `grind ${grind}` + (rec != null ? ` (machine RECOMMENDED ${rec}, scale 1 fine – 25 coarse)` : '') : null,
+    grind != null ? `grind ${grind}` + (rec != null ? ` (machine RECOMMENDED ${rec}, scale 1 fine – ${scale} coarse)` : '') : null,
     `strength ${dots} dots`,
     temp ? `temp ${temp}` : null,
     beanAge(beanId),
