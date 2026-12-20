@@ -34,6 +34,26 @@ class GrindDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) :
         private set
     private var streak = 0
 
+    /**
+     * Loud runs that did not start a grind, and why (issue #24: an ES701 grinder heard late or not at all). Each frame
+     * over [RISE_DB] while off is counted under the first gate it failed: `building` (fewer than [ON_FRAMES] loud
+     * frames yet), `unsteady` (the last frames spread over [STEADY_DB]), `dull` (RMS frequency under [MIN_TREBLE_HZ]).
+     * Kept in the saved recording's JSON so a stranger's files say which gate to move.
+     */
+    class Miss(val startSample: Long) {
+        var frames = 0
+        var maxOver = 0.0
+        var trebleSum = 0.0
+        var trebleMin = Double.MAX_VALUE
+        val reasons = sortedMapOf<String, Int>()
+        /** The run ended with a grind heard (it started late), not with silence. */
+        var thenOn = false
+    }
+    val misses = mutableListOf<Miss>()
+    private var miss: Miss? = null
+    /** The floor when each grind was heard starting (dB), to compare rooms and phones. */
+    val floorsAtOn = mutableListOf<Double>()
+
     /** dB over the room's floor in the last frame, for a live meter (read from any thread). */
     @Volatile var overFloor = 0.0
         private set
@@ -71,16 +91,40 @@ class GrindDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) :
         val steady = recent.size == ON_FRAMES && recent.max() - recent.min() < STEADY_DB &&
             (on || (tones.average() >= MIN_TREBLE_HZ && recent.all { it - floor > RISE_DB }))
         val want = if (on) overFloor > FALL_DB else overFloor > RISE_DB && steady
+        if (!on && !want) noteMiss(overFloor > RISE_DB)
         streak = if (want != on) streak + 1 else 0
         if (streak >= (if (on) OFF_FRAMES else 1) && (on || steady)) {
             on = want
+            if (on) {
+                miss?.thenOn = true
+                miss = null
+                if (floorsAtOn.size < 50) floorsAtOn += floor
+            }
             streak = 0
             val back = if (on) ON_FRAMES else OFF_FRAMES
             onChange(on, (total - back * HOP).coerceAtLeast(0))
         }
     }
 
+    private fun noteMiss(loud: Boolean) {
+        if (!loud) { miss = null; return }
+        val m = miss ?: Miss((total - HOP).coerceAtLeast(0)).also { if (misses.size < MAX_MISSES) misses += it; miss = it }
+        val treble = tones.average()
+        val why = when {
+            recent.size < ON_FRAMES || !recent.all { it - floor > RISE_DB } -> "building"
+            recent.max() - recent.min() >= STEADY_DB -> "unsteady"
+            treble < MIN_TREBLE_HZ -> "dull"
+            else -> "other"
+        }
+        m.frames++
+        m.maxOver = maxOf(m.maxOver, overFloor)
+        m.trebleSum += treble
+        m.trebleMin = minOf(m.trebleMin, treble)
+        m.reasons[why] = (m.reasons[why] ?: 0) + 1
+    }
+
     companion object {
+        private const val MAX_MISSES = 200
         /** RMS frequency of a frame from its difference energy [d] and raw energy [x]: E[Δx²]/E[x²] = 2 − 2cos ω. */
         fun rmsHz(d: Double, x: Double): Double {
             if (x <= 0.0) return 0.0

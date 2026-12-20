@@ -1056,6 +1056,9 @@
     <string name="set_audio_grind">Automatisch weiter, wenn Mühle stoppt</string>
     <string name="set_audio_beep">Fertig-Piepton des Schäumers erkennen</string>
     <string name="set_audio_debug">WAV- &amp; Sensor-Debug-Clips speichern (erweitert)</string>
+    <string name="set_audio_share">Aufnahmen teilen (%1$d)</string>
+    <string name="set_audio_sharing">Packe…</string>
+    <string name="set_audio_share_hint">Aufnahmen zum Abstimmen senden</string>
     <string name="set_ai_sec">Gemini-KI (optional)</string>
     <string name="set_ai_key">Gemini-API-Schlüssel</string>
     <string name="set_ai_key_unset">Nicht gesetzt · App läuft 100 % offline</string>

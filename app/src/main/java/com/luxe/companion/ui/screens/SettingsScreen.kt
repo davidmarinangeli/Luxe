@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -354,6 +355,36 @@ private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>) {
         }
         ToggleRow(stringResource(R.string.set_audio_debug), AppPrefs.audioProbeSaveOn(s)) {
             vm.put(PumpProbe.SETTING, if (it) "on" else "off")
+        }
+        // A release build's recordings are private files: this is how they leave the phone (issue #24, tuning the
+        // grinder's ear on someone else's machine). Zipped off the main thread, then the system share sheet.
+        val ctx = LocalContext.current
+        val scope = rememberCoroutineScope()
+        val count by produceState(0, s) { value = withContext(Dispatchers.IO) { vm.recordingsCount() } }
+        var zipping by remember { mutableStateOf(false) }
+        if (count > 0) {
+            SettingRow(stringResource(R.string.set_audio_share_hint)) {
+                Ghost(
+                    stringResource(if (zipping) R.string.set_audio_sharing else R.string.set_audio_share, count), height = 38.dp,
+                    onClick = {
+                        if (!zipping) {
+                            zipping = true
+                            scope.launch {
+                                val zip = withContext(Dispatchers.IO) { runCatching { vm.recordingsZip() }.getOrNull() }
+                                zipping = false
+                                if (zip != null) {
+                                    val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", zip)
+                                    val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+                                        .setType("application/zip")
+                                        .putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                                        .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    runCatching { ctx.startActivity(android.content.Intent.createChooser(send, null)) }
+                                }
+                            }
+                        }
+                    },
+                )
+            }
         }
         Spacer(Modifier.height(12.dp))
     }

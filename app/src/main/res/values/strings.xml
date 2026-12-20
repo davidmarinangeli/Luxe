@@ -1056,6 +1056,9 @@
     <string name="set_audio_grind">Auto-advance when grinding stops</string>
     <string name="set_audio_beep">Frother completion beep detector</string>
     <string name="set_audio_debug">Save WAV and sensor debug clips (advanced)</string>
+    <string name="set_audio_share">Share recordings (%1$d)</string>
+    <string name="set_audio_sharing">Zipping…</string>
+    <string name="set_audio_share_hint">Recordings to send for tuning</string>
     <string name="set_ai_sec">Gemini AI (optional)</string>
     <string name="set_ai_key">Gemini API key</string>
     <string name="set_ai_key_unset">Not set · app runs 100% offline</string>

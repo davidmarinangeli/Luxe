@@ -1056,6 +1056,9 @@
     <string name="set_audio_grind">Avançar sozinho ao terminar a moagem</string>
     <string name="set_audio_beep">Detector de bipe do espumador</string>
     <string name="set_audio_debug">Salvar WAV e clipes de depuração do sensor (avançado)</string>
+    <string name="set_audio_share">Partilhar gravações (%1$d)</string>
+    <string name="set_audio_sharing">A comprimir…</string>
+    <string name="set_audio_share_hint">Gravações para enviar e afinar</string>
     <string name="set_ai_sec">Gemini IA (opcional)</string>
     <string name="set_ai_key">Chave da API Gemini</string>
     <string name="set_ai_key_unset">Não definida · o app roda 100% offline</string>
