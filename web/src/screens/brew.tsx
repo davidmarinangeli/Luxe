@@ -13,6 +13,7 @@ import { BackNext, Dial, Ghost, Icon, Lab, LinkAction, MachineDisplay, NumberDis
 import { brewClip, brewSpot, ClipButton, ClipOverlay, GuidePhoto, type ClipRef } from '../guide';
 import { basketShort, glyph, outOf, strengthsOf, type Go } from '../nav';
 import { guestActive } from '../guest';
+import { MissingBar } from './allmenu';
 
 /** "**18 g**" in strings.xml → bold, as on the phone. */
 export function Rich({ text }: { text: string }) {
@@ -199,6 +200,7 @@ export function Recipe({ d, p, start, go }: { d: Drink; p: Profile; start: numbe
           <div class="stage-glass"><DrinkGlass spec={spec} scale={2.6} fills={fills} glowAt={glowAt} pour={false} /></div>
         </section>
         <section class="recipe-steps">
+          <MissingBar d={d} />
           {canSingle ? (
             <div class="segmented">
               <button class={!isSingle ? 'on' : ''} onClick={() => setSingle('no')}>{t('rc_double')}</button>

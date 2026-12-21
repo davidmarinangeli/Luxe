@@ -1266,3 +1266,61 @@ button.step-ear { align-self: flex-start; }
 .str-opt.on .dots { color: var(--on-inv); }
 .str-opt.on .ml { color: var(--on-inv); opacity: .85; }
 .shelf-ampm { font-size: .28em; font-weight: 700; letter-spacing: .02em; margin-left: .18em; opacity: .72; vertical-align: baseline; }
+
+/* ---------- PROTOTYPE: every recipe in the Menu (allmenu.tsx) ---------- */
+.am-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.am-seg { flex: 1; align-self: auto; }
+.am-seg button { flex: 1; min-height: 40px; padding: 0 14px; white-space: nowrap; }
+.am-seg b { font: 700 14px 'Plus Jakarta Sans', sans-serif; color: var(--mute); margin-left: 4px; font-variant-numeric: tabular-nums; }
+.am-seg .on b { color: var(--acc); }
+.light .am-seg .on b, .light .kind-chip.on b { color: var(--fill); }
+.am-inv { width: 48px; height: 48px; color: var(--ink); flex: none; }
+.am-bar .kind-chips { flex: 1 0 100%; min-width: 0; }
+.am-need { color: var(--soft); }
+.need .tile-glass, .need .am-glass { opacity: .42; filter: saturate(.5); }
+.tile.need .name, .am-cell.need b { color: var(--soft); }
+.am-group > .lab, .am-board > .lab { margin: 0; }
+.am-shelf { display: flex; flex-direction: column; gap: 18px; }
+.am-group { display: flex; flex-direction: column; gap: 8px; scroll-margin-top: 16px; }
+.am-group > .lab { padding-left: 4px; }
+.am-cells { display: flex; flex-direction: column; gap: 8px; }
+.am-cell { display: flex; align-items: center; gap: 10px; min-height: 72px; padding: 6px 14px 6px 8px; border-radius: 20px; text-align: left; color: var(--ink); }
+.am-glass { width: 64px; height: 60px; flex: none; display: flex; align-items: flex-end; justify-content: center; }
+.am-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 18px; color: var(--soft); }
+.am-text b { font-size: 17px; line-height: 20px; color: var(--ink); }
+.am-board { columns: 2; column-gap: 20px; }
+.am-board > .lab { display: flex; align-items: flex-end; height: 30px; padding-bottom: 6px; color: var(--acc); break-after: avoid; }
+.am-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 46px; padding: 0; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; color: var(--ink); break-inside: avoid; }
+.am-line b { font-size: 16px; line-height: 19px; }
+.am-line.need b { color: var(--mute); font-weight: 600; }
+.am-line i, .am-key i { font: 700 13px 'Plus Jakarta Sans', sans-serif; color: var(--soft); min-width: 28px; height: 24px; border-radius: 12px; background: var(--chip); display: inline-grid; place-items: center; flex: none; }
+.am-key { font-size: 14px; color: var(--mute); display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.am-missing { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--chip); font-size: 15px; color: var(--soft); }
+.am-missing b { color: var(--ink); }
+@media (min-width: 640px) and (orientation: landscape) {
+  .am-bar { flex-wrap: nowrap; }
+  .am-seg { flex: none; }
+  .am-bar .kind-chips { flex: 1; margin: 0; padding: 0; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 32px), transparent); }
+  .am-shelf, .am-board { flex: 1; min-height: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  .am-shelf::-webkit-scrollbar, .am-board::-webkit-scrollbar { display: none; }
+  .am-shelf.more, .am-board.more { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 48px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 48px), transparent); }
+  .am-shelf { flex-direction: row; gap: 20px; }
+  .am-group { flex: none; gap: 0; }
+  .am-group > .lab { display: none; }
+  .am-cells { flex: 1; min-height: 0; display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: 232px; gap: 8px; }
+  .am-cell { min-height: 0; padding: 4px 12px 4px 6px; border-radius: 18px; }
+  .am-text b { font-size: 16px; line-height: 19px; }
+  .am-board { columns: 214px auto; column-gap: 24px; column-fill: auto; }
+  .am-line { min-height: 0; height: 40px; }
+}
+.am-plus { width: 40px; height: 40px; border-radius: 50%; background: var(--fill); color: var(--on-fill); display: grid; place-items: center; font: 700 16px 'Plus Jakarta Sans', sans-serif; }
+.am-plus.n { background: var(--chip); color: var(--acc); }
+.am-cell.act .am-glass { align-items: center; color: var(--acc); }
+.am-line.act { color: var(--acc); }
+@media not ((min-width: 640px) and (orientation: landscape)) {
+  /* The switch scrolls away, the kinds stay. */
+  .am-bar { position: sticky; top: -56px; z-index: 5; margin: 0 -16px; padding: 0 16px 8px; background: linear-gradient(#0f1214e6 85%, transparent); }
+  .light .am-bar { background: linear-gradient(#eceef0f2 85%, transparent); }
+  .am-bar .kind-chips { padding-top: 8px; }
+  .am-group, .am .hsec, .am-board > .lab { scroll-margin-top: 66px; }
+}

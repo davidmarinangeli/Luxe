@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <title>Luxe Menu prototype</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script>
+    // A sample kitchen kept in memory: nothing is read from or written to the browser.
+    (() => {
+      const day = 86400000, now = Date.now(), today = Math.floor(now / day);
+      const m = new Map(Object.entries({
+        'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': 'en', 'proto.menu': 'b', 'menu.all': '1',
+        theme: 'dark', shots: '[]',
+        beans: JSON.stringify([{ id: 1, name: 'House espresso', roastEpochDay: today - 24, active: true }]),
+        'mydrink.my_c': JSON.stringify({ name: 'Vanilla oat latte', base: 'espresso_double', milk: 180, froth: 'STEAMED', ice: false, plant: true, cupx: [{ k: 'VANILLA_SYRUP', t: 1, x: '' }], topx: [] }),
+      }));
+      for (const i of ['oat', 'caramel', 'chocolate', 'honey', 'cinnamon', 'cocoa', 'cream', 'tonic']) m.set('inv.' + i, '1');
+      const s = { getItem: (k) => m.get(String(k)) ?? null, setItem: (k, v) => void m.set(String(k), String(v)), removeItem: (k) => void m.delete(String(k)), clear: () => m.clear(), key: (i) => [...m.keys()][i] ?? null, get length() { return m.size; } };
+      Object.defineProperty(window, 'localStorage', { value: s, configurable: true });
+    })();
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module" src="../src/proto.tsx"></script>
+</body>
+</html>

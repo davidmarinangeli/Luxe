@@ -11,6 +11,7 @@ import { BackButton, Chip, Ghost, Icon, Lab, useDock, type IconName } from '../u
 import { have, menuDrinks, missing, unlockLine, unlocks } from '../pantry';
 import { basketShort, daysAgo, glyph, greeting, hm, outOf, type Go } from '../nav';
 import { BeanChip } from './beans';
+import { AllMenu, allOn } from './allmenu';
 
 /** "9 g → 22.5 ml", "108 ml · •••", "double · 150 ml milk": reflects saved strength & output ml. */
 export function Spec({ d }: { d: Drink }) {
@@ -30,14 +31,14 @@ export function Spec({ d }: { d: Drink }) {
   return <>{basketShort(d)}</>;
 }
 
-export function DrinkTile({ d, onClick, meta, eyebrow, i = 0, hero, scale }: { d: Drink; onClick: () => void; meta?: string; eyebrow?: string; i?: number; hero?: boolean; scale?: number }) {
+export function DrinkTile({ d, onClick, meta, eyebrow, i = 0, hero, scale, need }: { d: Drink; onClick: () => void; need?: string; meta?: string; eyebrow?: string; i?: number; hero?: boolean; scale?: number }) {
   return (
-    <button class={`glass tile ${hero ? 'hero' : ''}`} style={{ animationDelay: `${i * 40}ms` }} onClick={onClick}>
+    <button class={`glass tile ${hero ? 'hero' : ''} ${need ? 'need' : ''}`} style={{ animationDelay: `${i * 40}ms` }} onClick={onClick}>
       {eyebrow ? <span class="lab tile-eyebrow">{eyebrow}</span> : null}
       <span class="tile-glass"><DrinkGlass spec={glassOf(d)} scale={scale ?? (hero ? 1.25 : 1)} /></span>
       <span class="tile-text">
         <span class="h name">{drinkName(d)}</span>
-        <span class="spec"><Spec d={d} /></span>
+        <span class="spec">{need ? <span class="am-need">+ {need}</span> : <Spec d={d} />}</span>
         {meta ? <span class="caption meta">{meta}</span> : null}
       </span>
     </button>
@@ -60,7 +61,7 @@ export function openDrink(d: Drink, go: Go) {
 export function Home({ p, cat, go, top }: { p: Profile; cat?: string; go: Go; top: preact.ComponentChildren }) {
   useStore();
   const h = have();
-  const menu = menuDrinks(p).filter((d) => missing(d, h).length === 0);
+  const menu = menuDrinks(p).filter((d) => (get('proto.menu') && allOn()) || missing(d, h).length === 0);
   if (!cat) {
     const usual = picks(p);
     return (
@@ -97,7 +98,10 @@ export function Home({ p, cat, go, top }: { p: Profile; cat?: string; go: Go; to
     </nav>
     </div>
   );
-  if (cat === 'menu') return <Menu p={p} go={go} chips={chips} />;
+  if (cat === 'menu') {
+    const proto = get('proto.menu');
+    return proto ? <AllMenu p={p} go={go} chips={chips} proto={proto} inventoryMenu={<Menu p={p} go={go} chips={null} bare />} /> : <Menu p={p} go={go} chips={chips} />;
+  }
   const list = drinksIn(cat, p);
   return (
     <main class="page home-cat">
@@ -113,8 +117,8 @@ type Group = { key: string; label?: string; items: Drink[] };
  * Tiles in columns of two that scroll sideways on the dock (3.4 columns in view, both edges fade while there is more),
  * a two-wide grid on a portrait phone. Each group starts a new column, so a kind chip can jump to it.
  */
-export function Columns({ groups, go, lead, tail, eyebrow, onKind, jump }: {
-  groups: Group[]; go: Go; lead?: ComponentChildren; tail?: ComponentChildren; eyebrow?: (d: Drink) => string;
+export function Columns({ groups, go, lead, tail, eyebrow, needs, onKind, jump }: {
+  groups: Group[]; go: Go; lead?: ComponentChildren; tail?: ComponentChildren; eyebrow?: (d: Drink) => string; needs?: (d: Drink) => string;
   onKind?: (k: string) => void; jump?: { key: string; n: number };
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -179,7 +183,7 @@ export function Columns({ groups, go, lead, tail, eyebrow, onKind, jump }: {
             {g.label ? <div class="hsec lab" data-kind={g.key}>{g.label}</div> : null}
             {cols.map((col, ci) => (
               <div class="hcol" data-kind={ci === 0 ? g.key : undefined}>
-                {col.map((d) => <DrinkTile d={d} i={i++} scale={scale} eyebrow={eyebrow?.(d)} onClick={() => openDrink(d, go)} />)}
+                {col.map((d) => <DrinkTile d={d} i={i++} scale={scale} eyebrow={eyebrow?.(d)} need={needs?.(d) || undefined} onClick={() => openDrink(d, go)} />)}
                 {col.length === 1 ? <span class="hspacer" /> : null}
               </div>
             ))}
@@ -195,7 +199,7 @@ export function Columns({ groups, go, lead, tail, eyebrow, onKind, jump }: {
  * The Menu (MenuPanel on the phone): composed drinks grouped by kind, never by source; small kind chips jump to a group
  * and follow the scroll. Drinks missing an ingredient are hidden; the last card says what would bring some back.
  */
-function Menu({ p, go, chips }: { p: Profile; go: Go; chips: ComponentChildren }) {
+function Menu({ p, go, chips, bare }: { p: Profile; go: Go; chips: ComponentChildren; bare?: boolean }) {
   useStore();
   const all = menuDrinks(p);
   const h = have();
@@ -225,6 +229,9 @@ function Menu({ p, go, chips }: { p: Profile; go: Go; chips: ComponentChildren }
       </div>
     </div>
   );
+  if (bare) return shown.length ? (
+    <Columns groups={groups} go={go} eyebrow={(d) => t(M.sources[d.source ?? 'community'])} lead={<>{pantry(false)}{newTile}</>} />
+  ) : <div class="hrow">{pantry(true)}{newTile}</div>;
   return (
     <main class="page home-cat menu">
       {chips}
