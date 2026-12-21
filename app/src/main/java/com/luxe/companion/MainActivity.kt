@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -60,6 +61,7 @@ import com.luxe.companion.kiosk.DockLight
 import com.luxe.companion.kiosk.Kiosk
 import com.luxe.companion.ui.components.CtaStyle
 import com.luxe.companion.ui.components.LocalCtaStyle
+import com.luxe.companion.ui.components.GuestRail
 import com.luxe.companion.ui.components.NavRail
 import com.luxe.companion.ui.components.Section
 import com.luxe.companion.ui.components.luxeBackground
@@ -245,7 +247,7 @@ class MainActivity : ComponentActivity() {
                     else nav.navigate("recipe/${d.id}")
                 }
 
-                // Guest / Airbnb mode: no rail, the guest home instead of Home, and back there after 2 min without a touch.
+                // Guest / Airbnb mode: the guest home instead of Home, a rail with only the way back, and home after 2 min without a touch.
                 val guestOn = com.luxe.companion.data.Guest.isOn(settings)
                 val currentRoute by rememberUpdatedState(route)
                 LaunchedEffect(guestOn) {
@@ -277,15 +279,21 @@ class MainActivity : ComponentActivity() {
                             Section.CARE -> nav.navigate("care") { launchSingleTop = true }
                         }
                     }
+                    // A guest's guides have no way out of their own (the rail is it): back, and the host's menu.
+                    val guestHome = guestOn && route == "main"
+                    if (guestOn && !guestHome && route.isNotEmpty()) GuestRail(onBack = { if (nav.previousBackStackEntry != null) nav.popBackStack() }, onHome = ::home)
                     // In reverse landscape (sensorLandscape, cable on the left) the cutout moves to the right edge.
                     val cutoutEnd = WindowInsets.displayCutout.asPaddingValues().calculateEndPadding(LayoutDirection.Ltr)
+                    // Without a rail the content itself has to clear the notch.
+                    val cutoutStart = WindowInsets.displayCutout.asPaddingValues().calculateStartPadding(LayoutDirection.Ltr)
+                    val start = if (editing || guestHome) maxOf(34.dp, cutoutStart + 8.dp) else 10.dp
                     NavHost(
                         navController = nav,
                         startDestination = "main",
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .padding(start = if (editing) 34.dp else 10.dp, top = 16.dp, end = maxOf(20.dp, cutoutEnd + 8.dp), bottom = 16.dp),
+                            .padding(start = start, top = 16.dp, end = maxOf(20.dp, cutoutEnd + 8.dp), bottom = 16.dp),
                         enterTransition = { fadeIn(tween(160)) },
                         exitTransition = { fadeOut(tween(90)) },
                         popEnterTransition = { fadeIn(tween(160)) },

@@ -330,7 +330,10 @@ everything is still open.
   temp/good/recipe.single writes are refused while on; shot/recipe end → guest home, no coach/puck; 2 min idle → guest home;
   the host leaves with the PIN pad. A `#guest=` visit on the web runs in an in-memory sandbox (`store.setSandbox`) and never
   writes the visitor's localStorage ("Esci dal menu ospiti" drops the hash). Codec vector shared by `GuestTest` / `guest.test.ts`;
-  web QR encoder `qr.ts` (checked against ZXing, v1–40). Not yet seen on the phone.
+  web QR encoder `qr.ts` (checked against ZXing, v1–40). Owner's first run on the phone (2026-12-21): the notch cut the guest
+  home and the steps, and guides had no way back. Now guides get `GuestRail` (back + the host's menu, as wide as `NavRail`), the
+  guest home starts past the cutout, and the PIN pad replaces the menu instead of floating over it. Renders
+  `guest_home,guest_pin,guest_brew,guest_recipe` (web shots `guest_home,guest_pin`).
 - Bean bag (2026-12-21, `data/BeanMeta.kt`, `gemini/BagScanner.kt`, `ui/screens/BeanBag.kt`, web `bagscan.ts`): setting
   `bean.meta.<id>` = JSON {roaster, roastLevel light|medium|dark, origin, notes, photo} (no schema change). Photo: phone
   `filesDir/beans/bag_<id>.jpg` (480 px thumb), web a data URL (≤ 400 px); either side reads the other's form. Bean editor

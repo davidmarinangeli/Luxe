@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -71,6 +72,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.luxe.companion.R
 import com.luxe.companion.ui.theme.DmSans
 import com.luxe.companion.ui.theme.Jakarta
 import com.luxe.companion.ui.theme.LocalLuxe
@@ -777,6 +779,21 @@ fun NavRail(
                 },
         )
         group(bottom)
+    }
+}
+
+/**
+ * Guest mode's rail: back one screen and, under it, the host's menu, both above the notch. It is as wide as [NavRail],
+ * so the guides keep their layout and stay clear of the notch.
+ */
+@Composable
+fun GuestRail(onBack: () -> Unit, onHome: () -> Unit) {
+    Column(
+        Modifier.width(52.dp).fillMaxHeight().padding(start = 6.dp, top = 18.dp, bottom = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        RailButton(Icons.Back, stringResource(R.string.rc_back), true, onBack)
+        RailButton(Icons.Cup, stringResource(R.string.nav_drinks), false, onHome)
     }
 }
 

@@ -1,5 +1,6 @@
 package com.luxe.companion.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -61,7 +62,7 @@ import com.luxe.companion.ui.theme.LocalMachineProfile
  * and only the drinks the host picked. The rail is gone; a quiet "Host" button asks for the PIN to get out.
  */
 @Composable
-fun GuestScreen(vm: LuxeViewModel, onDrink: (Drink) -> Unit) {
+fun GuestScreen(vm: LuxeViewModel, startPin: Boolean = false, onDrink: (Drink) -> Unit) {
     val c = LocalLuxe.current
     val settings by vm.settings.collectAsState()
     val bean by vm.activeBean.collectAsState()
@@ -69,50 +70,51 @@ fun GuestScreen(vm: LuxeViewModel, onDrink: (Drink) -> Unit) {
     val drinks = remember(settings[Guest.DRINKS], profile) {
         Guest.allowedDrinks(settings[Guest.DRINKS], profile).mapNotNull { MachineFacts.drink(it) }
     }
-    var pinOpen by remember { mutableStateOf(false) }
+    var pinOpen by remember { mutableStateOf(startPin) }
     val note = settings[Guest.NOTE].orEmpty().trim()
 
-    Box(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            /* ----- left: welcome, note, the coffee and its settings ----- */
-            Column(Modifier.width(250.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                H(stringResource(R.string.guest_welcome), 34.sp, maxLines = 1, minSize = 24.sp)
-                if (note.isNotEmpty()) NoteCard(note, size = 15.sp)
-                Column(
-                    Modifier.fillMaxWidth().glass(20.dp).padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Lab(stringResource(R.string.guest_bean))
-                    val b = bean
-                    if (b != null) {
-                        H(b.name, 20.sp, maxLines = 2, minSize = 15.sp)
-                        val scope = b.id.toString()
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Tag(BrewPrefs.temp(settings, scope).label, stringResource(R.string.brew_temp_tag))
-                        }
-                    } else {
-                        Txt(stringResource(R.string.guest_no_bean), size = 15.sp, color = c.soft)
+    // The PIN pad takes the menu's place: over it, the tiles showed through and made it hard to read (owner, 2026-12-21).
+    if (pinOpen) {
+        BackHandler { pinOpen = false }
+        PinPad(
+            check = { Guest.checkPin(settings[Guest.PIN], it) },
+            onOk = { pinOpen = false; vm.put(Guest.ON, "off") },
+            onCancel = { pinOpen = false },
+        )
+        return
+    }
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        /* ----- left: welcome, note, the coffee and its settings ----- */
+        Column(Modifier.width(250.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            H(stringResource(R.string.guest_welcome), 34.sp, maxLines = 1, minSize = 24.sp)
+            if (note.isNotEmpty()) NoteCard(note, size = 15.sp)
+            Column(
+                Modifier.fillMaxWidth().glass(20.dp).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Lab(stringResource(R.string.guest_bean))
+                val b = bean
+                if (b != null) {
+                    H(b.name, 20.sp, maxLines = 2, minSize = 15.sp)
+                    val scope = b.id.toString()
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Tag(BrewPrefs.temp(settings, scope).label, stringResource(R.string.brew_temp_tag))
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        LuxeIcon(Icons.Lock, 14.dp, c.mute)
-                        Txt(stringResource(R.string.guest_locked), size = 13.sp, color = c.mute, maxLines = 1)
-                    }
+                } else {
+                    Txt(stringResource(R.string.guest_no_bean), size = 15.sp, color = c.soft)
                 }
-                Spacer(Modifier.weight(1f))
-                Ghost(stringResource(R.string.guest_host), height = 44.dp, icon = Icons.Lock) { pinOpen = true }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    LuxeIcon(Icons.Lock, 14.dp, c.mute)
+                    Txt(stringResource(R.string.guest_locked), size = 13.sp, color = c.mute, maxLines = 1)
+                }
             }
-            /* ----- right: the host's drinks, two rows that scroll sideways ----- */
-            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Lab(stringResource(R.string.guest_pick))
-                GuestGrid(drinks, settings, Modifier.weight(1f).fillMaxWidth(), onDrink)
-            }
+            Spacer(Modifier.weight(1f))
+            Ghost(stringResource(R.string.guest_host), height = 44.dp, icon = Icons.Lock) { pinOpen = true }
         }
-        if (pinOpen) {
-            PinPad(
-                check = { Guest.checkPin(settings[Guest.PIN], it) },
-                onOk = { pinOpen = false; vm.put(Guest.ON, "off") },
-                onCancel = { pinOpen = false },
-            )
+        /* ----- right: the host's drinks, two rows that scroll sideways ----- */
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Lab(stringResource(R.string.guest_pick))
+            GuestGrid(drinks, settings, Modifier.weight(1f).fillMaxWidth(), onDrink)
         }
     }
 }
@@ -167,7 +169,7 @@ fun PinPad(check: (String) -> Boolean, onOk: () -> Unit, onCancel: () -> Unit) {
         }
     }
     Box(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = .55f)).press(onClick = onCancel),
+        Modifier.fillMaxSize().press(onClick = onCancel),
         contentAlignment = Alignment.Center,
     ) {
         Row(

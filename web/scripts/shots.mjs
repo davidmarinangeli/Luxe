@@ -53,6 +53,8 @@ const seed = {
 };
 const screens = {
   home: { name: 'home' },
+  guest_home: { name: 'guest' },
+  guest_pin: { name: 'guest' },
   menu: { name: 'home', cat: 'menu' },
   menu_all: { name: 'home', cat: 'menu' },
   recipe_needs: { name: 'recipe', id: 'cr_pumpkin_cream', step: 0 },
@@ -129,6 +131,7 @@ for (const [size, { sa, mobile, ...viewport }] of Object.entries(sizes)) for (co
     if (name.startsWith('puck')) await page.addInitScript((on) => { if (on) localStorage.setItem('gemini.key', 'test-key'); else localStorage.removeItem('gemini.key'); }, name !== 'puck_nokey');
     // The Menu with every recipe (My inventory otherwise, as the seed has one).
     if (name === 'menu_all') await page.addInitScript(() => localStorage.setItem('menu.all', '1'));
+    if (name.startsWith('guest_')) await page.addInitScript(() => localStorage.setItem('guest.on', 'on'));
     await page.goto(url + '#' + encodeURIComponent(JSON.stringify(route)));
     if (name.startsWith('timer_')) {
       await page.getByRole('button', { name: 'Start', exact: true }).click();
@@ -138,9 +141,11 @@ for (const [size, { sa, mobile, ...viewport }] of Object.entries(sizes)) for (co
       if (name === 'timer_done') await page.getByRole('button', { name: 'Stop', exact: true }).click();
       await page.clock.runFor(200);
     }
+    if (name === 'guest_pin') await page.locator('.top-actions button').click();
     await page.waitForTimeout(name.startsWith('brew_') ? 3000 : 1200);
     await page.screenshot({ path: `${out}/${size}_${name}_${theme}.png` });
     if (process.env.SHOTS_LOG) console.log(size, name, theme, await page.evaluate(() => [innerWidth, visualViewport.scale, document.documentElement.scrollWidth, document.documentElement.scrollHeight]));
+    if (name.startsWith('guest_')) await page.evaluate(() => localStorage.removeItem('guest.on'));
     await page.close();
   }
   await ctx.close();

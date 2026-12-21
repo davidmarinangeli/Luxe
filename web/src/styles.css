@@ -1181,11 +1181,30 @@ button.step-ear { align-self: flex-start; }
 
 /* ----- Guest / Airbnb mode (GuestScreen on the phone) ----- */
 .guest .guest-note { white-space: pre-line; }
+@media (min-width: 640px) and (orientation: landscape) {
+  /* No rail on the guest home, so it only has to clear the notch, as on the phone. */
+  .app:has(> .page.guest) { padding-left: max(34px, calc(var(--sa-l) + 8px)); }
+  /* The phone's two columns: welcome and coffee on the left, the drinks filling the height on the right. */
+  .page.guest { height: 100dvh; overflow: hidden; display: grid; grid-template-columns: 250px minmax(0, 1fr); grid-template-rows: auto auto auto 1fr auto; column-gap: 16px; row-gap: 12px; }
+  .page.guest > * { grid-column: 1; }
+  .page.guest > .top { display: contents; }
+  .page.guest .title { grid-row: 1; }
+  .page.guest > .guest-note { grid-row: 2; margin: 0; }
+  .page.guest > .guest-bean { grid-row: 3; }
+  .page.guest .top-actions { grid-column: 1; grid-row: 5; justify-self: start; }
+  .page.guest > .caption.center { grid-row: 4; align-self: end; text-align: left; }
+  .page.guest > .lab { display: none; }
+  .page.guest > .hrow { grid-column: 2; grid-row: 1 / -1; min-width: 0; }
+  .page.guest > .pin-over { grid-area: auto; }
+  .guest .hcol .tile .name { white-space: normal; font-size: 16px; line-height: 1.15; }
+  .guest .hcol .tile .spec { white-space: normal; line-height: 1.25; }
+  .pin-over .pin-card { flex-flow: row nowrap; }
+}
 .guest-bean { display: flex; flex-direction: column; gap: 8px; }
 .guest-bean .tags { gap: 8px; }
 .guest-bean .tag { padding: 4px 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--hover); font-size: 14px; }
 .guest .locked { display: inline-flex; align-items: center; gap: 6px; }
-.pin-over { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.pin-over { position: fixed; inset: 0; z-index: 60; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .pin-card { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; justify-content: center; max-width: 560px; padding: 22px; border-radius: 26px; }
 .pin-text { display: flex; flex-direction: column; gap: 10px; width: 230px; }
 .pin-dots { display: flex; gap: 12px; padding: 6px 0; }
