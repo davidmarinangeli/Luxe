@@ -4,7 +4,7 @@
 // backup moves between the two.
 import { t, tp } from './i18n';
 import { M, registerDrinks, type Drink } from './machine';
-import { del, get, set } from './store';
+import { del, get, set, storeKeys } from './store';
 
 export interface Extra { k: string; t: number; x: string }
 export interface MyDrink {
@@ -57,10 +57,9 @@ export function decode(id: string, json: string): MyDrink | null {
 /** The owner's drinks, newest first. */
 export function myDrinks(): MyDrink[] {
   const out: MyDrink[] = [];
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i)!;
+  for (const k of storeKeys()) {
     if (!k.startsWith(PREFIX)) continue;
-    const m = decode(k.slice(PREFIX.length), localStorage.getItem(k)!);
+    const m = decode(k.slice(PREFIX.length), get(k)!);
     if (m) out.push(m);
   }
   return out.sort((a, b) => (a.id < b.id ? 1 : -1));

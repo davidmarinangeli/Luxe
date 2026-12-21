@@ -1082,3 +1082,42 @@ button.step-ear { align-self: flex-start; }
   .shelf-main { flex-direction: row; align-items: flex-end; justify-content: space-between; }
   .shelf-time { font-size: clamp(88px, 15vw, 128px); }
 }
+
+/* ----- Guest / Airbnb mode (GuestScreen on the phone) ----- */
+.guest .guest-note { white-space: pre-line; }
+.guest-bean { display: flex; flex-direction: column; gap: 8px; }
+.guest-bean .tags { gap: 8px; }
+.guest-bean .tag { padding: 4px 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--hover); font-size: 14px; }
+.guest .locked { display: inline-flex; align-items: center; gap: 6px; }
+.pin-over { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.pin-card { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; justify-content: center; max-width: 560px; padding: 22px; border-radius: 26px; }
+.pin-text { display: flex; flex-direction: column; gap: 10px; width: 230px; }
+.pin-dots { display: flex; gap: 12px; padding: 6px 0; }
+.pin-dots span { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--edge); }
+.pin-dots span.on { background: var(--fill); border-color: var(--fill); }
+.pin-dots.wrong span { border-color: var(--acc); animation: pin-shake .3s; }
+@keyframes pin-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.caption.acc, .acc { color: var(--acc); }
+.pin-keys { display: grid; grid-template-columns: repeat(3, 64px); gap: 8px; }
+.pin-key { height: 56px; border-radius: 16px; font: 700 22px 'Plus Jakarta Sans', sans-serif; color: var(--ink); }
+.guest-setup { display: flex; flex-direction: column; gap: 12px; }
+.guest-drinks-head { display: flex; justify-content: space-between; align-items: baseline; font-weight: 600; }
+.chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; max-height: 220px; overflow-y: auto; }
+.chip-wrap .chip { min-height: 38px; padding: 0 14px; font-size: 14px; }
+.guest-note-field { display: flex; flex-direction: column; gap: 6px; }
+.guest-note-field input, .pin-input { height: 42px; border-radius: 14px; border: 0; padding: 0 12px; font: 15px 'DM Sans', sans-serif; color: var(--ink); background: rgba(0,0,0,.35); }
+.light .guest-note-field input, .light .pin-input { background: rgba(20,23,26,.07); }
+.pin-input { width: 96px; flex: none !important; letter-spacing: .3em; }
+.menu-card { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; max-width: 640px; padding: 22px; border-radius: 26px; }
+.menu-card-text { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 8px; }
+.menu-card .menu-url { word-break: break-all; font-size: 11px; opacity: .7; max-height: 3.2em; overflow: hidden; }
+.qr { display: block; }
+@media print {
+  body { background: #fff !important; }
+  body * { visibility: hidden !important; }
+  .print-card, .print-card * { visibility: visible !important; }
+  .print-card { position: fixed; inset: 0 auto auto 0; box-shadow: none !important; border: 2px solid #15181b !important; background: #fff !important; color: #15181b !important; }
+  .print-card .lab, .print-card .caption, .print-card .soft { color: #333 !important; }
+  .no-print { display: none !important; }
+  .pin-over { background: none !important; position: static; }
+}

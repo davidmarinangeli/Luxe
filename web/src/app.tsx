@@ -21,6 +21,9 @@ import { Care } from './screens/care';
 import { Inventory, Unlock } from './screens/pantry';
 import { MyDrinkEditor } from './screens/mydrink';
 import { Shelf } from './screens/shelf';
+import { GuestCard, GuestHome } from './screens/guest';
+import { GUEST_ON, IDLE_MS, guestActive, visitingHost } from './guest';
+import { set } from './store';
 
 export function App() {
   const [model, setModel] = useSetting('machine.model', '');
@@ -35,6 +38,7 @@ export function App() {
   const wakeRef = useRef<ReturnType<typeof createWakeLock> | null>(null);
   // A route in the hash (`#{"name":"brew",...}`) opens that screen directly: screenshots, and later shared links.
   const [route, setRoute] = useState<Route>(() => {
+    if (guestActive()) return { name: 'guest' };
     try { if (location.hash.length > 1) return JSON.parse(decodeURIComponent(location.hash.slice(1))) as Route; } catch { /* ignore */ }
     return model ? { name: 'home' } : { name: 'setup' };
   });
@@ -59,12 +63,24 @@ export function App() {
     window.scrollTo(0, 0);
   };
   useEffect(() => {
-    history.replaceState(route, '', location.pathname);
+    // A host's menu keeps its link, so a reload opens it again.
+    history.replaceState(route, '', visitingHost() ? location.pathname + location.hash : location.pathname);
     const onPop = (e: PopStateEvent) => setRoute(e.state ?? { name: 'home' });
     addEventListener('popstate', onPop);
     return () => removeEventListener('popstate', onPop);
   }, []);
   useEffect(() => { document.documentElement.className = theme; }, [theme]);
+  // Guest / Airbnb mode: only the guest home and the guides; back to the guest home after 2 min without a touch.
+  const guest = guestActive();
+  useEffect(() => {
+    if (!guest) return;
+    let last = Date.now();
+    const touch = () => { last = Date.now(); };
+    const evs = ['pointerdown', 'keydown', 'touchstart', 'wheel'];
+    evs.forEach((e) => addEventListener(e, touch, { passive: true }));
+    const timer = setInterval(() => { if (Date.now() - last >= IDLE_MS && history.state?.name !== 'guest') { last = Date.now(); go({ name: 'guest' }, true); } }, 5000);
+    return () => { evs.forEach((e) => removeEventListener(e, touch)); clearInterval(timer); };
+  }, [guest]);
   const switchLang = (l: Lang) => { setLang(l); setL(l); };
   // Ninja's photos for this machine, fetched as soon as it is picked so the guide never waits (the phone's onboarding).
   useEffect(() => { if (model) prefetchPhotos(model); }, [model]);
@@ -84,6 +100,19 @@ export function App() {
       <button class="chip" onClick={() => go({ name: 'setup' })}>{code}</button>
     </div>
   );
+  if (guest) {
+    const ok = route.name === 'brew' || route.name === 'recipe' || route.name === 'timer';
+    const gd = ok && 'id' in route && typeof route.id === 'string' ? drinkById(route.id) : undefined;
+    return (
+      <div class="app guest-app" key={lang}>
+        {route.name === 'brew' && gd && <Brew key={gd.id} d={gd} p={p} from={route.from} step={route.step} go={go} />}
+        {route.name === 'recipe' && gd && <Recipe key={gd.id} d={gd} p={p} start={route.step ?? 0} go={go} />}
+        {route.name === 'timer' && gd && <Timer d={gd} p={p} from={route.from} go={go} mainsHz={p.mainsHz} />}
+        {!gd ? <GuestHome p={p} go={go} /> : null}
+        {shelf ? <Shelf p={p} onWake={wake} /> : null}
+      </div>
+    );
+  }
   const tab = route.name === 'log' || route.name === 'coach' || (route.name === 'puck' && route.shot != null) ? 'log' : route.name === 'beans' ? 'beans' : route.name === 'care' ? 'care' : 'drinks';
   const showTabs = route.name === 'home' || route.name === 'log' || (route.name === 'beans' && !route.edit) || (route.name === 'care' && !route.topic);
   const d = 'id' in route && typeof route.id === 'string' ? drinkById(route.id) : undefined;
@@ -96,6 +125,7 @@ export function App() {
           onPick={(m) => { const first = !model; setModel(m); if (first) go({ name: 'home' }, true); }}
           onDone={model ? () => go({ name: 'home' }, true) : undefined}
           onOpenClock={() => { go({ name: 'home' }, true); setShelf(true); }}
+          onGuest={() => go({ name: 'guest' }, true)}
           wakeSupported={wakeRef.current?.supported ?? (typeof navigator !== 'undefined' && 'wakeLock' in navigator)} />
       )}
       {route.name === 'home' && <Home p={p} cat={route.cat} go={go} top={top} />}
@@ -119,7 +149,7 @@ export function App() {
 /** First run: the machine. Later (the machine chip on Home): language, machine, region, dock, audio, AI, backup, install. */
 function Setup(props: {
   model: string; region: string; lang: Lang; onLang: (l: Lang) => void; onRegion: (r: string) => void;
-  onPick: (m: string) => void; onDone?: () => void; onOpenClock: () => void; wakeSupported: boolean;
+  onPick: (m: string) => void; onDone?: () => void; onOpenClock: () => void; wakeSupported: boolean; onGuest: () => void;
 }) {
   const [msg, setMsg] = useState('');
   const curIsMini = M.models.find((m) => m.id === props.model)?.isMini ?? false;
@@ -181,6 +211,8 @@ function Setup(props: {
           <DockCard onOpenClock={props.onOpenClock} wakeSupported={props.wakeSupported} />
           <AudioCard />
           <AiCard />
+          <GuestCard p={profileOf(props.model || 'es601', props.region)} model={props.model || 'es601'} region={props.region}
+            onStart={() => { set(GUEST_ON, 'on'); props.onGuest(); }} />
           <section class="glass card">
             <Lab>{t('web_backup')}</Lab>
             <p class="soft">{t('web_backup_body')}</p>

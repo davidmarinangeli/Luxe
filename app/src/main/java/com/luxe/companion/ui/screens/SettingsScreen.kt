@@ -45,7 +45,10 @@ import com.luxe.companion.GEMINI_KEY
 import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
 import com.luxe.companion.audio.PumpProbe
+import com.luxe.companion.data.Guest
 import com.luxe.companion.data.machine.AppPrefs
+import com.luxe.companion.data.machine.Category
+import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.data.machine.MachineModel
 import com.luxe.companion.data.machine.MachineRegion
 import com.luxe.companion.gemini.ShotReader
@@ -101,6 +104,7 @@ fun SettingsScreen(vm: LuxeViewModel, onBack: () -> Unit, onRerunOnboarding: () 
             Pill(stringResource(R.string.set_tab_machine), on = tab == 0, icon = Icons.Espresso) { tab = 0 }
             Pill(stringResource(R.string.set_tab_app), on = tab == 1, icon = Icons.Dial) { tab = 1 }
             Pill(stringResource(R.string.set_tab_ai), on = tab == 2, icon = Icons.Clock) { tab = 2 }
+            Pill(stringResource(R.string.set_tab_guest), on = tab == 3, icon = Icons.People) { tab = 3 }
         }
 
         /* ----- tab content ----- */
@@ -108,7 +112,8 @@ fun SettingsScreen(vm: LuxeViewModel, onBack: () -> Unit, onRerunOnboarding: () 
             when (tab) {
                 0 -> MachineTab(vm, settings)
                 1 -> AppAudioTab(vm, settings)
-                else -> AiDockTab(vm, settings, onRerunOnboarding)
+                2 -> AiDockTab(vm, settings, onRerunOnboarding)
+                else -> GuestTab(vm, settings)
             }
         }
     }
@@ -531,6 +536,140 @@ private fun AiDockTab(vm: LuxeViewModel, s: Map<String, String>, onRerunOnboardi
         }
         Spacer(Modifier.height(12.dp))
     }
+}
+
+/**
+ * Guest / Airbnb mode (Guest.kt): the exit PIN, the drinks guests see, a welcome line, the countertop QR menu (the
+ * host's setup as a web link, read-only) and the switch that locks the app into the guest home.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun GuestTab(vm: LuxeViewModel, s: Map<String, String>) {
+    val c = LocalLuxe.current
+    val ctx = LocalContext.current
+    val profile = LocalMachineProfile.current
+    val bean by vm.activeBean.collectAsState()
+    var pinDraft by rememberSaveable { mutableStateOf("") }
+    var pinMsg by remember { mutableStateOf<Int?>(null) }
+    var noteDraft by rememberSaveable(s[Guest.NOTE]) { mutableStateOf(s[Guest.NOTE].orEmpty()) }
+    val allowed = remember(s[Guest.DRINKS], profile) { Guest.allowedDrinks(s[Guest.DRINKS], profile) }
+    val choices = remember(profile) {
+        listOf(Category.ESPRESSO, Category.COLD, Category.COFFEE, Category.MILK, Category.RECIPES, Category.COMMUNITY)
+            .flatMap { MachineFacts.drinksIn(it, profile) }
+    }
+    val url = remember(s, profile, bean) { Guest.url(Guest.configOf(s, profile, vm.activeLang(), bean?.id, bean?.name)) }
+
+    Column(
+        Modifier.fillMaxSize().fadeBottom(.92f).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Lab(stringResource(R.string.guest_sec))
+        Txt(stringResource(R.string.guest_body), size = 14.sp, color = c.soft, lineHeight = 19.sp)
+
+        /* ----- the exit PIN ----- */
+        SettingRow(stringResource(R.string.guest_pin)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Txt(
+                    pinMsg?.let { stringResource(it) } ?: stringResource(R.string.guest_pin_hint),
+                    size = 13.sp, color = if (pinMsg == R.string.guest_pin_bad) c.acc else c.mute, maxLines = 1,
+                )
+                val fieldShape = RoundedCornerShape(12.dp)
+                Box(
+                    Modifier.width(96.dp).height(42.dp).clip(fieldShape).background(c.chip).border(1.dp, c.edge, fieldShape)
+                        .padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (pinDraft.isEmpty()) Txt("••••", size = 16.sp, color = c.mute)
+                    BasicTextField(
+                        value = pinDraft,
+                        onValueChange = { v -> pinDraft = v.filter { it.isDigit() }.take(4); pinMsg = null },
+                        singleLine = true,
+                        textStyle = TextStyle(color = c.ink, fontSize = 18.sp, fontFamily = DmSans, letterSpacing = 4.sp),
+                        cursorBrush = SolidColor(c.acc),
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Ghost(stringResource(R.string.ed_save), height = 42.dp) {
+                    if (Guest.validPin(pinDraft)) { vm.put(Guest.PIN, pinDraft); pinDraft = ""; pinMsg = R.string.guest_pin_saved }
+                    else pinMsg = R.string.guest_pin_bad
+                }
+            }
+        }
+
+        /* ----- the drinks a guest sees ----- */
+        Column(Modifier.fillMaxWidth().glass(18.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Txt(stringResource(R.string.guest_drinks), size = 15.sp, weight = FontWeight.SemiBold)
+                Txt(stringResource(R.string.guest_drinks_count, allowed.size), size = 13.sp, color = c.acc)
+            }
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                choices.forEach { d ->
+                    Pill(com.luxe.companion.ui.components.drinkName(d), on = d.id in allowed) {
+                        vm.put(Guest.DRINKS, Guest.toggle(s[Guest.DRINKS], profile, d.id))
+                    }
+                }
+            }
+        }
+
+        /* ----- the welcome line ----- */
+        SettingRow(stringResource(R.string.guest_note)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                val fieldShape = RoundedCornerShape(12.dp)
+                Box(
+                    Modifier.width(360.dp).height(42.dp).clip(fieldShape).background(c.chip).border(1.dp, c.edge, fieldShape)
+                        .padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (noteDraft.isEmpty()) Txt(stringResource(R.string.guest_note_ph), size = 14.sp, color = c.mute, maxLines = 1)
+                    BasicTextField(
+                        value = noteDraft,
+                        onValueChange = { noteDraft = it.take(Guest.NOTE_MAX) },
+                        singleLine = true,
+                        textStyle = TextStyle(color = c.ink, fontSize = 14.sp, fontFamily = DmSans),
+                        cursorBrush = SolidColor(c.acc),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Ghost(stringResource(R.string.ed_save), height = 42.dp, enabled = noteDraft != s[Guest.NOTE].orEmpty()) {
+                    vm.put(Guest.NOTE, noteDraft.trim())
+                }
+            }
+        }
+
+        /* ----- the countertop QR menu ----- */
+        Row(
+            Modifier.fillMaxWidth().glass(18.dp).padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            QrCode(url, 132.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Txt(stringResource(R.string.guest_qr), size = 16.sp, weight = FontWeight.Bold, color = c.acc)
+                Txt(stringResource(R.string.guest_qr_body), size = 13.sp, color = c.soft, lineHeight = 18.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Ghost(stringResource(R.string.guest_share), height = 42.dp, icon = Icons.Share) { shareText(ctx, url) }
+                }
+            }
+        }
+
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
+            com.luxe.companion.ui.components.Cta(stringResource(R.string.guest_start), Modifier.width(300.dp)) { vm.put(Guest.ON, "on") }
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
+/** A link to the system share sheet; a new task because [ctx] is the locale context, not the activity (issue #24). */
+internal fun shareText(ctx: android.content.Context, text: String) {
+    val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+        .putExtra(android.content.Intent.EXTRA_TEXT, text)
+    ctx.startActivity(android.content.Intent.createChooser(send, null).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
 @Composable

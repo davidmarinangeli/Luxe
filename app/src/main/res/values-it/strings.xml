@@ -1358,4 +1358,31 @@
     <string name="care_descale_how_mini">Quando si accende DESCALE: avvia il ciclo di decalcificazione. ~90 min.</string>
     <string name="care_descale_2_mini">Usa 475 ml di aceto bianco, oppure la polvere decalcificante Ninja sciolta in 1,1 L d\'acqua.</string>
     <string name="care_descale_3_mini">Poi segui la guida della tua Mini: contenitore e risciacquo sono diversi dalla macchina grande.</string>
+    <!-- Guest / Airbnb mode (Guest.kt, web/src/guest.ts) -->
+    <string name="set_tab_guest">Ospiti</string>
+    <string name="guest_sec">Modalità ospiti / Airbnb</string>
+    <string name="guest_body">Blocca Luxe su poche bevande per i tuoi ospiti. Macinatura, intensità e temperatura restano come le hai impostate; con il PIN torni fuori.</string>
+    <string name="guest_pin">PIN di uscita</string>
+    <string name="guest_pin_hint">4 cifre · 0000 finché non lo imposti</string>
+    <string name="guest_pin_bad">Il PIN deve avere 4 cifre</string>
+    <string name="guest_pin_saved">PIN salvato</string>
+    <string name="guest_drinks">Bevande che vedono gli ospiti</string>
+    <string name="guest_drinks_count">%1$d scelte</string>
+    <string name="guest_note">Messaggio di benvenuto</string>
+    <string name="guest_note_ph">es. Caffè fresco nel barattolo a sinistra. Buona pausa!</string>
+    <string name="guest_start">Avvia modalità ospiti</string>
+    <string name="guest_qr">Menu QR da bancone</string>
+    <string name="guest_qr_body">Gli ospiti lo inquadrano e aprono il tuo menu sul loro telefono: il tuo caffè, le sue impostazioni e queste bevande, in sola lettura.</string>
+    <string name="guest_share">Condividi link</string>
+    <string name="guest_welcome">Benvenuti</string>
+    <string name="guest_pick">Scegli una bevanda</string>
+    <string name="guest_bean">Nel contenitore</string>
+    <string name="guest_no_bean">Chiedi a chi ti ospita quale caffè c’è</string>
+    <string name="guest_locked">Impostazioni di chi ti ospita</string>
+    <string name="guest_host">Host</string>
+    <string name="guest_pin_title">PIN dell’host</string>
+    <string name="guest_pin_body">Inserisci il PIN di 4 cifre per uscire dalla modalità ospiti.</string>
+    <string name="guest_pin_wrong">PIN errato</string>
+    <string name="guest_done">Torna al menu</string>
+    <string name="guest_card_title">Menu caffè</string>
 </resources>

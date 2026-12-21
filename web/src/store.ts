@@ -3,9 +3,29 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Shot } from './coach';
 import { drinkById, type Drink, type Profile } from './machine';
 
-export const get = (k: string) => localStorage.getItem(k);
-export const set = (k: string, v: string) => { localStorage.setItem(k, v); emit(); };
-export const del = (k: string) => { localStorage.removeItem(k); emit(); };
+// A guest who opens a host's countertop QR (#guest=…) gets a sandbox: every read and write stays in memory, so the
+// visitor's own Luxe in this browser is never touched (guest.ts).
+let sandbox: Map<string, string> | null = null;
+/** Guest mode, on this device or from a host's link: the host's grind, intensity and temperature are read-only. */
+export const lockedKey = (k: string) => /^(grind|strength|temp|good|recipe\.single)\./.test(k);
+const locked = (k: string) => lockedKey(k) && (sandbox != null || localStorage.getItem('guest.on') === 'on');
+export const get = (k: string) => (sandbox ? sandbox.get(k) ?? null : localStorage.getItem(k));
+export const set = (k: string, v: string) => {
+  if (locked(k)) return;
+  if (sandbox) sandbox.set(k, v); else localStorage.setItem(k, v);
+  emit();
+};
+export const del = (k: string) => { if (sandbox) sandbox.delete(k); else localStorage.removeItem(k); emit(); };
+/** Starts (with the keys it holds) or ends (null) the in-memory sandbox. */
+export function setSandbox(seed: Record<string, string> | null) { sandbox = seed ? new Map(Object.entries(seed)) : null; emit(); }
+export const sandboxed = () => sandbox != null;
+/** Every key in the store now (the sandbox's, or this browser's). */
+export function storeKeys(): string[] {
+  if (sandbox) return [...sandbox.keys()];
+  const out: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) out.push(localStorage.key(i)!);
+  return out;
+}
 
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());

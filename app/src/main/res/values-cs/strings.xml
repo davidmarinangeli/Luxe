@@ -1363,4 +1363,31 @@
     <string name="care_descale_how_mini">Když se rozsvítí DESCALE: spusťte odvápnění. ~90 min.</string>
     <string name="care_descale_2_mini">Použijte 475 ml bílého octa nebo odvápňovací prášek Ninja rozpuštěný v 1,1 l vody.</string>
     <string name="care_descale_3_mini">Pak postupujte podle návodu k Mini: nádoba a proplach se liší od velkého stroje.</string>
+    <!-- Guest / Airbnb mode (Guest.kt, web/src/guest.ts) -->
+    <string name="set_tab_guest">Hosté</string>
+    <string name="guest_sec">Režim pro hosty / Airbnb</string>
+    <string name="guest_body">Zamkni Luxe na pár nápojů pro hosty. Mletí, intenzita a teplota zůstanou, jak je máš nastavené; PINem se vrátíš zpět.</string>
+    <string name="guest_pin">PIN pro odchod</string>
+    <string name="guest_pin_hint">4 číslice · 0000, dokud ho nenastavíš</string>
+    <string name="guest_pin_bad">PIN musí mít 4 číslice</string>
+    <string name="guest_pin_saved">PIN uložen</string>
+    <string name="guest_drinks">Nápoje, které hosté uvidí</string>
+    <string name="guest_drinks_count">vybráno: %1$d</string>
+    <string name="guest_note">Uvítací vzkaz</string>
+    <string name="guest_note_ph">např. Čerstvá zrna jsou ve sklenici vlevo. Dobrou chuť!</string>
+    <string name="guest_start">Spustit režim pro hosty</string>
+    <string name="guest_qr">QR menu na linku</string>
+    <string name="guest_qr_body">Hosté ho naskenují a otevřou tvé menu ve svém telefonu: tvou kávu, její nastavení a tyto nápoje, jen pro čtení.</string>
+    <string name="guest_share">Sdílet odkaz</string>
+    <string name="guest_welcome">Vítejte</string>
+    <string name="guest_pick">Vyber si nápoj</string>
+    <string name="guest_bean">V zásobníku</string>
+    <string name="guest_no_bean">Zeptej se hostitele, jaká káva je v zásobníku</string>
+    <string name="guest_locked">Nastavení od hostitele</string>
+    <string name="guest_host">Hostitel</string>
+    <string name="guest_pin_title">PIN hostitele</string>
+    <string name="guest_pin_body">Zadej 4místný PIN a opusť režim pro hosty.</string>
+    <string name="guest_pin_wrong">Špatný PIN</string>
+    <string name="guest_done">Zpět do menu</string>
+    <string name="guest_card_title">Kávové menu</string>
 </resources>

@@ -708,6 +708,8 @@ object Icons {
     val ShoppingList = IconSpec(listOf("M9 3.5h6v3H9z", "M15 5h3v16H6V5h3", "M9 11h.01M12 11h4M9 15h.01M12 15h4"), stroke = 1.9f)
     val Bag = IconSpec(listOf("M6 7h12l1 14H5z", "M9 10V6a3 3 0 0 1 6 0v4"), stroke = 2f)
     val Water = IconSpec(listOf("M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"), stroke = 2f)
+    val Lock = IconSpec(listOf("M6 11h12v9H6z", "M8.5 11V8a3.5 3.5 0 0 1 7 0v3"), stroke = 2f)
+    val Share = IconSpec(listOf("M12 15V4", "M8 8l4-4 4 4", "M5 13v7h14v-7"), stroke = 2f)
     val Leaf = IconSpec(listOf("M5 19c0-9 6-14 15-14 0 9-5 15-14 15", "M5 19l7-7"), stroke = 2f)
 }
 

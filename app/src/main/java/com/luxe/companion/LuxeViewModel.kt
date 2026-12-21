@@ -134,6 +134,8 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         dao.usualDrinkId().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     fun put(name: String, value: String) {
+        // Guest / Airbnb mode: the host's grind, intensity and temperature are read-only (Guest.isLockedKey).
+        if (com.luxe.companion.data.Guest.isOn(settings.value) && com.luxe.companion.data.Guest.isLockedKey(name)) return
         viewModelScope.launch { dao.put(SettingEntity(name, value)) }
     }
 

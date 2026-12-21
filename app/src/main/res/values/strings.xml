@@ -1358,4 +1358,31 @@
     <string name="care_descale_how_mini">When DESCALE lights up: run the descale cycle. ~90 min.</string>
     <string name="care_descale_2_mini">Use 475 ml white vinegar, or Ninja descale powder dissolved in 1.1 L water.</string>
     <string name="care_descale_3_mini">Then follow your Mini\'s guide: the container and the rinse differ from the full-size machine.</string>
+    <!-- Guest / Airbnb mode (Guest.kt, web/src/guest.ts) -->
+    <string name="set_tab_guest">Guests</string>
+    <string name="guest_sec">Guest / Airbnb mode</string>
+    <string name="guest_body">Lock Luxe to a few drinks for your guests. Your grind, intensity and temperature stay as you set them; your PIN gets you back out.</string>
+    <string name="guest_pin">Exit PIN</string>
+    <string name="guest_pin_hint">4 digits · 0000 until you set one</string>
+    <string name="guest_pin_bad">The PIN must be 4 digits</string>
+    <string name="guest_pin_saved">PIN saved</string>
+    <string name="guest_drinks">Drinks guests see</string>
+    <string name="guest_drinks_count">%1$d chosen</string>
+    <string name="guest_note">Welcome note</string>
+    <string name="guest_note_ph">e.g. Fresh beans in the left jar. Enjoy!</string>
+    <string name="guest_start">Start guest mode</string>
+    <string name="guest_qr">Countertop QR menu</string>
+    <string name="guest_qr_body">Guests scan it to open your menu on their own phone: your coffee, its settings and these drinks, read-only.</string>
+    <string name="guest_share">Share link</string>
+    <string name="guest_welcome">Welcome</string>
+    <string name="guest_pick">Pick a drink</string>
+    <string name="guest_bean">In the hopper</string>
+    <string name="guest_no_bean">Ask your host which coffee is in</string>
+    <string name="guest_locked">Settings by your host</string>
+    <string name="guest_host">Host</string>
+    <string name="guest_pin_title">Host PIN</string>
+    <string name="guest_pin_body">Enter the 4-digit PIN to leave guest mode.</string>
+    <string name="guest_pin_wrong">Wrong PIN</string>
+    <string name="guest_done">Back to the menu</string>
+    <string name="guest_card_title">Coffee menu</string>
 </resources>

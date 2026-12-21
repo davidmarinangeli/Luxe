@@ -1358,4 +1358,31 @@
     <string name="care_descale_how_mini">Cuando se encienda DESCALE: inicia la descalcificación. ~90 min.</string>
     <string name="care_descale_2_mini">Usa 475 ml de vinagre blanco, o el polvo descalcificador Ninja disuelto en 1,1 L de agua.</string>
     <string name="care_descale_3_mini">Después sigue la guía de tu Mini: el recipiente y el aclarado cambian respecto a la máquina grande.</string>
+    <!-- Guest / Airbnb mode (Guest.kt, web/src/guest.ts) -->
+    <string name="set_tab_guest">Invitados</string>
+    <string name="guest_sec">Modo invitados / Airbnb</string>
+    <string name="guest_body">Bloquea Luxe en unas pocas bebidas para tus invitados. Molienda, intensidad y temperatura quedan como las dejaste; con tu PIN vuelves a salir.</string>
+    <string name="guest_pin">PIN de salida</string>
+    <string name="guest_pin_hint">4 cifras · 0000 hasta que pongas uno</string>
+    <string name="guest_pin_bad">El PIN debe tener 4 cifras</string>
+    <string name="guest_pin_saved">PIN guardado</string>
+    <string name="guest_drinks">Bebidas que ven los invitados</string>
+    <string name="guest_drinks_count">%1$d elegidas</string>
+    <string name="guest_note">Nota de bienvenida</string>
+    <string name="guest_note_ph">p. ej. Café fresco en el bote de la izquierda. ¡Disfruta!</string>
+    <string name="guest_start">Iniciar modo invitados</string>
+    <string name="guest_qr">Menú QR para la encimera</string>
+    <string name="guest_qr_body">Tus invitados lo escanean y abren tu menú en su móvil: tu café, sus ajustes y estas bebidas, solo lectura.</string>
+    <string name="guest_share">Compartir enlace</string>
+    <string name="guest_welcome">Bienvenidos</string>
+    <string name="guest_pick">Elige una bebida</string>
+    <string name="guest_bean">En la tolva</string>
+    <string name="guest_no_bean">Pregunta a tu anfitrión qué café hay</string>
+    <string name="guest_locked">Ajustes de tu anfitrión</string>
+    <string name="guest_host">Anfitrión</string>
+    <string name="guest_pin_title">PIN del anfitrión</string>
+    <string name="guest_pin_body">Escribe el PIN de 4 cifras para salir del modo invitados.</string>
+    <string name="guest_pin_wrong">PIN incorrecto</string>
+    <string name="guest_done">Volver al menú</string>
+    <string name="guest_card_title">Carta de cafés</string>
 </resources>

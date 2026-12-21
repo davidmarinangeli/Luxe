@@ -304,6 +304,15 @@ everything is still open.
   2026-12-15 test feedback: cold milk (froth null) means no steam; the glass draws the toppings (`GlassSpec.toppings`: cream dome,
   drizzle, cocoa/cinnamon dust, shavings, pistachios) once every layer is in; extras tiles share the full height; Italian amounts
   read "2 cc di …". Empty "Mine" is one centred card with the Cta (`mine_empty`).
+- Guest / Airbnb mode (2026-12-21, `data/Guest.kt`, `ui/screens/GuestScreen.kt`, web `guest.ts` + `screens/guest.tsx`):
+  keys `guest.on|pin|drinks|note` (PIN 4 digits, default 0000; drinks CSV, defaults filtered by `MachineProfile.supports`).
+  Settings → "Ospiti" tab (web: card in Settings) sets them and shows a QR menu: `https://davidmarinangeli.github.io/Luxe/#guest=<b64url JSON>`
+  (v, model, region, lang, bean, grind per allowed drink, strength, temp, drinks, note); Android shares the link, web copies
+  it or prints a card (`window.print`). Guest view: no rail, only the chosen drinks + bean (read-only) + note; grind/strength/
+  temp/good/recipe.single writes are refused while on; shot/recipe end → guest home, no coach/puck; 2 min idle → guest home;
+  the host leaves with the PIN pad. A `#guest=` visit on the web runs in an in-memory sandbox (`store.setSandbox`) and never
+  writes the visitor's localStorage ("Esci dal menu ospiti" drops the hash). Codec vector shared by `GuestTest` / `guest.test.ts`;
+  web QR encoder `qr.ts` (checked against ZXing, v1–40). Not yet seen on the phone.
 - Cloud builds: `./gradlew assembleRelease -Ptwin` makes "Luxe test" (`com.luxe.companion.test`), which installs
   next to the dock's app: a cloud build is signed with another debug key, so it cannot update the real app (the
   Mac's `~/.android/debug.keystore` signs that one). No Gemini key built in (type it on the dock), not device owner

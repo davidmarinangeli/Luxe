@@ -15,7 +15,8 @@ export type Route =
   | { name: 'inventory' }
   | { name: 'unlock' }
   | { name: 'mine'; id?: string; page?: number }
-  | { name: 'puck'; shot?: number; id?: string };
+  | { name: 'puck'; shot?: number; id?: string }
+  | { name: 'guest' };
 export type Go = (r: Route, replace?: boolean) => void;
 
 export const glyph = (dots: number) => '•'.repeat(Math.max(0, dots));

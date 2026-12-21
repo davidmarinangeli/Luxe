@@ -52,6 +52,8 @@ export const Icons = {
   ShoppingList: { p: ['M9 3.5h6v3H9z', 'M15 5h3v16H6V5h3', 'M9 11h.01M12 11h4M9 15h.01M12 15h4'], s: 1.9 },
   Water: { p: ['M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z'], s: 2 },
   Leaf: { p: ['M5 19c0-9 6-14 15-14 0 9-5 15-14 15', 'M5 19l7-7'], s: 2 },
+  Lock: { p: ['M6 11h12v9H6z', 'M8.5 11V8a3.5 3.5 0 0 1 7 0v3'], s: 2 },
+  Share: { p: ['M12 15V4', 'M8 8l4-4 4 4', 'M5 13v7h14v-7'], s: 2 },
 };
 export type IconName = keyof typeof Icons;
 

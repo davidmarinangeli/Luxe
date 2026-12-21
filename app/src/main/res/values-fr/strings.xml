@@ -1358,4 +1358,31 @@
     <string name="care_descale_how_mini">Quand DESCALE s\'allume : lancez le détartrage. ~90 min.</string>
     <string name="care_descale_2_mini">Utilisez 475 ml de vinaigre blanc, ou la poudre détartrante Ninja dissoute dans 1,1 L d\'eau.</string>
     <string name="care_descale_3_mini">Suivez ensuite le guide de votre Mini : le récipient et le rinçage diffèrent du grand modèle.</string>
+    <!-- Guest / Airbnb mode (Guest.kt, web/src/guest.ts) -->
+    <string name="set_tab_guest">Invités</string>
+    <string name="guest_sec">Mode invités / Airbnb</string>
+    <string name="guest_body">Verrouille Luxe sur quelques boissons pour tes invités. Mouture, intensité et température restent comme tu les as réglées ; ton code PIN te fait sortir.</string>
+    <string name="guest_pin">Code PIN de sortie</string>
+    <string name="guest_pin_hint">4 chiffres · 0000 tant que tu n’en choisis pas</string>
+    <string name="guest_pin_bad">Le code PIN doit avoir 4 chiffres</string>
+    <string name="guest_pin_saved">Code PIN enregistré</string>
+    <string name="guest_drinks">Boissons visibles par les invités</string>
+    <string name="guest_drinks_count">%1$d choisies</string>
+    <string name="guest_note">Mot d’accueil</string>
+    <string name="guest_note_ph">ex. Café frais dans le bocal de gauche. Bonne dégustation !</string>
+    <string name="guest_start">Lancer le mode invités</string>
+    <string name="guest_qr">Menu QR pour le comptoir</string>
+    <string name="guest_qr_body">Tes invités le scannent et ouvrent ton menu sur leur téléphone : ton café, ses réglages et ces boissons, en lecture seule.</string>
+    <string name="guest_share">Partager le lien</string>
+    <string name="guest_welcome">Bienvenue</string>
+    <string name="guest_pick">Choisis une boisson</string>
+    <string name="guest_bean">Dans le réservoir</string>
+    <string name="guest_no_bean">Demande à ton hôte quel café est dedans</string>
+    <string name="guest_locked">Réglages de ton hôte</string>
+    <string name="guest_host">Hôte</string>
+    <string name="guest_pin_title">Code PIN de l’hôte</string>
+    <string name="guest_pin_body">Saisis le code PIN à 4 chiffres pour quitter le mode invités.</string>
+    <string name="guest_pin_wrong">Code PIN erroné</string>
+    <string name="guest_done">Retour au menu</string>
+    <string name="guest_card_title">Carte des cafés</string>
 </resources>

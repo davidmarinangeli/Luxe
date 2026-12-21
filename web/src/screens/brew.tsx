@@ -12,6 +12,7 @@ import { TEMPS } from '../coach';
 import { BackNext, Dial, Ghost, Icon, Lab, LinkAction, MachineDisplay, NumberDisc, StepRail, Tag, useDock } from '../ui';
 import { brewClip, brewSpot, ClipButton, ClipOverlay, GuidePhoto, type ClipRef } from '../guide';
 import { basketShort, glyph, outOf, strengthsOf, type Go } from '../nav';
+import { guestActive } from '../guest';
 
 /** "**18 g**" in strings.xml → bold, as on the phone. */
 export function Rich({ text }: { text: string }) {
@@ -31,7 +32,9 @@ export function Header({ title, back, onBack, children }: { title: string; back?
 }
 
 /** Basket, dose → output, intensity ⇄, temp ⇄: the header tags of the brew guide and the timer. */
-export function BrewTags({ d, cycle = true, grind }: { d: Drink; cycle?: boolean; grind?: number }) {
+export function BrewTags({ d, cycle: cycleProp = true, grind }: { d: Drink; cycle?: boolean; grind?: number }) {
+  // A guest reads the host's intensity and temperature; they do not cycle.
+  const cycle = cycleProp && !guestActive();
   const [strS, setStr] = useSetting(`strength.${d.id}`, String(d.defaultStrength));
   const [temp, setTemp] = useSetting(tempKey(), 'M');
   const opts = strengthsOf(d);
@@ -113,7 +116,7 @@ export function Brew({ d, p, from, step = 0, go }: { d: Drink; p: Profile; from?
           {/* The grinder's ear: a full grind (or its end beep) heard moves on to tamping, as on the phone. */}
           {s.grind ? <StepEar kind="grind" active={!last} onDone={() => setOpen((o) => (steps[o]?.grind ? o + 1 : o))} /> : null}
           {/* After tamping is when the before-brew puck photo makes sense. */}
-          {s.tamp && geminiKey() ? <button class="link-action extra" onClick={() => go({ name: 'puck', id: d.id })}><Icon name="Camera" size={18} /><span>{t('step_puck_photo')}</span></button> : null}
+          {s.tamp && geminiKey() && !guestActive() ? <button class="link-action extra" onClick={() => go({ name: 'puck', id: d.id })}><Icon name="Camera" size={18} /><span>{t('step_puck_photo')}</span></button> : null}
           <BackNext backLabel={t('brew_back')} onBack={open > 0 ? () => setOpen(open - 1) : undefined}
             next={last ? t('start_timer') : t('brew_next')}
             onNext={() => (last ? go({ name: 'timer', id: d.id, from }) : setOpen(open + 1))} />
