@@ -1063,6 +1063,7 @@
     <string name="set_audio_share">Sdílet nahrávky (%1$d)</string>
     <string name="set_audio_sharing">Balím…</string>
     <string name="set_audio_share_hint">Nahrávky k odeslání pro ladění</string>
+    <string name="set_audio_share_failed">Nahrávky nelze sdílet</string>
     <string name="set_ai_sec">Gemini AI (volitelné)</string>
     <string name="set_ai_key">Gemini API klíč</string>
     <string name="set_ai_key_unset">Nenastaveno · aplikace běží 100% offline</string>

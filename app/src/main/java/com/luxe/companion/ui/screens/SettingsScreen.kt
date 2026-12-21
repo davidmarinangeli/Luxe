@@ -362,6 +362,7 @@ private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>) {
         val scope = rememberCoroutineScope()
         val count by produceState(0, s) { value = withContext(Dispatchers.IO) { vm.recordingsCount() } }
         var zipping by remember { mutableStateOf(false) }
+        val failText = stringResource(R.string.set_audio_share_failed)
         if (count > 0) {
             SettingRow(stringResource(R.string.set_audio_share_hint)) {
                 Ghost(
@@ -372,14 +373,8 @@ private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>) {
                             scope.launch {
                                 val zip = withContext(Dispatchers.IO) { runCatching { vm.recordingsZip() }.getOrNull() }
                                 zipping = false
-                                if (zip != null) {
-                                    val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", zip)
-                                    val send = android.content.Intent(android.content.Intent.ACTION_SEND)
-                                        .setType("application/zip")
-                                        .putExtra(android.content.Intent.EXTRA_STREAM, uri)
-                                        .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    runCatching { ctx.startActivity(android.content.Intent.createChooser(send, null)) }
-                                }
+                                val shared = zip != null && runCatching { shareZip(ctx, zip) }.isSuccess
+                                if (!shared) android.widget.Toast.makeText(ctx, failText, android.widget.Toast.LENGTH_LONG).show()
                             }
                         }
                     },
@@ -560,4 +555,22 @@ private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
             fill = true,
         ) { onChange(it == 1) }
     }
+}
+
+/**
+ * Hands the recordings zip to the system share sheet. [ctx] is the locale context from createConfigurationContext, not
+ * the activity (issue #24: without FLAG_ACTIVITY_NEW_TASK the start threw and the button did nothing), so the chooser
+ * starts a new task; the read grant travels on the ClipData to whichever app is picked.
+ */
+internal fun shareZip(ctx: android.content.Context, zip: java.io.File) {
+    val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", zip)
+    val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+        .setType("application/zip")
+        .putExtra(android.content.Intent.EXTRA_STREAM, uri)
+        .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    send.clipData = android.content.ClipData.newRawUri(zip.name, uri)
+    ctx.startActivity(
+        android.content.Intent.createChooser(send, null)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION),
+    )
 }
