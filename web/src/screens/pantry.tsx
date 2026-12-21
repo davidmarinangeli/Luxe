@@ -66,7 +66,7 @@ export function Inventory({ go }: { go: Go }) {
       </Head>
       <div class="shelves">
         {Object.keys(M.shelves).map((s) => (
-          <section class={`glass shelf ${s}`} key={s}>
+          <section class={`glass inv-shelf inv-${s}`} key={s}>
             <Lab>{t(M.shelves[s])}</Lab>
             <div class="ticks">
               {M.ingredients.filter((i) => i.shelf === s).map((i) => (
