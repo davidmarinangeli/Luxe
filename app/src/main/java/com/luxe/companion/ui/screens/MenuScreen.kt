@@ -1,7 +1,6 @@
 package com.luxe.companion.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -13,15 +12,18 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import com.luxe.companion.ui.components.fitOneLine
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,6 +48,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -55,6 +58,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
@@ -62,13 +66,17 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
 import com.luxe.companion.data.BrewPrefs
+import com.luxe.companion.data.Guest
 import com.luxe.companion.data.Ingredient
 import com.luxe.companion.data.MenuKind
+import com.luxe.companion.data.Need
 import com.luxe.companion.data.Pantry
 import com.luxe.companion.data.Shelf
 import com.luxe.companion.data.machine.Category
@@ -82,12 +90,14 @@ import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.Lab
 import com.luxe.companion.ui.components.LinkAction
 import com.luxe.companion.ui.components.LuxeIcon
+import com.luxe.companion.ui.components.RoundIcon
 import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.drinkName
 import com.luxe.companion.ui.components.glass
 import com.luxe.companion.ui.components.glassOf
 import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.theme.Jakarta
+import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalLuxe
 import com.luxe.companion.ui.theme.LocalMachineProfile
 import kotlinx.coroutines.launch
@@ -103,115 +113,226 @@ fun menuDrinks(): List<Drink> {
     }
 }
 
-/** "4 more with vanilla syrup · 2 with chai": the quiet line at the end of the Menu, or null when nothing waits. */
+/** What a recipe lacks, in words: "vanilla syrup", "honey, cinnamon", "vanilla syrup + 4 more"; null when nothing. */
 @Composable
-private fun unlockLine(unlocks: List<Pair<Ingredient, List<Drink>>>): String? {
-    if (unlocks.isEmpty()) return null
-    val parts = unlocks.take(2).mapIndexed { i, (ing, ds) ->
-        val name = stringResource(ing.nameRes).lowercase()
-        if (i == 0) stringResource(R.string.menu_more_with, ds.size, name) else stringResource(R.string.menu_with, ds.size, name)
-    }
-    return parts.joinToString(" · ").replaceFirstChar { it.uppercase() }
+internal fun needsText(missing: List<Need>): String? {
+    if (missing.isEmpty()) return null
+    val locale = LocalAppLocale.current
+    // German nouns keep their capital.
+    val names = missing.map { stringResource(it.alts.first().nameRes).let { n -> if (locale.language == "de") n else n.lowercase(locale) } }
+    return if (names.size <= 2) names.joinToString(", ") else stringResource(R.string.menu_needs_more, names.first(), names.size - 1)
 }
 
+/** One cell of the Menu's shelf. */
+private sealed interface Cell {
+    data class Recipe(val drink: Drink, val missing: List<Need>) : Cell
+    data object New : Cell
+    data class Unlock(val item: Ingredient, val count: Int) : Cell
+    data object All : Cell
+}
+
+/** Three cells under each other; [start] = the first column of its group. */
+private class Shelf3(val kind: MenuKind?, val start: Boolean, val cells: List<Cell>)
+
 /**
- * The Menu (owner, 2026-12-15, revised after the first test on the dock): opens in place on Home, under the same
- * chip bar, and scrolls sideways like every other list. Drinks are grouped by kind, never by source; a row of small
- * kind chips jumps to a group and follows the scroll. Drinks missing an ingredient are hidden; the last card says what
- * would bring some back and opens the unlock view.
+ * The Menu (owner, 2026-12-21, "B · Shelf"): opens in place on Home, under the same chip bar, and scrolls sideways like
+ * every other list. Compact cells, three rows, the glass at the left, grouped by kind; kind chips jump to a group and
+ * follow the scroll. The switch shows what My inventory can make or every recipe: one that misses something is dimmed,
+ * names what it needs, and still opens.
  */
 @Composable
 fun MenuPanel(
     vm: LuxeViewModel, modifier: Modifier, onDrink: (Drink) -> Unit, onInventory: () -> Unit, onUnlock: () -> Unit,
     onNewDrink: () -> Unit = {},
 ) {
-    val c = LocalLuxe.current
     val settings by vm.settings.collectAsState()
+    val ready by vm.settingsReady.collectAsState()
     val all = menuDrinks()
     val have = remember(settings) { Pantry.have(settings) }
-    val shown = all.filter { Pantry.missing(it, have).isEmpty() }
-    val unlocks = remember(all, have) { Pantry.unlocks(all, have) }
-    val sections = MenuKind.entries.map { k -> k to shown.filter { Pantry.kind(it) == k } }.filter { it.second.isNotEmpty() }
-    // Columns of two tiles; each kind starts a new column so a chip can jump to it.
-    val columns = sections.flatMap { (k, ds) -> ds.chunked(2).map { k to it } }
-    // Item 0 is the tile for a new drink of your own ("Mine" moved here from Home, 2026-12-15).
-    val startCol = sections.map { (k, _) -> 1 + columns.indexOfFirst { it.first == k } }
-    val state = rememberLazyListState()
-    val scope = rememberCoroutineScope()
-    val current by remember(columns) {
-        derivedStateOf { columns.getOrNull(state.firstVisibleItemIndex - 1)?.first ?: sections.firstOrNull()?.first }
+    val every = Pantry.showAll(settings)
+    // Opening the Menu settles that first choice, so ticking the first item later does not hide the other recipes.
+    LaunchedEffect(ready) {
+        val now = vm.settings.value
+        if (ready && Pantry.ALL_KEY !in now) vm.put(Pantry.ALL_KEY, if (Pantry.showAll(now)) "1" else "0")
     }
-    val gap = 12.dp
-    val pad = 14.dp
+    val inKitchen = remember(all, have) { all.filter { Pantry.missing(it, have).isEmpty() } }
+    val groups = remember(all, have, every) { Pantry.groups(if (every) all else inKitchen, have) }
+    val columns = remember(groups) {
+        val shelf = groups.map { (kind, drinks) ->
+            kind to drinks.map { Cell.Recipe(it, Pantry.missing(it, have)) } + (if (kind == MenuKind.MINE) listOf(Cell.New) else emptyList())
+        }
+        val rest = if (every || inKitchen.size == all.size) emptyList()
+        else listOf(null to Pantry.unlocks(all, have).take(2).map { (item, ds) -> Cell.Unlock(item, ds.size) } + Cell.All)
+        (shelf + rest).flatMap { (kind, cells) -> cells.chunked(3).mapIndexed { i, three -> Shelf3(kind, i == 0, three) } }
+    }
+    val chips = groups.filter { it.second.isNotEmpty() }
+    val state = rememberLazyListState()
+    val chipState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val groupGap = with(LocalDensity.current) { 12.dp.roundToPx() }
+    val edgePx = with(LocalDensity.current) { 60.dp.roundToPx() }
+    // A tapped chip stays lit until the shelf is dragged: a group near the end cannot reach the left edge.
+    var tapped by remember(every) { mutableStateOf<MenuKind?>(null) }
+    val dragged by state.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(dragged) { if (dragged) tapped = null }
+    val inView by remember(columns) {
+        derivedStateOf {
+            // The last column that starts at the left edge or before it.
+            val first = state.layoutInfo.visibleItemsInfo.lastOrNull { it.offset <= edgePx }?.index ?: 0
+            val kind = columns.getOrNull(first)?.kind
+            if (chips.any { it.first == kind }) kind else chips.firstOrNull()?.first
+        }
+    }
+    val current = tapped?.takeIf { t -> chips.any { it.first == t } } ?: inView
+    // The lit chip follows the list into view.
+    LaunchedEffect(current) { chips.indexOfFirst { it.first == current }.takeIf { it >= 0 }?.let { chipState.animateScrollToItem(it) } }
+    fun mode(all: Boolean) {
+        vm.put(Pantry.ALL_KEY, if (all) "1" else "0")
+        scope.launch { state.scrollToItem(0) }
+    }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth().height(40.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(sections.size) { i ->
-                    val (k, ds) = sections[i]
-                    KindChip(stringResource(k.nameRes), ds.size, k == current) {
-                        scope.launch { state.animateScrollToItem(startCol[i]) }
-                    }
-                }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.glass(23.dp).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                ModeButton(stringResource(R.string.menu_inventory), inKitchen.size, !every) { mode(false) }
+                ModeButton(stringResource(R.string.menu_all), all.size, every) { mode(true) }
             }
-        }
-        if (shown.isEmpty()) {
-            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                PantryCard(have.size, unlocks, Modifier.weight(1f).fillMaxHeight(), onInventory, onUnlock, empty = true)
-                NewDrinkTile(Modifier.width(220.dp).fillMaxHeight(), onNewDrink)
-            }
-            return@Column
-        }
-        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-            val density = LocalDensity.current
-            val tileW = (maxWidth - gap * 3) / 3.4f
-            val textW = with(density) { (tileW - pad * 2).roundToPx() }
-            val names = shown.map { drinkName(it) }
-            val specs = shown.map { tileSpec(it).text }
-            val nameOne = fitOneLine(names, textW, 17.sp, 15.sp)
-            val nameSize = nameOne ?: 16.sp
-            val nameLines = if (nameOne != null) 1 else 2
-            val specOne = fitOneLine(specs, textW, 14.sp, 13.sp, heading = false)
-            val specSize = specOne ?: 14.sp
-            val specLines = if (specOne != null) 1 else 2
-            val tileH = (maxHeight - gap) / 2
-            val textH = (nameSize.value * 1.15f * nameLines).dp + 3.dp + (specSize.value * 1.25f * specLines).dp
-            val stage = tileH - 12.dp - 14.dp - textH - 6.dp
-            val tallest = shown.maxOfOrNull { glassOf(it).h } ?: 1f
-            val scale = ((stage.value - 14f) / tallest).coerceIn(.4f, 1.25f)
-            val back = state.canScrollBackward
-            val more = state.canScrollForward
+            RoundIcon(Icons.ShoppingList, stringResource(R.string.inv_edit), size = 46.dp, onClick = onInventory)
             LazyRow(
-                Modifier.fillMaxSize()
-                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                    .drawWithContent {
-                        drawContent()
-                        val edge = 48.dp.toPx() / size.width
-                        drawRect(
-                            Brush.horizontalGradient(
-                                0f to (if (back) Color.Transparent else Color.Black), edge to Color.Black,
-                                1f - edge to Color.Black, 1f to (if (more) Color.Transparent else Color.Black),
-                            ),
-                            blendMode = BlendMode.DstIn,
-                        )
-                    },
-                state = state,
-                horizontalArrangement = Arrangement.spacedBy(gap),
+                Modifier.weight(1f).fadeSides(back = false, more = chipState.canScrollForward, edge = 32.dp),
+                state = chipState, horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                item(key = "pantry") { PantryCard(have.size, unlocks, Modifier.width(tileW * 1.4f).fillMaxHeight(), onInventory, onUnlock) }
-                item(key = "new") { NewDrinkTile(Modifier.width(tileW * .8f).fillMaxHeight(), onNewDrink) }
-                itemsIndexed(columns, key = { _, col -> col.second.first().id }) { ci, (_, col) ->
-                    Column(Modifier.width(tileW).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
-                        col.forEachIndexed { k, d ->
-                            DrinkTile(
-                                d, (ci * 2 + k) % 8, scale, nameSize, nameLines, specSize, specLines,
-                                Modifier.fillMaxWidth().weight(1f), eyebrow = stringResource(Pantry.source(d).nameRes),
-                            ) { onDrink(d) }
+                items(chips, key = { it.first }) { (kind, drinks) ->
+                    KindChip(stringResource(kind.nameRes), drinks.size, kind == current) {
+                        tapped = kind
+                        scope.launch {
+                            val i = columns.indexOfFirst { it.kind == kind }
+                            state.animateScrollToItem(i, if (i > 0) groupGap else 0)
                         }
-                        if (col.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
             }
+        }
+        LazyRow(
+            Modifier.fillMaxWidth().weight(1f).fadeSides(state.canScrollBackward, state.canScrollForward),
+            state = state,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            itemsIndexed(columns) { i, col ->
+                Column(
+                    Modifier.padding(start = if (col.start && i > 0) 12.dp else 0.dp).width(232.dp).fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val slot = Modifier.fillMaxWidth().weight(1f)
+                    for (cell in col.cells) when (cell) {
+                        is Cell.Recipe -> RecipeCell(cell.drink, needsText(cell.missing), slot) { onDrink(cell.drink) }
+                        Cell.New -> ActCell(stringResource(R.string.my_new), slot, onClick = onNewDrink) {
+                            Disc(LocalLuxe.current.fill) { LuxeIcon(Icons.Plus, 20.dp, LocalLuxe.current.onFill) }
+                        }
+                        is Cell.Unlock -> ActCell(stringResource(cell.item.nameRes), slot, stringResource(R.string.unlock_title), onUnlock) {
+                            Disc { H("+${cell.count}", 16.sp, color = LocalLuxe.current.acc, tabular = true, maxLines = 1) }
+                        }
+                        Cell.All -> ActCell(stringResource(R.string.menu_all_recipes), slot, onClick = { mode(true) }) {
+                            Disc { LuxeIcon(Icons.Book, 20.dp, LocalLuxe.current.acc) }
+                        }
+                    }
+                    repeat(3 - col.cells.size) { Spacer(slot) }
+                }
+            }
+        }
+    }
+}
+
+/** Fades the left and right edge of a sideways list while there is more that way. */
+private fun Modifier.fadeSides(back: Boolean, more: Boolean, edge: Dp = 48.dp) = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val e = edge.toPx() / size.width
+        drawRect(
+            Brush.horizontalGradient(
+                0f to (if (back) Color.Transparent else Color.Black), e to Color.Black,
+                1f - e to Color.Black, 1f to (if (more) Color.Transparent else Color.Black),
+            ),
+            blendMode = BlendMode.DstIn,
+        )
+    }
+
+/** One side of the Menu's switch: its name and how many recipes it holds. */
+@Composable
+private fun ModeButton(label: String, count: Int, on: Boolean, onClick: () -> Unit) {
+    val c = LocalLuxe.current
+    Row(
+        Modifier.press(onClick = onClick).height(40.dp).clip(RoundedCornerShape(20.dp)).background(if (on) c.inv else Color.Transparent)
+            .semantics { selected = on }.padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Txt(label, size = 14.sp, weight = if (on) FontWeight.Bold else FontWeight.SemiBold, color = if (on) c.onInv else c.soft, maxLines = 1)
+        H(count.toString(), 14.sp, color = if (on) c.fill else c.mute, tabular = true, maxLines = 1)
+    }
+}
+
+/** A recipe on the shelf: glass, name, and its sizes or what it still needs. */
+@Composable
+private fun RecipeCell(drink: Drink, needs: String?, modifier: Modifier, onClick: () -> Unit) {
+    val c = LocalLuxe.current
+    val spec = remember(drink) { glassOf(drink) }
+    CellFrame(modifier, onClick, glass = {
+        DrinkGlass(
+            spec, minOf(.72f, 44f / spec.h), Modifier.align(Alignment.BottomCenter).alpha(if (needs != null) .42f else 1f),
+            steam = false, glow = false, pour = false,
+        )
+    }) {
+        H(drinkName(drink), 16.sp, color = if (needs != null) c.soft else c.ink, maxLines = 2, minSize = 13.sp)
+        // The longest names and needs give up a little size rather than a word.
+        Txt(if (needs != null) "+ $needs" else tileSpec(drink).text, size = 14.sp, color = c.soft, maxLines = 2, lineHeight = 1.15.em, minSize = 12.sp)
+    }
+}
+
+/** A cell that does something else: a new drink, what one more item would add, every recipe. */
+@Composable
+private fun ActCell(title: String, modifier: Modifier, sub: String? = null, onClick: () -> Unit, disc: @Composable BoxScope.() -> Unit) {
+    val c = LocalLuxe.current
+    CellFrame(modifier, onClick, glass = disc) {
+        H(title, 16.sp, maxLines = 2, minSize = 14.sp)
+        if (sub != null) Txt(sub, size = 14.sp, color = c.soft, maxLines = 1, minSize = 12.sp)
+    }
+}
+
+@Composable
+private fun CellFrame(modifier: Modifier, onClick: () -> Unit, glass: @Composable BoxScope.() -> Unit, text: @Composable ColumnScope.() -> Unit) {
+    Row(
+        modifier.press(onClick = onClick).glass(18.dp).padding(start = 6.dp, end = 8.dp, top = 2.dp, bottom = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(64.dp, 60.dp), content = glass)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp), content = text)
+    }
+}
+
+@Composable
+private fun BoxScope.Disc(color: Color = LocalLuxe.current.chip, content: @Composable BoxScope.() -> Unit) {
+    Box(Modifier.align(Alignment.Center).size(40.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center, content = content)
+}
+
+/** On a recipe: what the inventory lacks for it, and "I have it" to tick it without leaving. Guests never see it. */
+@Composable
+internal fun MissingBar(vm: LuxeViewModel, drink: Drink, settings: Map<String, String>) {
+    val c = LocalLuxe.current
+    val missing = Pantry.missing(drink, Pantry.have(settings))
+    val text = needsText(missing)
+    if (text == null || Guest.isOn(settings)) return
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.chip).border(1.dp, c.line, RoundedCornerShape(16.dp))
+            .padding(start = 16.dp, end = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Txt(stringResource(R.string.menu_needs, text), Modifier.weight(1f), size = 15.sp, maxLines = 2, lineHeight = 19.sp, minSize = 13.sp)
+        LinkAction(stringResource(if (missing.size > 1) R.string.unlock_have_all else R.string.unlock_have), arrow = false) {
+            missing.forEach { vm.put(it.alts.first().key, "1") }
         }
     }
 }
@@ -231,35 +352,7 @@ private fun KindChip(label: String, count: Int, on: Boolean, onClick: () -> Unit
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Txt(label, size = 15.sp, weight = FontWeight.SemiBold, color = if (on) c.onInv else c.ink, maxLines = 1)
-        H(count.toString(), 14.sp, color = if (on) c.acc else c.mute, tabular = true, maxLines = 1)
-    }
-}
-
-/**
- * My inventory and One item away in one card, first in the Menu (owner, 2026-12-16: "they talk about the same thing").
- * How many items are ticked, what one more would bring back, and both ways in.
- */
-@Composable
-private fun PantryCard(
-    ticked: Int, unlocks: List<Pair<Ingredient, List<Drink>>>, modifier: Modifier,
-    onInventory: () -> Unit, onUnlock: () -> Unit, empty: Boolean = false,
-) {
-    val c = LocalLuxe.current
-    Column(modifier.glass(24.dp).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Lab(stringResource(R.string.menu_inventory), Modifier.weight(1f), color = c.acc)
-            Txt(stringResource(R.string.inv_count, ticked), size = 14.sp, color = c.mute, maxLines = 1, minSize = 12.sp)
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            val line = unlockLine(unlocks)
-            if (!empty && line != null) Txt(stringResource(R.string.unlock_title), size = 14.sp, color = c.mute, maxLines = 1)
-            Txt(
-                if (empty) stringResource(R.string.menu_empty) else line ?: stringResource(R.string.unlock_none),
-                size = 17.sp, weight = FontWeight.SemiBold, color = c.ink, lineHeight = 23.sp, minSize = 14.sp,
-            )
-        }
-        Ghost(stringResource(R.string.inv_edit), height = 48.dp, icon = Icons.ShoppingList, onClick = onInventory)
-        if (unlocks.isNotEmpty()) LinkAction(stringResource(R.string.menu_unlock), onClick = onUnlock)
+        H(count.toString(), 14.sp, color = if (on) c.fill else c.mute, tabular = true, maxLines = 1)
     }
 }
 

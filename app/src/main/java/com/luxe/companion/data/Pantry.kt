@@ -7,8 +7,8 @@ import com.luxe.companion.data.machine.Drink
 
 /**
  * My inventory (owner, 2026-12-15 redesign): generic ingredients ticked in a list, a brand or note optional per item.
- * The Menu shows only the recipes whose ingredients are all ticked; the rest wait behind one quiet line that says
- * what would unlock them. Beans are not here: they keep their own section.
+ * The Menu shows the recipes whose ingredients are all ticked, or every recipe with the ones missing something dimmed
+ * ([Pantry.ALL_KEY]). Beans are not here: they keep their own section.
  *
  * Stored in the `setting` table, no schema change: `inv.<id>` = "1" in the kitchen, "0" not; absent = [Ingredient.default].
  * `inv.<id>.note` = the brand or note.
@@ -215,5 +215,28 @@ object Pantry {
             byItem.getOrPut(miss[0].alts.first()) { mutableListOf() } += d
         }
         return byItem.entries.map { it.key to it.value.toList() }.sortedByDescending { it.second.size }
+    }
+
+    /** "1" = the Menu shows every recipe, "0" = only what My inventory can make. */
+    const val ALL_KEY = "menu.all"
+
+    /** Until it is chosen: every recipe while nobody has touched the inventory (it would show 9 of 42 otherwise). */
+    fun showAll(settings: Map<String, String>): Boolean =
+        settings[ALL_KEY]?.let { it == "1" } ?: Ingredient.entries.none { it.key in settings }
+
+    /** How many recipes the Menu holds as it is set now. */
+    fun menuCount(drinks: List<Drink>, settings: Map<String, String>): Int =
+        if (showAll(settings)) drinks.size else have(settings).let { h -> drinks.count { missing(it, h).isEmpty() } }
+
+    /**
+     * The Menu's groups by kind, inside each the drinks that lack the least first. "Yours" is always there, for its "New
+     * drink" cell: first with drinks of one's own, last without.
+     */
+    fun groups(drinks: List<Drink>, have: Set<Ingredient>): List<Pair<MenuKind, List<Drink>>> {
+        val (yours, rest) = MenuKind.entries
+            .map { k -> k to drinks.filter { kind(it) == k }.sortedBy { missing(it, have).size } }
+            .partition { it.first == MenuKind.MINE }
+        val filled = rest.filter { it.second.isNotEmpty() }
+        return if (yours.single().second.isEmpty()) filled + yours else yours + filled
     }
 }

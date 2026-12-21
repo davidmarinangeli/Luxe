@@ -150,7 +150,7 @@ fun MainScreen(
     val made = settings[Usual.MADE_KEY]
     val picks = remember(shots, made, profile, MyDrinks.all) { Usual.picks(shots, Usual.parseMade(made), now, profile) }
     val menuAll = menuDrinks()
-    val menuCount = remember(menuAll, settings) { Pantry.have(settings).let { h -> menuAll.count { Pantry.missing(it, h).isEmpty() } } }
+    val menuCount = remember(menuAll, settings) { Pantry.menuCount(menuAll, settings) }
 
     val toggleTheme = { vm.put("theme", if (vm.settings.value["theme"] == "light") "dark" else "light") }
     val beanW = 268.dp
@@ -293,23 +293,6 @@ private fun usualMeta(p: Usual.Pick, now: Long): String {
         0 -> stringResource(R.string.usual_meta_today, p.count, formatClockTime(then, LocalAppLocale.current, LocalClock24h.current))
         1 -> stringResource(R.string.usual_meta_yesterday, p.count)
         else -> stringResource(R.string.usual_meta_days, p.count, days)
-    }
-}
-
-/** "Mine": the tile that opens the editor for a new drink (first column of the Menu). */
-@Composable
-internal fun NewDrinkTile(modifier: Modifier, onClick: () -> Unit) {
-    val c = LocalLuxe.current
-    Column(
-        modifier.glass(22.dp).press(onClick = onClick).padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-    ) {
-        Box(Modifier.size(64.dp).clip(CircleShape).background(c.fill), contentAlignment = Alignment.Center) {
-            LuxeIcon(Icons.Plus, 30.dp, c.onFill)
-        }
-        TileName(stringResource(R.string.my_new), 19.sp, 2, align = TextAlign.Center)
-        Txt(stringResource(R.string.my_new_sub), size = 14.sp, color = c.mute, align = TextAlign.Center, lineHeight = 19.sp)
     }
 }
 
@@ -547,7 +530,7 @@ internal fun DrinkTile(
     modifier: Modifier,
     usual: Boolean = false,
     strength: Strength = drink.defaultStrength,
-    /** Small top-left label (the Menu shows where a recipe comes from). */
+    /** Small top-left label. */
     eyebrow: String? = null,
     /** Quiet third line (Home's usual: "18× · today 8:10"). */
     meta: String? = null,

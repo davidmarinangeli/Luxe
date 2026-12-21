@@ -13,6 +13,7 @@
     "test": "npm run strings && vitest run",
     "check:ear": "node scripts/ear-check.mjs",
     "check:puck": "node scripts/puck-check.mjs",
+    "check:menu": "node scripts/menu-check.mjs",
     "check:inventory": "node scripts/inventory-check.mjs",
     "check:guide": "node scripts/guide-check.mjs",
     "check:gemini": "node scripts/gemini-check.mjs",
