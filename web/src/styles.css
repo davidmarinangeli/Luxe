@@ -1121,3 +1121,12 @@ button.step-ear { align-self: flex-start; }
   .no-print { display: none !important; }
   .pin-over { background: none !important; position: static; }
 }
+
+/* Shared custom drinks (#drink=…): the share card and the import preview. */
+.share-card .row { display: flex; gap: 10px; flex-wrap: wrap; }
+.sum-row.static { cursor: default; }
+.mine.import .mine-content { overflow-y: auto; }
+.import-steps { margin: 0; padding: 0 0 0 22px; display: flex; flex-direction: column; gap: 8px; }
+.import-steps li { display: flex; flex-direction: column; gap: 2px; font-size: 16px; }
+.import-steps li::marker { color: var(--acc); font-weight: 700; }
+.import-bad { max-width: 520px; margin: 40px auto; padding: 22px; border-radius: 24px; display: flex; flex-direction: column; gap: 12px; }

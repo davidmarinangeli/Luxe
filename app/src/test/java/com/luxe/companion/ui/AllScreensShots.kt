@@ -65,10 +65,13 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.LocalDate
 
-/** The community recipes added on 2026-12-11, rendered at their third step (the glass part filled). */
+/** The community recipes added on 2026-12-11 and 2026-12-21, rendered at their third step (the glass part filled). */
 private val NEW_RECIPES = listOf(
     "cr_cortado", "cr_marocchino", "cr_mocha", "cr_honey_cinnamon", "cr_caramel_macchiato", "cr_affogato", "cr_shakerato",
     "cr_freddo_cappuccino", "cr_spanish_latte", "cr_oatmeal_cookie", "cr_espresso_tonic", "cr_dirty_chai", "cr_london_fog",
+    "cr_cookie_butter", "cr_white_mocha", "cr_pistachio_latte", "cr_dirty_matcha", "cr_proffee", "cr_espresso_martini",
+    "cr_maple_latte", "cr_cheesecake_foam", "cr_vietnamese_iced", "cr_salted_caramel_cold", "cr_pumpkin_cream",
+    "cr_vanilla_sweet_cold_brew", "cr_lavender_oat", "cr_cinnamon_dolce", "cr_iced_mocha", "cr_flat_white_cafe", "cr_irish_cream",
 ).map { "rc_$it" }
 
 /**

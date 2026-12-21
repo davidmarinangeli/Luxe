@@ -135,6 +135,6 @@ object Guest {
         )
     }
 
-    private fun b64(text: String) = Base64.getUrlEncoder().withoutPadding().encodeToString(text.toByteArray(Charsets.UTF_8))
-    private fun unb64(text: String) = String(Base64.getUrlDecoder().decode(text.trimEnd('=')), Charsets.UTF_8)
+    internal fun b64(text: String) = Base64.getUrlEncoder().withoutPadding().encodeToString(text.toByteArray(Charsets.UTF_8))
+    internal fun unb64(text: String) = String(Base64.getUrlDecoder().decode(text.trimEnd('=')), Charsets.UTF_8)
 }

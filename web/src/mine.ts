@@ -5,6 +5,7 @@
 import { t, tp } from './i18n';
 import { M, registerDrinks, type Drink } from './machine';
 import { del, get, set, storeKeys } from './store';
+import { URL_BASE, b64url, unb64url } from './guest';
 
 export interface Extra { k: string; t: number; x: string }
 export interface MyDrink {
@@ -66,12 +67,56 @@ export function myDrinks(): MyDrink[] {
 }
 export const findMine = (id?: string | null) => (id ? (get(PREFIX + id) ? decode(id, get(PREFIX + id)!) : null) : null);
 export function saveMine(m: MyDrink) {
-  const tidy = (l: Extra[]) => l.map((e) => ({ ...e, x: e.x.trim() })).filter((e) => e.k !== 'OTHER' || e.x);
-  const c = { ...m, name: m.name.trim(), cup: tidy(m.cup), top: tidy(m.top) };
+  const c = clean(m);
   set(PREFIX + c.id, encode(c));
   return c;
 }
 export const deleteMine = (id: string) => del(PREFIX + id);
+
+/** As saved: trimmed words, and no "other" left without any (MyDrinks.clean on the phone). */
+export function clean(m: MyDrink): MyDrink {
+  const tidy = (l: Extra[]) => l.map((e) => ({ ...e, x: e.x.trim() })).filter((e) => e.k !== 'OTHER' || e.x);
+  return { ...m, name: m.name.trim(), cup: tidy(m.cup), top: tidy(m.top) };
+}
+
+/*
+ * Share link (MyDrinks.shareCode on the phone): URL_BASE#drink=<payload>, the payload being base64url (no padding) of the
+ * stored JSON with "v":1 first. Opening it shows a preview with "Add to my drinks"; nothing is saved before that.
+ */
+export const SHARE_VERSION = 1;
+export const shareCode = (m: MyDrink) => b64url(`{"v":${SHARE_VERSION},` + encode(clean(m)).slice(1));
+export const shareUrl = (m: MyDrink) => `${URL_BASE}#drink=${shareCode(m)}`;
+
+/** The drink in a share payload under a fresh id, or null: broken, newer, or something the editor could not have made. */
+export function fromShareCode(code: string, id: string = newId()): MyDrink | null {
+  const p = code.trim();
+  if (!p || p.length > 3000 || !/^[A-Za-z0-9_-]+$/.test(p)) return null;
+  let o: Record<string, unknown>;
+  let json: string;
+  try { json = unb64url(p); o = JSON.parse(json); } catch { return null; }
+  if (!o || typeof o !== 'object' || o.v !== SHARE_VERSION) return null;
+  if (o.base != null && o.base !== '' && !M.myBases.includes(String(o.base))) return null;
+  if (o.froth != null && o.froth !== '' && !Object.keys(M.froths).includes(String(o.froth).toLowerCase())) return null;
+  const milk = o.milk ?? 0;
+  if (typeof milk !== 'number' || !Number.isInteger(milk) || milk < 0 || milk > 500) return null;
+  for (const k of ['cupx', 'topx']) {
+    const a = o[k];
+    if (a == null) continue;
+    if (!Array.isArray(a) || a.length > 8) return null;
+    for (const e of a) {
+      if (!e || typeof e !== 'object' || !EXTRAS.some((x) => x.k === e.k)) return null;
+      const tt = e.t ?? 0;
+      if (typeof tt !== 'number' || tt < 0 || tt > 12 || String(e.x ?? '').length > 80) return null;
+    }
+  }
+  const d = decode(id, json);
+  if (!d) return null;
+  const c = clean(d);
+  return c.name.length > 60 || why(c) ? null : c;
+}
+
+/** A drink link in the address (#drink=…), read once at start. */
+export const drinkInHash = (hash: string) => /^#drink=([A-Za-z0-9_-]+)/.exec(hash)?.[1] ?? null;
 
 /** Iced with cold milk: milk and ice go in first and the coffee floats on top, like an iced latte. */
 const milkFirst = (m: MyDrink) => m.ice && hasMilk(m) && m.froth == null;

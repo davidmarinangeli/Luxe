@@ -10,6 +10,8 @@ export interface Drink {
   community?: { base?: string; milkMl?: number; tag?: string; source?: string; url?: string };
   /** The Menu (Pantry on the phone): kind of drink, where it comes from, what it needs (each need: any of these). */
   menuKind?: string; source?: string; needs?: string[][];
+  /** The phone's recipe glass: how many layers it has and the step that pours each (RecipeScreen.pourMap). */
+  glassLayers?: number; pours?: number[];
   /** The owner's own drinks (mine.ts): their name as typed, and their parts. */
   label?: string; mine?: import('./mine').MyDrink;
 }

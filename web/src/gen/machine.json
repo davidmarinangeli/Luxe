@@ -178,6 +178,42 @@
    "default": false
   },
   {
+   "id": "white_choc",
+   "name": "ing_white_choc",
+   "shelf": "syrups",
+   "default": false
+  },
+  {
+   "id": "maple",
+   "name": "ing_maple",
+   "shelf": "syrups",
+   "default": false
+  },
+  {
+   "id": "lavender",
+   "name": "ing_lavender",
+   "shelf": "syrups",
+   "default": false
+  },
+  {
+   "id": "cookie_butter",
+   "name": "ing_cookie_butter",
+   "shelf": "syrups",
+   "default": false
+  },
+  {
+   "id": "pistachio",
+   "name": "ing_pistachio",
+   "shelf": "syrups",
+   "default": false
+  },
+  {
+   "id": "irish_cream",
+   "name": "ing_irish_cream",
+   "shelf": "syrups",
+   "default": false
+  },
+  {
    "id": "ice",
    "name": "ing_ice",
    "shelf": "extras",
@@ -234,6 +270,36 @@
   {
    "id": "coconut",
    "name": "ing_coconut",
+   "shelf": "extras",
+   "default": false
+  },
+  {
+   "id": "protein",
+   "name": "ing_protein",
+   "shelf": "extras",
+   "default": false
+  },
+  {
+   "id": "pudding",
+   "name": "ing_pudding",
+   "shelf": "extras",
+   "default": false
+  },
+  {
+   "id": "pumpkin",
+   "name": "ing_pumpkin",
+   "shelf": "extras",
+   "default": false
+  },
+  {
+   "id": "vodka",
+   "name": "ing_vodka",
+   "shelf": "extras",
+   "default": false
+  },
+  {
+   "id": "coffee_liqueur",
+   "name": "ing_coffee_liqueur",
    "shelf": "extras",
    "default": false
   }
@@ -639,6 +705,12 @@
      "almond",
      "soy"
     ]
+   ],
+   "glassLayers": 3,
+   "pours": [
+    1,
+    4,
+    4
    ]
   },
   {
@@ -663,6 +735,12 @@
      "almond",
      "soy"
     ]
+   ],
+   "glassLayers": 3,
+   "pours": [
+    1,
+    4,
+    4
    ]
   },
   {
@@ -687,6 +765,12 @@
      "almond",
      "soy"
     ]
+   ],
+   "glassLayers": 3,
+   "pours": [
+    1,
+    4,
+    4
    ]
   },
   {
@@ -710,6 +794,11 @@
      "almond",
      "soy"
     ]
+   ],
+   "glassLayers": 2,
+   "pours": [
+    1,
+    4
    ]
   },
   {
@@ -738,6 +827,11 @@
      "almond",
      "soy"
     ]
+   ],
+   "glassLayers": 2,
+   "pours": [
+    1,
+    4
    ]
   },
   {
@@ -766,6 +860,11 @@
      "almond",
      "soy"
     ]
+   ],
+   "glassLayers": 2,
+   "pours": [
+    3,
+    3
    ]
   },
   {
@@ -789,6 +888,12 @@
      "almond",
      "soy"
     ]
+   ],
+   "glassLayers": 3,
+   "pours": [
+    1,
+    4,
+    4
    ]
   },
   {
@@ -815,6 +920,13 @@
      "almond",
      "soy"
     ]
+   ],
+   "glassLayers": 4,
+   "pours": [
+    0,
+    2,
+    5,
+    5
    ]
   },
   {
@@ -842,6 +954,13 @@
      "almond",
      "soy"
     ]
+   ],
+   "glassLayers": 4,
+   "pours": [
+    0,
+    2,
+    5,
+    5
    ]
   },
   {
@@ -871,6 +990,13 @@
      "almond",
      "soy"
     ]
+   ],
+   "glassLayers": 4,
+   "pours": [
+    0,
+    2,
+    5,
+    5
    ]
   },
   {
@@ -900,6 +1026,13 @@
     [
      "caramel"
     ]
+   ],
+   "glassLayers": 4,
+   "pours": [
+    0,
+    5,
+    6,
+    5
    ]
   },
   {
@@ -919,6 +1052,11 @@
     [
      "gelato"
     ]
+   ],
+   "glassLayers": 2,
+   "pours": [
+    0,
+    3
    ]
   },
   {
@@ -938,6 +1076,11 @@
     [
      "ice"
     ]
+   ],
+   "glassLayers": 2,
+   "pours": [
+    4,
+    4
    ]
   },
   {
@@ -964,6 +1107,11 @@
     [
      "ice"
     ]
+   ],
+   "glassLayers": 2,
+   "pours": [
+    4,
+    4
    ]
   },
   {
@@ -992,6 +1140,12 @@
      "almond",
      "soy"
     ]
+   ],
+   "glassLayers": 3,
+   "pours": [
+    0,
+    2,
+    3
    ]
   },
   {
@@ -1020,6 +1174,12 @@
      "almond",
      "soy"
     ]
+   ],
+   "glassLayers": 3,
+   "pours": [
+    0,
+    3,
+    2
    ]
   },
   {
@@ -1053,6 +1213,12 @@
      "almond",
      "soy"
     ]
+   ],
+   "glassLayers": 3,
+   "pours": [
+    0,
+    2,
+    3
    ]
   },
   {
@@ -1075,6 +1241,11 @@
     [
      "ice"
     ]
+   ],
+   "glassLayers": 2,
+   "pours": [
+    0,
+    3
    ]
   },
   {
@@ -1103,6 +1274,12 @@
      "almond",
      "soy"
     ]
+   ],
+   "glassLayers": 3,
+   "pours": [
+    0,
+    0,
+    3
    ]
   },
   {
@@ -1131,6 +1308,11 @@
     [
      "vanilla"
     ]
+   ],
+   "glassLayers": 2,
+   "pours": [
+    0,
+    2
    ]
   },
   {
@@ -1145,7 +1327,11 @@
    },
    "menuKind": "iced",
    "source": "community",
-   "needs": []
+   "needs": [],
+   "glassLayers": 1,
+   "pours": [
+    1
+   ]
   },
   {
    "id": "cr_london_fog",
@@ -1174,6 +1360,12 @@
      "almond",
      "soy"
     ]
+   ],
+   "glassLayers": 3,
+   "pours": [
+    0,
+    4,
+    4
    ]
   },
   {
@@ -1199,6 +1391,11 @@
     [
      "matcha"
     ]
+   ],
+   "glassLayers": 2,
+   "pours": [
+    2,
+    2
    ]
   },
   {
@@ -1227,6 +1424,12 @@
      "almond",
      "soy"
     ]
+   ],
+   "glassLayers": 3,
+   "pours": [
+    0,
+    1,
+    2
    ]
   },
   {
@@ -1261,6 +1464,591 @@
     [
      "ice"
     ]
+   ],
+   "glassLayers": 2,
+   "pours": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": "cr_cookie_butter",
+   "name": "drink_cr_cookie_butter",
+   "category": "community",
+   "kind": "recipe",
+   "defaultStrength": 2,
+   "tempControl": true,
+   "froth": "thin",
+   "community": {
+    "base": "espresso_double",
+    "milkMl": 180
+   },
+   "menuKind": "sweet",
+   "source": "community",
+   "needs": [
+    [
+     "cookie_butter"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ],
+   "glassLayers": 4,
+   "pours": [
+    0,
+    2,
+    5,
+    5
+   ]
+  },
+  {
+   "id": "cr_white_mocha",
+   "name": "drink_cr_white_mocha",
+   "category": "community",
+   "kind": "recipe",
+   "defaultStrength": 2,
+   "tempControl": true,
+   "froth": "thin",
+   "community": {
+    "base": "espresso_double",
+    "milkMl": 180
+   },
+   "menuKind": "sweet",
+   "source": "cafe",
+   "needs": [
+    [
+     "white_choc",
+     "condensed"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ],
+   "glassLayers": 4,
+   "pours": [
+    0,
+    2,
+    5,
+    5
+   ]
+  },
+  {
+   "id": "cr_pistachio_latte",
+   "name": "drink_cr_pistachio_latte",
+   "category": "community",
+   "kind": "recipe",
+   "defaultStrength": 2,
+   "tempControl": true,
+   "community": {
+    "base": "espresso_double",
+    "milkMl": 180
+   },
+   "menuKind": "iced",
+   "source": "community",
+   "needs": [
+    [
+     "pistachio"
+    ],
+    [
+     "ice"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ],
+   "glassLayers": 3,
+   "pours": [
+    0,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "cr_dirty_matcha",
+   "name": "drink_cr_dirty_matcha",
+   "category": "community",
+   "kind": "recipe",
+   "defaultStrength": 2,
+   "tempControl": true,
+   "community": {
+    "base": "espresso_double",
+    "milkMl": 170
+   },
+   "menuKind": "iced",
+   "source": "community",
+   "needs": [
+    [
+     "matcha"
+    ],
+    [
+     "ice"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ],
+   "glassLayers": 3,
+   "pours": [
+    0,
+    1,
+    4
+   ]
+  },
+  {
+   "id": "cr_proffee",
+   "name": "drink_cr_proffee",
+   "category": "community",
+   "kind": "recipe",
+   "defaultStrength": 2,
+   "tempControl": true,
+   "community": {
+    "base": "espresso_double",
+    "tag": "tag_protein"
+   },
+   "menuKind": "iced",
+   "source": "community",
+   "needs": [
+    [
+     "ice"
+    ],
+    [
+     "protein"
+    ]
+   ],
+   "glassLayers": 2,
+   "pours": [
+    0,
+    3
+   ]
+  },
+  {
+   "id": "cr_espresso_martini",
+   "name": "drink_cr_espresso_martini",
+   "category": "community",
+   "kind": "recipe",
+   "defaultStrength": 2,
+   "tempControl": true,
+   "community": {
+    "base": "espresso_double",
+    "tag": "tag_cocktail"
+   },
+   "menuKind": "short",
+   "source": "community",
+   "needs": [
+    [
+     "ice"
+    ],
+    [
+     "vodka"
+    ],
+    [
+     "coffee_liqueur"
+    ]
+   ],
+   "glassLayers": 2,
+   "pours": [
+    4,
+    4
+   ]
+  },
+  {
+   "id": "cr_maple_latte",
+   "name": "drink_cr_maple_latte",
+   "category": "community",
+   "kind": "recipe",
+   "defaultStrength": 2,
+   "tempControl": true,
+   "froth": "thin",
+   "community": {
+    "base": "espresso_double",
+    "milkMl": 180
+   },
+   "menuKind": "hot_milk",
+   "source": "community",
+   "needs": [
+    [
+     "maple"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ],
+   "glassLayers": 4,
+   "pours": [
+    0,
+    2,
+    5,
+    5
+   ]
+  },
+  {
+   "id": "cr_cheesecake_foam",
+   "name": "drink_cr_cheesecake_foam",
+   "category": "community",
+   "kind": "recipe",
+   "defaultStrength": 2,
+   "tempControl": true,
+   "froth": "cold_foam",
+   "community": {
+    "base": "espresso_double",
+    "tag": "tag_cold_foam"
+   },
+   "menuKind": "iced",
+   "source": "community",
+   "needs": [
+    [
+     "ice"
+    ],
+    [
+     "vanilla"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ],
+    [
+     "cream"
+    ],
+    [
+     "pudding"
+    ]
+   ],
+   "glassLayers": 4,
+   "pours": [
+    0,
+    0,
+    2,
+    6
+   ]
+  },
+  {
+   "id": "cr_vietnamese_iced",
+   "name": "drink_cr_vietnamese_iced",
+   "category": "community",
+   "kind": "recipe",
+   "defaultStrength": 2,
+   "tempControl": true,
+   "community": {
+    "base": "filter_cold_brew",
+    "tag": "tag_cold_brew"
+   },
+   "menuKind": "iced",
+   "source": "community",
+   "needs": [
+    [
+     "condensed"
+    ],
+    [
+     "ice"
+    ]
+   ],
+   "glassLayers": 2,
+   "pours": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": "cr_salted_caramel_cold",
+   "name": "drink_cr_salted_caramel_cold",
+   "category": "community",
+   "kind": "recipe",
+   "defaultStrength": 2,
+   "tempControl": true,
+   "froth": "cold_foam",
+   "community": {
+    "base": "filter_over_ice",
+    "tag": "tag_over_ice"
+   },
+   "menuKind": "iced",
+   "source": "cafe",
+   "needs": [
+    [
+     "caramel"
+    ],
+    [
+     "ice"
+    ],
+    [
+     "cream"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ],
+   "glassLayers": 3,
+   "pours": [
+    1,
+    2,
+    5
+   ]
+  },
+  {
+   "id": "cr_pumpkin_cream",
+   "name": "drink_cr_pumpkin_cream",
+   "category": "community",
+   "kind": "recipe",
+   "defaultStrength": 2,
+   "tempControl": true,
+   "froth": "cold_foam",
+   "community": {
+    "base": "filter_cold_brew",
+    "tag": "tag_cold_brew"
+   },
+   "menuKind": "iced",
+   "source": "cafe",
+   "needs": [
+    [
+     "ice"
+    ],
+    [
+     "vanilla"
+    ],
+    [
+     "cream"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ],
+    [
+     "pumpkin"
+    ],
+    [
+     "maple"
+    ],
+    [
+     "cinnamon"
+    ]
+   ],
+   "glassLayers": 3,
+   "pours": [
+    1,
+    2,
+    6
+   ]
+  },
+  {
+   "id": "cr_vanilla_sweet_cold_brew",
+   "name": "drink_cr_vanilla_sweet_cold_brew",
+   "category": "community",
+   "kind": "recipe",
+   "defaultStrength": 2,
+   "tempControl": true,
+   "froth": "cold_foam",
+   "community": {
+    "base": "filter_cold_brew",
+    "tag": "tag_cold_brew"
+   },
+   "menuKind": "iced",
+   "source": "cafe",
+   "needs": [
+    [
+     "ice"
+    ],
+    [
+     "vanilla"
+    ],
+    [
+     "cream"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ],
+   "glassLayers": 3,
+   "pours": [
+    1,
+    2,
+    5
+   ]
+  },
+  {
+   "id": "cr_lavender_oat",
+   "name": "drink_cr_lavender_oat",
+   "category": "community",
+   "kind": "recipe",
+   "defaultStrength": 2,
+   "tempControl": true,
+   "froth": "thin",
+   "community": {
+    "base": "espresso_double",
+    "milkMl": 180
+   },
+   "menuKind": "hot_milk",
+   "source": "cafe",
+   "needs": [
+    [
+     "lavender"
+    ],
+    [
+     "oat"
+    ]
+   ],
+   "glassLayers": 4,
+   "pours": [
+    0,
+    2,
+    5,
+    5
+   ]
+  },
+  {
+   "id": "cr_cinnamon_dolce",
+   "name": "drink_cr_cinnamon_dolce",
+   "category": "community",
+   "kind": "recipe",
+   "defaultStrength": 2,
+   "tempControl": true,
+   "froth": "thin",
+   "community": {
+    "base": "espresso_double",
+    "milkMl": 180
+   },
+   "menuKind": "sweet",
+   "source": "cafe",
+   "needs": [
+    [
+     "brown_sugar"
+    ],
+    [
+     "cinnamon"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ],
+   "glassLayers": 4,
+   "pours": [
+    0,
+    2,
+    5,
+    5
+   ]
+  },
+  {
+   "id": "cr_iced_mocha",
+   "name": "drink_cr_iced_mocha",
+   "category": "community",
+   "kind": "recipe",
+   "defaultStrength": 2,
+   "tempControl": true,
+   "community": {
+    "base": "espresso_double",
+    "milkMl": 180
+   },
+   "menuKind": "iced",
+   "source": "community",
+   "needs": [
+    [
+     "chocolate",
+     "cocoa"
+    ],
+    [
+     "ice"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ],
+   "glassLayers": 3,
+   "pours": [
+    0,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "cr_flat_white_cafe",
+   "name": "drink_cr_flat_white_cafe",
+   "category": "community",
+   "kind": "recipe",
+   "defaultStrength": 2,
+   "tempControl": true,
+   "froth": "thin",
+   "community": {
+    "base": "espresso_double",
+    "milkMl": 120
+   },
+   "menuKind": "hot_milk",
+   "source": "cafe",
+   "needs": [
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ],
+   "glassLayers": 3,
+   "pours": [
+    1,
+    4,
+    4
+   ]
+  },
+  {
+   "id": "cr_irish_cream",
+   "name": "drink_cr_irish_cream",
+   "category": "community",
+   "kind": "recipe",
+   "defaultStrength": 2,
+   "tempControl": true,
+   "froth": "thin",
+   "community": {
+    "base": "espresso_double",
+    "milkMl": 150
+   },
+   "menuKind": "sweet",
+   "source": "community",
+   "needs": [
+    [
+     "irish_cream"
+    ],
+    [
+     "milk",
+     "oat",
+     "almond",
+     "soy"
+    ]
+   ],
+   "glassLayers": 4,
+   "pours": [
+    0,
+    2,
+    5,
+    5
    ]
   }
  ],
@@ -1296,7 +2084,19 @@
     "cr_espresso_tonic",
     "cr_dirty_chai",
     "cr_ice_cubes",
-    "cr_matcha_hot"
+    "cr_matcha_hot",
+    "cr_cookie_butter",
+    "cr_white_mocha",
+    "cr_pistachio_latte",
+    "cr_dirty_matcha",
+    "cr_proffee",
+    "cr_espresso_martini",
+    "cr_maple_latte",
+    "cr_lavender_oat",
+    "cr_cinnamon_dolce",
+    "cr_iced_mocha",
+    "cr_flat_white_cafe",
+    "cr_irish_cream"
    ],
    "singleBasket": false,
    "quadBasket": false,
@@ -1353,7 +2153,19 @@
     "cr_espresso_tonic",
     "cr_dirty_chai",
     "cr_ice_cubes",
-    "cr_matcha_hot"
+    "cr_matcha_hot",
+    "cr_cookie_butter",
+    "cr_white_mocha",
+    "cr_pistachio_latte",
+    "cr_dirty_matcha",
+    "cr_proffee",
+    "cr_espresso_martini",
+    "cr_maple_latte",
+    "cr_lavender_oat",
+    "cr_cinnamon_dolce",
+    "cr_iced_mocha",
+    "cr_flat_white_cafe",
+    "cr_irish_cream"
    ],
    "singleBasket": false,
    "quadBasket": false,
@@ -1413,7 +2225,19 @@
     "cr_espresso_tonic",
     "cr_dirty_chai",
     "cr_ice_cubes",
-    "cr_matcha_hot"
+    "cr_matcha_hot",
+    "cr_cookie_butter",
+    "cr_white_mocha",
+    "cr_pistachio_latte",
+    "cr_dirty_matcha",
+    "cr_proffee",
+    "cr_espresso_martini",
+    "cr_maple_latte",
+    "cr_lavender_oat",
+    "cr_cinnamon_dolce",
+    "cr_iced_mocha",
+    "cr_flat_white_cafe",
+    "cr_irish_cream"
    ],
    "singleBasket": true,
    "quadBasket": false,
@@ -1474,7 +2298,19 @@
     "cr_espresso_tonic",
     "cr_dirty_chai",
     "cr_ice_cubes",
-    "cr_matcha_hot"
+    "cr_matcha_hot",
+    "cr_cookie_butter",
+    "cr_white_mocha",
+    "cr_pistachio_latte",
+    "cr_dirty_matcha",
+    "cr_proffee",
+    "cr_espresso_martini",
+    "cr_maple_latte",
+    "cr_lavender_oat",
+    "cr_cinnamon_dolce",
+    "cr_iced_mocha",
+    "cr_flat_white_cafe",
+    "cr_irish_cream"
    ],
    "singleBasket": false,
    "quadBasket": false,
@@ -1540,7 +2376,19 @@
     "cr_dirty_chai",
     "cr_ice_cubes",
     "cr_london_fog",
-    "cr_matcha_hot"
+    "cr_matcha_hot",
+    "cr_cookie_butter",
+    "cr_white_mocha",
+    "cr_pistachio_latte",
+    "cr_dirty_matcha",
+    "cr_proffee",
+    "cr_espresso_martini",
+    "cr_maple_latte",
+    "cr_lavender_oat",
+    "cr_cinnamon_dolce",
+    "cr_iced_mocha",
+    "cr_flat_white_cafe",
+    "cr_irish_cream"
    ],
    "singleBasket": true,
    "quadBasket": false,
@@ -1603,7 +2451,19 @@
     "cr_dirty_chai",
     "cr_ice_cubes",
     "cr_london_fog",
-    "cr_matcha_hot"
+    "cr_matcha_hot",
+    "cr_cookie_butter",
+    "cr_white_mocha",
+    "cr_pistachio_latte",
+    "cr_dirty_matcha",
+    "cr_proffee",
+    "cr_espresso_martini",
+    "cr_maple_latte",
+    "cr_lavender_oat",
+    "cr_cinnamon_dolce",
+    "cr_iced_mocha",
+    "cr_flat_white_cafe",
+    "cr_irish_cream"
    ],
    "singleBasket": false,
    "quadBasket": false,
@@ -1666,7 +2526,19 @@
     "cr_brown_sugar",
     "cr_espresso_tonic",
     "cr_dirty_chai",
-    "cr_ice_cubes"
+    "cr_ice_cubes",
+    "cr_cookie_butter",
+    "cr_white_mocha",
+    "cr_pistachio_latte",
+    "cr_dirty_matcha",
+    "cr_proffee",
+    "cr_espresso_martini",
+    "cr_maple_latte",
+    "cr_lavender_oat",
+    "cr_cinnamon_dolce",
+    "cr_iced_mocha",
+    "cr_flat_white_cafe",
+    "cr_irish_cream"
    ],
    "singleBasket": false,
    "quadBasket": true,
@@ -1730,7 +2602,19 @@
     "cr_brown_sugar",
     "cr_espresso_tonic",
     "cr_dirty_chai",
-    "cr_ice_cubes"
+    "cr_ice_cubes",
+    "cr_cookie_butter",
+    "cr_white_mocha",
+    "cr_pistachio_latte",
+    "cr_dirty_matcha",
+    "cr_proffee",
+    "cr_espresso_martini",
+    "cr_maple_latte",
+    "cr_lavender_oat",
+    "cr_cinnamon_dolce",
+    "cr_iced_mocha",
+    "cr_flat_white_cafe",
+    "cr_irish_cream"
    ],
    "singleBasket": false,
    "quadBasket": true,
@@ -1811,7 +2695,24 @@
     "cr_london_fog",
     "cr_matcha_hot",
     "cr_matcha_iced",
-    "cr_matcha_cloud"
+    "cr_matcha_cloud",
+    "cr_cookie_butter",
+    "cr_white_mocha",
+    "cr_pistachio_latte",
+    "cr_dirty_matcha",
+    "cr_proffee",
+    "cr_espresso_martini",
+    "cr_maple_latte",
+    "cr_cheesecake_foam",
+    "cr_vietnamese_iced",
+    "cr_salted_caramel_cold",
+    "cr_pumpkin_cream",
+    "cr_vanilla_sweet_cold_brew",
+    "cr_lavender_oat",
+    "cr_cinnamon_dolce",
+    "cr_iced_mocha",
+    "cr_flat_white_cafe",
+    "cr_irish_cream"
    ],
    "singleBasket": true,
    "quadBasket": true,
@@ -1892,7 +2793,24 @@
     "cr_ice_cubes",
     "cr_matcha_hot",
     "cr_matcha_iced",
-    "cr_matcha_cloud"
+    "cr_matcha_cloud",
+    "cr_cookie_butter",
+    "cr_white_mocha",
+    "cr_pistachio_latte",
+    "cr_dirty_matcha",
+    "cr_proffee",
+    "cr_espresso_martini",
+    "cr_maple_latte",
+    "cr_cheesecake_foam",
+    "cr_vietnamese_iced",
+    "cr_salted_caramel_cold",
+    "cr_pumpkin_cream",
+    "cr_vanilla_sweet_cold_brew",
+    "cr_lavender_oat",
+    "cr_cinnamon_dolce",
+    "cr_iced_mocha",
+    "cr_flat_white_cafe",
+    "cr_irish_cream"
    ],
    "singleBasket": false,
    "quadBasket": true,
@@ -1984,7 +2902,24 @@
     "cr_london_fog",
     "cr_matcha_hot",
     "cr_matcha_iced",
-    "cr_matcha_cloud"
+    "cr_matcha_cloud",
+    "cr_cookie_butter",
+    "cr_white_mocha",
+    "cr_pistachio_latte",
+    "cr_dirty_matcha",
+    "cr_proffee",
+    "cr_espresso_martini",
+    "cr_maple_latte",
+    "cr_cheesecake_foam",
+    "cr_vietnamese_iced",
+    "cr_salted_caramel_cold",
+    "cr_pumpkin_cream",
+    "cr_vanilla_sweet_cold_brew",
+    "cr_lavender_oat",
+    "cr_cinnamon_dolce",
+    "cr_iced_mocha",
+    "cr_flat_white_cafe",
+    "cr_irish_cream"
    ],
    "singleBasket": true,
    "quadBasket": true,
@@ -2078,7 +3013,24 @@
     "cr_london_fog",
     "cr_matcha_hot",
     "cr_matcha_iced",
-    "cr_matcha_cloud"
+    "cr_matcha_cloud",
+    "cr_cookie_butter",
+    "cr_white_mocha",
+    "cr_pistachio_latte",
+    "cr_dirty_matcha",
+    "cr_proffee",
+    "cr_espresso_martini",
+    "cr_maple_latte",
+    "cr_cheesecake_foam",
+    "cr_vietnamese_iced",
+    "cr_salted_caramel_cold",
+    "cr_pumpkin_cream",
+    "cr_vanilla_sweet_cold_brew",
+    "cr_lavender_oat",
+    "cr_cinnamon_dolce",
+    "cr_iced_mocha",
+    "cr_flat_white_cafe",
+    "cr_irish_cream"
    ],
    "singleBasket": true,
    "quadBasket": true,

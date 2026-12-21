@@ -130,17 +130,9 @@ export function Brew({ d, p, from, step = 0, go }: { d: Drink; p: Profile; from?
   );
 }
 
-/** Which step pours each layer of the recipe's glass (pourSteps in RecipeScreen.kt). */
-const POURS: Record<string, number[]> = {
-  recipe_flat_white: [1, 4, 4], recipe_cappuccino: [1, 4, 4], recipe_latte: [1, 4, 4], recipe_cafe_au_lait: [1, 4],
-  recipe_cold_brew_foam: [1, 4], recipe_hot_cocoa: [3, 3], cr_matcha_cloud: [2, 3], cr_matcha_hot: [2, 2],
-  cr_matcha_iced: [0, 1, 2], cr_brown_sugar: [0, 3, 2], cr_sweet_cream: [0, 2], cr_ice_cubes: [1], cr_cortado: [1, 4, 4],
-  cr_marocchino: [0, 2, 5, 5], cr_mocha: [0, 2, 5, 5], cr_honey_cinnamon: [0, 2, 5, 5], cr_caramel_macchiato: [0, 5, 6, 5],
-  cr_affogato: [0, 3], cr_shakerato: [4, 4], cr_freddo_cappuccino: [4, 4], cr_spanish_latte: [0, 2, 3],
-  cr_oatmeal_cookie: [0, 2, 3], cr_espresso_tonic: [0, 3], cr_dirty_chai: [0, 0, 3], cr_london_fog: [0, 4, 4],
-};
+/** Which step pours each layer of the recipe's glass: the phone's RecipeScreen.pourMap, carried in machine.json. */
 const pourSteps = (d: Drink, spec: GlassSpec, n: number) => d.mine ? myPours(d.mine).map((x) => Math.min(n - 1, Math.max(0, x)))
-  : spec.layers.map((_, i) => Math.min(n - 1, POURS[d.id]?.[i] ?? n - 1));
+  : spec.layers.map((_, i) => Math.min(n - 1, d.pours?.[i] ?? n - 1));
 const SHOWCASE_MS = 5000;
 
 export function Recipe({ d, p, start, go }: { d: Drink; p: Profile; start: number; go: Go }) {

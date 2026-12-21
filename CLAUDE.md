@@ -115,7 +115,17 @@ everything is still open.
   REC16130, cold-pressed double; labelled "Sito Ninja · non dal manuale"). Rule kept for them: flavourings go in the cup,
   only milk/cream in the jug. Deferred (second batch): cookie butter (spread in the cup), white mocha, pistachio, dirty
   matcha, proffee, espresso martini, maple latte/cappuccino, cheesecake foam, and the three Luxe-filter drinks (Vietnamese,
-  salted caramel over ice, pumpkin cream: filter sizes per style still VERIFY). Glasses in `recipeGlass` (`Layer.label`
+  salted caramel over ice, pumpkin cream: filter sizes per style still VERIFY). Second batch added 2026-12-21 (17, total 36):
+  cookie butter, white mocha, iced pistachio, dirty matcha, proffee, espresso martini, maple sea salt, cheesecake foam,
+  Vietnamese iced (Cold Brew base), salted caramel over ice (Over Ice base), pumpkin cream and sweet cream cold brew
+  (Cold Brew base), lavender oat, cinnamon dolce, iced mocha, café flat white, Irish cream. Spreads/pudding/pumpkin/caramel
+  stay out of the jug (in the cup, or folded into the foam in a cup after frothing). A filter base hides the recipe where
+  `MachineProfile.supports` lacks the style; `espressoBase` ignores filter bases. `RecipeScreen.pourMap` and the glass's
+  layer count go to machine.json (`pours`, `glassLayers`): the web reads its pours from there and `recipes.test.ts` checks
+  its glasses against them; `CommunityRecipesTest` checks pours fit the steps on the phone. Shared custom drinks: a saved
+  drink's summary has "Condividi" (QR + link `…/Luxe/#drink=<b64url {"v":1,…stored JSON}>`, `MyDrinks.shareCode` /
+  `mine.ts shareCode`, shared vector in `MyDrinkShareTest` / `mine.test.ts`); the web opens the link on a preview
+  (`ImportDrink`) with "Aggiungi alle mie bevande"; the phone app cannot open links (no deep link). Glasses in `recipeGlass` (`Layer.label`
   names a layer its colour does not: miele, tonica, chai…), layer → step in `pourSteps`. Home shows Community as a
   sideways row over the whole width (`CommunityRow`, owner chose C1 on the 4MxyAc… canvas): columns of two tiles,
   3.4 columns in view, both edges fade while there is more, a steel knob pages on, progress bar + "N ricette · scorri".

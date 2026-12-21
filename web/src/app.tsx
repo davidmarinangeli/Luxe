@@ -19,7 +19,8 @@ import { Log } from './screens/log';
 import { Beans } from './screens/beans';
 import { Care } from './screens/care';
 import { Inventory, Unlock } from './screens/pantry';
-import { MyDrinkEditor } from './screens/mydrink';
+import { ImportDrink, MyDrinkEditor } from './screens/mydrink';
+import { drinkInHash } from './mine';
 import { Shelf } from './screens/shelf';
 import { GuestCard, GuestHome } from './screens/guest';
 import { GUEST_ON, IDLE_MS, guestActive, visitingHost } from './guest';
@@ -39,6 +40,8 @@ export function App() {
   // A route in the hash (`#{"name":"brew",...}`) opens that screen directly: screenshots, and later shared links.
   const [route, setRoute] = useState<Route>(() => {
     if (guestActive()) return { name: 'guest' };
+    const shared = drinkInHash(location.hash);
+    if (shared) return { name: 'import', code: shared };
     try { if (location.hash.length > 1) return JSON.parse(decodeURIComponent(location.hash.slice(1))) as Route; } catch { /* ignore */ }
     return model ? { name: 'home' } : { name: 'setup' };
   });
@@ -138,6 +141,7 @@ export function App() {
       {route.name === 'care' && <Care key={route.topic} p={p} topic={route.topic} go={go} />}
       {route.name === 'inventory' && <Inventory go={go} />}
       {route.name === 'unlock' && <Unlock p={p} go={go} />}
+      {route.name === 'import' && <ImportDrink key={route.code} p={p} code={route.code} go={go} />}
       {route.name === 'mine' && <MyDrinkEditor key={`${route.id}-${route.page}`} p={p} id={route.id} page={route.page} go={go} />}
       {route.name === 'beans' && <Beans key={`${route.edit}-${route.id}`} p={p} edit={route.edit} id={route.id} go={go} />}
       {shelf ? <Shelf p={p} onWake={wake} /> : null}

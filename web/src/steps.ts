@@ -32,7 +32,8 @@ export function brewSteps(d: Drink, strength: number, mine: number, rec: number 
 
 /** The espresso a recipe brews; the single variant swaps the double for the single. */
 export function espressoBase(d: Drink): Drink | undefined {
-  const id = d.recipe?.base?.startsWith('espresso') ? d.recipe.base : d.community?.base;
+  // A filter base (Vietnamese iced coffee, the cold-brew foams) has no espresso to scale: the recipe brews it itself.
+  const id = d.recipe?.base?.startsWith('espresso') ? d.recipe.base : d.community?.base?.startsWith('filter_') ? undefined : d.community?.base;
   return drinkById(id);
 }
 export const baseMilk = (d: Drink) => d.recipe?.milkMl ?? d.community?.milkMl;
@@ -67,6 +68,8 @@ export function recipeSteps(d: Drink, base: Drink | undefined, milk: number | un
   const pourStep = (m: number): Step => ({ title: t('rs_pour'), detail: m < p.jugMinMl ? t('rs_pour_part', m) : t('rs_pour_detail') });
   const brewOn = (key: string, detail: string): Step => ({ title: t(key, baseName), detail: t(detail), guide: true });
   const pourWith = (detail: string): Step => ({ title: t('rs_pour'), detail: t(detail) });
+  /** Brew straight onto what is in the cup (a spread, sauce or syrup): the hot shot melts it. */
+  const brewOver = (): Step => brewOn('cs_brew_over', 'cs_melt');
 
   const m = d.mine;
   if (m) {
@@ -131,6 +134,41 @@ export function recipeSteps(d: Drink, base: Drink | undefined, milk: number | un
       return [s('cs_sc_jug', 'cs_sc_jug_detail'), frothStep('cold_foam'), pourWith('cs_on_top'), s('cs_sc_clean', 'cs_sc_clean_detail')];
     case 'cr_ice_cubes':
       return [filterBasketStep(), s('cs_ice_brew', 'cs_ice_brew_detail'), s('cs_ice_tray', 'cs_ice_tray_detail')];
+    // ----- second batch (2026-12-21): flavourings in the cup (or folded into the foam after), only milk/cream in the jug -----
+    case 'cr_cookie_butter':
+      return [s('cs_cb_cup', 'cs_cb_cup_detail'), basketStep(), brewOver(), jugStep(milk!), frothStep('thin'), s('cs_cb_pour', 'cs_cb_pour_detail')];
+    case 'cr_white_mocha':
+      return [s('cs_wm_cup', 'cs_wm_cup_detail'), basketStep(), brewOn('cs_brew_on_chocolate', 'cs_stir_smooth'), jugStep(milk!), frothStep('thin'), pourStep(milk!)];
+    case 'cr_pistachio_latte':
+      return [s('cs_pi_cup', 'cs_pi_cup_detail'), basketStep(), brewOver(), { title: t('cs_ice_milk', milk ?? 180), detail: t('cs_pi_milk_detail') }, s('cs_pi_top', 'cs_pi_top_detail')];
+    case 'cr_dirty_matcha':
+      return [s('cs_dm_paste', 'cs_dm_paste_detail'), { title: t('cs_ice_milk', milk ?? 170), detail: t('cs_dm_milk_detail') }, basketStep(), brewOn('cs_brew_aside', 'cs_dm_brew_detail'), s('cs_dm_pour', 'cs_dm_pour_detail')];
+    case 'cr_proffee':
+      return [s('cs_pf_glass', 'cs_pf_glass_detail'), basketStep(), brewOn('cs_brew_aside', 'cs_pf_brew_detail'), s('cs_pf_pour', 'cs_pf_pour_detail')];
+    case 'cr_espresso_martini':
+      return [basketStep(), brewOn('cs_brew_aside', 'cs_em_brew_detail'), s('cs_em_shaker', 'cs_em_shaker_detail'), s('cs_em_shake', 'cs_em_shake_detail'), s('cs_em_strain', 'cs_em_strain_detail')];
+    case 'cr_maple_latte':
+      return [s('cs_mp_cup', 'cs_mp_cup_detail'), basketStep(), brewOver(), jugStep(milk!), frothStep('thin'), pourStep(milk!)];
+    case 'cr_cheesecake_foam':
+      return [s('cs_ck_glass', 'cs_ck_glass_detail'), basketStep(), brewOn('cs_brew_aside', 'cs_ck_brew_detail'), s('cs_ck_jug', 'cs_ck_jug_detail'), frothStep('cold_foam'), s('cs_ck_mix', 'cs_ck_mix_detail'), s('cs_spoon_top', 'cs_ck_top_detail')];
+    case 'cr_vietnamese_iced':
+      return [filterBasketStep(), s('cs_vn_glass', 'cs_vn_glass_detail'), s('cs_vn_brew', 'cs_vn_brew_detail'), s('cs_vn_stir', 'cs_vn_stir_detail')];
+    case 'cr_salted_caramel_cold':
+      return [filterBasketStep(), s('cs_sco_glass', 'cs_sco_glass_detail'), s('cs_sco_brew', 'cs_sco_brew_detail'), s('rs_cream_jug', 'rs_cream_jug_detail'), frothStep('cold_foam'), s('cs_sco_top', 'cs_sco_top_detail')];
+    case 'cr_pumpkin_cream':
+      return [filterBasketStep(), s('cs_ice_vanilla', 'cs_pk_glass_detail'), s('rs_coldbrew', 'rs_coldbrew_detail'), s('rs_cream_jug', 'rs_cream_jug_detail'), frothStep('cold_foam'), s('cs_pk_mix', 'cs_pk_mix_detail'), s('cs_spoon_top', 'cs_pk_top_detail')];
+    case 'cr_vanilla_sweet_cold_brew':
+      return [filterBasketStep(), s('cs_ice_vanilla', 'cs_vs_glass_detail'), s('rs_coldbrew', 'rs_coldbrew_detail'), s('rs_cream_jug', 'rs_cream_jug_detail'), frothStep('cold_foam'), s('cs_vs_top', 'cs_vs_top_detail')];
+    case 'cr_lavender_oat':
+      return [s('cs_lv_cup', 'cs_lv_cup_detail'), basketStep(), brewOver(), jugStep(milk!), frothStep('thin'), pourStep(milk!)];
+    case 'cr_cinnamon_dolce':
+      return [s('cs_cd_cup', 'cs_cd_cup_detail'), basketStep(), brewOver(), jugStep(milk!), frothStep('thin'), s('cs_honey_pour', 'cs_cd_pour_detail')];
+    case 'cr_iced_mocha':
+      return [s('cs_im_glass', 'cs_im_glass_detail'), basketStep(), brewOn('cs_brew_on_chocolate', 'cs_stir_smooth'), { title: t('cs_ice_milk', milk ?? 180), detail: t('cs_im_milk_detail') }];
+    case 'cr_flat_white_cafe':
+      return [basketStep(), { title: t('rs_brew', baseName), detail: t('cs_fw_brew_detail', grind != null ? String(grind) : 'RECOMMENDED'), guide: true }, jugStep(milk!), frothStep('thin'), s('cs_fw_pour', 'cs_fw_pour_detail')];
+    case 'cr_irish_cream':
+      return [s('cs_ir_cup', 'cs_ir_cup_detail'), basketStep(), brewOver(), jugStep(milk!), frothStep('thin'), pourStep(milk!)];
   }
   switch (d.kind) {
     case 'filter': {
