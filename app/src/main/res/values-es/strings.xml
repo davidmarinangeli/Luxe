@@ -1358,4 +1358,11 @@
     <string name="care_descale_how_mini">Cuando se encienda DESCALE: inicia la descalcificación. ~90 min.</string>
     <string name="care_descale_2_mini">Usa 475 ml de vinagre blanco, o el polvo descalcificador Ninja disuelto en 1,1 L de agua.</string>
     <string name="care_descale_3_mini">Después sigue la guía de tu Mini: el recipiente y el aclarado cambian respecto a la máquina grande.</string>
+    <string name="support_sec">Apoya a Luxe</string>
+    <string name="support_body">Luxe es gratis, sin conexión y de código abierto — sin anuncios ni cuentas. Si te ayudó a sacar un buen café, puedes invitarme a una bolsa de grano.</string>
+    <string name="support_cta">Invítame a una bolsa de café</string>
+    <string name="support_qr_show">Mostrar QR</string>
+    <string name="support_qr_hide">Ocultar QR</string>
+    <string name="support_qr_hint">Escanéalo con tu teléfono para abrir el enlace.</string>
+    <string name="support_open_failed">No se encontró navegador — toca Mostrar QR para escanearlo.</string>
 </resources>

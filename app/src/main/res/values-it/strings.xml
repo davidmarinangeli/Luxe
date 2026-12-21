@@ -1358,4 +1358,11 @@
     <string name="care_descale_how_mini">Quando si accende DESCALE: avvia il ciclo di decalcificazione. ~90 min.</string>
     <string name="care_descale_2_mini">Usa 475 ml di aceto bianco, oppure la polvere decalcificante Ninja sciolta in 1,1 L d\'acqua.</string>
     <string name="care_descale_3_mini">Poi segui la guida della tua Mini: contenitore e risciacquo sono diversi dalla macchina grande.</string>
+    <string name="support_sec">Sostieni Luxe</string>
+    <string name="support_body">Luxe è gratis, offline e open source — niente pubblicità né account. Se ti ha aiutato a preparare un buon caffè, puoi offrirmi un sacchetto di chicchi.</string>
+    <string name="support_cta">Offrimi un sacchetto di caffè</string>
+    <string name="support_qr_show">Mostra QR</string>
+    <string name="support_qr_hide">Nascondi QR</string>
+    <string name="support_qr_hint">Inquadra dal tuo telefono per aprire il link.</string>
+    <string name="support_open_failed">Nessun browser trovato — tocca Mostra QR per inquadrare dal telefono.</string>
 </resources>

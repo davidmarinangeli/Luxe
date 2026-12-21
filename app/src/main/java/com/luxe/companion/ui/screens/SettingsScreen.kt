@@ -45,6 +45,7 @@ import com.luxe.companion.GEMINI_KEY
 import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
 import com.luxe.companion.audio.PumpProbe
+import com.luxe.companion.data.Support
 import com.luxe.companion.data.machine.AppPrefs
 import com.luxe.companion.data.machine.MachineModel
 import com.luxe.companion.data.machine.MachineRegion
@@ -381,7 +382,50 @@ private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>) {
                 )
             }
         }
+        if (Support.enabled) {
+            SupportSection(ctx)
+        }
         Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun SupportSection(ctx: android.content.Context) {
+    val c = LocalLuxe.current
+    var showQr by rememberSaveable { mutableStateOf(false) }
+    Lab(stringResource(R.string.support_sec), Modifier.padding(top = 6.dp))
+    Column(
+        Modifier.fillMaxWidth().glass(18.dp).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Txt(stringResource(R.string.support_body), size = 14.sp, color = c.soft, lineHeight = 19.sp)
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Ghost(stringResource(R.string.support_cta), height = 42.dp, icon = Icons.Bean) {
+                Support.openInBrowser(ctx)
+            }
+            Ghost(
+                stringResource(if (showQr) R.string.support_qr_hide else R.string.support_qr_show),
+                height = 42.dp,
+                icon = Icons.Wifi,
+            ) { showQr = !showQr }
+        }
+        if (showQr) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                QrCode(Support.URL, 112.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Txt(stringResource(R.string.support_cta), size = 15.sp, weight = FontWeight.Bold, color = c.acc)
+                    Txt(stringResource(R.string.support_qr_hint), size = 13.sp, color = c.soft, lineHeight = 18.sp)
+                }
+            }
+        }
     }
 }
 

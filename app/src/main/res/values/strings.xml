@@ -1358,4 +1358,11 @@
     <string name="care_descale_how_mini">When DESCALE lights up: run the descale cycle. ~90 min.</string>
     <string name="care_descale_2_mini">Use 475 ml white vinegar, or Ninja descale powder dissolved in 1.1 L water.</string>
     <string name="care_descale_3_mini">Then follow your Mini\'s guide: the container and the rinse differ from the full-size machine.</string>
+    <string name="support_sec">Support Luxe</string>
+    <string name="support_body">Luxe is free, offline and open source — no ads, no accounts. If it helped you dial in a good cup, you can buy me a bag of coffee.</string>
+    <string name="support_cta">Buy me a bag of coffee</string>
+    <string name="support_qr_show">Show QR</string>
+    <string name="support_qr_hide">Hide QR</string>
+    <string name="support_qr_hint">Scan with your pocket phone to open the link.</string>
+    <string name="support_open_failed">No browser found — tap Show QR to scan from your phone.</string>
 </resources>

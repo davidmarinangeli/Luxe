@@ -28,6 +28,7 @@ export interface Model { id: string; code: string; promptName: string; isMini: b
 
 export const M = data as unknown as {
   grind: { finest: number; coarsest: number };
+  supportUrl?: string;
   filterSizesMl: Record<string, number>;
   baskets: Record<string, { name: string; short: string }>;
   froths: Record<string, string>;

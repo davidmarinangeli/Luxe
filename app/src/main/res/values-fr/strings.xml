@@ -1358,4 +1358,11 @@
     <string name="care_descale_how_mini">Quand DESCALE s\'allume : lancez le détartrage. ~90 min.</string>
     <string name="care_descale_2_mini">Utilisez 475 ml de vinaigre blanc, ou la poudre détartrante Ninja dissoute dans 1,1 L d\'eau.</string>
     <string name="care_descale_3_mini">Suivez ensuite le guide de votre Mini : le récipient et le rinçage diffèrent du grand modèle.</string>
+    <string name="support_sec">Soutenir Luxe</string>
+    <string name="support_body">Luxe est gratuit, hors ligne et open source — sans pub ni compte. S\'il vous a aidé à réussir un bon café, vous pouvez m\'offrir un paquet de grains.</string>
+    <string name="support_cta">Offrez-moi un paquet de café</string>
+    <string name="support_qr_show">Afficher le QR</string>
+    <string name="support_qr_hide">Masquer le QR</string>
+    <string name="support_qr_hint">Scannez avec votre téléphone pour ouvrir le lien.</string>
+    <string name="support_open_failed">Aucun navigateur trouvé — touchez Afficher le QR pour scanner.</string>
 </resources>

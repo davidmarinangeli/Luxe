@@ -192,6 +192,7 @@ function Setup(props: {
             </div>
             {msg ? <p class="caption">{msg}</p> : null}
           </section>
+          <SupportCard />
           <div class="backnext"><Cta wide label={t('web_done')} onClick={props.onDone} /></div>
         </>
       ) : null}
@@ -285,5 +286,22 @@ function OnOff({ k, label }: { k: string; label: string }) {
         {['off', 'on'].map((x) => <button class={(v === 'off' ? 'off' : 'on') === x ? 'on' : ''} onClick={() => setV(x)}>{t(`set_${x}`)}</button>)}
       </div>
     </div>
+  );
+}
+
+/** Optional voluntary tip card ("Buy me a bag of coffee"). Hidden when M.supportUrl is blank. */
+function SupportCard() {
+  const url = (M.supportUrl ?? '').trim();
+  if (!/^https?:\/\//.test(url)) return null;
+  return (
+    <section class="glass card">
+      <Lab>{t('support_sec')}</Lab>
+      <p class="soft">{t('support_body')}</p>
+      <div class="row">
+        <a class="ghost-btn glass support-link" href={url} target="_blank" rel="noopener noreferrer">
+          <Icon name="Bean" size={18} /><span>{t('support_cta')}</span>
+        </a>
+      </div>
+    </section>
   );
 }

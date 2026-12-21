@@ -1363,4 +1363,11 @@
     <string name="care_descale_how_mini">Když se rozsvítí DESCALE: spusťte odvápnění. ~90 min.</string>
     <string name="care_descale_2_mini">Použijte 475 ml bílého octa nebo odvápňovací prášek Ninja rozpuštěný v 1,1 l vody.</string>
     <string name="care_descale_3_mini">Pak postupujte podle návodu k Mini: nádoba a proplach se liší od velkého stroje.</string>
+    <string name="support_sec">Podpořit Luxe</string>
+    <string name="support_body">Luxe je zdarma, offline a open source — bez reklam a účtů. Pokud ti pomohla vyladit dobrou kávu, můžeš mi koupit balíček zrnek.</string>
+    <string name="support_cta">Kup mi balíček kávy</string>
+    <string name="support_qr_show">Zobrazit QR</string>
+    <string name="support_qr_hide">Skrýt QR</string>
+    <string name="support_qr_hint">Naskenuj svým telefonem pro otevření odkazu.</string>
+    <string name="support_open_failed">Prohlížeč nenalezen — klepni na Zobrazit QR a naskenuj telefonem.</string>
 </resources>

@@ -259,6 +259,12 @@ If you'd like to refine an existing translation or add another language (Dutch, 
 
 ---
 
+## Support Luxe
+
+Luxe is free, offline and open source — no accounts, no ads, no paywalls. If it helped you dial in a good cup, you can **[buy me a bag of coffee](https://ko-fi.com/davidmarinangeli)** (totally optional).
+
+---
+
 MIT licensed, see [LICENSE](LICENSE). Do what you like with the code.
 
 Luxe is a personal project and has nothing to do with SharkNinja. Ninja and Ninja Luxe Café are their trademarks.

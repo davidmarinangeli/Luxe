@@ -475,6 +475,7 @@ em { font-style: normal; color: var(--acc); font-weight: 600; }
   .page.brew .scr-head .title, .page.timer .scr-head .title { font-size: 24px; }
 }
 .ghost-btn.file { cursor: pointer; }
+.ghost-btn.support-link { text-decoration: none; }
 @media not ((min-width: 640px) and (orientation: landscape)) {
   .tabbar { background: rgba(22,25,28,.86); }
   .light .tabbar { background: rgba(255,255,255,.86); }

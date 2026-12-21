@@ -7,6 +7,7 @@ import com.luxe.companion.data.MenuKind
 import com.luxe.companion.data.Pantry
 import com.luxe.companion.data.RecipeSource
 import com.luxe.companion.data.Shelf
+import com.luxe.companion.data.Support
 import com.luxe.companion.guide.GuidePhotos
 import org.json.JSONArray
 import org.json.JSONObject
@@ -98,6 +99,7 @@ class WebDataExport {
         })
         return JSONObject().apply {
             put("grind", JSONObject().put("finest", MachineFacts.GRIND_FINEST).put("coarsest", MachineFacts.GRIND_COARSEST))
+            put("supportUrl", Support.URL)
             put("beanFreshDays", MachineFacts.BEAN_FRESH_DAYS)
             put("espressoRatio", JSONObject().apply { MachineFacts.ESPRESSO_RATIO.forEach { (s, r) -> put(s.dots.toString(), r) } })
             put("brewTempDefault", MachineFacts.BREW_TEMP_DEFAULT.name)

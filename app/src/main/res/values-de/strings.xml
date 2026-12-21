@@ -1358,4 +1358,11 @@
     <string name="care_descale_how_mini">Wenn DESCALE leuchtet: Entkalkung starten. ~90 Min.</string>
     <string name="care_descale_2_mini">475 ml weißen Essig verwenden oder Ninja-Entkalkerpulver in 1,1 L Wasser auflösen.</string>
     <string name="care_descale_3_mini">Dann der Anleitung deiner Mini folgen: Behälter und Spülen unterscheiden sich vom großen Modell.</string>
+    <string name="support_sec">Luxe unterstützen</string>
+    <string name="support_body">Luxe ist kostenlos, offline und Open Source — ohne Werbung oder Konto. Wenn es dir zu einem guten Kaffee geholfen hat, spendier mir gern eine Packung Bohnen.</string>
+    <string name="support_cta">Spendier mir eine Packung Kaffee</string>
+    <string name="support_qr_show">QR zeigen</string>
+    <string name="support_qr_hide">QR ausblenden</string>
+    <string name="support_qr_hint">Mit deinem Handy scannen, um den Link zu öffnen.</string>
+    <string name="support_open_failed">Kein Browser gefunden — tippe auf QR zeigen zum Scannen.</string>
 </resources>
