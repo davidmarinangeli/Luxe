@@ -559,6 +559,30 @@ em { font-style: normal; color: var(--acc); font-weight: 600; }
   .side-panel { width: 318px; flex-shrink: 0; padding: 18px 16px 14px 18px; }
 }
 
+/* ---------- the bag (BeanMeta): photo or drawn badge, roast pill, editor fields ---------- */
+.bag-thumb { object-fit: cover; border: 1px solid var(--line); flex-shrink: 0; display: block; }
+.bag-badge { flex-shrink: 0; display: block; }
+.bean-hero { display: flex; align-items: center; gap: 12px; }
+.bean-hero-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.bean-hero-text .head-lg { font-size: 22px; line-height: 27px; margin: 0; }
+.one-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; margin: 0; }
+.meta-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.meta-line .caption { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.roast-pill { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--chip); font-size: 13px; font-weight: 600; color: var(--soft); flex-shrink: 0; }
+.roast-pill i { width: 8px; height: 8px; border-radius: 50%; display: block; }
+.bean-item .bean-item-text { flex: 1; }
+.editor-head { display: flex; align-items: center; gap: 12px; }
+.editor-head .ghost-btn { min-height: 46px; }
+.scan-status { margin: 0; font-size: 14px; line-height: 19px; }
+.editor-fields { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 18px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 90%, transparent); mask-image: linear-gradient(to bottom, #000 90%, transparent); }
+.editor .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.editor .chips .chip { padding: 0 18px; }
+.meta-input { height: 46px; border-radius: 16px; border: 1px solid var(--line); background: #0E1012; color: var(--ink); padding: 0 16px; font: 500 16px 'DM Sans', sans-serif; outline: none; width: 100%; }
+.light .meta-input { background: #F4F5F6; }
+.meta-input:focus { border-color: var(--acc); }
+.meta-input::placeholder { color: var(--mute); }
+
 /* ---------- Care (CareScreen) ---------- */
 .care-body { display: flex; flex-direction: column; gap: 14px; }
 .care-jobs { display: flex; flex-direction: column; gap: 8px; }

@@ -323,6 +323,17 @@ everything is still open.
   the host leaves with the PIN pad. A `#guest=` visit on the web runs in an in-memory sandbox (`store.setSandbox`) and never
   writes the visitor's localStorage ("Esci dal menu ospiti" drops the hash). Codec vector shared by `GuestTest` / `guest.test.ts`;
   web QR encoder `qr.ts` (checked against ZXing, v1–40). Not yet seen on the phone.
+- Bean bag (2026-12-21, `data/BeanMeta.kt`, `gemini/BagScanner.kt`, `ui/screens/BeanBag.kt`, web `bagscan.ts`): setting
+  `bean.meta.<id>` = JSON {roaster, roastLevel light|medium|dark, origin, notes, photo} (no schema change). Photo: phone
+  `filesDir/beans/bag_<id>.jpg` (480 px thumb), web a data URL (≤ 400 px); either side reads the other's form. Bean editor
+  (New / Edit) scrolls: name, roast date, roast level (sets _h06: light HI, medium M, dark LO, "Impostata dalla tostatura"),
+  temperature (Edit too now), roaster, origin, notes; header has the bag (photo or a drawn bag in the roast's colour) and
+  "Scansiona il sacchetto". Phone: the camera app (`TakePuckPhoto`), or on the kiosk dock (no camera app in lock task) a QR
+  to the companion page, stage `bag` on the puck server (port 8765, one-time token). Offline-first: no Gemini key = photo
+  only + "with a key Luxe reads the label"; with a key the puck's model cascade reads the label (responseSchema, prompt in
+  the app language), `BagScan.parse` / `parseScan` checks it (roast date only if printed as such, not future, ≤ 2 years)
+  and fills the editor. Hero + list show photo/badge, roast pill, roaster · origin, notes. Tests `BeanMetaTest`,
+  `bagscan.test.ts`; renders `beans_scan`, `beans_nokey`. Not yet tried against the real API or on the phone.
 - Cloud builds: `./gradlew assembleRelease -Ptwin` makes "Luxe test" (`com.luxe.companion.test`), which installs
   next to the dock's app: a cloud build is signed with another debug key, so it cannot update the real app (the
   Mac's `~/.android/debug.keystore` signs that one). No Gemini key built in (type it on the dock), not device owner

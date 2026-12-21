@@ -1516,4 +1516,30 @@
     <string name="my_import_unsupported">Sua máquina não faz o café dela (%1$s).</string>
     <string name="my_import_steps">Passos</string>
     <string name="my_import_home">Agora não</string>
+    <!-- Bean bag: roaster, roast level, origin, notes, photo; label read by Gemini -->
+    <string name="roast_light">Clara</string>
+    <string name="roast_medium">Média</string>
+    <string name="roast_dark">Escura</string>
+    <string name="ed_roast_level">Torra</string>
+    <string name="ed_roaster">Torrefação</string>
+    <string name="ed_roaster_hint">Quem torrou</string>
+    <string name="ed_origin">Origem</string>
+    <string name="ed_origin_hint">País, região ou blend</string>
+    <string name="ed_notes">Notas sensoriais</string>
+    <string name="ed_notes_hint">Chocolate, avelã…</string>
+    <string name="ed_temp_from_roast">Definida pela torra: %1$s</string>
+    <string name="scan_bag">Escanear o pacote</string>
+    <string name="scan_again">Nova foto</string>
+    <string name="scan_saving">Salvando a foto…</string>
+    <string name="scan_reading">Lendo o rótulo…</string>
+    <string name="scan_done">Preenchido pelo rótulo: confira antes de salvar.</string>
+    <string name="scan_no_key">Foto salva. Com uma chave do Gemini nas Configurações, o Luxe também lê o rótulo e preenche estes campos.</string>
+    <string name="scan_fail_key">Chave do Gemini inválida: foto salva, preencha à mão.</string>
+    <string name="scan_fail_limit">Limite gratuito do Gemini atingido: foto salva, tente mais tarde.</string>
+    <string name="scan_fail_busy">O Gemini está ocupado: foto salva, tente daqui a pouco.</string>
+    <string name="scan_fail_unreadable">Não deu para ler o rótulo: foto salva, preencha à mão.</string>
+    <string name="scan_fail_other">O Gemini não respondeu: foto salva, preencha à mão.</string>
+    <string name="scan_qr_title">Fotografe o pacote</string>
+    <string name="scan_qr_body">Escaneie este código com o celular e fotografe o rótulo: a foto chega aqui.</string>
+    <string name="bean_photo">Foto do pacote</string>
 </resources>

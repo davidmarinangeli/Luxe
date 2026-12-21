@@ -1521,4 +1521,30 @@
     <string name="my_import_unsupported">Tvůj kávovar tuhle kávu neumí (%1$s).</string>
     <string name="my_import_steps">Kroky</string>
     <string name="my_import_home">Teď ne</string>
+    <!-- Bean bag: roaster, roast level, origin, notes, photo; label read by Gemini -->
+    <string name="roast_light">Světlé</string>
+    <string name="roast_medium">Střední</string>
+    <string name="roast_dark">Tmavé</string>
+    <string name="ed_roast_level">Stupeň pražení</string>
+    <string name="ed_roaster">Pražírna</string>
+    <string name="ed_roaster_hint">Kdo ji pražil</string>
+    <string name="ed_origin">Původ</string>
+    <string name="ed_origin_hint">Země, oblast nebo směs</string>
+    <string name="ed_notes">Chuťové tóny</string>
+    <string name="ed_notes_hint">Čokoláda, lískový oříšek…</string>
+    <string name="ed_temp_from_roast">Nastaveno podle pražení: %1$s</string>
+    <string name="scan_bag">Naskenovat sáček</string>
+    <string name="scan_again">Nová fotka</string>
+    <string name="scan_saving">Ukládám fotku…</string>
+    <string name="scan_reading">Čtu etiketu…</string>
+    <string name="scan_done">Vyplněno z etikety: před uložením zkontroluj.</string>
+    <string name="scan_no_key">Fotka uložena. S klíčem Gemini v Nastavení Luxe přečte i etiketu a vyplní tato pole.</string>
+    <string name="scan_fail_key">Klíč Gemini není platný: fotka uložena, vyplň ručně.</string>
+    <string name="scan_fail_limit">Bezplatný limit Gemini vyčerpán: fotka uložena, zkus to později.</string>
+    <string name="scan_fail_busy">Gemini je přetížené: fotka uložena, zkus to za chvíli.</string>
+    <string name="scan_fail_unreadable">Etiketu nejde přečíst: fotka uložena, vyplň ručně.</string>
+    <string name="scan_fail_other">Gemini neodpovědělo: fotka uložena, vyplň ručně.</string>
+    <string name="scan_qr_title">Vyfoť sáček</string>
+    <string name="scan_qr_body">Naskenuj tento kód telefonem a vyfoť etiketu: fotka dorazí sem.</string>
+    <string name="bean_photo">Fotka sáčku</string>
 </resources>

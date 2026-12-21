@@ -1516,4 +1516,30 @@
     <string name="my_import_unsupported">Tu máquina no puede hacer su café (%1$s).</string>
     <string name="my_import_steps">Pasos</string>
     <string name="my_import_home">Ahora no</string>
+    <!-- Bean bag: roaster, roast level, origin, notes, photo; label read by Gemini -->
+    <string name="roast_light">Clara</string>
+    <string name="roast_medium">Media</string>
+    <string name="roast_dark">Oscura</string>
+    <string name="ed_roast_level">Tueste</string>
+    <string name="ed_roaster">Tostador</string>
+    <string name="ed_roaster_hint">Quién lo tostó</string>
+    <string name="ed_origin">Origen</string>
+    <string name="ed_origin_hint">País, región o mezcla</string>
+    <string name="ed_notes">Notas de cata</string>
+    <string name="ed_notes_hint">Chocolate, avellana…</string>
+    <string name="ed_temp_from_roast">Fijada según el tueste: %1$s</string>
+    <string name="scan_bag">Escanear la bolsa</string>
+    <string name="scan_again">Nueva foto</string>
+    <string name="scan_saving">Guardando la foto…</string>
+    <string name="scan_reading">Leyendo la etiqueta…</string>
+    <string name="scan_done">Rellenado desde la etiqueta: revísalo antes de guardar.</string>
+    <string name="scan_no_key">Foto guardada. Con una clave de Gemini en Ajustes, Luxe también lee la etiqueta y rellena estos campos.</string>
+    <string name="scan_fail_key">Clave de Gemini no válida: foto guardada, rellénalo a mano.</string>
+    <string name="scan_fail_limit">Límite gratuito de Gemini alcanzado: foto guardada, inténtalo más tarde.</string>
+    <string name="scan_fail_busy">Gemini está ocupado: foto guardada, inténtalo en un momento.</string>
+    <string name="scan_fail_unreadable">No se pudo leer la etiqueta: foto guardada, rellénalo a mano.</string>
+    <string name="scan_fail_other">Gemini no respondió: foto guardada, rellénalo a mano.</string>
+    <string name="scan_qr_title">Fotografía la bolsa</string>
+    <string name="scan_qr_body">Escanea este código con tu móvil y fotografía la etiqueta: la foto llega aquí.</string>
+    <string name="bean_photo">Foto de la bolsa</string>
 </resources>

@@ -1516,4 +1516,30 @@
     <string name="my_import_unsupported">Ta machine ne fait pas son café (%1$s).</string>
     <string name="my_import_steps">Étapes</string>
     <string name="my_import_home">Pas maintenant</string>
+    <!-- Bean bag: roaster, roast level, origin, notes, photo; label read by Gemini -->
+    <string name="roast_light">Claire</string>
+    <string name="roast_medium">Moyenne</string>
+    <string name="roast_dark">Foncée</string>
+    <string name="ed_roast_level">Torréfaction</string>
+    <string name="ed_roaster">Torréfacteur</string>
+    <string name="ed_roaster_hint">Qui l\'a torréfié</string>
+    <string name="ed_origin">Origine</string>
+    <string name="ed_origin_hint">Pays, région ou mélange</string>
+    <string name="ed_notes">Notes de dégustation</string>
+    <string name="ed_notes_hint">Chocolat, noisette…</string>
+    <string name="ed_temp_from_roast">Réglée d\'après la torréfaction : %1$s</string>
+    <string name="scan_bag">Scanner le sachet</string>
+    <string name="scan_again">Nouvelle photo</string>
+    <string name="scan_saving">Enregistrement de la photo…</string>
+    <string name="scan_reading">Lecture de l\'étiquette…</string>
+    <string name="scan_done">Rempli d\'après l\'étiquette : vérifie avant d\'enregistrer.</string>
+    <string name="scan_no_key">Photo gardée. Avec une clé Gemini dans les Réglages, Luxe lit aussi l\'étiquette et remplit ces champs.</string>
+    <string name="scan_fail_key">Clé Gemini non valide : photo gardée, remplis à la main.</string>
+    <string name="scan_fail_limit">Limite gratuite de Gemini atteinte : photo gardée, réessaie plus tard.</string>
+    <string name="scan_fail_busy">Gemini est occupé : photo gardée, réessaie dans un instant.</string>
+    <string name="scan_fail_unreadable">Étiquette illisible : photo gardée, remplis à la main.</string>
+    <string name="scan_fail_other">Gemini n\'a pas répondu : photo gardée, remplis à la main.</string>
+    <string name="scan_qr_title">Photographie le sachet</string>
+    <string name="scan_qr_body">Scanne ce code avec ton téléphone et photographie l\'étiquette : la photo arrive ici.</string>
+    <string name="bean_photo">Photo du sachet</string>
 </resources>

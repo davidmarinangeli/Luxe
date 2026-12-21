@@ -192,13 +192,13 @@ class PuckServer(
             }
             method == "GET" && path.startsWith("/p/") -> {
                 val token = path.removePrefix("/p/")
-                val t = valid(token)?.takeIf { it.stage == "before" || it.stage == "after" }
+                val t = valid(token)?.takeIf { it.stage in PHOTO_STAGES }
                     ?: return companion(out, 410, JSONObject().put("kind", "expired").put("what", "puck"))
                 companion(out, 200, JSONObject().put("kind", "puck").put("token", token).put("stage", t.stage).put("maxPx", MAX_PX))
             }
             method == "POST" && path.startsWith("/u/") -> {
                 val token = path.removePrefix("/u/")
-                val t = valid(token)?.takeIf { it.stage == "before" || it.stage == "after" } ?: return respond(out, 410, "application/json", """{"ok":false,"error":"expired"}""")
+                val t = valid(token)?.takeIf { it.stage in PHOTO_STAGES } ?: return respond(out, 410, "application/json", """{"ok":false,"error":"expired"}""")
                 val length = headers["content-length"]?.toIntOrNull() ?: return respond(out, 411, "text/plain", "length required")
                 if (length <= 0 || length > MAX_BYTES) return respond(out, 413, "text/plain", "too large")
                 onIncoming(true)
@@ -210,7 +210,7 @@ class PuckServer(
                 }
                 tokens.remove(token)
                 dir.mkdirs()
-                val f = File(dir, "puck_${System.currentTimeMillis()}_${t.stage}.jpg")
+                val f = File(dir, "${if (t.stage == "bag") "bag" else "puck"}_${System.currentTimeMillis()}_${t.stage}.jpg")
                 f.writeBytes(bytes)
                 report(token, JSONObject().put("state", "analysing"))
                 respond(out, 200, "application/json", """{"ok":true}""")
@@ -286,6 +286,7 @@ class PuckServer(
 
     companion object {
         const val PORT = 8765
+        private val PHOTO_STAGES = setOf("before", "after", "bag")
         private const val STAGE_KEY = "key"
         private const val STAGE_CLIPS = "clips:"
         private val CLIP_NAME = Regex("""^[a-z0-9_]+\.(mp4|jpg)$""")

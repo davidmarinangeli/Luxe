@@ -69,7 +69,7 @@ export const beanDay = (b: Bean) => (b.roastEpochDay < 0 ? null : Math.max(0, to
 
 const activate = (list: Bean[], id: number) => list.map((b) => ({ ...b, active: b.id === id }));
 /** A new coffee becomes the one in use. The first one is the coffee already dialled in: it takes over the grind set before. */
-export function addBean(name: string, roastEpochDay: number, temp: string, drinkIds: string[], scale = 25) {
+export function addBean(name: string, roastEpochDay: number, temp: string, drinkIds: string[], scale = 25): number {
   const list = beans();
   const id = list.reduce((m, b) => Math.max(m, b.id), 0) + 1;
   const sc = String(id);
@@ -81,6 +81,7 @@ export function addBean(name: string, roastEpochDay: number, temp: string, drink
     if (r != null) set(recKey(d, sc, scale), r);
   });
   saveBeans(activate([...list, { id, name: name.trim(), roastEpochDay, active: false }], id));
+  return id;
 }
 /** Same coffee, fresh bag: new roast date, the settling count starts again. */
 export function newBag(b: Bean, roastEpochDay: number) {
@@ -95,7 +96,10 @@ export function switchTo(b: Bean) {
   set(bagKey(String(b.id)), String(Date.now()));
   saveBeans(activate(beans(), b.id));
 }
-export function deleteBean(b: Bean) { saveBeans(beans().filter((x) => x.id !== b.id)); }
+export function deleteBean(b: Bean) {
+  del(`bean.meta.${b.id}`);
+  saveBeans(beans().filter((x) => x.id !== b.id));
+}
 /** Espresso shots since the current bag went in; null without a bag date (the first coffee needs no settling). */
 export function settlingDone(b: Bean, isEspresso: (drinkId: string) => boolean): number | null {
   const since = Number(get(bagKey(String(b.id))));

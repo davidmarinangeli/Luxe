@@ -1516,4 +1516,30 @@
     <string name="my_import_unsupported">La tua macchina non fa il suo caffè (%1$s).</string>
     <string name="my_import_steps">Passaggi</string>
     <string name="my_import_home">Non ora</string>
+    <!-- Bean bag: roaster, roast level, origin, notes, photo; label read by Gemini -->
+    <string name="roast_light">Chiara</string>
+    <string name="roast_medium">Media</string>
+    <string name="roast_dark">Scura</string>
+    <string name="ed_roast_level">Tostatura</string>
+    <string name="ed_roaster">Torrefazione</string>
+    <string name="ed_roaster_hint">Chi l\'ha tostato</string>
+    <string name="ed_origin">Origine</string>
+    <string name="ed_origin_hint">Paese, regione o miscela</string>
+    <string name="ed_notes">Note di gusto</string>
+    <string name="ed_notes_hint">Cioccolato, nocciola…</string>
+    <string name="ed_temp_from_roast">Impostata dalla tostatura: %1$s</string>
+    <string name="scan_bag">Scansiona il sacchetto</string>
+    <string name="scan_again">Nuova foto</string>
+    <string name="scan_saving">Salvo la foto…</string>
+    <string name="scan_reading">Leggo l\'etichetta…</string>
+    <string name="scan_done">Compilato dall\'etichetta: controlla prima di salvare.</string>
+    <string name="scan_no_key">Foto salvata. Con una chiave Gemini nelle Impostazioni, Luxe legge anche l\'etichetta e compila questi campi.</string>
+    <string name="scan_fail_key">Chiave Gemini non valida: foto salvata, compila a mano.</string>
+    <string name="scan_fail_limit">Limite gratuito di Gemini raggiunto: foto salvata, riprova più tardi.</string>
+    <string name="scan_fail_busy">Gemini è occupato: foto salvata, riprova tra poco.</string>
+    <string name="scan_fail_unreadable">Etichetta non leggibile: foto salvata, compila a mano.</string>
+    <string name="scan_fail_other">Gemini non ha risposto: foto salvata, compila a mano.</string>
+    <string name="scan_qr_title">Fotografa il sacchetto</string>
+    <string name="scan_qr_body">Inquadra questo codice con il telefono e fotografa l\'etichetta: la foto arriva qui.</string>
+    <string name="bean_photo">Foto del sacchetto</string>
 </resources>
