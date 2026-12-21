@@ -1580,4 +1580,11 @@
     <string name="scan_qr_title">Fotografa il sacchetto</string>
     <string name="scan_qr_body">Inquadra questo codice con il telefono e fotografa l\'etichetta: la foto arriva qui.</string>
     <string name="bean_photo">Foto del sacchetto</string>
+
+    <!-- Clock format & system clock (Settings → App) -->
+    <string name="set_clock">Formato orologio</string>
+    <string name="set_clock_12">12h</string>
+    <string name="set_clock_24">24h</string>
+    <string name="set_clock_system_hint">Luxe legge ora e AM/PM dall\'orologio di sistema del telefono</string>
+    <string name="set_clock_system">Data e ora</string>
 </resources>

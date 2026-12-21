@@ -84,6 +84,16 @@ class Drink(
     /** True when the step-by-step brew guide with the grind dial applies. */
     val hasBrewGuide: Boolean
         get() = kind == DrinkKind.ESPRESSO || kind == DrinkKind.AMERICANO || kind == DrinkKind.COLD_PRESSED
+
+    /**
+     * Output in ml for [strength]: the manual's preset when stated (every americano strength, default espresso /
+     * cold-pressed strength), else dose × the manual's water-to-grounds ratio for standard espresso drinks
+     * (• 4:1, •• 2.5:1, ••• 2:1). Ristretto/lungo (empty [outputMl]) stay null so their volume is never guessed.
+     */
+    fun outputFor(strength: Strength): Double? = outputMl[strength]
+        ?: if (kind == DrinkKind.ESPRESSO && outputMl.isNotEmpty() && doseG != null) {
+            doseG * MachineFacts.ESPRESSO_RATIO.getValue(strength)
+        } else null
 }
 
 /**

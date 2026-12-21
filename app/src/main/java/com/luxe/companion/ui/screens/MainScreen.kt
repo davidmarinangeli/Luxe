@@ -94,8 +94,10 @@ import com.luxe.companion.ui.components.glass
 import com.luxe.companion.ui.components.glassOf
 import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.theme.LocalAppLocale
+import com.luxe.companion.ui.theme.LocalClock24h
 import com.luxe.companion.ui.theme.LocalLuxe
 import com.luxe.companion.ui.theme.LocalMachineProfile
+import com.luxe.companion.ui.theme.formatClockTime
 import com.luxe.companion.ui.theme.numberLocale
 import kotlinx.coroutines.delay
 import java.time.LocalDate
@@ -166,7 +168,7 @@ fun MainScreen(
             }
             if (firstTime) SetupBanner(onSetup)
             Lab(stringResource(R.string.usual_head))
-            UsualRow(picks, now, Modifier.fillMaxWidth().weight(1f), onDrink)
+            UsualRow(picks, settings, now, Modifier.fillMaxWidth().weight(1f), onDrink)
             Lab(stringResource(R.string.explore))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 for (cat in categories) {
@@ -219,9 +221,9 @@ fun MainScreen(
         if (menu) {
             MenuPanel(vm, Modifier.fillMaxWidth().weight(1f), onDrink, onInventory, onUnlock, onNewDrink)
         } else if (drinks.size > 6) {
-            CommunityRow(drinks, Modifier.fillMaxWidth().weight(1f), onDrink, recipes = false)
+            CommunityRow(drinks, settings, Modifier.fillMaxWidth().weight(1f), onDrink, recipes = false)
         } else {
-            DrinkGrid(drinks, category, null, Modifier.fillMaxWidth().weight(1f), onDrink)
+            DrinkGrid(drinks, category, null, settings, Modifier.fillMaxWidth().weight(1f), onDrink)
         }
     }
 }
@@ -245,7 +247,7 @@ private fun ExploreChip(label: String, icon: IconSpec, modifier: Modifier, onCli
  * holds a starter, marked "to try".
  */
 @Composable
-private fun UsualRow(picks: List<Usual.Pick>, now: Long, modifier: Modifier, onDrink: (Drink) -> Unit) {
+private fun UsualRow(picks: List<Usual.Pick>, settings: Map<String, String>, now: Long, modifier: Modifier, onDrink: (Drink) -> Unit) {
     val gap = 10.dp
     val pad = 14.dp
     BoxWithConstraints(modifier) {
@@ -257,7 +259,7 @@ private fun UsualRow(picks: List<Usual.Pick>, now: Long, modifier: Modifier, onD
         val nameOne = fitOneLine(drinks.map { drinkName(it) }, textW, 17.sp, 15.sp)
         val nameSize = nameOne ?: 16.sp
         val nameLines = if (nameOne != null) 1 else 2
-        val specOne = fitOneLine(drinks.map { tileSpec(it).text }, textW, 14.sp, 13.sp, heading = false)
+        val specOne = fitOneLine(drinks.map { tileSpec(it, savedStrength(settings, it)).text }, textW, 14.sp, 13.sp, heading = false)
         val specSize = specOne ?: 14.sp
         val specLines = if (specOne != null) 1 else 2
         val textH = (nameSize.value * 1.15f * nameLines).dp + 3.dp + (specSize.value * 1.25f * specLines).dp + 20.dp
@@ -270,6 +272,7 @@ private fun UsualRow(picks: List<Usual.Pick>, now: Long, modifier: Modifier, onD
                     DrinkTile(
                         p.drink, i, scale, nameSize, nameLines, specSize, specLines,
                         Modifier.weight(1f).fillMaxHeight(),
+                        strength = savedStrength(settings, p.drink),
                         eyebrow = if (p.suggested) stringResource(R.string.usual_try) else null,
                         meta = if (p.suggested) null else usualMeta(p, now),
                     ) { onDrink(p.drink) }
@@ -287,7 +290,7 @@ private fun usualMeta(p: Usual.Pick, now: Long): String {
     val then = java.time.Instant.ofEpochMilli(last).atZone(zone)
     val days = ChronoUnit.DAYS.between(then.toLocalDate(), java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()).toInt()
     return when (days) {
-        0 -> stringResource(R.string.usual_meta_today, p.count, then.format(DateTimeFormatter.ofPattern("H:mm")))
+        0 -> stringResource(R.string.usual_meta_today, p.count, formatClockTime(then, LocalAppLocale.current, LocalClock24h.current))
         1 -> stringResource(R.string.usual_meta_yesterday, p.count)
         else -> stringResource(R.string.usual_meta_days, p.count, days)
     }
@@ -328,8 +331,8 @@ private fun SetupBanner(onSetup: () -> Unit) {
 }
 
 private fun greeting(): Int = when (LocalTime.now().hour) {
-    in 5..12 -> R.string.greet_morning
-    in 13..17 -> R.string.greet_afternoon
+    in 5..11 -> R.string.greet_morning
+    in 12..17 -> R.string.greet_afternoon
     else -> R.string.greet_evening
 }
 
@@ -394,7 +397,7 @@ private fun BeanChip(bean: BeanEntity?, modifier: Modifier, onClick: () -> Unit,
  * taken from the longest text, so every tile has the same layout (owner, 2026-12-09).
  */
 @Composable
-private fun DrinkGrid(drinks: List<Drink>, category: Category, usualId: String?, modifier: Modifier, onDrink: (Drink) -> Unit) {
+private fun DrinkGrid(drinks: List<Drink>, category: Category, usualId: String?, settings: Map<String, String>, modifier: Modifier, onDrink: (Drink) -> Unit) {
     val gap = 12.dp
     val pad = 14.dp
     BoxWithConstraints(modifier) {
@@ -402,7 +405,7 @@ private fun DrinkGrid(drinks: List<Drink>, category: Category, usualId: String?,
         val tileW = (maxWidth - gap * 2) / 3
         val textW = with(density) { (tileW - pad * 2).roundToPx() }
         val names = drinks.map { drinkName(it) }
-        val specs = drinks.map { tileSpec(it).text }
+        val specs = drinks.map { tileSpec(it, savedStrength(settings, it)).text }
         val nameOne = fitOneLine(names, textW, 17.sp, 15.sp)
         val nameSize = nameOne ?: 16.sp
         val nameLines = if (nameOne != null) 1 else 2
@@ -425,7 +428,7 @@ private fun DrinkGrid(drinks: List<Drink>, category: Category, usualId: String?,
                         // Keyed by category so every switch replays the staggered entrance and the pour.
                         if (d != null) {
                             key(category, d.id) {
-                                DrinkTile(d, i, scale, nameSize, nameLines, specSize, specLines, cell, usual = d.id == usualId) { onDrink(d) }
+                                DrinkTile(d, i, scale, nameSize, nameLines, specSize, specLines, cell, usual = d.id == usualId, strength = savedStrength(settings, d)) { onDrink(d) }
                             }
                         } else {
                             Spacer(cell)
@@ -442,7 +445,7 @@ private fun DrinkGrid(drinks: List<Drink>, category: Category, usualId: String?,
  * both edges fading while there is more that way, a steel knob that pages on, and a progress bar with a count.
  */
 @Composable
-private fun CommunityRow(drinks: List<Drink>, modifier: Modifier, onDrink: (Drink) -> Unit, recipes: Boolean = true) {
+private fun CommunityRow(drinks: List<Drink>, settings: Map<String, String>, modifier: Modifier, onDrink: (Drink) -> Unit, recipes: Boolean = true) {
     val c = LocalLuxe.current
     val gap = 12.dp
     val pad = 14.dp
@@ -456,7 +459,7 @@ private fun CommunityRow(drinks: List<Drink>, modifier: Modifier, onDrink: (Drin
             val tileW = (maxWidth - gap * 3) / 3.4f
             val textW = with(density) { (tileW - pad * 2).roundToPx() }
             val names = drinks.map { drinkName(it) }
-            val specs = drinks.map { tileSpec(it).text }
+            val specs = drinks.map { tileSpec(it, savedStrength(settings, it)).text }
             val nameOne = fitOneLine(names, textW, 17.sp, 15.sp)
             val nameSize = nameOne ?: 16.sp
             val nameLines = if (nameOne != null) 1 else 2
@@ -493,6 +496,7 @@ private fun CommunityRow(drinks: List<Drink>, modifier: Modifier, onDrink: (Drin
                             DrinkTile(
                                 d, (ci * 2 + k) % 8, scale, nameSize, nameLines, specSize, specLines,
                                 Modifier.fillMaxWidth().weight(1f),
+                                strength = savedStrength(settings, d),
                             ) { onDrink(d) }
                         }
                         if (col.size == 1) Spacer(Modifier.weight(1f))
@@ -542,6 +546,7 @@ internal fun DrinkTile(
     specLines: Int,
     modifier: Modifier,
     usual: Boolean = false,
+    strength: Strength = drink.defaultStrength,
     /** Small top-left label (the Menu shows where a recipe comes from). */
     eyebrow: String? = null,
     /** Quiet third line (Home's usual: "18× · today 8:10"). */
@@ -578,7 +583,7 @@ internal fun DrinkTile(
         TileName(drinkName(drink), nameSize, nameLines)
         Spacer(Modifier.height(3.dp))
         Txt(
-            if (unsupported) AnnotatedString(stringResource(R.string.my_base_unsupported)) else tileSpec(drink),
+            if (unsupported) AnnotatedString(stringResource(R.string.my_base_unsupported)) else tileSpec(drink, strength),
             size = specSize, color = c.soft, weight = FontWeight.Medium,
             lineHeight = specSize * 1.25f, maxLines = specLines,
         )
@@ -589,12 +594,17 @@ internal fun DrinkTile(
     }
 }
 
-/** "9 g → 22,5 ml", "122 ml · singolo", "doppio · 120 ml latte": the amount that matters in amber. */
+/** The owner's saved strength for [d], falling back to the machine's default for that drink. */
+internal fun savedStrength(settings: Map<String, String>, d: Drink): Strength =
+    Strength.ofDots(settings["strength.${d.id}"]?.toIntOrNull()) ?: d.defaultStrength
+
+/** "9 g → 22,5 ml", "108 ml · double · •••", "doppio · 120 ml latte": the amount that matters in amber. */
 @Composable
-fun tileSpec(d: Drink): AnnotatedString {
+fun tileSpec(d: Drink, strength: Strength = d.defaultStrength): AnnotatedString {
     val c = LocalLuxe.current
     val amber = SpanStyle(color = c.acc, fontWeight = FontWeight.Bold)
-    val out = d.outputMl[d.defaultStrength]
+    val out = d.outputFor(strength)
+    val showDots = strength != d.defaultStrength && (d.kind == DrinkKind.ESPRESSO || d.kind == DrinkKind.AMERICANO)
     return when (d.kind) {
         DrinkKind.ESPRESSO, DrinkKind.COLD_PRESSED -> buildAnnotatedString {
             // Ristretto and lungo (ES701) have no preset volume in the manual: the dose alone, never "0 ml".
@@ -604,10 +614,18 @@ fun tileSpec(d: Drink): AnnotatedString {
                 d.doseG?.let { append(stringResource(R.string.spec_arrow, num(it))) }
                 withStyle(amber) { append(stringResource(R.string.spec_ml, num(out))) }
             }
+            if (showDots) {
+                append(" · ")
+                withStyle(amber) { append(strength.glyph) }
+            }
         }
         DrinkKind.AMERICANO -> buildAnnotatedString {
             withStyle(amber) { append(stringResource(R.string.spec_ml, num(out ?: 0.0))) }
-            append(" · " + stringResource(d.basket!!.shortRes).lowercase(Locale.ITALY))
+            append(" · " + stringResource(d.basket!!.shortRes).lowercase(numberLocale))
+            if (showDots) {
+                append(" · ")
+                withStyle(amber) { append(strength.glyph) }
+            }
         }
         DrinkKind.FILTER -> AnnotatedString(stringResource(if (d.tempControl) R.string.spec_filter else R.string.spec_filter_ice))
         DrinkKind.HOT_WATER -> buildAnnotatedString {

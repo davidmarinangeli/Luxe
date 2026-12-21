@@ -1580,4 +1580,11 @@
     <string name="scan_qr_title">Fotografe o pacote</string>
     <string name="scan_qr_body">Escaneie este código com o celular e fotografe o rótulo: a foto chega aqui.</string>
     <string name="bean_photo">Foto do pacote</string>
+
+    <!-- Clock format & system clock (Settings → App) -->
+    <string name="set_clock">Formato do relógio</string>
+    <string name="set_clock_12">12h</string>
+    <string name="set_clock_24">24h</string>
+    <string name="set_clock_system_hint">O Luxe usa a hora e AM/PM do relógio do sistema do celular</string>
+    <string name="set_clock_system">Data e hora</string>
 </resources>

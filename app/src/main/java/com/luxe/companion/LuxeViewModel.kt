@@ -81,8 +81,8 @@ class BrewSetup(
     /** The recipe this shot is for (flat white, ...), or null for a plain drink. */
     val recipe: Drink? = null,
 ) {
-    /** Preset output for the chosen strength; null when the manual does not state it. */
-    val targetMl: Double? get() = drink.outputMl[strength]
+    /** Preset output for the chosen strength (or espresso ratio × dose); null when the manual does not state it. */
+    val targetMl: Double? get() = drink.outputFor(strength)
 }
 
 /** Setting key for a Gemini API key typed on the dock; overrides the one built in from local.properties. */

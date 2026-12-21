@@ -64,7 +64,10 @@ import com.luxe.companion.ui.components.Lab
 import com.luxe.companion.ui.components.Tag
 import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.glass
+import com.luxe.companion.ui.theme.LocalAppLocale
+import com.luxe.companion.ui.theme.LocalClock24h
 import com.luxe.companion.ui.theme.LocalLuxe
+import com.luxe.companion.ui.theme.formatClockTime
 import java.time.LocalDate
 import androidx.compose.ui.unit.em
 import java.time.format.DateTimeFormatter
@@ -409,8 +412,9 @@ private fun ColumnScope.MenuRow(n: Int, label: Int, value: String, last: Boolean
 /** "0.1.57" for a release's version code, in the same form as this build's versionName. */
 private fun versionLabel(code: Int) = BuildConfig.VERSION_NAME.substringBeforeLast('.') + ".$code"
 
+@Composable
 private fun clock(ms: Long): String =
-    Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm"))
+    formatClockTime(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalTime(), LocalAppLocale.current, LocalClock24h.current)
 
 /** App version and updates: "Cerca aggiornamenti", plus what the 4-hour check found. */
 @Composable

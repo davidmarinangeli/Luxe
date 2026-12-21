@@ -254,6 +254,7 @@ object AppPrefs {
     const val REGION = "machine.region" // "eu" | "us"
     const val SINGLE_BASKET = "machine.single" // "auto" | "on" | "off"
     const val UNITS = "machine.units" // "auto" | "ml" | "oz"
+    const val CLOCK = "app.clock" // "auto" | "12" | "24"
     const val AUDIO_PUMP = "audio.pump" // "on" | "off"
     const val AUDIO_GRIND = "audio.grind" // "on" | "off"
     const val AUDIO_BEEP = "audio.beep" // "on" | "off"
@@ -308,6 +309,11 @@ object AppPrefs {
     fun shelfOn(s: Map<String, String>): Boolean = s[DOCK_SHELF] != "off"
     fun shelfMinutes(s: Map<String, String>): Int = s[DOCK_SHELF_MIN]?.toIntOrNull()?.coerceIn(1, 120) ?: 10
     fun keepScreenOn(s: Map<String, String>): Boolean = s[DOCK_KEEP_ON] != "off"
+    fun use24HourClock(s: Map<String, String>, system24h: Boolean): Boolean = when (s[CLOCK]) {
+        "24" -> true
+        "12" -> false
+        else -> system24h
+    }
     /** Debug WAV recording is OFF by default for regular users; opt-in only. */
     fun audioProbeSaveOn(s: Map<String, String>): Boolean = s["probe.audio"] == "on"
 }

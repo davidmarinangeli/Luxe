@@ -4,7 +4,7 @@ import { DOCK_KEEP_ON, DOCK_SHELF, DOCK_SHELF_MIN, SHELF_MINUTES, createIdleCont
 import { M, drinkById, profileOf } from './machine';
 import { backupJson, restoreJson, useSetting } from './store';
 import { BackButton, Cta, Ghost, Icon, Lab, TabBar } from './ui';
-import type { Go, Route } from './nav';
+import { CLOCK_KEY, type Go, type Route } from './nav';
 import { Home } from './screens/home';
 import { Brew, Recipe } from './screens/brew';
 import { Timer } from './screens/timer';
@@ -272,9 +272,18 @@ function DockCard({ onOpenClock, wakeSupported }: { onOpenClock: () => void; wak
   const [shelf, setShelf] = useSetting(DOCK_SHELF, 'off');
   const [mins, setMins] = useSetting(DOCK_SHELF_MIN, '10');
   const [keep, setKeep] = useSetting(DOCK_KEEP_ON, 'off');
+  const [clock, setClock] = useSetting(CLOCK_KEY, 'auto');
   return (
     <section class="glass card">
       <Lab>{t('set_dock_sec')}</Lab>
+      <div class="setting-row">
+        <span>{t('set_clock')}</span>
+        <div class="segmented fill">
+          {([['auto', 'set_units_auto'], ['12', 'set_clock_12'], ['24', 'set_clock_24']] as const).map(([v, k]) => (
+            <button class={(clock || 'auto') === v ? 'on' : ''} onClick={() => setClock(v)}>{t(k)}</button>
+          ))}
+        </div>
+      </div>
       <div class="setting-row">
         <span>{t('set_dock_shelf')}</span>
         <div class="segmented fill">

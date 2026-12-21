@@ -1580,4 +1580,11 @@
     <string name="scan_qr_title">Photograph the bag</string>
     <string name="scan_qr_body">Scan this code with your phone and take a photo of the label: it comes back here.</string>
     <string name="bean_photo">Photo of the bag</string>
+
+    <!-- Clock format & system clock (Settings → App) -->
+    <string name="set_clock">Clock format</string>
+    <string name="set_clock_12">12h</string>
+    <string name="set_clock_24">24h</string>
+    <string name="set_clock_system_hint">Luxe reads time &amp; AM/PM from your phone\'s system clock</string>
+    <string name="set_clock_system">Date &amp; time</string>
 </resources>

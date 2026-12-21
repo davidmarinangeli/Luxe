@@ -215,8 +215,9 @@ fun BrewScreen(
     // The app cannot see the machine's STRENGTH: when it differs from the last shot of this drink (a coach
     // step, a tap on the tag), the brew step says so loudly (owner, 2026-12-15: shot logged ••• on a •• machine).
     val shots by vm.shots.collectAsState()
+    val guestOn = com.luxe.companion.data.Guest.isOn(settings)
     val lastDots = remember(shots, drink.id) { shots.filter { it.drinkId == drink.id }.maxByOrNull { it.atMillis }?.strengthDots }
-    val lastStrength = Strength.ofDots(lastDots)?.takeIf { it != strength && drink.kind == DrinkKind.ESPRESSO }
+    val lastStrength = Strength.ofDots(lastDots)?.takeIf { it != strength && (drink.kind == DrinkKind.ESPRESSO || drink.kind == DrinkKind.AMERICANO) }
     val steps = brewSteps(drink, strength, mine, rec, profile, lastStrength)
     val shortTitles = listOf(
         stringResource(R.string.step_short_basket), stringResource(R.string.step_short_grind, mine),
@@ -242,7 +243,7 @@ fun BrewScreen(
     // The brew step listens for the pump (owner, 2026-12-11): pressing START BREW without tapping
     // "Sono pronto" still times the shot. The pump's first pulse starts it, and the timer opens running.
     val onBrewStep = step == last
-    DisposableEffect(onBrewStep, micGranted) {
+    DisposableEffect(onBrewStep, micGranted, strength, temp) {
         if (onBrewStep) {
             vm.startTimerFor(setup)
             if (micGranted) vm.startProbe("brew")
@@ -289,16 +290,21 @@ fun BrewScreen(
             H(drinkName(drink), 24.sp, Modifier.weight(1f), maxLines = 1, minSize = 18.sp)
             Tag(drink.basket?.let { stringResource(it.shortRes) } ?: "—")
             val dose = drink.doseG?.let { stringResource(R.string.value_g, num(it)) }
-            val out = drink.outputMl[strength]?.let { stringResource(R.string.value_ml, num(it)) }
+            val out = drink.outputFor(strength)?.let { stringResource(R.string.value_ml, num(it)) }
             if (dose != null || out != null) {
                 Tag(listOfNotNull(dose, out).joinToString(" → "))
             }
-            SettingTag(strength.glyph, null, c.acc, stringResource(R.string.strength)) {
-                vm.put("strength.${drink.id}", strength.next().dots.toString())
-            }
-            if (drink.tempControl) {
-                SettingTag(temp.label, stringResource(R.string.brew_temp_tag), c.ink, stringResource(R.string.row_temp)) {
-                    vm.put(BrewPrefs.tempKey(scope), temp.next().name)
+            if (guestOn) {
+                Tag(strength.glyph, valueColor = c.acc)
+                if (drink.tempControl) Tag(temp.label, stringResource(R.string.brew_temp_tag))
+            } else {
+                SettingTag(strength.glyph, null, c.acc, stringResource(R.string.strength)) {
+                    vm.put("strength.${drink.id}", strength.next().dots.toString())
+                }
+                if (drink.tempControl) {
+                    SettingTag(temp.label, stringResource(R.string.brew_temp_tag), c.ink, stringResource(R.string.row_temp)) {
+                        vm.put(BrewPrefs.tempKey(scope), temp.next().name)
+                    }
                 }
             }
         }
@@ -332,6 +338,13 @@ fun BrewScreen(
                         editingRec = machine
                     }
                 } } else null,
+                controls = if (onBrewStep && !guestOn && (drink.kind == DrinkKind.ESPRESSO || drink.kind == DrinkKind.AMERICANO)) {
+                    {
+                        StrengthPicker(drink, strength) { picked ->
+                            vm.put("strength.${drink.id}", picked.dots.toString())
+                        }
+                    }
+                } else null,
                 ear = when (step) {
                     GRIND_STEP -> { { GrindEar(vm) } }
                     last -> { { PumpEar(vm) } }
@@ -589,6 +602,7 @@ private fun OpenStep(
     photo: Pair<ImageBitmap, PhotoSpot>? = null,
     onPhotoHelp: (() -> Unit)? = null,
     extra: Pair<String, () -> Unit>? = null,
+    controls: (@Composable () -> Unit)? = null,
     ear: (@Composable () -> Unit)? = null,
     display: (@Composable () -> Unit)? = null,
     actions: @Composable () -> Unit, onNext: () -> Unit,
@@ -617,7 +631,7 @@ private fun OpenStep(
                     if (video.playing) VideoTag(Modifier.align(Alignment.TopEnd).padding(12.dp))
                     else IdleRing(video, 56.dp, Modifier.align(Alignment.Center), label = true)
                 }
-                StepText(n, title, detail, Modifier.width(TEXT_W).fillMaxHeight().press(onClick = onNext), extra, ear, null, actions, endPad = 0.dp)
+                StepText(n, title, detail, Modifier.width(TEXT_W).fillMaxHeight().press(onClick = onNext), extra, controls, ear, null, actions, endPad = 0.dp)
             }
             wide && photo != null -> {
                 // No clip for this step: Ninja's photo of this machine takes its place, the control ringed (2026-12-15).
@@ -635,14 +649,14 @@ private fun OpenStep(
                 ) {
                     GuidePhotoView(photo.first, photo.second, Modifier.fillMaxSize(), animate = !LocalInspectionMode.current)
                 }
-                StepText(n, title, detail, Modifier.width(TEXT_W).fillMaxHeight().press(onClick = onNext), extra, ear, null, actions, endPad = 0.dp)
+                StepText(n, title, detail, Modifier.width(TEXT_W).fillMaxHeight().press(onClick = onNext), extra, controls, ear, null, actions, endPad = 0.dp)
             }
             wide -> {
-                StepText(n, title, detail, Modifier.fillMaxSize().press(onClick = onNext), extra, ear, null, actions, endPad = 0.dp)
+                StepText(n, title, detail, Modifier.fillMaxSize().press(onClick = onNext), extra, controls, ear, null, actions, endPad = 0.dp)
             }
             else -> {
                 val help = video.available || onPhotoHelp != null
-                StepText(n, title, detail, Modifier.fillMaxSize().press(onClick = onNext), extra, ear, display, actions, endPad = if (help) 48.dp else 0.dp)
+                StepText(n, title, detail, Modifier.fillMaxSize().press(onClick = onNext), extra, controls, ear, display, actions, endPad = if (help) 48.dp else 0.dp)
                 if (video.available) IdleRing(video, 44.dp, Modifier.align(Alignment.TopEnd).padding(10.dp))
                 else if (onPhotoHelp != null) {
                     IdleRing(StepVideo(video.name, video.model, false, false, { 0f }, onPhotoHelp, {}), 44.dp, Modifier.align(Alignment.TopEnd).padding(10.dp))
@@ -655,13 +669,18 @@ private fun OpenStep(
 @Composable
 private fun StepText(
     n: Int, title: String, detail: String, modifier: Modifier,
-    extra: Pair<String, () -> Unit>?, ear: (@Composable () -> Unit)?, display: (@Composable () -> Unit)?,
+    extra: Pair<String, () -> Unit>?, controls: (@Composable () -> Unit)?, ear: (@Composable () -> Unit)?, display: (@Composable () -> Unit)?,
     actions: @Composable () -> Unit, endPad: Dp,
 ) {
     val c = LocalLuxe.current
     Column(
-        modifier.padding(start = 16.dp, top = 14.dp, end = 18.dp, bottom = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier.padding(
+            start = 16.dp,
+            top = if (controls != null) 12.dp else 14.dp,
+            end = 18.dp,
+            bottom = if (controls != null) 14.dp else 18.dp,
+        ),
+        verticalArrangement = Arrangement.spacedBy(if (controls != null) 8.dp else 12.dp),
     ) {
         Row(
             Modifier.padding(end = endPad),
@@ -682,10 +701,17 @@ private fun StepText(
             contentAlignment = Alignment.TopStart,
             label = "detail",
         ) { d ->
-            // Shrinks (to 14 sp at most) rather than cut a long instruction.
-            Txt(markBold(d), Modifier.fillMaxWidth(), size = 18.sp, lineHeight = 1.38.em, color = c.soft, minSize = 14.sp)
+            // Shrinks rather than cut a long instruction.
+            Txt(
+                markBold(d), Modifier.fillMaxWidth(),
+                size = if (controls != null) 15.sp else 18.sp,
+                lineHeight = if (controls != null) 1.3.em else 1.38.em,
+                color = c.soft,
+                minSize = if (controls != null) 12.sp else 14.sp,
+            )
         }
         display?.invoke()
+        controls?.invoke()
         ear?.invoke()
         extra?.let { (label, act) -> Ghost(label, Modifier.fillMaxWidth(), icon = Icons.Camera, onClick = act) }
         actions()
@@ -1043,6 +1069,60 @@ fun GrindDial(
                 H(v.toString(), 34.sp, tabular = true, maxLines = 1)
             }
             Txt(caption, size = 13.sp, color = if (captionAccent) c.acc else c.mute, maxLines = 1)
+        }
+    }
+}
+
+/**
+ * Interactive 3-dot STRENGTH selector on the Brew step: shows each dot level alongside the resulting output
+ * volume (ml) so espresso and americano shot sizes are unmistakable and one tap away.
+ */
+@Composable
+private fun StrengthPicker(drink: Drink, current: Strength, onPick: (Strength) -> Unit) {
+    val c = LocalLuxe.current
+    val outer = RoundedCornerShape(16.dp)
+    val pill = RoundedCornerShape(13.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(outer)
+            .background(c.chip)
+            .border(1.dp, c.glassBd, outer)
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Strength.entries.forEach { st ->
+            val on = st == current
+            val ml = drink.outputFor(st)
+            Column(
+                Modifier
+                    .weight(1f)
+                    .height(if (ml != null) 40.dp else 34.dp)
+                    .clip(pill)
+                    .background(if (on) c.inv else Color.Transparent)
+                    .press { onPick(st) }
+                    .padding(horizontal = 4.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Txt(
+                    st.glyph,
+                    size = 14.sp,
+                    weight = FontWeight.Bold,
+                    color = if (on) c.onInv else c.acc,
+                    maxLines = 1,
+                )
+                if (ml != null) {
+                    Txt(
+                        stringResource(R.string.value_ml, num(ml)),
+                        size = 11.sp,
+                        weight = if (on) FontWeight.Bold else FontWeight.Medium,
+                        color = if (on) c.onInv.copy(alpha = .85f) else c.soft,
+                        maxLines = 1,
+                        minSize = 10.sp,
+                    )
+                }
+            }
         }
     }
 }

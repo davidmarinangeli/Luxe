@@ -4,20 +4,23 @@ import { t, num } from '../i18n';
 import { M, drinksIn, hasBrewGuide, type Drink, type Profile, drinkName } from '../machine';
 import { baseMilk } from '../steps';
 import { DrinkGlass, glassOf } from '../glass';
-import { picks, type Pick } from '../store';
+import { get, picks, useStore, type Pick } from '../store';
 import { Fragment, type ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { BackButton, Chip, Ghost, Icon, Lab, useDock, type IconName } from '../ui';
 import { have, menuDrinks, missing, unlockLine, unlocks } from '../pantry';
-import { useStore } from '../store';
-import { basketShort, daysAgo, greeting, hm, outOf, type Go } from '../nav';
+import { basketShort, daysAgo, glyph, greeting, hm, outOf, type Go } from '../nav';
 import { BeanChip } from './beans';
 
-/** "9 g → 22.5 ml", "double · 150 ml milk": the output in amber, like the tiles on the phone. */
+/** "9 g → 22.5 ml", "108 ml · •••", "double · 150 ml milk": reflects saved strength & output ml. */
 export function Spec({ d }: { d: Drink }) {
-  const out = outOf(d);
-  if (d.doseG && out) return <>{num(d.doseG)} g → <em>{num(out)} ml</em></>;
-  if (out) return <em>{num(out)} ml</em>;
+  const str = Number(get(`strength.${d.id}`) ?? d.defaultStrength);
+  const out = outOf(d, str);
+  const showDots = str !== d.defaultStrength && (d.kind === 'espresso' || d.kind === 'americano');
+  const dots = showDots ? <> · <em>{glyph(str)}</em></> : null;
+  if (d.doseG && out) return <>{num(d.doseG)} g → <em>{num(out)} ml</em>{dots}</>;
+  if (out) return <><em>{num(out)} ml</em>{d.kind === 'americano' ? ` · ${basketShort(d).toLowerCase()}` : ''}{dots}</>;
+  if (d.doseG && showDots) return <>{num(d.doseG)} g{dots}</>;
   const milk = baseMilk(d);
   const base = d.recipe?.base ?? d.community?.base;
   const word = base?.includes('single') ? t('basket_single_short').toLowerCase() : base?.includes('double') ? t('basket_double_short').toLowerCase() : '';

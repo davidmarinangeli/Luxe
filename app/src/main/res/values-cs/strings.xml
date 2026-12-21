@@ -1587,4 +1587,11 @@
     <string name="scan_qr_title">Vyfoť sáček</string>
     <string name="scan_qr_body">Naskenuj tento kód telefonem a vyfoť etiketu: fotka dorazí sem.</string>
     <string name="bean_photo">Fotka sáčku</string>
+
+    <!-- Clock format & system clock (Settings → App) -->
+    <string name="set_clock">Formát hodin</string>
+    <string name="set_clock_12">12h</string>
+    <string name="set_clock_24">24h</string>
+    <string name="set_clock_system_hint">Luxe přebírá čas a AM/PM ze systémových hodin telefonu</string>
+    <string name="set_clock_system">Datum a čas</string>
 </resources>

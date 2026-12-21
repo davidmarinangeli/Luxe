@@ -76,7 +76,9 @@ import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.glass
 import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.theme.LocalAppLocale
+import com.luxe.companion.ui.theme.LocalClock24h
 import com.luxe.companion.ui.theme.LocalLuxe
+import com.luxe.companion.ui.theme.formatClockTime
 import com.luxe.companion.ui.theme.LocalMachineProfile
 import java.time.Instant
 import java.time.LocalDate
@@ -193,13 +195,14 @@ private fun dayLabel(d: LocalDate): String {
 @Composable
 fun whenLabel(atMillis: Long): String {
     val locale = LocalAppLocale.current
+    val use24h = LocalClock24h.current
     val t = LocalDateTime.ofInstant(Instant.ofEpochMilli(atMillis), ZoneId.systemDefault())
     val today = LocalDate.now()
-    val hm = DateTimeFormatter.ofPattern("HH:mm", locale)
+    val hm = formatClockTime(t, locale, use24h)
     return when (t.toLocalDate()) {
-        today -> stringResource(R.string.log_today, t.format(hm))
-        today.minusDays(1) -> stringResource(R.string.log_yesterday, t.format(hm))
-        else -> t.format(DateTimeFormatter.ofPattern("EEE d MMM HH:mm", locale)).replaceFirstChar { it.uppercase() }
+        today -> stringResource(R.string.log_today, hm)
+        today.minusDays(1) -> stringResource(R.string.log_yesterday, hm)
+        else -> t.format(DateTimeFormatter.ofPattern(if (use24h) "EEE d MMM HH:mm" else "EEE d MMM h:mm a", locale)).replaceFirstChar { it.uppercase() }
     }
 }
 
@@ -255,8 +258,7 @@ private fun ShotRow(s: ShotEntity, beanName: String?, puck: PuckEntity?, history
             val name = recipe?.let { drinkName(it) } ?: drink?.let { drinkName(it) } ?: s.drinkId
             H(name, 17.sp, maxLines = 2, letterSpacing = (-0.015).em)
             val locale = LocalAppLocale.current
-            val t = LocalDateTime.ofInstant(Instant.ofEpochMilli(s.atMillis), ZoneId.systemDefault())
-                .format(DateTimeFormatter.ofPattern("HH:mm", locale))
+            val t = formatClockTime(LocalDateTime.ofInstant(Instant.ofEpochMilli(s.atMillis), ZoneId.systemDefault()), locale, LocalClock24h.current)
             val bean = beanName?.substringBefore(' ')?.takeIf { it.length >= 4 } ?: beanName
             val meta = listOfNotNull(
                 t,

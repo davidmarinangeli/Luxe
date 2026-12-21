@@ -233,7 +233,7 @@ export function Timer({ d, p, from, go, mainsHz }: { d: Drink; p: Profile; from?
 
   return (
     <main class="page timer">
-      <Header title={drinkName(d)} back=""><BrewTags d={d} cycle={false} grind={d.kind === 'espresso' || d.kind === 'cold_pressed' ? grind : undefined} /></Header>
+      <Header title={drinkName(d)} back=""><BrewTags d={d} cycle={false} grind={d.kind === 'espresso' || d.kind === 'americano' || d.kind === 'cold_pressed' ? grind : undefined} /></Header>
       <div class={`timer-body ${phase}`}>
         <div class="timer-left">
           <section class="glass card phases">

@@ -84,6 +84,7 @@ import com.luxe.companion.ui.screens.ShelfScreen
 import com.luxe.companion.ui.screens.SoonScreen
 import com.luxe.companion.ui.screens.TimerScreen
 import com.luxe.companion.ui.theme.LocalAppLocale
+import com.luxe.companion.ui.theme.LocalClock24h
 import com.luxe.companion.ui.theme.LocalLuxe
 import com.luxe.companion.ui.theme.LocalMachineProfile
 import com.luxe.companion.ui.theme.LocalMicGranted
@@ -112,6 +113,7 @@ class MainActivity : ComponentActivity() {
 
     private var shelf by mutableStateOf(false)
     private var micGranted by mutableStateOf(false)
+    private var system24h by mutableStateOf(true)
     private var forceOnboarding by mutableStateOf(false)
     private var lastTouch = SystemClock.elapsedRealtime()
     private var swallowGesture = false
@@ -126,6 +128,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         micGranted = hasMicPermission(this)
+        system24h = android.text.format.DateFormat.is24HourFormat(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         hideSystemBars()
@@ -162,6 +165,7 @@ class MainActivity : ComponentActivity() {
             val locCtx = remember(langCode) { localizedContext(this@MainActivity, langCode) }
             val profile = remember(settings) { AppPrefs.profile(settings) }
             val ctaStyle = if (settings[AppPrefs.CTA_STYLE] == "turned") CtaStyle.Turned else CtaStyle.Ring
+            val use24h = AppPrefs.use24HourClock(settings, system24h)
 
             // Sync keep-screen-on preference live.
             val keepOn = AppPrefs.keepScreenOn(settings)
@@ -188,6 +192,7 @@ class MainActivity : ComponentActivity() {
                 LocalActivityResultRegistryOwner provides this@MainActivity,
                 LocalOnBackPressedDispatcherOwner provides this@MainActivity,
                 LocalAppLocale provides appLocale,
+                LocalClock24h provides use24h,
                 LocalMachineProfile provides profile,
                 LocalMicGranted provides micGranted,
                 LocalRequestMic provides { micLauncher.launch(Manifest.permission.RECORD_AUDIO) },
@@ -477,6 +482,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         micGranted = hasMicPermission(this)
+        system24h = android.text.format.DateFormat.is24HourFormat(this)
         if (AppPrefs.keepScreenOn(vm.settings.value)) {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }

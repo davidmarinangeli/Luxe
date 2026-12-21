@@ -83,7 +83,10 @@ import com.luxe.companion.ui.components.glass
 import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.components.steel
 import com.luxe.companion.ui.theme.DmSans
+import com.luxe.companion.ui.theme.LocalAppLocale
+import com.luxe.companion.ui.theme.LocalClock24h
 import com.luxe.companion.ui.theme.LocalLuxe
+import com.luxe.companion.ui.theme.formatClockTime
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import com.luxe.companion.ui.components.BangDisc
@@ -94,9 +97,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-
-private val HM = DateTimeFormatter.ofPattern("HH:mm")
 
 /**
  * Puck check, one stage at a time: before brewing from the guide, after brewing from the timer (the other stage is
@@ -341,7 +341,8 @@ private fun PhotoCard(p: PuckEntity) {
         Modifier.fillMaxSize().glass(24.dp).padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Txt(stringResource(R.string.pk_received, Instant.ofEpochMilli(p.atMillis).atZone(ZoneId.systemDefault()).format(HM)), size = 14.sp, color = c.mute, maxLines = 1)
+        val time = formatClockTime(Instant.ofEpochMilli(p.atMillis).atZone(ZoneId.systemDefault()), LocalAppLocale.current, LocalClock24h.current)
+        Txt(stringResource(R.string.pk_received, time), size = 14.sp, color = c.mute, maxLines = 1)
         // The photo takes all the height that is left.
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
             val d = minOf(maxWidth, maxHeight)

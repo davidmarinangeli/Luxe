@@ -340,6 +340,28 @@ private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: ()
             ) { vm.put(AppPrefs.CTA_STYLE, if (it == 1) "turned" else "ring") }
         }
 
+        val clockIdx = when (s[AppPrefs.CLOCK]) { "12" -> 1; "24" -> 2; else -> 0 }
+        SettingRow(stringResource(R.string.set_clock)) {
+            Segmented(
+                listOf(stringResource(R.string.set_units_auto), stringResource(R.string.set_clock_12), stringResource(R.string.set_clock_24)),
+                clockIdx,
+                Modifier.width(260.dp),
+                fill = true,
+            ) { vm.put(AppPrefs.CLOCK, listOf("auto", "12", "24")[it]) }
+        }
+
+        val appCtx = LocalContext.current
+        SettingRow(stringResource(R.string.set_clock_system_hint)) {
+            Ghost(stringResource(R.string.set_clock_system), height = 38.dp, icon = Icons.Clock) {
+                runCatching {
+                    appCtx.startActivity(
+                        android.content.Intent(android.provider.Settings.ACTION_DATE_SETTINGS)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            }
+        }
+
         Lab(stringResource(R.string.set_audio_sec), Modifier.padding(top = 6.dp))
 
         SettingRow(stringResource(R.string.set_mic_perm)) {

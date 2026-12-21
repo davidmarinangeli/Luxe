@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { localeTag, t } from '../i18n';
 import { drinkName, type Profile } from '../machine';
-import { daysAgo, hm } from '../nav';
+import { CLOCK_KEY, daysAgo, hm, shelfClockParts } from '../nav';
 import { BEAN_OK_DAYS, activeBean, beanDay, get, mineKey, picks, recKey, scopeOf, shots, tempKey, useStore } from '../store';
 import { msToNextMinute, shelfShift } from '../dock';
 import { Icon } from '../ui';
@@ -49,7 +49,7 @@ export function Shelf({ p, onWake }: { p: Profile; onWake: () => void }) {
   const { dx, dy } = shelfShift(minute);
   const d = new Date(now);
   const loc = localeTag();
-  const timeStr = d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const { time: timeStr, period: timePeriod } = shelfClockParts(d, loc, get(CLOCK_KEY) ?? 'auto');
   const dateStr = d.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' });
 
   const bean = activeBean();
@@ -76,7 +76,7 @@ export function Shelf({ p, onWake }: { p: Profile; onWake: () => void }) {
         </div>
         <div class="shelf-main">
           <div class="shelf-info">
-            <div class="h shelf-time">{timeStr}</div>
+            <div class="h shelf-time">{timeStr}{timePeriod ? <span class="shelf-ampm">{timePeriod}</span> : null}</div>
             {bean ? (
               <p class="shelf-bean">
                 {bean.name} · {day == null ? t('roast_unknown_short') : t('shelf_day', day, BEAN_OK_DAYS)}

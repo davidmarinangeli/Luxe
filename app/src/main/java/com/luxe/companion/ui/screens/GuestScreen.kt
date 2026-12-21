@@ -104,7 +104,7 @@ fun GuestScreen(vm: LuxeViewModel, onDrink: (Drink) -> Unit) {
             /* ----- right: the host's drinks, two rows that scroll sideways ----- */
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Lab(stringResource(R.string.guest_pick))
-                GuestGrid(drinks, Modifier.weight(1f).fillMaxWidth(), onDrink)
+                GuestGrid(drinks, settings, Modifier.weight(1f).fillMaxWidth(), onDrink)
             }
         }
         if (pinOpen) {
@@ -118,7 +118,7 @@ fun GuestScreen(vm: LuxeViewModel, onDrink: (Drink) -> Unit) {
 }
 
 @Composable
-private fun GuestGrid(drinks: List<Drink>, modifier: Modifier, onDrink: (Drink) -> Unit) {
+private fun GuestGrid(drinks: List<Drink>, settings: Map<String, String>, modifier: Modifier, onDrink: (Drink) -> Unit) {
     val gap = 12.dp
     BoxWithConstraints(modifier) {
         val density = LocalDensity.current
@@ -127,7 +127,7 @@ private fun GuestGrid(drinks: List<Drink>, modifier: Modifier, onDrink: (Drink) 
         val tileH = (maxHeight - gap * (rows - 1)) / rows
         val textW = with(density) { (colW - 28.dp).roundToPx() }
         val names = drinks.map { drinkName(it) }
-        val specs = drinks.map { tileSpec(it).text }
+        val specs = drinks.map { tileSpec(it, savedStrength(settings, it)).text }
         val nameOne = fitOneLine(names, textW, 17.sp, 15.sp)
         val specOne = fitOneLine(specs, textW, 14.sp, 13.sp, heading = false)
         val nameLines = if (nameOne != null) 1 else 2
@@ -143,6 +143,7 @@ private fun GuestGrid(drinks: List<Drink>, modifier: Modifier, onDrink: (Drink) 
                         DrinkTile(
                             d, ci * rows + ri, scale, nameOne ?: 16.sp, nameLines, specOne ?: 14.sp, specLines,
                             Modifier.fillMaxWidth().height(tileH),
+                            strength = savedStrength(settings, d),
                         ) { onDrink(d) }
                     }
                 }

@@ -43,7 +43,9 @@ export function BrewTags({ d, cycle: cycleProp = true, grind }: { d: Drink; cycl
   return (
     <>
       <Tag>{basketShort(d)}</Tag>
-      {d.doseG ? <Tag>{num(d.doseG)} g{out ? ` → ${num(out)} ml` : ''}</Tag> : null}
+      {d.doseG != null || out != null ? (
+        <Tag>{[d.doseG != null ? `${num(d.doseG)} g` : null, out != null ? `${num(out)} ml` : null].filter(Boolean).join(' → ')}</Tag>
+      ) : null}
       {grind != null ? <Tag><span class="dim">{t('tag_grind')}</span> <b>{grind}</b></Tag> : null}
       <Tag amber cycle={cycle && opts.length > 1} onClick={cycle && opts.length > 1 ? () => setStr(String(next(opts, Number(strS)))) : undefined}>{glyph(Number(strS))}</Tag>
       {d.tempControl !== false ? <Tag cycle={cycle} onClick={cycle ? () => setTemp(next(TEMPS, temp)) : undefined}><span class="dim">{t('brew_temp_tag')}</span> <b>{temp}</b></Tag> : null}
@@ -57,7 +59,7 @@ export function Brew({ d, p, from, step = 0, go }: { d: Drink; p: Profile; from?
   const scale = p.grindMax;
   const rec = num0(recKey(d.id, undefined, scale));
   const [mineS, setMine] = useSetting(mineKey(d.id, undefined, scale), String(rec ?? p.grindDefault));
-  const [strS] = useSetting(`strength.${d.id}`, String(d.defaultStrength));
+  const [strS, setStr] = useSetting(`strength.${d.id}`, String(d.defaultStrength));
   const mine = Math.max(M.grind.finest, Math.min(scale, Number(mineS)));
   const skip = from ? 1 : 0; // a recipe's own first step already fitted the basket
   const steps = brewSteps(d, Number(strS), mine, rec, p).slice(skip);
@@ -113,6 +115,21 @@ export function Brew({ d, p, from, step = 0, go }: { d: Drink; p: Profile; from?
               {dock ? <div class="grow" /> : dialArea}
             </>
           ) : <p class="detail"><Rich text={s.detail} /></p>}
+          {/* Strength selector directly on the brew step so shot size (ml) is clear and one tap away. */}
+          {last && !guestActive() && (d.kind === 'espresso' || d.kind === 'americano') ? (
+            <div class="str-picker glass" role="radiogroup" aria-label={t('strength')}>
+              {strengthsOf(d).map((dots) => {
+                const ml = outOf(d, dots);
+                const on = Number(strS) === dots;
+                return (
+                  <button type="button" class={`str-opt ${on ? 'on' : ''}`} role="radio" aria-checked={on} onClick={() => setStr(String(dots))}>
+                    <span class="dots">{glyph(dots)}</span>
+                    {ml != null ? <span class="ml">{num(ml)} ml</span> : null}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
           {/* The grinder's ear: a full grind (or its end beep) heard moves on to tamping, as on the phone. */}
           {s.grind ? <StepEar kind="grind" active={!last} onDone={() => setOpen((o) => (steps[o]?.grind ? o + 1 : o))} /> : null}
           {/* After tamping is when the before-brew puck photo makes sense. */}
