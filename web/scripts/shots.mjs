@@ -54,6 +54,8 @@ const seed = {
 const screens = {
   home: { name: 'home' },
   menu: { name: 'home', cat: 'menu' },
+  menu_all: { name: 'home', cat: 'menu' },
+  recipe_needs: { name: 'recipe', id: 'cr_pumpkin_cream', step: 0 },
   home_iced: { name: 'home', cat: 'cold' },
   unlock: { name: 'unlock' },
   mine_new: { name: 'mine' },
@@ -125,6 +127,8 @@ for (const [size, { sa, mobile, ...viewport }] of Object.entries(sizes)) for (co
     if (name.startsWith('timer_')) await page.clock.install();
     // Puck screens: a Gemini key set, except the one that shows the check switched off.
     if (name.startsWith('puck')) await page.addInitScript((on) => { if (on) localStorage.setItem('gemini.key', 'test-key'); else localStorage.removeItem('gemini.key'); }, name !== 'puck_nokey');
+    // The Menu with every recipe (My inventory otherwise, as the seed has one).
+    if (name === 'menu_all') await page.addInitScript(() => localStorage.setItem('menu.all', '1'));
     await page.goto(url + '#' + encodeURIComponent(JSON.stringify(route)));
     if (name.startsWith('timer_')) {
       await page.getByRole('button', { name: 'Start', exact: true }).click();

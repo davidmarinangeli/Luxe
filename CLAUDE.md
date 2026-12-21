@@ -78,6 +78,14 @@ everything is still open.
   Care shows the Mini rows and how to open the menu (ES301: hold DESCALE; Plus: MENU). ES301 manual-wand steps follow
   IB301 (PRE-HEAT, STEAM/BREW valve, 5–7 / 8–12 s). Minis hide the setup guide and the water filter card (full-size
   procedures). Renders: `-Pscreens=m301eu_care,m352eu_froth_go,m301us_filter,…` (prefix `m<model><eu|us>_`).
+- Menu "B · Shelf" (2026-12-21, owner chose B on https://claude.ai/artifact/49RW3VBjnAep4ys38vW38c; `MenuPanel` in
+  `MenuScreen.kt`, web `screens/menu.tsx`): switch "My inventory N | All N" (setting `menu.all` "1"/"0"; unset = All while no
+  `inv.<id>` key exists, and the first opening of the Menu stores that), round inventory button, kind chips. Compact cells
+  (glass left), three rows of 232 dp columns, one list on a phone; fewest missing first (`Pantry.groups` / `menuGroups`).
+  A recipe missing something is dimmed, names it ("+ condensed milk") and still opens; the recipe shows `MissingBar`
+  ("Needs … · I have it", never for guests). My inventory ends with two "One item away" cells and "All recipes". No "can
+  make" badge. Checks: `PantryTest`, `pantry.test.ts`, `npm run check:menu` (taps + every language fits); renders
+  `menu,menu_all,menu_end`.
 - Log + coach (`LogScreen.kt`, `CoachScreen.kt`, rules in `data/Coach.kt`): timer → "Valuta il
   gusto" → coach for that shot; any log row reopens it. Coach order from the manual: match
   recommended grind → strength → _h06, one step at a time (it looks at earlier shots of the same

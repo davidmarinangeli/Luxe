@@ -18,6 +18,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -67,6 +68,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
@@ -168,12 +170,20 @@ fun MenuPanel(
     val chipState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val groupGap = with(LocalDensity.current) { 12.dp.roundToPx() }
-    val current by remember(columns) {
+    val edgePx = with(LocalDensity.current) { 60.dp.roundToPx() }
+    // A tapped chip stays lit until the shelf is dragged: a group near the end cannot reach the left edge.
+    var tapped by remember(every) { mutableStateOf<MenuKind?>(null) }
+    val dragged by state.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(dragged) { if (dragged) tapped = null }
+    val inView by remember(columns) {
         derivedStateOf {
-            val kind = columns.getOrNull(state.firstVisibleItemIndex)?.kind
+            // The last column that starts at the left edge or before it.
+            val first = state.layoutInfo.visibleItemsInfo.lastOrNull { it.offset <= edgePx }?.index ?: 0
+            val kind = columns.getOrNull(first)?.kind
             if (chips.any { it.first == kind }) kind else chips.firstOrNull()?.first
         }
     }
+    val current = tapped?.takeIf { t -> chips.any { it.first == t } } ?: inView
     // The lit chip follows the list into view.
     LaunchedEffect(current) { chips.indexOfFirst { it.first == current }.takeIf { it >= 0 }?.let { chipState.animateScrollToItem(it) } }
     fun mode(all: Boolean) {
@@ -194,6 +204,7 @@ fun MenuPanel(
             ) {
                 items(chips, key = { it.first }) { (kind, drinks) ->
                     KindChip(stringResource(kind.nameRes), drinks.size, kind == current) {
+                        tapped = kind
                         scope.launch {
                             val i = columns.indexOfFirst { it.kind == kind }
                             state.animateScrollToItem(i, if (i > 0) groupGap else 0)
@@ -258,7 +269,7 @@ private fun ModeButton(label: String, count: Int, on: Boolean, onClick: () -> Un
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Txt(label, size = 14.sp, weight = if (on) FontWeight.Bold else FontWeight.SemiBold, color = if (on) c.onInv else c.soft, maxLines = 1)
-        H(count.toString(), 14.sp, color = if (on) c.acc else c.mute, tabular = true, maxLines = 1)
+        H(count.toString(), 14.sp, color = if (on) c.fill else c.mute, tabular = true, maxLines = 1)
     }
 }
 
@@ -273,9 +284,9 @@ private fun RecipeCell(drink: Drink, needs: String?, modifier: Modifier, onClick
             steam = false, glow = false, pour = false,
         )
     }) {
-        H(drinkName(drink), 16.sp, color = if (needs != null) c.soft else c.ink, maxLines = 2, minSize = 14.sp)
-        val spec1 = tileSpec(drink).text
-        Txt(if (needs != null) "+ $needs" else spec1, size = 14.sp, color = c.soft, maxLines = 2, lineHeight = 17.sp, minSize = 12.sp)
+        H(drinkName(drink), 16.sp, color = if (needs != null) c.soft else c.ink, maxLines = 2, minSize = 13.sp)
+        // The longest names and needs give up a little size rather than a word.
+        Txt(if (needs != null) "+ $needs" else tileSpec(drink).text, size = 14.sp, color = c.soft, maxLines = 2, lineHeight = 1.15.em, minSize = 12.sp)
     }
 }
 
@@ -292,8 +303,8 @@ private fun ActCell(title: String, modifier: Modifier, sub: String? = null, onCl
 @Composable
 private fun CellFrame(modifier: Modifier, onClick: () -> Unit, glass: @Composable BoxScope.() -> Unit, text: @Composable ColumnScope.() -> Unit) {
     Row(
-        modifier.press(onClick = onClick).glass(18.dp).padding(start = 6.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier.press(onClick = onClick).glass(18.dp).padding(start = 6.dp, end = 8.dp, top = 2.dp, bottom = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(64.dp, 60.dp), content = glass)
@@ -341,7 +352,7 @@ private fun KindChip(label: String, count: Int, on: Boolean, onClick: () -> Unit
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Txt(label, size = 15.sp, weight = FontWeight.SemiBold, color = if (on) c.onInv else c.ink, maxLines = 1)
-        H(count.toString(), 14.sp, color = if (on) c.acc else c.mute, tabular = true, maxLines = 1)
+        H(count.toString(), 14.sp, color = if (on) c.fill else c.mute, tabular = true, maxLines = 1)
     }
 }
 

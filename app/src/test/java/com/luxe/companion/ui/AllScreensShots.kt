@@ -345,7 +345,13 @@ class AllScreensShots {
                 }
                 if (only != null && s !in only) continue
                 // The Menu with every recipe, and the end of the shelf when it holds only what the kitchen has.
-                rule.runOnUiThread { vm.put("menu.all", if (s == "menu_all") "1" else "0") }
+                val every = if (s == "menu_all") "1" else "0"
+                rule.runOnUiThread { vm.put("menu.all", every) }
+                for (i in 0 until 50) {
+                    if (vm.settings.value["menu.all"] == every) break
+                    Thread.sleep(20)
+                    org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+                }
                 screen = s
                 if (s == "menu_end") {
                     settle()

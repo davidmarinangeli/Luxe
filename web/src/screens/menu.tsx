@@ -29,6 +29,8 @@ export function Menu({ p, go, chips }: { p: Profile; go: Go; chips: ComponentChi
   const chipRow = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ back: false, more: false });
   const frame = useRef(0);
+  // A tapped chip stays lit until the list is moved by hand: a group near the end cannot reach the top or left edge.
+  const tapped = useRef(false);
   // Measured once a frame, and rendered again only when an edge or the kind in view changes.
   const measure = () => {
     frame.current = 0;
@@ -36,6 +38,7 @@ export function Menu({ p, go, chips }: { p: Profile; go: Go; chips: ComponentChi
     if (!el) return;
     const back = el.scrollLeft > 2, more = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
     setEdges((e) => (e.back === back && e.more === more ? e : { back, more }));
+    if (tapped.current) return;
     const from = el.getBoundingClientRect().left;
     const marks = [...el.querySelectorAll<HTMLElement>('[data-kind]')];
     const past = marks.filter((m) => (dock ? m.getBoundingClientRect().left <= from + 60 : m.getBoundingClientRect().top < 140));
@@ -53,8 +56,14 @@ export function Menu({ p, go, chips }: { p: Profile; go: Go; chips: ComponentChi
     const box = chipRow.current, on = box?.querySelector<HTMLElement>('.on');
     if (box && on) box.scrollTo({ left: on.offsetLeft - box.offsetLeft - 24, behavior: 'smooth' });
   }, [shownKind]);
-  const jump = (kind: string) => row.current?.querySelector(`[data-kind="${kind}"]`)?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'start' });
+  const jump = (kind: string) => {
+    tapped.current = true;
+    setCurrent(kind);
+    row.current?.querySelector(`[data-kind="${kind}"]`)?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'start' });
+  };
+  const byHand = () => { tapped.current = false; };
   const mode = (on: boolean) => {
+    byHand();
     set('menu.all', on ? '1' : '0');
     row.current?.scrollTo({ left: 0 });
   };
@@ -75,7 +84,7 @@ export function Menu({ p, go, chips }: { p: Profile; go: Go; chips: ComponentChi
           ))}
         </div>
       </div>
-      <div ref={row} class={`menu-shelf ${edges.back ? 'back' : ''} ${edges.more ? 'more' : ''}`} onScroll={sync}>
+      <div ref={row} class={`menu-shelf ${edges.back ? 'back' : ''} ${edges.more ? 'more' : ''}`} onScroll={sync} onPointerDown={byHand} onWheel={byHand}>
         {groups.map((g) => (
           <Group key={g.kind} kind={g.kind} label={t(M.menuKinds[g.kind])}>
             {g.items.map((d) => <DrinkCell key={d.id} d={d} needs={needsText(missing(d, h))} dock={dock} onClick={() => openDrink(d, go)} />)}
@@ -103,11 +112,11 @@ function Group({ kind, label, children }: { kind?: string; label: string; childr
 }
 
 function DrinkCell({ d, needs, dock, onClick }: { d: Drink; needs: string | null; dock: boolean; onClick: () => void }) {
-  const spec = glassOf(d);
+  const spec = glassOf(d), name = drinkName(d), line = needs && `+ ${needs}`;
   return (
     <button class={`glass menu-cell ${needs ? 'need' : ''}`} onClick={onClick}>
       <span class="menu-glass"><DrinkGlass spec={spec} scale={Math.min(.72, (dock ? 44 : 48) / spec.h)} steam={false} /></span>
-      <span class="menu-text"><b class="h">{drinkName(d)}</b><span>{needs ? `+ ${needs}` : <Spec d={d} />}</span></span>
+      <span class="menu-text"><b class={`h ${name.length > 28 ? 'long' : ''}`}>{name}</b><span class={line && line.length > 30 ? 'long' : ''}>{line ?? <Spec d={d} />}</span></span>
     </button>
   );
 }
