@@ -1060,6 +1060,7 @@
     <string name="set_audio_share">Share recordings (%1$d)</string>
     <string name="set_audio_sharing">Zipping…</string>
     <string name="set_audio_share_hint">Recordings to send for tuning</string>
+    <string name="set_audio_share_failed">Couldn\'t share the recordings</string>
     <string name="set_ai_sec">Gemini AI (optional)</string>
     <string name="set_ai_key">Gemini API key</string>
     <string name="set_ai_key_unset">Not set · app runs 100% offline</string>

@@ -1060,6 +1060,7 @@
     <string name="set_audio_share">Partilhar gravações (%1$d)</string>
     <string name="set_audio_sharing">A comprimir…</string>
     <string name="set_audio_share_hint">Gravações para enviar e afinar</string>
+    <string name="set_audio_share_failed">Não foi possível partilhar as gravações</string>
     <string name="set_ai_sec">Gemini IA (opcional)</string>
     <string name="set_ai_key">Chave da API Gemini</string>
     <string name="set_ai_key_unset">Não definida · o app roda 100% offline</string>

@@ -1060,6 +1060,7 @@
     <string name="set_audio_share">Aufnahmen teilen (%1$d)</string>
     <string name="set_audio_sharing">Packe…</string>
     <string name="set_audio_share_hint">Aufnahmen zum Abstimmen senden</string>
+    <string name="set_audio_share_failed">Aufnahmen konnten nicht geteilt werden</string>
     <string name="set_ai_sec">Gemini-KI (optional)</string>
     <string name="set_ai_key">Gemini-API-Schlüssel</string>
     <string name="set_ai_key_unset">Nicht gesetzt · App läuft 100 % offline</string>

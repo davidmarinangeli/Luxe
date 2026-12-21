@@ -1060,6 +1060,7 @@
     <string name="set_audio_share">Condividi registrazioni (%1$d)</string>
     <string name="set_audio_sharing">Comprimo…</string>
     <string name="set_audio_share_hint">Registrazioni da inviare per la taratura</string>
+    <string name="set_audio_share_failed">Impossibile condividere le registrazioni</string>
     <string name="set_ai_sec">Gemini AI (facoltativo)</string>
     <string name="set_ai_key">Chiave API Gemini</string>
     <string name="set_ai_key_unset">Non impostata · app 100% offline</string>
