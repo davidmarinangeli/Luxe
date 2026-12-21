@@ -9,6 +9,8 @@ import com.luxe.companion.data.RecipeSource
 import com.luxe.companion.data.Shelf
 import com.luxe.companion.data.Support
 import com.luxe.companion.guide.GuidePhotos
+import com.luxe.companion.ui.components.recipeGlass
+import com.luxe.companion.ui.screens.pourMap
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -59,6 +61,10 @@ class WebDataExport {
             put("menuKind", Pantry.kind(d).name.lowercase())
             put("source", Pantry.source(d).name.lowercase())
             put("needs", JSONArray(Pantry.needs(d).map { n -> JSONArray(n.alts.map { it.id }) }))
+            // Parity check for the web's own glass and step code (glass.tsx, POURS in brew.tsx): layer count and the
+            // step that pours each layer, from Vetrina.recipeGlass and RecipeScreen.pourMap.
+            put("glassLayers", recipeGlass(d.id).layers.size)
+            pourMap(d.id)?.let { put("pours", JSONArray(it)) }
         }
     }
 

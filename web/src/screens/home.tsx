@@ -110,7 +110,7 @@ type Group = { key: string; label?: string; items: Drink[] };
  * Tiles in columns of two that scroll sideways on the dock (3.4 columns in view, both edges fade while there is more),
  * a two-wide grid on a portrait phone. Each group starts a new column, so a kind chip can jump to it.
  */
-function Columns({ groups, go, lead, tail, eyebrow, onKind, jump }: {
+export function Columns({ groups, go, lead, tail, eyebrow, onKind, jump }: {
   groups: Group[]; go: Go; lead?: ComponentChildren; tail?: ComponentChildren; eyebrow?: (d: Drink) => string;
   onKind?: (k: string) => void; jump?: { key: string; n: number };
 }) {

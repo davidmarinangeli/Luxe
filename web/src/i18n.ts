@@ -48,6 +48,12 @@ export const currentLang = () => lang;
 export const localeTag = (l: Lang = lang) => LOCALES[l];
 export const langEnglishName = (l: string = lang) => NAMES[(parseLang(l) ?? 'en')];
 
+/** The language for this page only (a host's menu opened from its QR): not saved over the visitor's own choice. */
+export function setSessionLang(l: Lang) {
+  lang = l;
+  if (typeof document !== 'undefined') document.documentElement.lang = l;
+}
+
 export function setLang(l: Lang) {
   lang = l;
   localStorage.setItem('app.lang', l);

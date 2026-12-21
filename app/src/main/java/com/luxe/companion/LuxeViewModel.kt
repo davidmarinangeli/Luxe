@@ -20,6 +20,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.luxe.companion.data.BrewPrefs
+import com.luxe.companion.data.BeanMeta
+import com.luxe.companion.data.BagScan
+import com.luxe.companion.gemini.BagScanner
 import com.luxe.companion.data.Coach
 import com.luxe.companion.data.machine.AppPrefs
 import com.luxe.companion.data.machine.MachineFacts
@@ -85,6 +88,12 @@ class BrewSetup(
 /** Setting key for a Gemini API key typed on the dock; overrides the one built in from local.properties. */
 const val GEMINI_KEY = "gemini.key"
 
+/** Upload stage of the bag photo on the companion page (the dock's camera is blocked in kiosk mode). */
+const val BAG_STAGE = "bag"
+
+/** Long edge of the bag thumbnail kept with the bean. */
+private const val BAG_THUMB_PX = 480
+
 /** The Gemini key in use: typed on the dock, else built in (local.properties `gemini.key`), else null. */
 fun geminiKey(settings: Map<String, String>): String? =
     settings[GEMINI_KEY]?.takeIf { it.isNotBlank() } ?: BuildConfig.GEMINI_KEY.takeIf { it.isNotBlank() }
@@ -134,6 +143,8 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         dao.usualDrinkId().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     fun put(name: String, value: String) {
+        // Guest / Airbnb mode: the host's grind, intensity and temperature are read-only (Guest.isLockedKey).
+        if (com.luxe.companion.data.Guest.isOn(settings.value) && com.luxe.companion.data.Guest.isLockedKey(name)) return
         viewModelScope.launch { dao.put(SettingEntity(name, value)) }
     }
 
@@ -195,7 +206,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
      * A different coffee goes into the hopper. The very first bean inherits what was set
      * before beans existed (scope "none"), so the owner's grind and LO are not lost.
      */
-    fun addBean(name: String, roastEpochDay: Long, temp: BrewTemp) {
+    fun addBean(name: String, roastEpochDay: Long, temp: BrewTemp, meta: BeanMeta? = null, photo: File? = null) {
         val s = settings.value
         val first = beans.value.isEmpty()
         viewModelScope.launch {
@@ -212,6 +223,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
                     BrewPrefs.rec(s, "none", d.id, scale)?.let { rows += SettingEntity(BrewPrefs.recKey(scope, d.id, scale), it.toString()) }
                 }
             }
+            metaRow(id, meta ?: BeanMeta(), photo)?.let { rows += it }
             dao.putAll(rows)
         }
     }
@@ -225,8 +237,15 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun editBean(bean: BeanEntity, name: String, roastEpochDay: Long) {
-        viewModelScope.launch { dao.updateBean(bean.copy(name = name.trim(), roastEpochDay = roastEpochDay)) }
+    /** Name, roast date and what the bag says; [temp] (the _h06 the roast level suggested) only when it changed. */
+    fun editBean(bean: BeanEntity, name: String, roastEpochDay: Long, meta: BeanMeta? = null, photo: File? = null, temp: BrewTemp? = null) {
+        viewModelScope.launch {
+            dao.updateBean(bean.copy(name = name.trim(), roastEpochDay = roastEpochDay))
+            val rows = mutableListOf<SettingEntity>()
+            if (meta != null) metaRow(bean.id, meta, photo)?.let { rows += it }
+            if (temp != null) rows += SettingEntity(BrewPrefs.tempKey(bean.id.toString()), temp.name)
+            if (rows.isNotEmpty()) dao.putAll(rows)
+        }
     }
 
     /** Switching back to a bean already in the list (hopper emptied and refilled). */
@@ -238,7 +257,79 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun deleteBean(bean: BeanEntity) {
-        viewModelScope.launch { dao.deleteBean(bean.id) }
+        viewModelScope.launch {
+            dao.deleteBean(bean.id)
+            dao.deleteSetting(BeanMeta.key(bean.id))
+            withContext(Dispatchers.IO) { File(beanPhotoDir, BeanMeta.photoName(bean.id)).delete() }
+        }
+    }
+
+    /* ----- the bag: photo, label read by Gemini (BagScanner) ----- */
+
+    private val beanPhotoDir get() = File(getApplication<Application>().filesDir, BeanMeta.PHOTO_DIR)
+
+    /** A bag photo for [BeanMeta.photo]: a file name under `filesDir/beans`, a web data URL, or null. */
+    fun beanPhoto(ref: String?): Any? = when {
+        ref == null -> null
+        ref.startsWith("data:image/") -> ref
+        else -> File(beanPhotoDir, File(ref).name).takeIf { it.exists() }
+    }
+
+    /**
+     * The setting row for a bean's [meta]; a new [photo] (the editor's thumbnail) is copied to `filesDir/beans/bag_<id>.jpg`
+     * and named in it. Null when there is nothing to store and nothing was stored before.
+     */
+    private suspend fun metaRow(id: Long, meta: BeanMeta, photo: File?): SettingEntity? {
+        var m = meta.clean()
+        if (photo != null && photo.exists()) {
+            val name = BeanMeta.photoName(id)
+            val ok = withContext(Dispatchers.IO) { runCatching { beanPhotoDir.mkdirs(); photo.copyTo(File(beanPhotoDir, name), overwrite = true) }.isSuccess }
+            if (ok) m = m.copy(photo = name)
+        }
+        if (m.isEmpty && settings.value[BeanMeta.key(id)] == null) return null
+        return SettingEntity(BeanMeta.key(id), m.toJson())
+    }
+
+    /** What the bean editor's "Scan bag" is doing; null when no photo has been taken in this editor. */
+    data class BagScanUi(val thumb: File? = null, val busy: Boolean = false, val scan: BagScan? = null, val failure: BagScanner.Failure? = null, val noKey: Boolean = false, val seq: Int = 0)
+
+    val bagScan = kotlinx.coroutines.flow.MutableStateFlow<BagScanUi?>(null)
+    private var bagJob: Job? = null
+
+    /** One-time upload URL for the bag photo (the dock: its own camera is blocked in kiosk mode). Starts the server. */
+    fun bagQrUrl(): String? { server.start(); return server.newUrl(BAG_STAGE) }
+
+    fun stopBagServer() { server.stop(); puckIncoming.value = null }
+
+    fun clearBagScan() { bagJob?.cancel(); bagScan.value = null }
+
+    /**
+     * A bag photo came in ([raw]: the camera app's file or an upload). Always kept as the thumbnail (480 px); with a
+     * Gemini key the label is read too (1600 px). Offline-first: no key = the photo only and a hint.
+     */
+    fun scanBag(raw: File) {
+        bagJob?.cancel()
+        val seq = (bagScan.value?.seq ?: 0) + 1
+        val key = geminiKey(settings.value)
+        bagScan.value = BagScanUi(busy = true, noKey = key == null, seq = seq)
+        bagJob = viewModelScope.launch {
+            val app = getApplication<Application>()
+            val dir = File(app.cacheDir, "bagscan").apply { mkdirs() }
+            val stamp = System.currentTimeMillis()
+            val (thumb, big) = withContext(Dispatchers.IO) {
+                dir.listFiles()?.filter { it != raw }?.forEach { it.delete() }
+                val t = com.luxe.companion.puck.CameraPhoto.resize(raw, File(dir, "thumb_$stamp.jpg"), BAG_THUMB_PX, 82)
+                val b = if (key != null) com.luxe.companion.puck.CameraPhoto.resize(raw, File(dir, "scan_$stamp.jpg"), com.luxe.companion.puck.CameraPhoto.MAX_PX) else null
+                raw.delete()
+                t to b
+            }
+            if (thumb == null) { bagScan.value = BagScanUi(failure = BagScanner.Failure.UNREADABLE, noKey = key == null, seq = seq); return@launch }
+            if (key == null || big == null) { bagScan.value = BagScanUi(thumb = thumb, noKey = key == null, seq = seq); return@launch }
+            bagScan.value = BagScanUi(thumb = thumb, busy = true, seq = seq)
+            val out = withContext(Dispatchers.IO) { runCatching { BagScanner.scan(big, key, activeLang()) }.getOrElse { BagScanner.Outcome(null, BagScanner.Failure.ERROR) } }
+            withContext(Dispatchers.IO) { big.delete() }
+            bagScan.value = BagScanUi(thumb = thumb, scan = out.scan, failure = out.failure, seq = seq)
+        }
     }
 
     /* ----- shot log and coach ----- */
@@ -316,6 +407,12 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun onPuckPhoto(token: String, stage: String, file: File) {
+        if (stage == BAG_STAGE) {
+            puckIncoming.value = null
+            server.report(token, org.json.JSONObject().put("state", "done").put("kind", "bag"))
+            scanBag(file)
+            return
+        }
         viewModelScope.launch {
             val done = savePuck(stage, file)
             // The phone that sent the photo shows the verdict too.

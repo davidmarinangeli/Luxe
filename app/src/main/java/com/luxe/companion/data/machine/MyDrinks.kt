@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.luxe.companion.R
+import com.luxe.companion.data.Guest
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -190,6 +191,47 @@ object MyDrinks {
             cup = extras(o, "cupx", "cup"),
             top = extras(o, "topx", "finish"),
         )
+    }.getOrNull()
+
+    /*
+     * Share link (2026-12-21): https://davidmarinangeli.github.io/Luxe/#drink=<payload>, the payload being base64url (no
+     * padding) of the stored JSON with "v":1 first. The web app opens it on a preview with "Add to my drinks"; web/src/mine.ts
+     * reads and writes the same payload (shared test vector in MyDrinkShareTest / mine.test.ts).
+     */
+    const val SHARE_VERSION = 1
+    private const val SHARE_MAX = 3000
+
+    fun shareCode(d: MyDrink): String = Guest.b64("{\"v\":$SHARE_VERSION," + encode(clean(d)).removePrefix("{"))
+
+    fun shareUrl(d: MyDrink): String = Guest.URL_BASE + "#drink=" + shareCode(d)
+
+    /**
+     * The drink in a share payload under a fresh [id], or null when the payload is broken, from a newer version, or
+     * holds something the editor could not have made (unknown coffee or froth, odd amounts, too many extras).
+     */
+    fun fromShareCode(code: String, id: String = newId()): MyDrink? = runCatching {
+        val p = code.trim()
+        if (p.isEmpty() || p.length > SHARE_MAX || !p.all { it.isLetterOrDigit() || it == '-' || it == '_' }) return null
+        val json = Guest.unb64(p)
+        val o = JSONObject(json)
+        if (o.optInt("v", -1) != SHARE_VERSION) return null
+        val base = o.optString("base").takeIf { it.isNotBlank() }
+        if (base != null && base !in BASES) return null
+        val froth = o.optString("froth").takeIf { it.isNotBlank() }
+        if (froth != null && Froth.entries.none { it.name == froth }) return null
+        val milk = o.optInt("milk", 0)
+        if (milk !in 0..500) return null
+        for (k in listOf("cupx", "topx")) {
+            val a = o.optJSONArray(k) ?: continue
+            if (a.length() > 8) return null
+            for (i in 0 until a.length()) {
+                val e = a.optJSONObject(i) ?: return null
+                if (ExtraKind.entries.none { it.name == e.optString("k") } || e.optInt("t", 0) !in 0..12 || e.optString("x").length > 80) return null
+            }
+        }
+        val d = clean(decode(id, json) ?: return null)
+        if (d.name.length > 60 || !valid(d)) return null
+        d
     }.getOrNull()
 
     fun toDrink(m: MyDrink): Drink = Drink(

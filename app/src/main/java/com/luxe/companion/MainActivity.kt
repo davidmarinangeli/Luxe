@@ -32,6 +32,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -63,6 +64,7 @@ import com.luxe.companion.ui.components.NavRail
 import com.luxe.companion.ui.components.Section
 import com.luxe.companion.ui.components.luxeBackground
 import com.luxe.companion.ui.screens.BeansScreen
+import com.luxe.companion.ui.screens.GuestScreen
 import com.luxe.companion.ui.screens.InventoryScreen
 import com.luxe.companion.ui.screens.UnlockScreen
 import com.luxe.companion.ui.screens.BrewScreen
@@ -238,6 +240,19 @@ class MainActivity : ComponentActivity() {
                     else nav.navigate("recipe/${d.id}")
                 }
 
+                // Guest / Airbnb mode: no rail, the guest home instead of Home, and back there after 2 min without a touch.
+                val guestOn = com.luxe.companion.data.Guest.isOn(settings)
+                val currentRoute by rememberUpdatedState(route)
+                LaunchedEffect(guestOn) {
+                    if (!guestOn) return@LaunchedEffect
+                    home()
+                    while (true) {
+                        delay(5_000)
+                        val idle = SystemClock.elapsedRealtime() - lastTouch
+                        if (idle >= com.luxe.companion.data.Guest.IDLE_MS && currentRoute != "main" && vm.phase != TimerPhase.RUNNING) home()
+                    }
+                }
+
                 // No notch spacer: the rail sits on the left edge with two icons above and two below the notch.
                 Box(Modifier.fillMaxSize()) {
                 Row(
@@ -248,7 +263,7 @@ class MainActivity : ComponentActivity() {
                     // The drink editor takes the whole screen (owner, 2026-12-15: "the space must be maximised"); the
                     // inset keeps it clear of the notch.
                     val editing = route.startsWith("mydrink/")
-                    if (!editing) NavRail(section, labels, onSecret = { Kiosk.leave(this@MainActivity) }) { s ->
+                    if (!editing && !guestOn) NavRail(section, labels, onSecret = { Kiosk.leave(this@MainActivity) }) { s ->
                         home()
                         when (s) {
                             Section.DRINKS -> Unit
@@ -272,7 +287,8 @@ class MainActivity : ComponentActivity() {
                         popExitTransition = { fadeOut(tween(90)) },
                     ) {
                         composable("main") {
-                            MainScreen(
+                            if (guestOn) GuestScreen(vm, onDrink = ::openDrink)
+                            else MainScreen(
                                 vm,
                                 onDrink = ::openDrink,
                                 onBeans = ::beansRoute,
@@ -300,7 +316,7 @@ class MainActivity : ComponentActivity() {
                             val drink = MachineFacts.drink(e.arguments?.getString("drinkId"))
                             if (drink == null) LaunchedEffect(Unit) { home() }
                             else BrewScreen(
-                                vm, drink, onStartTimer = { nav.navigate("timer") }, onPuck = { nav.navigate("puck/false") },
+                                vm, drink, onStartTimer = { nav.navigate("timer") }, onPuck = { if (!guestOn) nav.navigate("puck/false") },
                                 onRecipe = { nav.popBackStack() },
                             )
                         }
@@ -317,8 +333,9 @@ class MainActivity : ComponentActivity() {
                                 }
                                 TimerScreen(
                                     vm, setup,
-                                    onPuck = { nav.navigate("puck/${vm.phase == TimerPhase.DONE}") },
-                                    onTaste = { vm.shotId?.let { nav.navigate("coach/$it") } },
+                                    // A guest goes back to the host's menu: no puck check, no coach changing the host's settings.
+                                    onPuck = { if (guestOn) home() else nav.navigate("puck/${vm.phase == TimerPhase.DONE}") },
+                                    onTaste = { if (guestOn) home() else vm.shotId?.let { nav.navigate("coach/$it") } },
                                     onRecipe = {
                                         vm.recipeBack = vm.recipeFor?.id
                                         if (!nav.popBackStack("recipe/{id}", inclusive = false)) home()

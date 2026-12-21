@@ -29,12 +29,20 @@ object CameraPhoto {
 
     /** The photo upright, long edge ≤ [MAX_PX], as a JPEG in [outDir]; null when the camera wrote nothing. */
     fun shrink(raw: File, outDir: File, stage: String): File? {
+        outDir.mkdirs()
+        val f = resize(raw, File(outDir, "puck_${System.currentTimeMillis()}_$stage.jpg"), MAX_PX) ?: return null
+        raw.delete()
+        return f
+    }
+
+    /** [raw] upright with its long edge ≤ [maxPx], written to [out] as a JPEG ([raw] is kept); null when it is no image. */
+    fun resize(raw: File, out: File, maxPx: Int, quality: Int = 88): File? {
         if (!raw.exists() || raw.length() == 0L) return null
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(raw.path, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         var sample = 1
-        while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_PX) sample *= 2
+        while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxPx) sample *= 2
         val decoded = BitmapFactory.decodeFile(raw.path, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
         val degrees = runCatching {
             when (ExifInterface(raw.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
@@ -44,15 +52,13 @@ object CameraPhoto {
                 else -> 0f
             }
         }.getOrDefault(0f)
-        val scale = minOf(1f, MAX_PX.toFloat() / max(decoded.width, decoded.height))
+        val scale = minOf(1f, maxPx.toFloat() / max(decoded.width, decoded.height))
         val m = Matrix().apply { postScale(scale, scale); postRotate(degrees) }
-        val out = if (scale < 1f || degrees != 0f) Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, m, true) else decoded
-        outDir.mkdirs()
-        val f = File(outDir, "puck_${System.currentTimeMillis()}_$stage.jpg")
-        f.outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, 88, it) }
-        if (out !== decoded) out.recycle()
+        val bmp = if (scale < 1f || degrees != 0f) Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, m, true) else decoded
+        out.parentFile?.mkdirs()
+        out.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, quality, it) }
+        if (bmp !== decoded) bmp.recycle()
         decoded.recycle()
-        raw.delete()
-        return f
+        return out
     }
 }

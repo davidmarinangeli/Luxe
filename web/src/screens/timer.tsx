@@ -14,6 +14,7 @@ import { MAIN_MIN_MS, pumpRun } from '../pump';
 import { linkBefore } from '../puck';
 import { s1, type Go } from '../nav';
 import { BrewTags, Header } from './brew';
+import { guestActive } from '../guest';
 
 const RING_S = 40; // the ring's full turn, as RING_SECONDS on the phone
 type Phase = 'ready' | 'running' | 'done';
@@ -223,9 +224,12 @@ export function Timer({ d, p, from, go, mainsHz }: { d: Drink; p: Profile; from?
     : heard ? t('timer_heard_stop') : t('timer_stopped');
   const row = (label: string, v: string | null, accent = false) => <div class="phase"><span>{label}</span><b class={accent ? 'acc' : ''}>{v ?? '—'}</b></div>;
   const done = phase === 'done';
+  // A guest goes back to the host's menu after the shot: no coach, which would change the host's settings.
+  const guest = guestActive();
   const next = fromD
     ? { label: t('timer_back_recipe', drinkName(fromD)), go: () => go({ name: 'recipe', id: fromD.id, step: -1 }, true) }
-    : { label: t('rate_taste'), go: () => go({ name: 'coach', shot: shot!.id }, true) };
+    : guest ? { label: t('guest_done'), go: () => go({ name: 'guest' }, true) }
+      : { label: t('rate_taste'), go: () => go({ name: 'coach', shot: shot!.id }, true) };
 
   return (
     <main class="page timer">
@@ -266,8 +270,8 @@ export function Timer({ d, p, from, go, mainsHz }: { d: Drink; p: Profile; from?
             : <YieldCard shot={shot} usual={usual} preset={target({ drinkId: d.id, strengthDots: dots } as Shot)} onShot={setShot} />}
           {!done ? <span class="dim-reason">{t('timer_after_shot')}</span> : null}
           {/* Without a Gemini key the puck check only judges light and focus: dimmed, with the way to add one. */}
-          {!fromD ? <div class={`timer-puck ${done && hasKey ? 'on' : ''}`}><Ghost wide icon="Camera" label={t('check_puck')} onClick={done && hasKey ? () => go({ name: 'puck', shot: shot!.id }) : undefined} disabled={!done || !hasKey} /></div> : null}
-          {!fromD && !hasKey ? <button class="pk-need" onClick={() => go({ name: 'setup' })}>{t('web_pk_needs_key_short')}</button> : null}
+          {!fromD && !guest ? <div class={`timer-puck ${done && hasKey ? 'on' : ''}`}><Ghost wide icon="Camera" label={t('check_puck')} onClick={done && hasKey ? () => go({ name: 'puck', shot: shot!.id }) : undefined} disabled={!done || !hasKey} /></div> : null}
+          {!fromD && !hasKey && !guest ? <button class="pk-need" onClick={() => go({ name: 'setup' })}>{t('web_pk_needs_key_short')}</button> : null}
           <div class={`timer-next ${done ? 'on' : ''}`}>
             <Cta wide label={next.label} onClick={done ? next.go : undefined} disabled={!done} />
           </div>

@@ -3,8 +3,11 @@ import { App } from './app';
 import { currentLang } from './i18n';
 import { fitViewport } from './fit';
 import { listenForInstall } from './install';
+import { bootGuestFromHash } from './guest';
 import './styles.css';
 
+// A host's countertop QR (#guest=…): the host's menu in an in-memory sandbox, before anything reads the store.
+bootGuestFromHash();
 document.documentElement.lang = currentLang();
 // Chrome/Android's install prompt: kept for the "Install" chip on Home and the Settings button (install.ts).
 listenForInstall();

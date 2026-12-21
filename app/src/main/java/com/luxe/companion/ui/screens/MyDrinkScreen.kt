@@ -52,6 +52,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import com.luxe.companion.ui.components.QrCode
+import com.luxe.companion.ui.components.Ghost
+import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
 import com.luxe.companion.data.machine.Drink
@@ -137,8 +141,15 @@ fun MyDrinkScreen(
     }
     BackHandler(enabled = page > 0 || (page == 0 && saved)) { page = if (saved) -1 else page - 1 }
 
+    var sharing by rememberSaveable { mutableStateOf(false) }
     if (page < 0) {
-        Summary(d, canDelete = saved && start == null, onPage = { page = it.ordinal }, onDelete = { vm.deleteMyDrink(d.id); onDeleted() }, onCancel = onCancel, onSave = ::save)
+        Box(Modifier.fillMaxSize()) {
+            Summary(
+                d, canDelete = saved && start == null, onPage = { page = it.ordinal }, onDelete = { vm.deleteMyDrink(d.id); onDeleted() },
+                onCancel = onCancel, onSave = ::save, onShare = { sharing = true }.takeIf { saved && why(d) == null },
+            )
+            if (sharing) ShareDrinkSheet(d) { sharing = false }
+        }
     } else {
         val p = MyPage.entries[page]
         LayerPage(
@@ -163,7 +174,10 @@ fun MyDrinkScreen(
 /* ------------------------------------------------------------------ summary */
 
 @Composable
-private fun Summary(d: MyDrink, canDelete: Boolean, onPage: (MyPage) -> Unit, onDelete: () -> Unit, onCancel: () -> Unit, onSave: () -> Unit) {
+private fun Summary(
+    d: MyDrink, canDelete: Boolean, onPage: (MyPage) -> Unit, onDelete: () -> Unit, onCancel: () -> Unit, onSave: () -> Unit,
+    onShare: (() -> Unit)? = null,
+) {
     val c = LocalLuxe.current
     var askDelete by rememberSaveable { mutableStateOf(false) }
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -184,10 +198,40 @@ private fun Summary(d: MyDrink, canDelete: Boolean, onPage: (MyPage) -> Unit, on
                         if (askDelete) onDelete() else askDelete = true
                     }
                 }
+                if (onShare != null) LinkAction(stringResource(R.string.my_share), arrow = false, onClick = onShare)
                 Spacer(Modifier.weight(1f))
                 val why = why(d)
                 if (why != null) DimReason(why, Modifier.weight(1.4f)) else LinkAction(stringResource(R.string.my_cancel), arrow = false, onClick = onCancel)
                 Cta(stringResource(R.string.my_save), Modifier.width(210.dp), enabled = why == null, onClick = onSave)
+            }
+        }
+    }
+}
+
+/** The drink as a QR and a link (#drink=…): the web app opens it on a preview with "Add to my drinks". */
+@Composable
+internal fun ShareDrinkSheet(d: MyDrink, onClose: () -> Unit) {
+    val c = LocalLuxe.current
+    val ctx = LocalContext.current
+    val url = remember(d) { MyDrinks.shareUrl(d) }
+    Box(
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = .55f)).press(onClick = onClose),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            Modifier.width(560.dp).glass(26.dp).press { }.padding(22.dp),
+            horizontalArrangement = Arrangement.spacedBy(22.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.clip(RoundedCornerShape(14.dp)).background(Color.White).padding(8.dp)) { QrCode(url, 170.dp) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Lab(stringResource(R.string.my_share), color = c.acc)
+                H(stringResource(R.string.my_share_title, d.name.trim()), 22.sp, maxLines = 2, minSize = 16.sp)
+                Txt(stringResource(R.string.my_share_body), size = 15.sp, color = c.soft, lineHeight = 20.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Ghost(stringResource(R.string.my_share_link), icon = Icons.Share) { shareText(ctx, url) }
+                    LinkAction(stringResource(R.string.my_close), arrow = false, onClick = onClose)
+                }
             }
         }
     }

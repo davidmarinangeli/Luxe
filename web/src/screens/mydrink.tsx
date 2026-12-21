@@ -5,8 +5,10 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { t, num } from '../i18n';
 import { M, drinkById, drinkName, type Drink, type Profile } from '../machine';
 import { DrinkGlass, myGlass } from '../glass';
-import { EXTRAS, cap, deleteMine, extra, extraText, findMine, hasMilk, layers, newId, saveMine, why, type Extra, type MyDrink } from '../mine';
-import { BackNext, Cta, Icon, Lab, LinkAction, RoundButton, useDock } from '../ui';
+import { EXTRAS, cap, deleteMine, extra, extraText, findMine, fromShareCode, hasMilk, layers, newId, saveMine, shareUrl, toDrink, why, type Extra, type MyDrink } from '../mine';
+import { QrSvg } from './guest';
+import { baseMilk, espressoBase, recipeSteps } from '../steps';
+import { BackNext, Cta, Ghost, Icon, Lab, LinkAction, RoundButton, useDock } from '../ui';
 import type { Go } from '../nav';
 
 const PAGES = ['my_step_coffee', 'my_step_milk', 'my_step_glass', 'my_step_top', 'my_step_name'];
@@ -25,7 +27,7 @@ export function MyDrinkEditor({ p, id, page: startPage, go }: { p: Profile; id?:
 
   if (page < 0) {
     return <Summary d={d} onPage={setPage} onCancel={() => history.back()} onSave={save}
-      onDelete={saved ? () => { deleteMine(d.id); go({ name: 'home', cat: 'menu' }, true); } : undefined} />;
+      onDelete={saved ? () => { deleteMine(d.id); go({ name: 'home', cat: 'menu' }, true); } : undefined} shareable={saved} />;
   }
   const last = page === PAGES.length - 1;
   const w = why(d);
@@ -67,8 +69,9 @@ export function MyDrinkEditor({ p, id, page: startPage, go }: { p: Profile; id?:
 
 /* ---------------------------------------------------------------- summary */
 
-function Summary({ d, onPage, onDelete, onCancel, onSave }: { d: MyDrink; onPage: (i: number) => void; onDelete?: () => void; onCancel: () => void; onSave: () => void }) {
+function Summary({ d, onPage, onDelete, onCancel, onSave, shareable }: { d: MyDrink; onPage: (i: number) => void; onDelete?: () => void; onCancel: () => void; onSave: () => void; shareable?: boolean }) {
   const [ask, setAsk] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const w = why(d);
   const row = (dot: string | null, page: number, value: string) => (
     <button class="glass sum-row" onClick={() => onPage(page)}>
@@ -92,9 +95,88 @@ function Summary({ d, onPage, onDelete, onCancel, onSave }: { d: MyDrink; onPage
           </div>
           <div class="mine-actions">
             {onDelete ? <button class={`link-action del ${ask ? 'armed' : ''}`} onClick={() => (ask ? onDelete() : setAsk(true))}><Icon name="Trash" size={16} /><span>{t(ask ? 'my_delete_sure' : 'my_delete')}</span></button> : null}
+            {shareable && !w ? <button class="link-action" onClick={() => setSharing(true)}><Icon name="Share" size={16} /><span>{t('my_share')}</span></button> : null}
             <span class="grow" />
             {w ? <span class="mine-why">{t(w)}</span> : <LinkAction label={t('my_cancel')} onClick={onCancel} />}
             <Cta label={t('my_save')} disabled={!!w} onClick={onSave} />
+          </div>
+        </section>
+      </div>
+      {sharing ? <ShareDrink d={d} onClose={() => setSharing(false)} /> : null}
+    </main>
+  );
+}
+
+/* ---------------------------------------------------------------- sharing */
+
+/** The drink as a QR and a link (#drink=…), like ShareDrinkSheet on the phone: copy it, or hand it to the system share. */
+export function ShareDrink({ d, onClose }: { d: MyDrink; onClose: () => void }) {
+  const url = shareUrl(d);
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(url); setCopied(true); } catch { prompt('', url); }
+  };
+  const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
+  return (
+    <div class="pin-over" onClick={onClose}>
+      <div class="glass card menu-card share-card" onClick={(e) => e.stopPropagation()}>
+        <div class="menu-card-qr"><QrSvg text={url} size={200} /></div>
+        <div class="menu-card-text">
+          <Lab>{t('my_share')}</Lab>
+          <h2 class="h title">{t('my_share_title', d.name.trim())}</h2>
+          <p class="soft">{t('my_share_body')}</p>
+          <div class="row">
+            <Ghost icon="Share" label={copied ? t('web_guest_copied') : t('web_guest_copy')} onClick={() => void copy()} />
+            {canShare ? <Ghost label={t('my_share_link')} onClick={() => void navigator.share({ title: d.name.trim(), url }).catch(() => {})} /> : null}
+            <Ghost label={t('my_close')} onClick={onClose} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A drink someone shared (#drink=…): the glass, its parts and steps, and "Add to my drinks". Nothing is saved before
+ * that tap; a broken or newer link says so.
+ */
+export function ImportDrink({ p, code, go }: { p: Profile; code: string; go: Go }) {
+  const [d] = useState(() => fromShareCode(code));
+  const home = () => go({ name: 'home' }, true);
+  if (!d) {
+    return (
+      <main class="page mine summary">
+        <section class="glass card import-bad">
+          <Lab>{t('my_import_eyebrow')}</Lab>
+          <p class="h head">{t('my_import_bad')}</p>
+          <div class="mine-actions"><span class="grow" /><Cta label={t('my_import_home')} onClick={home} /></div>
+        </section>
+      </main>
+    );
+  }
+  const dr = toDrink(d);
+  const steps = recipeSteps(dr, espressoBase(dr), baseMilk(dr), null, 'M', p);
+  const base = d.base ? drinkById(d.base) : undefined;
+  const missing = d.base && !p.drinks.includes(d.base) ? t('my_import_unsupported', base ? drinkName(base) : d.base) : null;
+  const add = () => { const c = saveMine({ ...d, id: newId() }); go({ name: 'recipe', id: c.id }, true); };
+  return (
+    <main class="page mine summary import">
+      <div class="mine-body">
+        <GlassPanel d={d} page={null} eyebrow={t('my_import_eyebrow')} />
+        <section class="mine-content">
+          <p class="soft">{t('my_import_body')}</p>
+          <div class="sum-rows">
+            {[['#3E2416', 0, coffeeLine(d)], ['#E6D8C2', 1, milkLine(d)], ['#9A6638', 2, glassLine(d)], ['var(--acc)', 3, topLine(d)]].map(([dot, page, value]) => (
+              <div class="glass sum-row static"><i class="dot" style={{ background: dot as string }} /><span class="lab">{t(PAGES[page as number])}</span><b class="h">{value}</b></div>
+            ))}
+          </div>
+          <Lab>{t('my_import_steps')}</Lab>
+          <ol class="import-steps">{steps.map((s) => <li><b>{s.title}</b><span class="caption">{s.detail}</span></li>)}</ol>
+          <div class="mine-actions">
+            <LinkAction label={t('my_import_home')} onClick={home} />
+            <span class="grow" />
+            {missing ? <span class="mine-why">{missing}</span> : null}
+            <Cta label={t('my_import_add')} disabled={!!missing} onClick={add} />
           </div>
         </section>
       </div>
@@ -103,7 +185,7 @@ function Summary({ d, onPage, onDelete, onCancel, onSave }: { d: MyDrink; onPage
 }
 
 /** The glass as it will look, the layer of [page] lit, and a line on that layer underneath. */
-function GlassPanel({ d, page }: { d: MyDrink; page: number | null }) {
+function GlassPanel({ d, page, eyebrow }: { d: MyDrink; page: number | null; eyebrow?: string }) {
   const dock = useDock();
   const ref = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 160, h: 200 });
@@ -124,7 +206,7 @@ function GlassPanel({ d, page }: { d: MyDrink; page: number | null }) {
     : page === 2 ? glassLine(d) : page === 3 ? topLine(d) : [coffeeLine(d), milkLine(d)].join(' · ');
   return (
     <aside class={`glass mine-glass ${page == null ? 'sum' : ''}`}>
-      {page == null ? <><span class="lab amber">{t('my_eyebrow_edit')}</span><h1 class="h title">{d.name || t('my_name_placeholder')}</h1></> : null}
+      {page == null ? <><span class="lab amber">{eyebrow ?? t('my_eyebrow_edit')}</span><h1 class="h title">{d.name || t('my_name_placeholder')}</h1></> : null}
       <div class="mine-stage" ref={ref}>
         {any ? <DrinkGlass key={JSON.stringify(spec)} spec={spec} scale={k} fills={spec.layers.map(() => 1)} glowAt={lit} pour={false} />
           : <span class="caption">{t('my_glass_empty')}</span>}

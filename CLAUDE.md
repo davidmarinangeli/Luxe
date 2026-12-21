@@ -115,7 +115,17 @@ everything is still open.
   REC16130, cold-pressed double; labelled "Sito Ninja · non dal manuale"). Rule kept for them: flavourings go in the cup,
   only milk/cream in the jug. Deferred (second batch): cookie butter (spread in the cup), white mocha, pistachio, dirty
   matcha, proffee, espresso martini, maple latte/cappuccino, cheesecake foam, and the three Luxe-filter drinks (Vietnamese,
-  salted caramel over ice, pumpkin cream: filter sizes per style still VERIFY). Glasses in `recipeGlass` (`Layer.label`
+  salted caramel over ice, pumpkin cream: filter sizes per style still VERIFY). Second batch added 2026-12-21 (17, total 36):
+  cookie butter, white mocha, iced pistachio, dirty matcha, proffee, espresso martini, maple sea salt, cheesecake foam,
+  Vietnamese iced (Cold Brew base), salted caramel over ice (Over Ice base), pumpkin cream and sweet cream cold brew
+  (Cold Brew base), lavender oat, cinnamon dolce, iced mocha, café flat white, Irish cream. Spreads/pudding/pumpkin/caramel
+  stay out of the jug (in the cup, or folded into the foam in a cup after frothing). A filter base hides the recipe where
+  `MachineProfile.supports` lacks the style; `espressoBase` ignores filter bases. `RecipeScreen.pourMap` and the glass's
+  layer count go to machine.json (`pours`, `glassLayers`): the web reads its pours from there and `recipes.test.ts` checks
+  its glasses against them; `CommunityRecipesTest` checks pours fit the steps on the phone. Shared custom drinks: a saved
+  drink's summary has "Condividi" (QR + link `…/Luxe/#drink=<b64url {"v":1,…stored JSON}>`, `MyDrinks.shareCode` /
+  `mine.ts shareCode`, shared vector in `MyDrinkShareTest` / `mine.test.ts`); the web opens the link on a preview
+  (`ImportDrink`) with "Aggiungi alle mie bevande"; the phone app cannot open links (no deep link). Glasses in `recipeGlass` (`Layer.label`
   names a layer its colour does not: miele, tonica, chai…), layer → step in `pourSteps`. Home shows Community as a
   sideways row over the whole width (`CommunityRow`, owner chose C1 on the 4MxyAc… canvas): columns of two tiles,
   3.4 columns in view, both edges fade while there is more, a steel knob pages on, progress bar + "N ricette · scorri".
@@ -304,6 +314,26 @@ everything is still open.
   2026-12-15 test feedback: cold milk (froth null) means no steam; the glass draws the toppings (`GlassSpec.toppings`: cream dome,
   drizzle, cocoa/cinnamon dust, shavings, pistachios) once every layer is in; extras tiles share the full height; Italian amounts
   read "2 cc di …". Empty "Mine" is one centred card with the Cta (`mine_empty`).
+- Guest / Airbnb mode (2026-12-21, `data/Guest.kt`, `ui/screens/GuestScreen.kt`, web `guest.ts` + `screens/guest.tsx`):
+  keys `guest.on|pin|drinks|note` (PIN 4 digits, default 0000; drinks CSV, defaults filtered by `MachineProfile.supports`).
+  Settings → "Ospiti" tab (web: card in Settings) sets them and shows a QR menu: `https://davidmarinangeli.github.io/Luxe/#guest=<b64url JSON>`
+  (v, model, region, lang, bean, grind per allowed drink, strength, temp, drinks, note); Android shares the link, web copies
+  it or prints a card (`window.print`). Guest view: no rail, only the chosen drinks + bean (read-only) + note; grind/strength/
+  temp/good/recipe.single writes are refused while on; shot/recipe end → guest home, no coach/puck; 2 min idle → guest home;
+  the host leaves with the PIN pad. A `#guest=` visit on the web runs in an in-memory sandbox (`store.setSandbox`) and never
+  writes the visitor's localStorage ("Esci dal menu ospiti" drops the hash). Codec vector shared by `GuestTest` / `guest.test.ts`;
+  web QR encoder `qr.ts` (checked against ZXing, v1–40). Not yet seen on the phone.
+- Bean bag (2026-12-21, `data/BeanMeta.kt`, `gemini/BagScanner.kt`, `ui/screens/BeanBag.kt`, web `bagscan.ts`): setting
+  `bean.meta.<id>` = JSON {roaster, roastLevel light|medium|dark, origin, notes, photo} (no schema change). Photo: phone
+  `filesDir/beans/bag_<id>.jpg` (480 px thumb), web a data URL (≤ 400 px); either side reads the other's form. Bean editor
+  (New / Edit) scrolls: name, roast date, roast level (sets _h06: light HI, medium M, dark LO, "Impostata dalla tostatura"),
+  temperature (Edit too now), roaster, origin, notes; header has the bag (photo or a drawn bag in the roast's colour) and
+  "Scansiona il sacchetto". Phone: the camera app (`TakePuckPhoto`), or on the kiosk dock (no camera app in lock task) a QR
+  to the companion page, stage `bag` on the puck server (port 8765, one-time token). Offline-first: no Gemini key = photo
+  only + "with a key Luxe reads the label"; with a key the puck's model cascade reads the label (responseSchema, prompt in
+  the app language), `BagScan.parse` / `parseScan` checks it (roast date only if printed as such, not future, ≤ 2 years)
+  and fills the editor. Hero + list show photo/badge, roast pill, roaster · origin, notes. Tests `BeanMetaTest`,
+  `bagscan.test.ts`; renders `beans_scan`, `beans_nokey`. Not yet tried against the real API or on the phone.
 - Cloud builds: `./gradlew assembleRelease -Ptwin` makes "Luxe test" (`com.luxe.companion.test`), which installs
   next to the dock's app: a cloud build is signed with another debug key, so it cannot update the real app (the
   Mac's `~/.android/debug.keystore` signs that one). No Gemini key built in (type it on the dock), not device owner

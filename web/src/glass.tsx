@@ -6,6 +6,7 @@ const L = {
   coffee: '#3E2416', crema: '#C98A4B', americano: '#6A4129', filter: '#4A3220', coldBrew: '#2E1E14', milk: '#E6D8C2',
   foam: '#F7F2EA', matcha: '#8DB36B', ice: 'rgba(185,198,206,.55)', water: 'rgba(185,211,224,.55)', cocoa: '#5A3424',
   syrup: '#9A6638', tea: '#8A4E24', chai: '#B07A4C', condensed: '#EBDDBF', gelato: '#F3E9D2',
+  pistachio: '#A8B86A', lavender: '#B7A2CC', pumpkin: '#E0A86A',
 };
 type Vessel = 'cup' | 'mug' | 'tall' | 'tumbler';
 export interface Layer { f: number; color: string; ice?: boolean; label?: string }
@@ -13,6 +14,7 @@ export type Topping = 'cream' | 'drizzle' | 'cocoa' | 'cinnamon' | 'shavings' | 
 export interface GlassSpec { vessel: Vessel; w: number; h: number; layers: Layer[]; hot: boolean; toppings?: Topping[] }
 const g = (vessel: Vessel, w: number, h: number, layers: Layer[], hot = true): GlassSpec => ({ vessel, w, h, layers, hot });
 const l = (f: number, color: string, ice = false, label?: string): Layer => ({ f, color, ice, label });
+const top = (spec: GlassSpec, ...toppings: Topping[]): GlassSpec => ({ ...spec, toppings });
 
 function recipeGlass(id: string): GlassSpec {
   switch (id) {
@@ -40,6 +42,23 @@ function recipeGlass(id: string): GlassSpec {
     case 'cr_dirty_chai': return g('tumbler', 48, 70, [l(.22, L.chai, false, 'rc_l_chai'), l(.38, L.milk, true), l(.18, L.coffee)], false);
     case 'cr_london_fog': return g('mug', 52, 60, [l(.40, L.tea, false, 'rc_l_tea'), l(.28, L.milk), l(.12, L.foam)]);
     case 'cr_ice_cubes': return g('tumbler', 48, 62, [l(.66, L.coffee, true)], false);
+    case 'cr_cookie_butter': return g('tall', 46, 74, [l(.10, L.syrup, false, 'rc_l_cookie_butter'), l(.18, L.coffee), l(.48, L.milk), l(.12, L.foam)]);
+    case 'cr_white_mocha': return g('tall', 46, 74, [l(.12, L.condensed, false, 'rc_l_white_choc'), l(.18, L.coffee), l(.46, L.milk), l(.12, L.foam)]);
+    case 'cr_pistachio_latte': return top(g('tumbler', 48, 70, [l(.12, L.pistachio, false, 'rc_l_pistachio'), l(.20, L.coffee), l(.46, L.milk, true)], false), 'nuts');
+    case 'cr_dirty_matcha': return g('tumbler', 48, 70, [l(.18, L.matcha), l(.40, L.milk, true), l(.20, L.coffee)], false);
+    case 'cr_proffee': return g('tumbler', 48, 70, [l(.54, L.milk, true, 'rc_l_protein'), l(.24, L.coffee)], false);
+    case 'cr_espresso_martini': return g('tumbler', 46, 58, [l(.56, L.coffee), l(.20, L.crema, false, 'rc_l_foam')], false);
+    case 'cr_maple_latte': return g('tall', 46, 72, [l(.08, L.syrup, false, 'rc_l_maple'), l(.18, L.coffee), l(.50, L.milk), l(.10, L.foam)]);
+    case 'cr_cheesecake_foam': return g('tumbler', 48, 72, [l(.08, L.syrup, false, 'rc_l_vanilla'), l(.38, L.milk, true, 'rc_l_oat'), l(.16, L.coffee), l(.24, L.gelato, false, 'rc_l_cheesecake')], false);
+    case 'cr_vietnamese_iced': return g('tumbler', 48, 70, [l(.14, L.condensed, false, 'rc_l_condensed'), l(.62, L.coldBrew, true)], false);
+    case 'cr_salted_caramel_cold': return top(g('tumbler', 48, 72, [l(.06, L.syrup, false, 'rc_l_caramel'), l(.52, L.filter, true), l(.24, L.foam)], false), 'drizzle');
+    case 'cr_pumpkin_cream': return top(g('tumbler', 48, 72, [l(.06, L.syrup, false, 'rc_l_vanilla'), l(.52, L.coldBrew, true), l(.24, L.pumpkin, false, 'rc_l_pumpkin')], false), 'cinnamon');
+    case 'cr_vanilla_sweet_cold_brew': return g('tumbler', 48, 72, [l(.06, L.syrup, false, 'rc_l_vanilla'), l(.52, L.coldBrew, true), l(.24, L.foam)], false);
+    case 'cr_lavender_oat': return g('tall', 46, 72, [l(.08, L.lavender, false, 'rc_l_lavender'), l(.18, L.coffee), l(.50, L.milk, false, 'rc_l_oat'), l(.10, L.foam)]);
+    case 'cr_cinnamon_dolce': return top(g('tall', 46, 72, [l(.08, L.syrup, false, 'rc_l_cinnamon'), l(.18, L.coffee), l(.48, L.milk), l(.12, L.foam)]), 'cinnamon');
+    case 'cr_iced_mocha': return g('tumbler', 48, 70, [l(.14, L.cocoa, false, 'rc_l_chocolate'), l(.20, L.coffee), l(.46, L.milk, true)], false);
+    case 'cr_flat_white_cafe': return g('cup', 60, 46, [l(.34, L.coffee), l(.36, L.milk), l(.08, L.foam)]);
+    case 'cr_irish_cream': return g('mug', 52, 60, [l(.10, L.condensed, false, 'rc_l_irish'), l(.18, L.coffee), l(.44, L.milk), l(.12, L.foam)]);
     default: return g('tall', 46, 70, [l(.28, L.coffee), l(.48, L.milk), l(.10, L.foam)]);
   }
 }

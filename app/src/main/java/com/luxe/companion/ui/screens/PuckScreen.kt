@@ -298,13 +298,13 @@ private fun androidx.compose.foundation.layout.ColumnScope.Verdict(p: PuckEntity
 private fun Qr(url: String, size: androidx.compose.ui.unit.Dp) = com.luxe.companion.ui.components.QrCode(url, size)
 
 /** Explicit URI grant flags keep ACTION_IMAGE_CAPTURE working across strict Android 15–17 camera apps. */
-private object TakePuckPhoto : ActivityResultContracts.TakePicture() {
+internal object TakePuckPhoto : ActivityResultContracts.TakePicture() {
     override fun createIntent(context: Context, input: android.net.Uri): Intent =
         super.createIntent(context, input).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
 }
 
 /** A camera app is there and the phone is not locked into the kiosk (lock task would block it). */
-private fun canUseCamera(ctx: Context): Boolean {
+internal fun canUseCamera(ctx: Context): Boolean {
     if (PreviewHooks.forceCamera != null) return PreviewHooks.forceCamera == true
     val am = ctx.getSystemService(ActivityManager::class.java)
     if (am != null && am.lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE) return false
