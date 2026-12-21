@@ -10,6 +10,7 @@ import { BEAN_OK_DAYS, beanDay, beans, deleteShot, get, goodKey, mineKey, recKey
 import { BackButton, Bar, Cta, FromTo, Icon, Lab, LinkAction, TasteKnob } from '../ui';
 import { glyph, s1, whenLabel, type Go } from '../nav';
 import { beanInfo, gemFor, gemSig, readShot, type BeanInfo, type Change, type Compare, type GemState } from '../shotreader';
+import { SupportMilestonePill } from './support';
 
 const TASTES: Taste[] = ['sour', 'balanced', 'bitter'];
 const tasteLabel = (x: string) => t(`taste_${x}`);
@@ -315,6 +316,9 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
               ) : null}
               <p class="soft why">{gemLine ? t('gem_says', gemLine) : shortWhy(shot, pick, advice)}</p>
               {next.length ? <p class="caption">{t('coach_applies', drinkName(drinkById(shot.drinkId)!).toLowerCase(), chosen ? changeLabel(chosen) : advice.step === 'STRENGTH' ? t('coach_applies_strength', glyph(advice.strengthTo ?? 0)) : advice.step === 'TEMP' ? t('coach_applies_temp', advice.tempTo ?? '') : t('coach_applies_grind', advice.grindTo ?? 0))}</p> : null}
+              {pick === 'balanced' ? (
+                <SupportMilestonePill balancedCount={all.filter((x) => x.id !== shot.id && x.taste === 'balanced').length + 1} go={go} />
+              ) : null}
             </>
           ) : <p class="soft">{t('coach_pick')}</p>}
           </div>

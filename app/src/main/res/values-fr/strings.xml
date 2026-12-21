@@ -1365,4 +1365,34 @@
     <string name="support_qr_hide">Masquer le QR</string>
     <string name="support_qr_hint">Scannez avec votre téléphone pour ouvrir le lien.</string>
     <string name="support_open_failed">Aucun navigateur trouvé — touchez Afficher le QR pour scanner.</string>
+    <string name="support_eyebrow">Créé au comptoir · Pas en réunion</string>
+    <string name="support_headline">Sans abonnement.\nJuste un bon espresso.</string>
+    <string name="support_story">Chaque app de café demande un abonnement et votre e-mail. Luxe reste gratuit, hors ligne et open source — créé par un passionné pour réussir son café du matin. S\'il vous a évité de gaspiller des grains, aidez à garder ma trémie pleine.</string>
+    <string name="support_settings_hint">Gratuit, hors ligne et open source — sans pub ni compte.</string>
+    <string name="support_tier_1_title">Un espresso</string>
+    <string name="support_tier_1_sub">3 € · café express</string>
+    <string name="support_tier_2_title">Paquet de grains</string>
+    <string name="support_tier_2_sub">12 € · fait vivre l\'app</string>
+    <string name="support_tier_3_title">Torréfaction fine</string>
+    <string name="support_tier_3_sub">25 € · gros coup de pouce</string>
+    <string name="support_qr_dock">QR pour dock</string>
+    <string name="support_show_cup">Voir la tasse</string>
+    <string name="support_copy_link">Copier le lien</string>
+    <string name="support_link_copied">Lien copié</string>
+    <string name="support_stat_shots_sub">chronométrés sur Luxe</string>
+    <string name="support_stat_bags_sub">réglés · 0 €</string>
+    <string name="support_stat_zero_ads">0 pub</string>
+    <string name="support_stat_forever">pour toujours</string>
+    <string name="support_stat_offline">100%</string>
+    <string name="support_stat_offline_sub">hors ligne · 0 €</string>
+    <string name="support_milestone">%1$d shots équilibrés avec Luxe — on garde les grains en route ?</string>
+    <string name="support_milestone_open">Ouvrir →</string>
+    <plurals name="support_stat_shots">
+        <item quantity="one">%d shot</item>
+        <item quantity="other">%d shots</item>
+    </plurals>
+    <plurals name="support_stat_bags">
+        <item quantity="one">%d paquet</item>
+        <item quantity="other">%d paquets</item>
+    </plurals>
 </resources>

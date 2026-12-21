@@ -95,6 +95,7 @@ import com.luxe.companion.data.db.file
 import com.luxe.companion.data.Reading
 import com.luxe.companion.data.Reason
 import com.luxe.companion.data.Source
+import com.luxe.companion.data.Support
 import com.luxe.companion.data.db.BeanEntity
 import com.luxe.companion.data.Taste
 import com.luxe.companion.data.db.ShotEntity
@@ -128,7 +129,7 @@ import kotlin.math.roundToInt
 @Composable
 fun CoachScreen(
     vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: () -> Unit, startDetails: Boolean = false,
-    onPuck: (() -> Unit)? = null,
+    onPuck: (() -> Unit)? = null, onSupport: (() -> Unit)? = null,
 ) {
     val shots by vm.shots.collectAsState()
     val pucks by vm.pucks.collectAsState()
@@ -216,6 +217,10 @@ fun CoachScreen(
                             onBack = { details = false }, onGone = onGone, onPuck = onPuck,
                         )
                     } else {
+                        val balancedCount = shots.count { it.id != shot.id && it.taste == "balanced" } +
+                            (if (taste == Taste.BALANCED) 1 else 0)
+                        val showMilestone = onSupport != null && taste == Taste.BALANCED &&
+                            Support.shouldShowMilestone(balancedCount, settings)
                         Verdict(
                             shot, label, reading, taste, advice, bean, gem, useGemini, { useGemini = it }, after,
                             analysing = after != null && after.id in vm.analysing, t = t,
@@ -223,6 +228,9 @@ fun CoachScreen(
                             onChange = { evaluated = false }, onDetails = { details = true }, onSave = save,
                             setStrength = { dots -> vm.setShotStrength(shot.id, dots) }, reanalyse = { vm.reanalyse(it) },
                             onPuck = onPuck,
+                            milestoneBalanced = if (showMilestone) balancedCount else null,
+                            onOpenSupport = { vm.put(Support.NUDGE_KEY, "dismissed"); onSupport?.invoke() },
+                            onDismissSupport = { vm.put(Support.NUDGE_KEY, "dismissed") },
                         )
                     }
                 }
@@ -242,6 +250,7 @@ private fun Verdict(
     gem: GemState?, useGemini: Boolean, onUse: (Boolean) -> Unit, puck: PuckEntity?, analysing: Boolean, t: Float,
     saveLabel: String, onChange: () -> Unit, onDetails: () -> Unit, onSave: () -> Unit,
     setStrength: (Int) -> Unit, reanalyse: (PuckEntity) -> Unit, onPuck: (() -> Unit)?,
+    milestoneBalanced: Int? = null, onOpenSupport: () -> Unit = {}, onDismissSupport: () -> Unit = {},
 ) {
     val c = LocalLuxe.current
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -286,6 +295,9 @@ private fun Verdict(
                     Txt(stringResource(R.string.coach_pick), size = 16.sp, color = c.soft, lineHeight = 22.sp)
                 } else {
                     Step(shot, taste, a, bean, gem, useGemini, onUse)
+                    if (milestoneBalanced != null) {
+                        SupportMilestonePill(milestoneBalanced, onOpen = onOpenSupport, onDismiss = onDismissSupport)
+                    }
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {

@@ -1365,4 +1365,34 @@
     <string name="support_qr_hide">Nascondi QR</string>
     <string name="support_qr_hint">Inquadra dal tuo telefono per aprire il link.</string>
     <string name="support_open_failed">Nessun browser trovato — tocca Mostra QR per inquadrare dal telefono.</string>
+    <string name="support_eyebrow">Nata sul bancone · Non in sala riunioni</string>
+    <string name="support_headline">Nessun abbonamento.\nSolo buon espresso.</string>
+    <string name="support_story">Ogni app di caffè chiede un canone mensile e la tua email. Luxe resta gratis, offline e open source — creata da chi voleva un espresso migliore ogni mattina. Se ti ha fatto risparmiare chicchi sprecati, aiutami a tenere piena la tramoggia.</string>
+    <string name="support_settings_hint">Gratis, offline e open source — niente pubblicità né account.</string>
+    <string name="support_tier_1_title">Un espresso</string>
+    <string name="support_tier_1_sub">3 € · caffè al banco</string>
+    <string name="support_tier_2_title">Un sacchetto</string>
+    <string name="support_tier_2_sub">12 € · tiene vivo il progetto</string>
+    <string name="support_tier_3_title">Specialty roast</string>
+    <string name="support_tier_3_sub">25 € · benzina pura</string>
+    <string name="support_qr_dock">QR per dock</string>
+    <string name="support_show_cup">Mostra tazza</string>
+    <string name="support_copy_link">Copia link</string>
+    <string name="support_link_copied">Link copiato</string>
+    <string name="support_stat_shots_sub">cronometrati con Luxe</string>
+    <string name="support_stat_bags_sub">tarati · 0 €</string>
+    <string name="support_stat_zero_ads">0 pub</string>
+    <string name="support_stat_forever">per sempre</string>
+    <string name="support_stat_offline">100%</string>
+    <string name="support_stat_offline_sub">offline · 0 €</string>
+    <string name="support_milestone">%1$d shot equilibrati con Luxe — vuoi tenere pieni i chicchi?</string>
+    <string name="support_milestone_open">Apri →</string>
+    <plurals name="support_stat_shots">
+        <item quantity="one">%d shot</item>
+        <item quantity="other">%d shot</item>
+    </plurals>
+    <plurals name="support_stat_bags">
+        <item quantity="one">%d caffè</item>
+        <item quantity="other">%d caffè</item>
+    </plurals>
 </resources>

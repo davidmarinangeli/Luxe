@@ -44,4 +44,13 @@ class SupportTest {
         val app = ApplicationProvider.getApplicationContext<android.app.Application>()
         assertFalse(Support.openInBrowser(app, ""))
     }
+
+    @Test fun milestoneShowsAtThreeBalancedShotsUntilDismissed() {
+        val url = "https://ko-fi.com/davidmarinangeli"
+        assertFalse(Support.shouldShowMilestone(2, emptyMap(), url))
+        assertTrue(Support.shouldShowMilestone(3, emptyMap(), url))
+        assertTrue(Support.shouldShowMilestone(8, emptyMap(), url))
+        assertFalse(Support.shouldShowMilestone(3, mapOf(Support.NUDGE_KEY to "dismissed"), url))
+        assertFalse(Support.shouldShowMilestone(5, emptyMap(), ""))
+    }
 }

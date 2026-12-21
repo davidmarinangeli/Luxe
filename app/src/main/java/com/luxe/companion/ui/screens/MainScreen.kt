@@ -68,6 +68,7 @@ import com.luxe.companion.data.db.BeanEntity
 import com.luxe.companion.data.machine.Category
 import com.luxe.companion.data.Usual
 import com.luxe.companion.data.Pantry
+import com.luxe.companion.data.Support
 import com.luxe.companion.data.machine.Drink
 import com.luxe.companion.data.machine.DrinkKind
 import com.luxe.companion.data.machine.MachineFacts
@@ -128,6 +129,7 @@ fun MainScreen(
     vm: LuxeViewModel, onDrink: (Drink) -> Unit, onBeans: () -> Unit, onSetup: () -> Unit,
     startCategory: Category? = null, onNewDrink: () -> Unit = {},
     onInventory: () -> Unit = {}, onUnlock: () -> Unit = {}, startMenu: Boolean = false,
+    onSupport: () -> Unit = {},
     now: Long = System.currentTimeMillis(),
 ) {
     val settings by vm.settings.collectAsState()
@@ -153,8 +155,13 @@ fun MainScreen(
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (counter) {
-            Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth().height(52.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 H(stringResource(greeting()), 26.sp, Modifier.weight(1f), maxLines = 1)
+                if (Support.enabled) GiftBeanButton(onClick = onSupport)
                 BeanChip(bean, Modifier.width(beanW), onBeans, toggleTheme)
             }
             if (firstTime) SetupBanner(onSetup)

@@ -21,6 +21,7 @@ import { Care } from './screens/care';
 import { Inventory, Unlock } from './screens/pantry';
 import { MyDrinkEditor } from './screens/mydrink';
 import { Shelf } from './screens/shelf';
+import { GiftBeanButton, Support, supportUrl } from './screens/support';
 
 export function App() {
   const [model, setModel] = useSetting('machine.model', '');
@@ -73,6 +74,7 @@ export function App() {
   const top = (
     <div class="top-actions">
       <InstallChip where="top" />
+      <GiftBeanButton onClick={() => go({ name: 'support' })} />
       {shelfOn === 'on' ? (
         <button class="round-ic glass" onClick={() => setShelf(true)} aria-label={t('shelf_label')}>
           <Icon name="Clock" size={18} />
@@ -96,6 +98,7 @@ export function App() {
           onPick={(m) => { const first = !model; setModel(m); if (first) go({ name: 'home' }, true); }}
           onDone={model ? () => go({ name: 'home' }, true) : undefined}
           onOpenClock={() => { go({ name: 'home' }, true); setShelf(true); }}
+          onSupport={() => go({ name: 'support' })}
           wakeSupported={wakeRef.current?.supported ?? (typeof navigator !== 'undefined' && 'wakeLock' in navigator)} />
       )}
       {route.name === 'home' && <Home p={p} cat={route.cat} go={go} top={top} />}
@@ -110,6 +113,7 @@ export function App() {
       {route.name === 'unlock' && <Unlock p={p} go={go} />}
       {route.name === 'mine' && <MyDrinkEditor key={`${route.id}-${route.page}`} p={p} id={route.id} page={route.page} go={go} />}
       {route.name === 'beans' && <Beans key={`${route.edit}-${route.id}`} p={p} edit={route.edit} id={route.id} go={go} />}
+      {route.name === 'support' && <Support go={go} />}
       {shelf ? <Shelf p={p} onWake={wake} /> : null}
     </div>
   );
@@ -119,7 +123,7 @@ export function App() {
 /** First run: the machine. Later (the machine chip on Home): language, machine, region, dock, audio, AI, backup, install. */
 function Setup(props: {
   model: string; region: string; lang: Lang; onLang: (l: Lang) => void; onRegion: (r: string) => void;
-  onPick: (m: string) => void; onDone?: () => void; onOpenClock: () => void; wakeSupported: boolean;
+  onPick: (m: string) => void; onDone?: () => void; onOpenClock: () => void; onSupport: () => void; wakeSupported: boolean;
 }) {
   const [msg, setMsg] = useState('');
   const curIsMini = M.models.find((m) => m.id === props.model)?.isMini ?? false;
@@ -192,7 +196,7 @@ function Setup(props: {
             </div>
             {msg ? <p class="caption">{msg}</p> : null}
           </section>
-          <SupportCard />
+          <SupportCard onOpen={props.onSupport} />
           <div class="backnext"><Cta wide label={t('web_done')} onClick={props.onDone} /></div>
         </>
       ) : null}
@@ -289,18 +293,15 @@ function OnOff({ k, label }: { k: string; label: string }) {
   );
 }
 
-/** Optional voluntary tip card ("Buy me a bag of coffee"). Hidden when M.supportUrl is blank. */
-function SupportCard() {
-  const url = (M.supportUrl ?? '').trim();
-  if (!/^https?:\/\//.test(url)) return null;
+/** Optional voluntary tip link opening the standalone Support screen. Hidden when M.supportUrl is blank. */
+function SupportCard({ onOpen }: { onOpen: () => void }) {
+  if (!supportUrl()) return null;
   return (
     <section class="glass card">
       <Lab>{t('support_sec')}</Lab>
-      <p class="soft">{t('support_body')}</p>
+      <p class="soft">{t('support_settings_hint')}</p>
       <div class="row">
-        <a class="ghost-btn glass support-link" href={url} target="_blank" rel="noopener noreferrer">
-          <Icon name="Bean" size={18} /><span>{t('support_cta')}</span>
-        </a>
+        <Ghost icon="Bean" label={t('support_cta')} onClick={onOpen} />
       </div>
     </section>
   );

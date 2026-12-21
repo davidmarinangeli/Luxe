@@ -11,15 +11,24 @@ import com.luxe.companion.R
  *
  * Change [URL] here to point to your live Ko-fi, Buy Me a Coffee, GitHub Sponsors, or PayPal.me page,
  * then run `./gradlew testDebugUnitTest -Pwebdata` so the web app picks up the exact same link.
- * Set [URL] to "" to hide the support card on both Android and Web.
+ * Set [URL] to "" to hide all support entry points on both Android and Web.
  */
 object Support {
     const val URL: String = "https://ko-fi.com/davidmarinangeli"
+    const val NUDGE_KEY: String = "support.nudge"
+    const val MILESTONE_BALANCED: Int = 3
 
     fun isValidUrl(url: String): Boolean =
         url.startsWith("https://") || url.startsWith("http://")
 
     val enabled: Boolean get() = isValidUrl(URL)
+
+    /**
+     * Show the gentle milestone pill on Coach Verdict once the user has reached at least
+     * [MILESTONE_BALANCED] balanced shots, until dismissed or opened once.
+     */
+    fun shouldShowMilestone(balancedCount: Int, settings: Map<String, String>, url: String = URL): Boolean =
+        isValidUrl(url) && balancedCount >= MILESTONE_BALANCED && settings[NUDGE_KEY] != "dismissed"
 
     /**
      * Opens [url] in the system browser. [ctx] may be the locale-wrapped context from

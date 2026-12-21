@@ -78,7 +78,7 @@ import kotlinx.coroutines.withContext
  * Dedicated Settings screen: Machine & region, App & audio sensing, AI (Gemini) & Dock/Kiosk mode.
  */
 @Composable
-fun SettingsScreen(vm: LuxeViewModel, onBack: () -> Unit, onRerunOnboarding: () -> Unit) {
+fun SettingsScreen(vm: LuxeViewModel, onBack: () -> Unit, onRerunOnboarding: () -> Unit, onSupport: () -> Unit = {}) {
     val c = LocalLuxe.current
     val settings by vm.settings.collectAsState()
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -108,7 +108,7 @@ fun SettingsScreen(vm: LuxeViewModel, onBack: () -> Unit, onRerunOnboarding: () 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
                 0 -> MachineTab(vm, settings)
-                1 -> AppAudioTab(vm, settings)
+                1 -> AppAudioTab(vm, settings, onSupport)
                 else -> AiDockTab(vm, settings, onRerunOnboarding)
             }
         }
@@ -298,7 +298,7 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
 }
 
 @Composable
-private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>) {
+private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: () -> Unit) {
     val c = LocalLuxe.current
     val micGranted = LocalMicGranted.current
     val requestMic = LocalRequestMic.current
@@ -383,49 +383,12 @@ private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>) {
             }
         }
         if (Support.enabled) {
-            SupportSection(ctx)
+            Lab(stringResource(R.string.support_sec), Modifier.padding(top = 6.dp))
+            SettingRow(stringResource(R.string.support_settings_hint)) {
+                Ghost(stringResource(R.string.support_cta), height = 38.dp, icon = Icons.Bean, onClick = onSupport)
+            }
         }
         Spacer(Modifier.height(12.dp))
-    }
-}
-
-@Composable
-private fun SupportSection(ctx: android.content.Context) {
-    val c = LocalLuxe.current
-    var showQr by rememberSaveable { mutableStateOf(false) }
-    Lab(stringResource(R.string.support_sec), Modifier.padding(top = 6.dp))
-    Column(
-        Modifier.fillMaxWidth().glass(18.dp).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Txt(stringResource(R.string.support_body), size = 14.sp, color = c.soft, lineHeight = 19.sp)
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Ghost(stringResource(R.string.support_cta), height = 42.dp, icon = Icons.Bean) {
-                Support.openInBrowser(ctx)
-            }
-            Ghost(
-                stringResource(if (showQr) R.string.support_qr_hide else R.string.support_qr_show),
-                height = 42.dp,
-                icon = Icons.Wifi,
-            ) { showQr = !showQr }
-        }
-        if (showQr) {
-            Row(
-                Modifier.fillMaxWidth().padding(top = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                QrCode(Support.URL, 112.dp)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Txt(stringResource(R.string.support_cta), size = 15.sp, weight = FontWeight.Bold, color = c.acc)
-                    Txt(stringResource(R.string.support_qr_hint), size = 13.sp, color = c.soft, lineHeight = 18.sp)
-                }
-            }
-        }
     }
 }
 

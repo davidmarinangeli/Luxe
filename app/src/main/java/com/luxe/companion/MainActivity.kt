@@ -76,6 +76,7 @@ import com.luxe.companion.ui.screens.PuckScreen
 import com.luxe.companion.ui.screens.RecipeScreen
 import com.luxe.companion.ui.screens.SETUP_DONE_KEY
 import com.luxe.companion.ui.screens.SettingsScreen
+import com.luxe.companion.ui.screens.SupportScreen
 import com.luxe.companion.ui.screens.SetupScreen
 import com.luxe.companion.ui.screens.ShelfScreen
 import com.luxe.companion.ui.screens.SoonScreen
@@ -228,6 +229,9 @@ class MainActivity : ComponentActivity() {
                 fun settingsRoute() {
                     nav.navigate("settings") { launchSingleTop = true }
                 }
+                fun supportRoute() {
+                    nav.navigate("support") { launchSingleTop = true }
+                }
                 fun openDrink(d: com.luxe.companion.data.machine.Drink) {
                     vm.recipeFor = null
                     if (d.hasBrewGuide) nav.navigate("brew/${d.id}")
@@ -276,6 +280,7 @@ class MainActivity : ComponentActivity() {
                                 onNewDrink = { nav.navigate("mydrink/new") },
                                 onInventory = { nav.navigate("inventory") { launchSingleTop = true } },
                                 onUnlock = { nav.navigate("unlock") { launchSingleTop = true } },
+                                onSupport = ::supportRoute,
                             )
                         }
                         composable("unlock") {
@@ -333,7 +338,11 @@ class MainActivity : ComponentActivity() {
                                 vm,
                                 onBack = { nav.popBackStack() },
                                 onRerunOnboarding = { forceOnboarding = true },
+                                onSupport = ::supportRoute,
                             )
+                        }
+                        composable("support") {
+                            SupportScreen(vm, onBack = { nav.popBackStack() })
                         }
                         composable("setup") { SetupScreen(vm, onExit = { home() }, onAddBean = { home(); beansRoute() }) }
                         composable(
@@ -360,6 +369,7 @@ class MainActivity : ComponentActivity() {
                                 onSaved = { home(); logRoute() },
                                 onGone = { home(); logRoute() },
                                 onPuck = { nav.navigate("puck/true?shot=$id") },
+                                onSupport = ::supportRoute,
                             )
                         }
                         composable("soon/{section}/{title}") { e ->
