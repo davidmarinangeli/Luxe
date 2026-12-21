@@ -328,6 +328,7 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
 
         /* ----- the steps as a numbered list: done ones small and ticked, the open one a card, the rest dimmed ----- */
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            MissingBar(vm, recipe, settings)
             if (hasSingle) {
                 Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
                     Spacer(Modifier.weight(1f))

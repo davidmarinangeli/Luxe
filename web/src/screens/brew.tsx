@@ -13,7 +13,7 @@ import { BackNext, Dial, Ghost, Icon, Lab, LinkAction, MachineDisplay, NumberDis
 import { brewClip, brewSpot, ClipButton, ClipOverlay, GuidePhoto, type ClipRef } from '../guide';
 import { basketShort, glyph, outOf, strengthsOf, type Go } from '../nav';
 import { guestActive } from '../guest';
-import { MissingBar } from './allmenu';
+import { MissingBar } from './menu';
 
 /** "**18 g**" in strings.xml → bold, as on the phone. */
 export function Rich({ text }: { text: string }) {

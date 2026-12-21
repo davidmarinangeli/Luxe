@@ -52,7 +52,7 @@ export function GuestHome({ p, go }: { p: Profile; go: Go }) {
         </div>
       </section>
       <Lab>{t('guest_pick')}</Lab>
-      <Columns groups={[{ key: 'guest', items: drinks }]} go={go} />
+      <Columns items={drinks} go={go} />
       {visit ? <p class="caption center">{t('web_guest_visit')}</p> : null}
       {pin ? <PinPad check={(x) => checkPin(get(GUEST_PIN), x)} onOk={() => { setPin(false); set(GUEST_ON, 'off'); go({ name: 'home' }, true); }} onCancel={() => setPin(false)} /> : null}
     </main>

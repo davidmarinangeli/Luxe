@@ -49,4 +49,24 @@ class PantryTest {
     @Test fun finishedOffersTheStepsIngredient() {
         assertEquals(listOf(Ingredient.HONEY, Ingredient.CINNAMON), Pantry.usedAt(d("cr_honey_cinnamon"), 0).flatMap { it.alts.toList() })
     }
+
+    private val recipes = MachineFacts.drinksIn(com.luxe.companion.data.machine.Category.RECIPES) + CommunityAdvice.RECIPES
+
+    @Test fun menuStartsOnEveryRecipeUntilTheInventoryIsTouched() {
+        assertTrue(Pantry.showAll(emptyMap()))
+        assertEquals(recipes.size, Pantry.menuCount(recipes, emptyMap()))
+        assertFalse(Pantry.showAll(mapOf("inv.oat" to "1")))
+        assertTrue(Pantry.showAll(mapOf("inv.oat" to "1", "menu.all" to "1")))
+        assertFalse(Pantry.showAll(mapOf("menu.all" to "0")))
+        assertTrue(Pantry.menuCount(recipes, mapOf("menu.all" to "0")) in 1 until recipes.size)
+    }
+
+    @Test fun groupsHoldEveryRecipeOnceTheNearestFirst() {
+        val have = Pantry.have(emptyMap())
+        val groups = Pantry.groups(recipes, have)
+        assertEquals(recipes.map { it.id }.sorted(), groups.flatMap { it.second }.map { it.id }.sorted())
+        for ((_, ds) in groups) assertTrue(ds.map { Pantry.missing(it, have).size }.zipWithNext().all { (a, b) -> a <= b })
+        // Nothing of one's own yet: "Yours" (its New drink cell) waits at the end.
+        assertEquals(MenuKind.MINE, groups.last().first)
+    }
 }
