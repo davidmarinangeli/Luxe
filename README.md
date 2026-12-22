@@ -102,7 +102,7 @@ The app asks for three permissions. Here is what each one does and when.
 - **Internet.** Used for three things only: the update check (GitHub's public releases page, every few hours and from Care), Gemini if you added a key (see above), and a small web page on your own Wi-Fi so your everyday phone can send a puck photo or paste a key. That page only runs while the puck, key or video screen is open, takes one upload per one-time link and the link expires after 15 minutes. The app does not open anything to the internet: only devices on your Wi-Fi can reach that page.
 - **Install apps.** So the app can install its own updates, which are signed with the same key as the APK you installed. Android refuses an update signed with any other key.
 
-There are no accounts, no analytics, no ads and no tracking. Your beans, shots, photos and settings live in the app's own storage on the phone. The code is all here if you want to check, and if you find a problem please [open an issue](https://github.com/davidmarinangeli/Luxe/issues).
+There are no accounts, no analytics, no ads and no tracking in the app. "What to buy" in Care opens a page on the Luxe site, where links to Amazon can be affiliate links and are marked as such. Your beans, shots, photos and settings live in the app's own storage on the phone. The code is all here if you want to check, and if you find a problem please [open an issue](https://github.com/davidmarinangeli/Luxe/issues).
 
 ## Supported machines
 

@@ -471,6 +471,8 @@
     <string name="care_help">Jak na to</string>
     <string name="care_help_from">Z manuálu %1$s</string>
     <string name="care_help_ok">Rozumím</string>
+    <string name="care_buy">Co koupit</string>
+    <string name="care_buy_qr">Naskenujte telefonem: seznam se otevře v něm.</string>
     <string name="care_done_today">Hotovo dnes</string>
     <string name="care_replaced_today">Vyměněno dnes</string>
     <string name="care_clean_1">Spusť, když se rozsvítí CLEAN nebo když se zhorší chuť kávy.</string>

@@ -27,6 +27,11 @@ import com.luxe.companion.ui.theme.LocalMachineProfile
 import com.luxe.companion.ui.components.LuxeIcon
 import com.luxe.companion.ui.components.NumberDisc
 import com.luxe.companion.ui.components.NoteCard
+import com.luxe.companion.ui.components.LinkAction
+import com.luxe.companion.ui.components.QrCode
+import com.luxe.companion.data.Gear
+import com.luxe.companion.data.Support
+import com.luxe.companion.kiosk.Kiosk
 import com.luxe.companion.ui.components.RoundIcon
 import com.luxe.companion.ui.components.fadeBottom
 import androidx.compose.foundation.layout.Arrangement
@@ -98,14 +103,14 @@ private const val FILTER_MONTHS = 2L
  * the first-time setup guide ([onSetup]).
  */
 @Composable
-fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}, onSettings: () -> Unit = {}, startHelp: String? = null) {
+fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}, onSettings: () -> Unit = {}, startHelp: String? = null, startBuy: Boolean = false) {
     val c = LocalLuxe.current
     val locale = LocalAppLocale.current
     val s by vm.settings.collectAsState()
     // A job's "?" opens its page: the manual's steps, the clip when Ninja's video has one (owner, 2026-12-12).
     var help by rememberSaveable { mutableStateOf(startHelp) }
     help?.let { topic ->
-        CareHelp(vm, s, topic) { help = null }
+        CareHelp(vm, s, topic, startBuy) { help = null }
         return
     }
     val bean by vm.activeBean.collectAsState()
@@ -304,7 +309,7 @@ private fun ColumnScope.LoggedCard(vm: LuxeViewModel, s: Map<String, String>, ke
  * job done today, or just closes the hidden-menu page.
  */
 @Composable
-private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, onClose: () -> Unit) {
+private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, startBuy: Boolean = false, onClose: () -> Unit) {
     val c = LocalLuxe.current
     val ctx = LocalContext.current
     val locale = LocalAppLocale.current
@@ -344,13 +349,23 @@ private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, o
     val key = when (topic) { "filter" -> CareKeys.FILTER; "clean" -> CareKeys.CLEAN; "descale" -> CareKeys.DESCALE; else -> null }
     val clipRev = ClipAssets.revision
     val hasClip = topic == "filter" && remember(profile.model, clipRev) { ClipAssets.hasClip(ctx, profile.model, "setup_06") }
+    // What to buy opens in the phone's browser; the dock has none, so it shows a QR beside the steps.
+    val gear = Gear.url(profile.model.id, locale.language)
+    var buyQr by rememberSaveable { mutableStateOf(startBuy) }
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(
             Modifier.weight(1f).fillMaxHeight().glass(24.dp).padding(start = 22.dp, end = 18.dp, top = 16.dp, bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Lab(stringResource(R.string.care_help_from, profile.code))
-            H(title, 26.sp, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Lab(stringResource(R.string.care_help_from, profile.code))
+                    H(title, 26.sp, maxLines = 1)
+                }
+                if (key != null) LinkAction(stringResource(R.string.care_buy)) {
+                    buyQr = !buyQr && (Kiosk.isOwner(ctx) || !Support.openInBrowser(ctx, gear))
+                }
+            }
             Column(
                 Modifier.weight(1f).fadeBottom(.88f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -374,14 +389,23 @@ private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, o
                 onClose()
             })
         }
-        if (hasClip) {
+        if (buyQr) {
+            Column(
+                Modifier.width(260.dp).fillMaxHeight().glass(24.dp).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                QrCode(gear, 190.dp)
+                Txt(stringResource(R.string.care_buy_qr), size = 16.sp, color = c.ink, lineHeight = 22.sp, maxLines = 4, minSize = 13.sp)
+            }
+        } else if (hasClip) {
             Box(Modifier.width(300.dp).fillMaxHeight().clip(RoundedCornerShape(24.dp))) {
                 Clip("setup_06", profile.model, 660f, 792f, playing = true, modifier = Modifier.fillMaxSize())
             }
         }
         // Community layer, kept beside the manual's steps and labelled: the manual has no error codes
         // (tip from the owner's Reddit thread, 2026-12-15).
-        if (topic == "clean") {
+        if (topic == "clean" && !buyQr) {
             Column(Modifier.width(260.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
                 NoteCard(stringResource(R.string.care_clean_tip), size = 15.sp)
             }

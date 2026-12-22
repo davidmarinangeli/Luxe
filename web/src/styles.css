@@ -1258,3 +1258,12 @@ html:not(.light) .sup.snow.wide { --s-ink: #f2efea; --s-soft: #d3d8dc; }
   .menu-group { scroll-margin-top: 66px; }
   .missing-bar { margin-top: 12px; }
 }
+
+/* ---------- What to buy (gear.html) ---------- */
+.page.gear { max-width: 860px; margin: 0 auto; padding: calc(var(--sa-t) + 18px) calc(var(--sa-r) + 16px) calc(var(--sa-b) + 24px) calc(var(--sa-l) + 16px); }
+.gear header, .gear footer { display: flex; flex-direction: column; gap: 6px; }
+.gear p { margin: 0; }
+.gear-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.gear-buy { margin-top: auto; padding-top: 6px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.gear-buy a { text-decoration: none; }
+.care-help .title-row .link-action { margin-left: auto; min-height: 44px; flex-shrink: 0; }

@@ -468,6 +468,8 @@
     <string name="care_help">How to</string>
     <string name="care_help_from">From %1$s manual</string>
     <string name="care_help_ok">Got it</string>
+    <string name="care_buy">What to buy</string>
+    <string name="care_buy_qr">Scan it with your phone: the list opens there.</string>
     <string name="care_done_today">Done today</string>
     <string name="care_replaced_today">Replaced today</string>
     <string name="care_clean_1">Run when CLEAN lights up, or when coffee flavor drops.</string>
