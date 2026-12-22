@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Luxe Bilancia</string>
+
+    <string name="intro_title">Insegniamo a Luxe a leggere la bilancia</string>
+    <string name="intro_body">Peserai qualche oggetto e scriverai il numero che vedi sulla bilancia. Bastano 5 minuti.</string>
+    <string name="intro_1">Tieni la bilancia accesa, accanto al telefono.</string>
+    <string name="intro_2">Se hai installato l\'app della bilancia (SmartApple), chiudila del tutto.</string>
+    <string name="intro_3">Prepara una moneta, un bicchiere, dell\'acqua e qualcosa da circa 1 kg.</string>
+    <string name="intro_go">Cerca la bilancia</string>
+    <string name="intro_denied">Senza questo permesso il telefono non può sentire la bilancia.</string>
+    <string name="open_settings">Apri le impostazioni</string>
+
+    <string name="scan_title">Tocca la bilancia</string>
+    <string name="scan_body">Di solito è la prima della lista. Se non la vedi, premi un tasto della bilancia per svegliarla.</string>
+    <string name="scan_none">Sto cercando…</string>
+    <string name="scan_bt_off">Il Bluetooth è spento.</string>
+    <string name="scan_bt_on">Accendi il Bluetooth</string>
+    <string name="scan_loc_off">Su questo telefono serve anche la posizione accesa per usare il Bluetooth.</string>
+    <string name="scan_loc_on">Accendi la posizione</string>
+    <string name="scan_failed">La ricerca non è partita. Spegni e riaccendi il Bluetooth, poi riprova.</string>
+    <string name="retry">Riprova</string>
+    <string name="scan_noname">Senza nome</string>
+    <string name="scan_likely">Probabile bilancia</string>
+    <string name="near_very">Vicinissima</string>
+    <string name="near_mid">Vicina</string>
+    <string name="near_far">Lontana</string>
+
+    <string name="link_connecting">Mi collego…</string>
+    <string name="link_ready">Collegata</string>
+    <string name="link_listening">In ascolto, senza collegamento</string>
+    <string name="link_lost">Collegamento perso. Premi un tasto della bilancia: riprovo da solo.</string>
+    <string name="link_off">La bilancia si è spenta</string>
+    <string name="messages">%1$d messaggi</string>
+    <string name="reads">Luxe legge</string>
+    <string name="wrong_scale">Non è questa</string>
+
+    <string name="silent_title">La bilancia non manda niente</string>
+    <string name="silent_body">Prova i due tasti, uno alla volta. Se non cambia nulla, continua lo stesso: il file ci serve comunque.</string>
+    <string name="silent_wake">Prova a svegliarla</string>
+    <string name="silent_wake_sent">Comando inviato</string>
+    <string name="silent_wake_none">Nessun comando adatto</string>
+    <string name="silent_listen">Ascolta senza collegarti</string>
+
+    <string name="step_n">Prova %1$d di %2$d</string>
+    <string name="step_extra">Prova in più</string>
+    <string name="zero_t">Bilancia vuota</string>
+    <string name="zero_b">Togli tutto dal piatto e scrivi il numero sullo schermo della bilancia, in grammi.</string>
+    <string name="coin_t">Una moneta</string>
+    <string name="coin_b">Appoggia una moneta o un cucchiaino e aspetta che il numero si fermi.</string>
+    <string name="glass_t">Un bicchiere vuoto</string>
+    <string name="glass_b">Togli la moneta, appoggia un bicchiere o una tazza e aspetta che il numero si fermi.</string>
+    <string name="full_t">Il bicchiere pieno</string>
+    <string name="full_b">Riempilo d\'acqua e rimettilo sulla bilancia.</string>
+    <string name="heavy_t">Qualcosa di pesante</string>
+    <string name="heavy_b">Un pacco di farina o una bottiglia d\'acqua: da 1 a 4 kg.</string>
+    <string name="tare_t">Il tasto TARA</string>
+    <string name="tare_b">Metti il bicchiere vuoto, premi TARA sulla bilancia e scrivi il numero che resta.</string>
+    <string name="minus_t">Sotto zero</string>
+    <string name="minus_b">Adesso togli il bicchiere. La bilancia mostra un numero con il meno davanti.</string>
+    <string name="unit_t">Un\'altra unità</string>
+    <string name="unit_b">Metti il bicchiere e premi il tasto dell\'unità finché la «g» cambia. Scrivi numero e unità.</string>
+    <string name="pour_t">Versa piano</string>
+    <string name="pour_b">Torna ai grammi con il tasto dell\'unità. Bicchiere vuoto sulla bilancia, premi TARA, poi versa acqua lentamente per 20 secondi.</string>
+    <string name="pour_go">Inizio a versare</string>
+    <string name="pour_run">Versa piano… ancora %1$d s</string>
+    <string name="pour_end">Fermati e scrivi il numero finale.</string>
+    <string name="off_t">Spegni la bilancia</string>
+    <string name="off_b">Tieni premuto il tasto di accensione finché lo schermo si spegne.</string>
+    <string name="off_done">È spenta</string>
+    <string name="extra_t">Un altro oggetto</string>
+    <string name="extra_b">Accendi la bilancia, pesa quello che vuoi e scrivi il numero.</string>
+
+    <string name="shown">La bilancia mostra</string>
+    <string name="save">Salva e continua</string>
+    <string name="skip">Salta</string>
+    <string name="back">Indietro</string>
+
+    <string name="end_title">Fatto, grazie!</string>
+    <string name="end_body">Premi il tasto grande e manda il file, per esempio su WhatsApp.</string>
+    <string name="end_found">Luxe ha già capito come leggere il peso.</string>
+    <string name="end_summary">%1$d pesate, %2$d messaggi</string>
+    <string name="export">Esporta tutto</string>
+    <string name="export_now">Esporta quello che c\'è</string>
+    <string name="export_failed">Non riesco a creare il file: libera un po\' di spazio e riprova.</string>
+    <string name="save_copy">Salva una copia sul telefono</string>
+    <string name="saved_copy">Copia salvata</string>
+    <string name="save_copy_failed">Copia non salvata</string>
+    <string name="privacy">Il file contiene i messaggi della bilancia, il modello del telefono e i nomi dei dispositivi Bluetooth vicini.</string>
+    <string name="add_one">Pesa un altro oggetto</string>
+    <string name="advanced">Comandi avanzati</string>
+    <string name="advanced_body">Solo se ti hanno mandato un comando da incollare.</string>
+    <string name="advanced_send">Invia alla bilancia</string>
+    <string name="advanced_ok">Inviato: guarda se i messaggi aumentano, poi esporta di nuovo.</string>
+    <string name="advanced_bad">Non inviato: bilancia non collegata o comando sbagliato.</string>
+</resources>

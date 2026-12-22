@@ -355,6 +355,10 @@ everything is still open.
   the rest of the year. Static parts are bitmaps painted once off the main thread; motion stops under the shelf and with
   animations off. Owner's rules: copy confident, never needy; a low cup; the group drawn like the Ninja's own (two spouts, never
   bottomless). Renders `support,support_qr,support_july` (web `support,support_thanks,support_july`).
+- Scale lab (2026-12-22, module `:scalelab`, `docs/scale-lab.md`): "Luxe Bilancia" (`com.luxe.scalelab`), a separate APK that
+  records everything a Bluetooth scale says next to the weights read off its display and exports one text file. The scale
+  (Huajun, app SmartApple by Cannyscale, protocol unknown) went to the owner's sister. Never published as a GitHub release
+  (the dock updates from `releases/latest`); release.yml builds `:app:` only.
 - Cloud builds: `./gradlew assembleRelease -Ptwin` makes "Luxe test" (`com.luxe.companion.test`), which installs
   next to the dock's app: a cloud build is signed with another debug key, so it cannot update the real app (the
   Mac's `~/.android/debug.keystore` signs that one). No Gemini key built in (type it on the dock), not device owner
