@@ -1586,7 +1586,7 @@
     <string name="scale_t_yield">Pon la taza llena en la báscula</string>
     <string name="scale_t_yield_d">Luxe resta el peso de la taza vacía.</string>
     <string name="scale_t_cup">Pon la taza vacía en la báscula</string>
-    <string name="scale_t_cup_d">Si caben juntas bajo las salidas, déjalas ahí y sigue la extracción en directo. Si no, pesa la taza ahora y otra vez llena.</string>
+    <string name="scale_t_cup_d">Pésala vacía ahora y ponla bajo las salidas. Después del shot la pesas llena y Luxe calcula el café.</string>
     <string name="scale_t_skip">Toca la pantalla para saltar</string>
     <string name="scale_connected">Báscula conectada</string>
     <string name="scale_lost">Báscula desconectada</string>
@@ -1607,4 +1607,8 @@
     <string name="scale_set_bt">Activa el Bluetooth</string>
     <string name="scale_set_loc">Activa la ubicación: este Android la necesita para encontrar la báscula</string>
     <string name="scale_set_demo">Báscula simulada (versión de prueba)</string>
+    <string name="scale_after">Pesa la taza</string>
+    <string name="scale_after_d">Yo resto la taza vacía: %1$s g</string>
+    <string name="scale_by_hand">Escribir los gramos</string>
+    <string name="scale_unknown_cup">No parece la misma taza. Pésala vacía antes del próximo shot.</string>
 </resources>

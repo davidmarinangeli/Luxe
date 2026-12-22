@@ -1586,7 +1586,7 @@
     <string name="scale_t_yield">Põe a chávena cheia na balança</string>
     <string name="scale_t_yield_d">A Luxe desconta a chávena vazia.</string>
     <string name="scale_t_cup">Põe a chávena vazia na balança</string>
-    <string name="scale_t_cup_d">Se couberem as duas sob as saídas, deixa-as lá e segue a extração ao vivo. Se não, pesa a chávena agora e outra vez cheia.</string>
+    <string name="scale_t_cup_d">Pesa-a vazia agora e põe-na sob as saídas. Depois do shot, pesa-a cheia e a Luxe calcula o café.</string>
     <string name="scale_t_skip">Toca no ecrã para saltar</string>
     <string name="scale_connected">Balança ligada</string>
     <string name="scale_lost">Balança desligada</string>
@@ -1607,4 +1607,8 @@
     <string name="scale_set_bt">Ativa o Bluetooth</string>
     <string name="scale_set_loc">Ativa a localização: este Android precisa dela para encontrar a balança</string>
     <string name="scale_set_demo">Balança simulada (versão de teste)</string>
+    <string name="scale_after">Pesa a chávena</string>
+    <string name="scale_after_d">Eu desconto a chávena vazia: %1$s g</string>
+    <string name="scale_by_hand">Escrever os gramas</string>
+    <string name="scale_unknown_cup">Não parece a mesma chávena. Pesa-a vazia antes do próximo shot.</string>
 </resources>

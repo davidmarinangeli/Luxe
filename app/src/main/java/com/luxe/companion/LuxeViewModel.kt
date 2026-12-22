@@ -132,6 +132,8 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     companion object {
         /** Bluetooth address of the paired scale; blank = none. */
         const val SCALE_ADDRESS = "scale.addr"
+        /** The empty cup, in grams, as last weighed. */
+        const val SCALE_CUP = "scale.cup"
         /** Test build only: a pretend scale that plays the owner's part. */
         const val SCALE_DEMO = "scale.demo"
 
@@ -630,6 +632,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
 
     val scale = ScaleHub(app).apply {
         onPaired = { put(SCALE_ADDRESS, it) }
+        onCupWeighed = { put(SCALE_CUP, it.toString()) }
         shotPhase = { phase.ordinal - 1 }
         onCup = { e ->
             when (e) {
@@ -639,11 +642,12 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
-    private val demo = ScaleDemo(scale, viewModelScope) { phase }
+    private val demo = ScaleDemo(scale, viewModelScope)
 
     /** The app is in front and a scale is paired: wait for it, for as long as it takes. */
     fun scaleListen() {
         val s = settings.value
+        if (scale.cup.cupG == null) scale.setCup(s[SCALE_CUP]?.toDoubleOrNull())
         if (s[SCALE_DEMO] == "on") { scale.pretend(true); demo.start(); return }
         s[SCALE_ADDRESS]?.takeIf { it.isNotBlank() }?.let(scale::listen)
     }
@@ -653,6 +657,8 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     fun scaleForget() {
         scaleRest()
         put(SCALE_ADDRESS, "")
+        put(SCALE_CUP, "")
+        scale.setCup(null)
         com.luxe.companion.data.machine.Basket.entries.forEach { put(emptyKey(it), "") }
     }
 
@@ -678,7 +684,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Grams a second over the main run of the finished shot, as the coach counts it. */
-    fun shotFlow(): Double? = mainStartS?.let { elapsedS - it }?.takeIf { it > 3 && scale.cup.net > 3 }?.let { scale.cup.net / it }
+    fun shotFlow(): Double? = mainStartS?.let { elapsedS - it }?.takeIf { it > 3 && yieldWeighed }?.let { yieldMl / it }
 
     override fun onCleared() {
         scaleRest()

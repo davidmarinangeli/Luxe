@@ -1586,7 +1586,7 @@
     <string name="scale_t_yield">Put the full cup on the scale</string>
     <string name="scale_t_yield_d">Luxe takes the empty cup off by itself.</string>
     <string name="scale_t_cup">Put the empty cup on the scale</string>
-    <string name="scale_t_cup_d">If both fit under the spouts, leave them there and watch the shot live. If not, weigh the cup now and again when it is full.</string>
+    <string name="scale_t_cup_d">Weigh it empty now, then put it under the spouts. After the shot, weigh it full and Luxe works out the coffee.</string>
     <string name="scale_t_skip">Tap anywhere to skip</string>
     <string name="scale_connected">Scale connected</string>
     <string name="scale_lost">Scale disconnected</string>
@@ -1607,4 +1607,8 @@
     <string name="scale_set_bt">Turn Bluetooth on</string>
     <string name="scale_set_loc">Turn location on: this Android needs it to find the scale</string>
     <string name="scale_set_demo">Pretend scale (test build)</string>
+    <string name="scale_after">Weigh the cup</string>
+    <string name="scale_after_d">I take off the empty cup: %1$s g</string>
+    <string name="scale_by_hand">Type the grams</string>
+    <string name="scale_unknown_cup">This does not look like the same cup. Weigh it empty before the next shot.</string>
 </resources>

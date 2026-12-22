@@ -1,5 +1,6 @@
-"""The scale guide's clips, modelled and rendered in Blender (Cycles): the portafilter empty, the portafilter full,
-the cup, milk poured on the scale. Usage: python scene.py <empty|full|cup|pour> <outdir> [first last] (needs `pip install bpy`)."""
+"""The scale guide's clips, modelled and rendered in Blender (Cycles): the portafilter empty and full,
+the cup empty and after the shot, milk poured on the scale. The portafilter (with basket and grinding funnel) and the milk jug are modelled
+after Ninja's own photos of the ES601; its wordmark is left out. Usage: python scene.py <empty|full|cup|yield|pour> <outdir> [first last] (needs `pip install bpy`)."""
 import math
 import os
 import sys
@@ -28,12 +29,12 @@ def mat(name, color, metal=0.0, rough=.4, **kw):
     return m
 
 
-def brushed(name, color, rough):
-    """Steel with fine streaks, like the machine's front."""
+def brushed(name, color, rough, scale=(2, 160, 160)):
+    """Steel with fine streaks, like the machine's front. [scale]: small along the streak."""
     m = mat(name, color, 1, rough)
     t = m.node_tree
     co, mp, no = (t.nodes.new(x) for x in ("ShaderNodeTexCoord", "ShaderNodeMapping", "ShaderNodeTexNoise"))
-    mp.inputs["Scale"].default_value = (2, 160, 160)
+    mp.inputs["Scale"].default_value = scale
     no.inputs["Scale"].default_value = 3
     bu = t.nodes.new("ShaderNodeBump")
     bu.inputs["Strength"].default_value = .05
@@ -49,7 +50,13 @@ BRUSH = brushed("brushed", (.62, .63, .65), .3)
 BLACK = mat("black", (.012, .012, .014), 0, .32, Coat_Weight=.4)
 GLASSY = mat("panel", (.006, .006, .008), 0, .08, Coat_Weight=1.0)
 CERAMIC = mat("ceramic", (.86, .84, .80), 0, .18, Coat_Weight=.6)
-COFFEE = mat("coffee", (.07, .028, .012), 0, .9)
+COFFEE = mat("coffee", (.12, .042, .014), 0, .9)
+CHROME = mat("chrome", (.80, .80, .81), 1, .07)
+JUGSTEEL = brushed("jugsteel", (.66, .66, .67), .27, (1.2, 1.2, 130))
+SPUN = brushed("spun", (.74, .74, .75), .22, (90, 90, 90))
+SATIN = mat("satin", (.010, .010, .012), 0, .38, Coat_Weight=.25)
+CLEAR = mat("clear", (.93, .95, .97), 0, .05, Transmission_Weight=1.0, IOR=1.32)
+CREMA = mat("crema", (.17, .055, .013), 0, .4)
 MILK = mat("milk", (.93, .89, .82), 0, .22, Subsurface_Weight=.25)
 LIT = mat("lit", (1, .62, .22), 0, .5)
 LIT.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (1, .56, .17, 1)
@@ -149,46 +156,110 @@ S.collection.objects.link(uo)
 
 
 # ---- what goes on it
+def along(o, x, z):
+    """Lays a lathed piece along the handle: its axis from vertical to +x, starting at (x, z)."""
+    o.rotation_euler.y = math.pi / 2
+    o.location = (x, 0, z)
+    return o
+
+
 def portafilter(full):
+    """ES601: tall chrome cup with a groove round it, twin spouts, black-rimmed basket, clear funnel, satin handle that widens
+    towards a chrome ring and a spun steel cap."""
     parts = [
-        lathe([(0, 0), (.40, 0), (.44, .03), (.46, .14), (.60, .20), (.62, .24), (.62, .55), (.66, .57), (.66, .64), (.62, .66),
-               (.565, .66), (.55, .63), (.545, .34), (.50, .28), (0, .28)], STEEL, bevel=.008),
-        tube([(.55, 0, .42), (.8, 0, .43), (.95, 0, .44)], .1, STEEL),
-        tube([(.93, 0, .44), (1.1, 0, .445), (1.6, 0, .44), (2.2, 0, .41), (2.32, 0, .40)], .15, BLACK, [.86, 1, 1.08, 1.12, .9]),
-        tube([(2.30, 0, .40), (2.36, 0, .397)], .115, STEEL),
+        lathe([(0, .19), (.20, .19), (.34, .215), (.425, .28), (.455, .37), (.475, .60), (.462, .612), (.462, .632), (.478, .645),
+               (.50, .93), (.515, .95), (.515, 1.01), (.46, 1.01), (.455, .95), (0, .95)], CHROME, bevel=.006),
+        # The basket: black rim, steel wall going down.
+        lathe([(.515, 1.012), (.545, 1.02), (.55, 1.05), (.54, 1.075), (.45, 1.075), (.44, 1.06)], BLACK, bevel=.006),
+        lathe([(.445, 1.07), (.435, .75), (.40, .56), (0, .55)], STEEL),
+        # Neck, handle, ring, cap.
+        along(lathe([(.17, .40), (.125, .47), (.10, .56), (.105, .66), (.14, .74), (.143, .78)], CHROME), 0, .47),
+        along(lathe([(.0, .775), (.135, .775), (.15, .80), (.158, 1.1), (.178, 1.7), (.198, 2.22), (.198, 2.26), (0, 2.26)], SATIN, bevel=.01), 0, .47),
+        along(lathe([(.200, 2.255), (.207, 2.262), (.207, 2.33), (.196, 2.345), (.19, 2.345)], CHROME, bevel=.004), 0, .47),
+        along(lathe([(.192, 2.343), (.18, 2.35), (0, 2.352)], SPUN), 0, .47),
     ]
-    for a in (100, 260):
-        lug = slab(.16, .3, .07, .03, .47, STEEL, .01)
-        lug.location = (.66 * math.cos(math.radians(a)), .66 * math.sin(math.radians(a)), 0)
-        lug.rotation_euler.z = math.radians(a)
+    for side in (-1, 1):
+        parts.append(tube([(0, 0, .25), (0, side * .13, .20), (0, side * .24, .15), (0, side * .285, .04), (0, side * .29, 0)], .075, CHROME, [1.2, 1.15, 1, .85, .8]))
+    for a in (75, 195, 315):
+        lug = slab(.13, .26, .06, .03, .955, CHROME, .01)
+        t = math.radians(a)
+        lug.location = (.53 * math.cos(t), .53 * math.sin(t), 0)
+        lug.rotation_euler.z = t
         parts.append(lug)
+    # The funnel: a clear wall with rings, and tabs at its foot.
+    wall = [(.575, 1.06), (.60, 1.07), (.60, 1.12), (.572, 1.13), (.572, 1.20), (.592, 1.21), (.592, 1.235), (.572, 1.245), (.575, 1.33),
+            (.595, 1.34), (.595, 1.365), (.577, 1.375), (.585, 1.50), (.60, 1.51), (.60, 1.545), (.565, 1.55), (.548, 1.50), (.535, 1.12), (.545, 1.06), (.575, 1.06)]
+    parts.append(lathe(wall, CLEAR))
+    for a in range(20, 380, 60):
+        tab = slab(.09, .30, .05, .03, 1.055, CLEAR, .012)
+        t = math.radians(a)
+        tab.location = (.615 * math.cos(t), .615 * math.sin(t), 0)
+        tab.rotation_euler.z = t
+        parts.append(tab)
     if full:
-        bed = lathe([(.545, .52)] + [(.53 * (1 - i / 14), .53 + .12 * math.sin(i / 14 * math.pi / 2)) for i in range(14)] + [(.001, .65)], COFFEE)
-        t = bpy.data.textures.new("grain", "CLOUDS")
-        t.noise_scale = .035
-        bed.modifiers.new("s", "SUBSURF").render_levels = 2
-        d = bed.modifiers.new("d", "DISPLACE")
-        d.texture, d.strength = t, .05
+        rows = 26
+        bed = lathe([(.44, .90)] + [(.435 * (1 - i / rows), .93 + .17 * math.sin(i / rows * math.pi / 2)) for i in range(rows)] + [(.001, 1.10)], COFFEE)
+        for scale, strength in ((.16, .05), (.035, .022)):
+            t = bpy.data.textures.new("grain", "CLOUDS")
+            t.noise_scale, t.noise_depth = scale, 4
+            if scale == .16:
+                bed.modifiers.new("s", "SUBSURF").render_levels = 2
+            d = bed.modifiers.new("d", "DISPLACE")
+            d.texture, d.strength, d.mid_level = t, strength, .5
         parts.append(bed)
-    g = group(parts)
-    g.rotation_euler.z = math.radians(-32)
+    inner = group(parts)
+    inner.rotation_euler.y = math.radians(5)  # the handle's weight: it leans on the plate's edge
+    g = group([inner])
+    g.rotation_euler.z = math.radians(-137)
     return g
 
 
-def cup():
-    return group([
+def cup(full=False):
+    parts = [
         lathe([(0, 0), (.30, 0), (.33, .03), (.34, .07), (.47, .30), (.53, .62), (.545, .78), (.53, .795), (.51, .78), (.49, .6),
                (.43, .32), (.30, .12), (0, .10)], CERAMIC),
         tube([(.50, 0, .66), (.74, 0, .70), (.82, 0, .48), (.66, 0, .28), (.44, 0, .27)], .05, CERAMIC),
-    ])
+    ]
+    if full:
+        parts.append(lathe([(.462, .50), (.44, .497), (.001, .495)], CREMA))
+    return group(parts)
 
 
 def jug():
-    return group([
-        lathe([(0, 0), (.58, 0), (.63, .04), (.64, .3), (.60, .7), (.52, 1.02), (.55, 1.2), (.535, 1.21), (.50, 1.02), (.58, .7),
-               (.615, .3), (.60, .06), (0, .05)], STEEL),
-        tube([(.53, 0, 1.02), (.92, 0, 1.08), (1.0, 0, .7), (.9, 0, .32), (.62, 0, .3)], .055, STEEL),
-    ])
+    """ES601's milk jug: a straight brushed cylinder with grooves low down, a small pinched lip, and a fluted black bar for a handle."""
+    H, R = 1.42, .60
+    prof = [(0, 0), (.53, 0), (.545, .012), (.55, .05), (R - .01, .07), (R, .085)]
+    for z in (.22, .38, .54):
+        prof += [(R, z - .012), (R - .014, z - .006), (R - .014, z + .006), (R, z + .012)]
+    prof += [(R, .8), (R, 1.1), (R, 1.25), (R, 1.34), (R, H - .004), (R - .008, H), (R - .02, H - .004), (R - .022, 1.34), (R - .022, 1.25), (R - .022, 1.0), (R - .022, .07), (0, .06)]
+    body = lathe(prof, JUGSTEEL, seg=160)
+    for v in body.data.vertices:  # the lip, opposite the handle
+        x, y, z = v.co
+        a = abs(math.atan2(y, -x))
+        if z > 1.0 and a < .42 and math.hypot(x, y) > .5:
+            k = (math.cos(a / .42 * math.pi) + 1) / 2 * ((z - 1.0) / .42) ** 2
+            v.co.x -= .12 * k
+            v.co.z += .035 * k
+    X = R + .27
+    flutes, n = 20, 160
+    v, f = [], []
+    for z in (.02, 1.30):
+        for i in range(n):
+            t = 2 * math.pi * i / n
+            rr = .128 - .011 * (1 - abs(math.cos(t * flutes / 2)) ** .5)
+            v.append((X + rr * math.cos(t), rr * math.sin(t), z))
+    f = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
+    me = bpy.data.meshes.new("bar")
+    me.from_pydata(v, [], f)
+    bar = bpy.data.objects.new("bar", me)
+    S.collection.objects.link(bar)
+    finish(bar, SATIN, smooth=False)
+    ring = lathe([(0, 1.295), (.131, 1.295), (.134, 1.30), (.134, 1.35), (.126, 1.36), (.12, 1.36)], CHROME)
+    cap = lathe([(.122, 1.359), (.115, 1.363), (0, 1.364)], SPUN)
+    ring.location = cap.location = (X, 0, 0)
+    arm = slab(.24, .13, .17, .03, 1.06, SATIN, .02)
+    arm.location = (R + .10, 0, 0)
+    return group([body, bar, ring, cap, arm])
 
 
 def ease(t):
@@ -196,13 +267,17 @@ def ease(t):
     return t * t * (3 - 2 * t)
 
 
-thing = {"empty": lambda: portafilter(False), "full": lambda: portafilter(True), "cup": cup, "pour": jug}[CLIP]()
+thing = {"empty": lambda: portafilter(False), "full": lambda: portafilter(True), "cup": cup, "yield": lambda: cup(True), "pour": jug}[CLIP]()
 stream = level = None
 if CLIP == "pour":
-    thing.rotation_euler.z = math.radians(-28)
+    thing.rotation_euler.z = math.radians(-50)
     stream = tube([(0, 0, 0), (0, 0, 3.4)], .045, MILK)
-    level = lathe([(.001, 0), (.595, 0)], MILK)
-FINAL = {"empty": 512.4, "full": 521.3, "cup": 214.0, "pour": 120.0}[CLIP]
+    level = lathe([(.001, 0), (.577, 0)], MILK)
+LEVEL = .95  # how far up the jug the milk comes
+FINAL = {"empty": 512.4, "full": 521.3, "cup": 214.0, "yield": 248.2, "pour": 120.0}[CLIP]
+
+
+AT = .34 if CLIP in ("empty", "full") else 0
 
 
 def pose(f):
@@ -212,7 +287,7 @@ def pose(f):
         k = ease((f - 8) / 34)
         flowing = 6 <= f <= 42
         stream.hide_render = not flowing
-        z = .10 + .62 * k
+        z = .10 + LEVEL * k
         level.hide_render = f < 8
         level.scale = (.98, .98, 1)
         level.location = (0, .25, TOP + z)
@@ -223,12 +298,12 @@ def pose(f):
         stream.scale = (tail, tail, 1)
         v = FINAL * k if f < 56 else FINAL * (1 - ease((f - 56) / 7))
         if f >= 56:
-            level.location.z = TOP + .10 + .62 * (1 - ease((f - 56) / 7))
+            level.location.z = TOP + .10 + LEVEL * (1 - ease((f - 56) / 7))
     else:
         down = ease(f / 15)
         up = ease((f - 53) / 10)
         off = max(1 - down, up)
-        thing.location = (0, .25, TOP + 2.6 * off ** 1.4)
+        thing.location = (AT, .25, TOP + 3.0 * off ** 1.4)
         thing.rotation_euler.y = math.radians(-9) * off
         v = FINAL * ease((f - 14) / 9) if f < 54 else FINAL * (1 - ease((f - 54) / 4))
     num.body = f"{v:.1f}"
@@ -261,15 +336,17 @@ area((-1.5, 1.5, 6), (0, 0, .3), 4, 330, (1, .97, .93), 2.4)
 area((-5, -1.5, 3), (0, 0, .5), 1.2, 130, (.82, .9, 1), 4)
 area((4.5, 3.5, 2.2), (0, 0, .5), 1.0, 150, (1, .66, .33), 3)
 cam = bpy.data.cameras.new("c")
-cam.lens = 82
+cam.lens = 74
 co = bpy.data.objects.new("c", cam)
 co.location = (-2.6, -7.0, 5.6)
-co.rotation_euler = (__import__("mathutils").Vector((.16, -.05, .62)) - co.location).to_track_quat("-Z", "Y").to_euler()
+co.rotation_euler = (__import__("mathutils").Vector((.20, -.05, .70)) - co.location).to_track_quat("-Z", "Y").to_euler()
 S.collection.objects.link(co)
 S.camera = co
 
 S.render.engine = "CYCLES"
-S.cycles.samples, S.cycles.use_denoising, S.cycles.max_bounces = SAMPLES, True, 6
+S.cycles.samples, S.cycles.use_denoising, S.cycles.max_bounces = SAMPLES, True, 10
+S.cycles.transmission_bounces = 10
+S.cycles.caustics_reflective = S.cycles.caustics_refractive = False
 S.cycles.device = "CPU"
 S.render.use_persistent_data = True
 S.render.resolution_x = S.render.resolution_y = SIZE

@@ -1586,7 +1586,7 @@
     <string name="scale_t_yield">Appoggia la tazza piena sulla bilancia</string>
     <string name="scale_t_yield_d">Luxe toglie da sola il peso della tazza vuota.</string>
     <string name="scale_t_cup">Appoggia la tazza vuota sulla bilancia</string>
-    <string name="scale_t_cup_d">Se ci stanno insieme sotto i beccucci, lasciale lì e segui lo shot dal vivo. Altrimenti pesa la tazza adesso e di nuovo quando è piena.</string>
+    <string name="scale_t_cup_d">Pesala vuota adesso, poi mettila sotto i beccucci. Dopo lo shot la ripesi piena e Luxe calcola il caffè.</string>
     <string name="scale_t_skip">Tocca lo schermo per saltare</string>
     <string name="scale_connected">Bilancia collegata</string>
     <string name="scale_lost">Bilancia scollegata</string>
@@ -1607,4 +1607,8 @@
     <string name="scale_set_bt">Attiva il Bluetooth</string>
     <string name="scale_set_loc">Attiva la posizione: su questo Android serve per trovare la bilancia</string>
     <string name="scale_set_demo">Bilancia finta (versione di prova)</string>
+    <string name="scale_after">Pesa la tazza</string>
+    <string name="scale_after_d">Tolgo io la tazza vuota: %1$s g</string>
+    <string name="scale_by_hand">Scrivi i grammi a mano</string>
+    <string name="scale_unknown_cup">Non sembra la tazza di prima. Pesala vuota prima del prossimo shot.</string>
 </resources>

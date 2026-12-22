@@ -366,8 +366,10 @@ everything is still open.
   island drops when it connects, then stays as an amber LED; while something is weighed the number fills the screen (swells on
   every change, tick when still), then goes back to the step's `ScaleRow`. A screen says what it wants with `Weighing(hub, WeighTask…)`.
   No tare ever: `scale.empty.<basket>` keeps the empty portafilter, the glass / jug is the first still weight. Brew step 1 empty portafilter,
-  2 dose (lifting it after the tick goes on), 6 cup; timer: a cup left under the spouts is followed live (first drip, flow, yield), else the
-  full cup is weighed after. Recipes: `RStep.weigh` / `weighOf`. A 3D clip (`tools/scale-video`, Blender) explains each kind once
+  2 dose (lifting it after the tick goes on), 6 empty cup (`scale.cup`, kept between shots). After the shot (owner, 2026-12-22: the scale
+  does not fit under the machine) `WeighCard` takes the yield card's place, shakes every 3.4 s and plays the clip until the full cup is weighed;
+  its pencil opens the manual stepper. More coffee than `WeighTask.Yield.maxG` = another cup, so no number. Where a scale does fit, coffee
+  landing on it (`CupMeter.pouring`) switches the timer to live grams. Recipes: `RStep.weigh` / `weighOf`. A 3D clip (`tools/scale-video`, Blender, modelled after Ninja's ES601 photos, no wordmark) explains each kind once
   (`scale.taught.*`), a tap on the row shows it again. Never for guests. `-Ptwin` has a pretend scale in Settings (`scale.demo`).
   Checks `WeigherTest`, renders `ScaleScreenShots`. Not yet tried with the real scale; not on the web.
 - Cloud builds: `./gradlew assembleRelease -Ptwin` makes "Luxe test" (`com.luxe.companion.test`), which installs

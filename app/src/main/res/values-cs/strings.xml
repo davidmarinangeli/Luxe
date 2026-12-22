@@ -1591,7 +1591,7 @@
     <string name="scale_t_yield">Postav plný šálek na váhu</string>
     <string name="scale_t_yield_d">Luxe prázdný šálek odečte.</string>
     <string name="scale_t_cup">Postav prázdný šálek na váhu</string>
-    <string name="scale_t_cup_d">Pokud se vejdou pod výpusti, nech je tam a sleduj extrakci živě. Jinak zvaž šálek teď a pak znovu plný.</string>
+    <string name="scale_t_cup_d">Zvaž ho teď prázdný a pak ho dej pod výpusti. Po shotu ho zvaž plný a Luxe spočítá kávu.</string>
     <string name="scale_t_skip">Klepnutím přeskočíš</string>
     <string name="scale_connected">Váha připojena</string>
     <string name="scale_lost">Váha odpojena</string>
@@ -1612,4 +1612,8 @@
     <string name="scale_set_bt">Zapni Bluetooth</string>
     <string name="scale_set_loc">Zapni polohu: tento Android ji potřebuje k nalezení váhy</string>
     <string name="scale_set_demo">Předstíraná váha (testovací verze)</string>
+    <string name="scale_after">Zvaž šálek</string>
+    <string name="scale_after_d">Prázdný šálek odečtu: %1$s g</string>
+    <string name="scale_by_hand">Zadat gramy ručně</string>
+    <string name="scale_unknown_cup">Tohle asi není stejný šálek. Před dalším shotem ho zvaž prázdný.</string>
 </resources>

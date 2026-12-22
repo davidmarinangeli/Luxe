@@ -1586,7 +1586,7 @@
     <string name="scale_t_yield">Posez la tasse pleine sur la balance</string>
     <string name="scale_t_yield_d">Luxe retire le poids de la tasse vide.</string>
     <string name="scale_t_cup">Posez la tasse vide sur la balance</string>
-    <string name="scale_t_cup_d">Si les deux tiennent sous les becs, laissez-les et suivez l\'extraction en direct. Sinon, pesez la tasse maintenant, puis pleine.</string>
+    <string name="scale_t_cup_d">Pesez-la vide maintenant, puis placez-la sous les becs. Après l\'extraction, pesez-la pleine et Luxe calcule le café.</string>
     <string name="scale_t_skip">Touchez l\'écran pour passer</string>
     <string name="scale_connected">Balance connectée</string>
     <string name="scale_lost">Balance déconnectée</string>
@@ -1607,4 +1607,8 @@
     <string name="scale_set_bt">Activez le Bluetooth</string>
     <string name="scale_set_loc">Activez la position : cet Android en a besoin pour trouver la balance</string>
     <string name="scale_set_demo">Balance simulée (version de test)</string>
+    <string name="scale_after">Pesez la tasse</string>
+    <string name="scale_after_d">Je retire la tasse vide : %1$s g</string>
+    <string name="scale_by_hand">Saisir les grammes</string>
+    <string name="scale_unknown_cup">Ce n\'est pas la même tasse, semble-t-il. Pesez-la vide avant la prochaine extraction.</string>
 </resources>

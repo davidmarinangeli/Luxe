@@ -126,7 +126,7 @@ class ScaleScreenShots {
                                         "empty" -> BrewScreen(vm, single, {}, {}, startStep = 1)
                                         "dose" -> BrewScreen(vm, single, {}, {}, startStep = 2)
                                         "cup" -> BrewScreen(vm, single, {}, {}, startStep = 6)
-                                        "timer" -> vm.setup?.let { TimerScreen(vm, it, {}, {}) }
+                                        "timer", "timer2" -> vm.setup?.let { TimerScreen(vm, it, {}, {}) }
                                         "pour" -> RecipeScreen(vm, MachineFacts.drink("cr_cortado")!!, {}, {}, startStep = 4)
                                         "settings" -> SettingsScreen(vm, {}, {})
                                     }
@@ -158,22 +158,37 @@ class ScaleScreenShots {
             put(521.3, 0.0, 2, 3); settle()
             screen = "cup"; settle(); shot("11_teach_cup")
             put(0.0, 214.0, 3, 4); settle(4000); shot("12_cup_row")
-            rule.runOnUiThread {
-                vm.startTimerFor(BrewSetup(single, 13, 12, Strength.TWO, BrewTemp.M))
-                set("setPhase", TimerPhase.RUNNING, TimerPhase::class.java)
-                hub.shotStarted()
-                set("setElapsedS", 25.6, Double::class.javaPrimitiveType!!)
-                set("setFirstDripS", 12.8, java.lang.Double::class.java)
-                set("setMainStartS", 10.4, java.lang.Double::class.java)
+            fun run(under: Boolean) {
+                rule.runOnUiThread {
+                    vm.startTimerFor(BrewSetup(single, 13, 12, Strength.TWO, BrewTemp.M))
+                    set("setPhase", TimerPhase.RUNNING, TimerPhase::class.java)
+                    hub.shotStarted()
+                    set("setElapsedS", 25.6, Double::class.javaPrimitiveType!!)
+                    set("setFirstDripS", 12.8, java.lang.Double::class.java)
+                    set("setMainStartS", 10.4, java.lang.Double::class.java)
+                }
+                screen = if (under) "timer" else "timer2"; settle()
             }
-            screen = "timer"; settle()
-            put(214.0, 235.4, 50, 0); settle(700); shot("13_shot_live")
+            // Mostly the scale does not fit under the spouts: the cup is weighed after.
+            put(214.0, 0.0, 2, 3)
+            run(under = false); shot("13_shot")
             rule.runOnUiThread {
                 set("setElapsedS", 33.1, Double::class.javaPrimitiveType!!)
                 hub.shotStopped()
                 set("setPhase", TimerPhase.DONE, TimerPhase::class.java)
             }
-            put(235.4, 248.2, 20, 5); settle(3000); shot("14_shot_done")
+            settle(3000); shot("14_after_ask")
+            put(0.0, 248.2, 3, 4); settle(700); shot("14_after_ok")
+            settle(3000); shot("14_after_done")
+            put(248.2, 0.0, 2, 3); settle()
+            put(0.0, 180.0, 2, 4); settle(700); shot("14_other_cup")
+            put(180.0, 0.0, 2, 3); settle()
+            // Where it does fit, live.
+            rule.runOnUiThread { vm.resetTimer() }
+            put(0.0, 214.0, 3, 4); settle(4000)
+            run(under = true)
+            put(214.0, 235.4, 50, 0); settle(700); shot("13_shot_live")
+            put(235.4, 248.2, 20, 5)
             put(248.2, 0.0, 2, 3)
             screen = "pour"; settle(); shot("15_teach_pour")
             put(0.0, 280.0, 3, 3); put(280.0, 313.0, 12, 0); settle(700); shot("16_pour_live")

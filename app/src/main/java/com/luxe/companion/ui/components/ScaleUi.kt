@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -63,6 +64,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -79,8 +82,10 @@ import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalLuxe
 import com.luxe.companion.ui.theme.LocalMachineProfile
 import kotlinx.coroutines.delay
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /*
  * The kitchen scale on screen (owner, 2026-12-22: "it should be the only thing you really see", both hands are on
@@ -129,6 +134,7 @@ private val WeighTask.clip get() = when (this) {
     WeighTask.EmptyPortafilter -> "scale_empty"
     is WeighTask.Dose -> "scale_full"
     is WeighTask.Fill -> "scale_pour"
+    is WeighTask.Yield -> "scale_yield"
     else -> "scale_cup"
 }
 
@@ -257,7 +263,7 @@ private fun BigWeight(s: ScaleHub.Shown) {
     val ok = s.stage == Stage.OK
     LaunchedEffect(ok) { if (ok) haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
     // Never weighed empty: any number would be a guess.
-    val unknown = s.task is WeighTask.Dose && s.net == 0.0 && s.task.emptyG == null
+    val unknown = s.unknown
     val swell = rememberSwell(s.net, ok)
     val glow by animateFloatAsState(if (ok) 1f else 0f, tween(500), label = "glow")
     Box(
@@ -283,7 +289,7 @@ private fun BigWeight(s: ScaleHub.Shown) {
                 if (ok) Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     OkMark(56.dp)
                     H(stringResource(if (s.task is WeighTask.Fill) R.string.scale_ok_fill else R.string.scale_ok_saved), 28.sp, maxLines = 1)
-                } else if (unknown) Txt(stringResource(R.string.scale_unknown_empty), size = 20.sp, color = c.soft, maxLines = 2)
+                } else if (unknown) Txt(stringResource(if (s.task is WeighTask.Yield) R.string.scale_unknown_cup else R.string.scale_unknown_empty), size = 20.sp, color = c.soft, maxLines = 2)
                 else if (target != null) Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     ScaleBar((s.net / target).toFloat().coerceIn(0f, 1.2f), Modifier.width(380.dp), 14.dp)
                     H("${shownTarget(s.task)} ${unitOf(s.task)}", 26.sp, color = c.soft, maxLines = 1)
@@ -415,17 +421,64 @@ fun CupFace(grams: Double, settled: Boolean, seconds: String, size: TextUnit = 5
     }
 }
 
+/**
+ * After the shot, with nothing on the scale: the card asks for the cup. The clip shows it, and every few seconds the card gives
+ * itself a little shake so it is noticed from a step away.
+ */
+@Composable
+fun WeighCard(cupG: Double, modifier: Modifier, onByHand: () -> Unit) {
+    val c = LocalLuxe.current
+    val loop = rememberInfiniteTransition(label = "nudge")
+    val t by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(3400, easing = LinearEasing)), label = "t")
+    val halo by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(1200), RepeatMode.Reverse), label = "halo")
+    val shape = RoundedCornerShape(22.dp)
+    Box(
+        modifier.fillMaxWidth().graphicsLayer {
+            val s = if (t < .22f) sin(t / .22f * PI.toFloat()) else 0f
+            scaleX = 1f + .06f * s
+            scaleY = scaleX
+            rotationZ = 1.8f * s * sin(t / .22f * 5 * PI.toFloat())
+        }.drawBehind {
+            val grow = 7.dp.toPx() * halo
+            drawRoundRect(c.fillSh, Offset(-grow, -grow), Size(size.width + 2 * grow, size.height + 2 * grow), CornerRadius(22.dp.toPx() + grow))
+        }.clip(shape).border(1.5.dp, c.fill, shape),
+    ) {
+        Clip("scale_yield", LocalMachineProfile.current.model, 600f, 600f, playing = true, modifier = Modifier.fillMaxSize())
+        Column(
+            Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xE60D0F11), Color.Transparent)))
+                .padding(start = 16.dp, top = 12.dp, end = 54.dp, bottom = 14.dp),
+        ) {
+            H(stringResource(R.string.scale_after), 20.sp, color = Color.White, maxLines = 1, minSize = 15.sp)
+            Txt(
+                stringResource(R.string.scale_after_d, "%.0f".format(LocalAppLocale.current, cupG)),
+                size = 14.sp, lineHeight = 17.sp, color = Color.White.copy(alpha = .78f), maxLines = 2,
+            )
+        }
+        val hand = stringResource(R.string.scale_by_hand)
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(8.dp).size(40.dp).clip(CircleShape).press(onClick = onByHand)
+                .background(Color.White.copy(alpha = .14f)).semantics { contentDescription = hand },
+            contentAlignment = Alignment.Center,
+        ) { LuxeIcon(Icons.Edit, 17.dp, Color.White) }
+    }
+}
+
 /** Beside the ring: how fast it runs, and what this cup usually is. Replaces the words, the button and the steppers. */
 @Composable
-fun CupCard(grams: Double, flow: Double?, usual: Double?, doseG: Double?, modifier: Modifier) {
+fun CupCard(grams: Double, flow: Double?, usual: Double?, doseG: Double?, modifier: Modifier, shown: Boolean = false) {
     val c = LocalLuxe.current
     val l = LocalAppLocale.current
     Column(
         modifier.fillMaxWidth().glass(22.dp).padding(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Lab(stringResource(R.string.scale_flow))
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        // [shown]: weighed after the shot, so the grams are this card's number; live they are in the ring already.
+        Lab(stringResource(if (shown) R.string.scale_l_yield else R.string.scale_flow))
+        if (shown) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            H("%.1f".format(l, grams), 40.sp, color = c.acc, tabular = true, maxLines = 1)
+            Txt(stringResource(R.string.g), Modifier.padding(bottom = 6.dp).weight(1f), size = 17.sp, color = c.mute)
+            if (flow != null) Txt("%.1f g/s".format(l, flow), Modifier.padding(bottom = 6.dp), size = 16.sp, weight = FontWeight.SemiBold, color = c.soft, maxLines = 1)
+        } else Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             H(flow?.let { "%.1f".format(l, it) } ?: "—", 40.sp, tabular = true, maxLines = 1)
             Txt("g/s", Modifier.padding(bottom = 6.dp), size = 17.sp, color = c.mute)
         }

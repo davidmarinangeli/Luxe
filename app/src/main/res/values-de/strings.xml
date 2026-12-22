@@ -1586,7 +1586,7 @@
     <string name="scale_t_yield">Stell die volle Tasse auf die Waage</string>
     <string name="scale_t_yield_d">Luxe zieht die leere Tasse selbst ab.</string>
     <string name="scale_t_cup">Stell die leere Tasse auf die Waage</string>
-    <string name="scale_t_cup_d">Passen beide unter den Auslauf, lass sie dort und sieh live zu. Sonst wiege die Tasse jetzt und noch einmal voll.</string>
+    <string name="scale_t_cup_d">Wiege sie jetzt leer und stell sie dann unter den Auslauf. Nach dem Shot wiegst du sie voll, Luxe rechnet den Kaffee aus.</string>
     <string name="scale_t_skip">Zum Überspringen tippen</string>
     <string name="scale_connected">Waage verbunden</string>
     <string name="scale_lost">Waage getrennt</string>
@@ -1607,4 +1607,8 @@
     <string name="scale_set_bt">Bluetooth einschalten</string>
     <string name="scale_set_loc">Standort einschalten: dieses Android braucht ihn, um die Waage zu finden</string>
     <string name="scale_set_demo">Simulierte Waage (Testversion)</string>
+    <string name="scale_after">Tasse wiegen</string>
+    <string name="scale_after_d">Die leere Tasse ziehe ich ab: %1$s g</string>
+    <string name="scale_by_hand">Gramm eintippen</string>
+    <string name="scale_unknown_cup">Das scheint nicht dieselbe Tasse zu sein. Wiege sie vor dem nächsten Shot leer.</string>
 </resources>

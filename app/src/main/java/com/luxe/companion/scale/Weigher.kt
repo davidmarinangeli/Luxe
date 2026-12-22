@@ -15,8 +15,11 @@ sealed interface WeighTask {
     /** The empty cup before the shot. */
     data object Cup : WeighTask { override val label = Label.CUP }
 
-    /** The full cup after the shot, when the scale does not fit under the spouts. */
-    data class Yield(val cupG: Double?, val usualG: Double?) : WeighTask { override val label = Label.YIELD }
+    /**
+     * The full cup after the shot: most scales do not fit under the spouts. More than [maxG] of coffee means it is not the cup
+     * that was weighed empty.
+     */
+    data class Yield(val cupG: Double?, val usualG: Double?, val maxG: Double) : WeighTask { override val label = Label.YIELD }
 
     /** Pour until [targetG]; the container's own weight is taken off by itself. */
     data class Fill(override val label: Label, val targetG: Double, val inJug: Boolean) : WeighTask
@@ -42,6 +45,10 @@ class Weigher(val task: WeighTask) {
         private set
     /** Grams of what matters: the coffee, the milk, the cup. Keeps its last value once lifted. */
     var net = 0.0
+        private set
+
+    /** Something is on the scale, but not the container whose empty weight is known. */
+    var unknown = false
         private set
 
     private var base: Double? = null
@@ -80,20 +87,21 @@ class Weigher(val task: WeighTask) {
         }
         if (gross < 3) {
             stage = Stage.WAITING
+            unknown = false
             return null
         }
         val max = when (task) {
             is WeighTask.Dose -> 60.0
-            // With no cup weighed before, only a cup tared on the scale itself makes sense.
-            is WeighTask.Yield -> if (task.cupG != null) 600.0 else 120.0
+            is WeighTask.Yield -> task.maxG
             else -> 5000.0
         }
         if (value > max) {
-            // The container's empty weight is unknown: nothing to read. For the dose the screen says how to fix it.
-            stage = if (task is WeighTask.Dose) Stage.LIVE else Stage.WAITING
-            net = 0.0
+            // Not the container that was weighed empty: any number would be a guess, and the screen says how to fix it. Only once
+            // it stands still, though: on its way down every weight passes by.
+            if (stillRun >= 2) { stage = Stage.LIVE; unknown = true; net = 0.0 }
             return null
         }
+        unknown = false
         return settle(value.coerceAtLeast(0.0), value >= min, .4)
     }
 
@@ -139,16 +147,17 @@ class Weigher(val task: WeighTask) {
 }
 
 /**
- * The cup during the shot. If it stands on the scale when the pump starts, its weight then is zero and the
- * coffee is followed live; if not, the cup weighed before the shot is taken off afterwards ([WeighTask.Yield]).
+ * The cup during the shot. Where the scale fits under the spouts and the cup stands on it, the coffee is followed live;
+ * mostly it does not, and the cup weighed empty is taken off afterwards ([WeighTask.Yield]).
  */
 class CupMeter {
-    /** The cup's own weight, from the last still reading before the shot. */
+    /** The empty cup, from the last [WeighTask.Cup]: kept from one shot to the next. */
     var cupG: Double? = null
-        private set
-    /** The cup is under the spouts, on the scale. */
+    /** Something stood on the scale when the shot began: the cup, or anything left there. */
     var under = false
         private set
+    /** It is the cup under the spouts: coffee is coming down on the scale. */
+    val pouring get() = under && dripped
     var net = 0.0
         private set
     /** Grams a second over the last two seconds. */
@@ -187,11 +196,7 @@ class CupMeter {
     fun on(gross: Double, still: Boolean, started: Boolean, t: Long): Event? {
         last = gross
         stillRun = if (still) stillRun + 1 else 0
-        if (!started) {
-            if (gross >= 15 && stillRun >= 2) cupG = gross
-            return null
-        }
-        if (!under || gone) return null
+        if (!started || !under || gone) return null
         // Lifted: the last number stays.
         if (gross < base + net - 15) { gone = true; flow = 0.0; return null }
         net = (gross - base).coerceAtLeast(0.0)

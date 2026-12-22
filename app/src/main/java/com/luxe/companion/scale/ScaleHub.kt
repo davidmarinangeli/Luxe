@@ -16,7 +16,7 @@ class ScaleHub(context: Context) : ScaleLink.Listener {
     enum class Link { OFF, PAIRING, SEARCHING, ON }
 
     /** What the full-screen weight shows. */
-    data class Shown(val task: WeighTask, val stage: Weigher.Stage, val net: Double)
+    data class Shown(val task: WeighTask, val stage: Weigher.Stage, val net: Double, val unknown: Boolean = false)
 
     private val radio = ScaleLink(context, this)
 
@@ -39,7 +39,7 @@ class ScaleHub(context: Context) : ScaleLink.Listener {
     var cup by mutableStateOf(CupShown())
         private set
 
-    data class CupShown(val cupG: Double? = null, val under: Boolean = false, val net: Double = 0.0, val flow: Double = 0.0, val settled: Boolean = false)
+    data class CupShown(val cupG: Double? = null, val pouring: Boolean = false, val net: Double = 0.0, val flow: Double = 0.0, val settled: Boolean = false)
 
     val bluetoothOn get() = radio.bluetoothOn
     val locationMissing get() = radio.locationMissing
@@ -47,6 +47,8 @@ class ScaleHub(context: Context) : ScaleLink.Listener {
     /** Pairing found the scale: the address to keep. */
     var onPaired: (String) -> Unit = {}
     var onCup: (CupMeter.Event) -> Unit = {}
+    /** The empty cup was weighed: worth keeping for the shots to come. */
+    var onCupWeighed: (Double) -> Unit = {}
     /** Something was put on or taken off: counts as use, like a touch. */
     var onMoved: () -> Unit = {}
     /** -1 before the shot, 0 while it runs, 1 after. */
@@ -104,6 +106,9 @@ class ScaleHub(context: Context) : ScaleLink.Listener {
         teaching = false
     }
 
+    /** The empty cup's weight, from last time or just weighed. */
+    fun setCup(grams: Double?) { meter.cupG = grams; publish() }
+
     fun shotStarted() { meter.start(); publish() }
     fun shotStopped() { meter.stop() }
     fun newShot() { meter.reset(); publish() }
@@ -120,11 +125,12 @@ class ScaleHub(context: Context) : ScaleLink.Listener {
         val ev = w.on(gross, still)
         if (gross < 3) hidden = false
         if (w.stage != Weigher.Stage.WAITING) teaching = false
-        shown = Shown(w.task, w.stage, w.net)
+        shown = Shown(w.task, w.stage, w.net, w.unknown)
+        if (ev == Weigher.Event.SETTLED && w.task == WeighTask.Cup) { setCup(w.net); onCupWeighed(w.net) }
         if (ev != null) onEvent(ev, w.net)
     }
 
-    private fun publish() { cup = CupShown(meter.cupG, meter.under, meter.net, meter.flow, meter.settled) }
+    private fun publish() { cup = CupShown(meter.cupG, meter.pouring, meter.net, meter.flow, meter.settled) }
 
     // ---- the pretend scale of the test build, and the tests
 

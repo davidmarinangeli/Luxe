@@ -47,8 +47,30 @@ class WeigherTest {
         val w = Weigher(WeighTask.Dose(null, 18.0))
         assertEquals(emptyList<Event>(), w.go(0.0, 530.0))
         assertEquals(0.0, w.net, .0)
-        val y = Weigher(WeighTask.Yield(null, 34.0))
-        assertEquals("a full cup with no empty weight", emptyList<Event>(), y.go(0.0, 248.0))
+        assertTrue(w.unknown)
+    }
+
+    @Test fun theCupAfterTheShot() {
+        val y = WeighTask.Yield(214.0, 34.0, maxG = 85.0)
+        val same = Weigher(y)
+        assertEquals(listOf(Event.SETTLED), same.go(0.0, 248.2))
+        assertEquals(34.2, same.net, .01)
+        for (other in listOf(180.0, 420.0)) {
+            val w = Weigher(y)
+            assertEquals("another cup, $other g", emptyList<Event>(), w.go(0.0, other))
+            assertTrue(w.unknown)
+            w.go(other, 0.0)
+            assertFalse(w.unknown)
+        }
+    }
+
+    @Test fun somethingLeftOnTheScaleIsNoShot() {
+        val m = CupMeter()
+        repeat(4) { m.on(300.0, true, false, it * 225L) }
+        m.start()
+        repeat(100) { assertNull(m.on(300.0, true, true, 1000 + it * 225L)) }
+        m.stop()
+        assertFalse(m.pouring)
     }
 
     @Test fun aFingerIsNotAPortafilter() {
@@ -91,13 +113,15 @@ class WeigherTest {
         var t = 0L
         fun on(g: Double, still: Boolean, started: Boolean) = m.on(g, still, started, t).also { t += 225 }
         repeat(4) { on(214.0, true, false) }
-        assertEquals(214.0, m.cupG!!, .01)
+        m.cupG = 214.0
         m.start()
         assertTrue(m.under)
+        assertFalse(m.pouring)
         repeat(40) { assertNull(on(214.0 + (it % 2) * .1, false, true)) } // pre-infusion, the pump shaking it
         val heard = (1..90).mapNotNull { on(214.0 + it * .38, false, true) }
         assertEquals(listOf(CupMeter.Event.FIRST_DRIP), heard)
         assertEquals(.38 / .225, m.flow, .1)
+        assertTrue(m.pouring)
         m.stop()
         assertEquals(listOf(CupMeter.Event.SETTLED), (1..6).mapNotNull { on(249.0, true, true) })
         assertEquals(35.0, m.net, .01)
