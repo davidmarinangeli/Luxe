@@ -1357,42 +1357,20 @@
     <string name="care_descale_2_mini">Usa 475 ml de vinagre blanco, o el polvo descalcificador Ninja disuelto en 1,1 L de agua.</string>
     <string name="care_descale_3_mini">Después sigue la guía de tu Mini: el recipiente y el aclarado cambian respecto a la máquina grande.</string>
     <string name="support_sec">Apoya a Luxe</string>
-    <string name="support_body">Luxe es gratis, sin conexión y de código abierto — sin anuncios ni cuentas. Si te ayudó a sacar un buen café, puedes invitarme a una bolsa de grano.</string>
-    <string name="support_cta">Invítame a una bolsa de café</string>
-    <string name="support_qr_show">Mostrar QR</string>
-    <string name="support_qr_hide">Ocultar QR</string>
-    <string name="support_qr_hint">Escanéalo con tu teléfono para abrir el enlace.</string>
-    <string name="support_open_failed">No se encontró navegador — toca Mostrar QR para escanearlo.</string>
-    <string name="support_eyebrow">Hecha en la barra · No en una junta</string>
-    <string name="support_headline">Sin suscripciones.\nSolo buen espresso.</string>
-    <string name="support_story">Cada app de café pide una cuota mensual y tu correo. Luxe sigue siendo gratis, sin conexión y de código abierto — creada por un usuario que quería un mejor café cada mañana. Si te ahorró granos desperdiciados, ayuda a mantener llena mi tolva.</string>
+    <string name="support_title">¿La próxima ronda la pagas tú?</string>
+    <string name="support_body">Luxe es gratis y lo seguirá siendo. Si te ha mejorado las mañanas, puedes invitarme a un café.</string>
+    <string name="support_cta">Invítame a un café</string>
+    <string name="support_note">Tú eliges cuánto en Ko-fi.</string>
+    <string name="support_qr_title">Apunta aquí con el móvil.</string>
+    <string name="support_qr_body">Se abre Ko-fi, donde eliges cuánto.</string>
+    <string name="support_qr_done">Listo</string>
+    <string name="support_thanks_title">Gracias.</string>
+    <string name="support_thanks_body">Ko-fi está abierto en tu navegador. Tómate el tuyo antes de que se enfríe.</string>
+    <string name="support_back">Volver a Luxe</string>
+    <string name="support_pour_again">Servir otra vez</string>
     <string name="support_settings_hint">Gratis, sin conexión y de código abierto — sin anuncios ni cuentas.</string>
-    <string name="support_tier_1_title">Un espresso</string>
-    <string name="support_tier_1_sub">3 € · café rápido</string>
-    <string name="support_tier_2_title">Bolsa de grano</string>
-    <string name="support_tier_2_sub">12 € · lo mantiene vivo</string>
-    <string name="support_tier_3_title">Tueste especial</string>
-    <string name="support_tier_3_sub">25 € · gran impulso</string>
-    <string name="support_qr_dock">QR para dock</string>
-    <string name="support_show_cup">Ver taza</string>
-    <string name="support_copy_link">Copiar enlace</string>
-    <string name="support_link_copied">Enlace copiado</string>
-    <string name="support_stat_shots_sub">cronometrados con Luxe</string>
-    <string name="support_stat_bags_sub">ajustadas · 0 €</string>
-    <string name="support_stat_zero_ads">0 anuncios</string>
-    <string name="support_stat_forever">para siempre</string>
-    <string name="support_stat_offline">100%</string>
-    <string name="support_stat_offline_sub">sin conexión · 0 €</string>
     <string name="support_milestone">%1$d shots equilibrados con Luxe — ¿mantenemos el grano fluyendo?</string>
     <string name="support_milestone_open">Abrir →</string>
-    <plurals name="support_stat_shots">
-        <item quantity="one">%d shot</item>
-        <item quantity="other">%d shots</item>
-    </plurals>
-    <plurals name="support_stat_bags">
-        <item quantity="one">%d bolsa</item>
-        <item quantity="other">%d bolsas</item>
-    </plurals>
 
     <!-- Guest / Airbnb mode (Guest.kt, web/src/guest.ts) -->
     <string name="set_tab_guest">Invitados</string>

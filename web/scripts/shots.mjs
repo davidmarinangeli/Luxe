@@ -95,6 +95,9 @@ const screens = {
   puck_after: { name: 'puck', shot: 7 },
   puck_verdict: { name: 'puck', shot: 6 },
   puck_nokey: { name: 'puck', id: 'espresso_single' },
+  support: { name: 'support' },
+  support_thanks: { name: 'support' },
+  support_july: { name: 'support' },
 };
 const allSizes = {
   phone: { width: 393, height: 852 }, dock: { width: 829, height: 393 },
@@ -131,6 +134,8 @@ for (const [size, { sa, mobile, ...viewport }] of Object.entries(sizes)) for (co
     if (name.startsWith('puck')) await page.addInitScript((on) => { if (on) localStorage.setItem('gemini.key', 'test-key'); else localStorage.removeItem('gemini.key'); }, name !== 'puck_nokey');
     // The Menu with every recipe (My inventory otherwise, as the seed has one).
     if (name === 'menu_all') await page.addInitScript(() => localStorage.setItem('menu.all', '1'));
+    // "Buy me a coffee": snow in December, the counter in July.
+    if (name.startsWith('support')) await page.clock.setSystemTime(new Date(name === 'support_july' ? '2027-07-15T10:00' : '2026-12-21T10:00'));
     if (name.startsWith('guest_')) await page.addInitScript(() => localStorage.setItem('guest.on', 'on'));
     await page.goto(url + '#' + encodeURIComponent(JSON.stringify(route)));
     if (name.startsWith('timer_')) {
@@ -142,7 +147,13 @@ for (const [size, { sa, mobile, ...viewport }] of Object.entries(sizes)) for (co
       await page.clock.runFor(200);
     }
     if (name === 'guest_pin') await page.locator('.top-actions button').click();
-    await page.waitForTimeout(name.startsWith('brew_') ? 3000 : 1200);
+    if (name === 'support_thanks') {
+      await page.evaluate(() => { window.open = () => null; });
+      await page.waitForTimeout(3000);
+      await page.locator('.sup-act button').click();
+      await page.waitForTimeout(500);
+    }
+    await page.waitForTimeout(name.startsWith('brew_') ? 3000 : name.startsWith('support') && name !== 'support_thanks' ? 5000 : 1200);
     await page.screenshot({ path: `${out}/${size}_${name}_${theme}.png` });
     if (process.env.SHOTS_LOG) console.log(size, name, theme, await page.evaluate(() => [innerWidth, visualViewport.scale, document.documentElement.scrollWidth, document.documentElement.scrollHeight]));
     if (name.startsWith('guest_')) await page.evaluate(() => localStorage.removeItem('guest.on'));
