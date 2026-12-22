@@ -339,8 +339,10 @@ everything is still open.
   `filesDir/beans/bag_<id>.jpg` (480 px thumb), web a data URL (≤ 400 px); either side reads the other's form. Bean editor
   (New / Edit) scrolls: name, roast date, roast level (sets _h06: light HI, medium M, dark LO, "Impostata dalla tostatura"),
   temperature (Edit too now), roaster, origin, notes; header has the bag (photo or a drawn bag in the roast's colour) and
-  "Scansiona il sacchetto". Phone: the camera app (`TakePuckPhoto`), or on the kiosk dock (no camera app in lock task) a QR
-  to the companion page, stage `bag` on the puck server (port 8765, one-time token). Offline-first: no Gemini key = photo
+  "Scansiona il sacchetto". It opens `BagPhotoPanel` (2026-12-22, owner: the dock had no way to use another phone), laid out
+  like the puck check: always a QR to the companion page, stage `bag` on the puck server (port 8765, one-time token), plus
+  "Use this phone's camera" (`TakePuckPhoto`) where there is one. The QR must never depend on `canUseCamera`: a dock that is
+  not in lock task has a camera app too. Renders `beans_photo`, `beans_photo_dock`. Offline-first: no Gemini key = photo
   only + "with a key Luxe reads the label"; with a key the puck's model cascade reads the label (responseSchema, prompt in
   the app language), `BagScan.parse` / `parseScan` checks it (roast date only if printed as such, not future, ≤ 2 years)
   and fills the editor. Hero + list show photo/badge, roast pill, roaster · origin, notes. Tests `BeanMetaTest`,
