@@ -357,7 +357,8 @@ everything is still open.
   bottomless). Renders `support,support_qr,support_july` (web `support,support_thanks,support_july`).
 - Scale lab (2026-12-22, module `:scalelab`, `docs/scale-lab.md`): "Luxe Bilancia" (`com.luxe.scalelab`), a separate APK that
   records everything a Bluetooth scale says next to the weights read off its display and exports one text file. The scale
-  (Huajun, app SmartApple by Cannyscale, protocol unknown) went to the owner's sister. Never published as a GitHub release
+  (Huajun, app SmartApple by Cannyscale, Bluetooth name `NSCALE`) went to the owner's sister; her recording gave the
+  protocol (`scale/NScale.kt`, `NScaleTest`; not wired to the timer or the UI yet). Never published as a GitHub release
   (the dock updates from `releases/latest`); release.yml builds `:app:` only.
 - Cloud builds: `./gradlew assembleRelease -Ptwin` makes "Luxe test" (`com.luxe.companion.test`), which installs
   next to the dock's app: a cloud build is signed with another debug key, so it cannot update the real app (the

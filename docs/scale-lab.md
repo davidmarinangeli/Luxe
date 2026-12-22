@@ -32,3 +32,16 @@ listened to through its advertisements instead.
     ./gradlew :scalelab:assembleRelease -Pscalelab.keystore=<keystore>
 
 Use the same keystore each time, or the new version will not install over the old one.
+
+## What the first recording said (2026-12-22)
+
+The Huajun scale calls itself `NSCALE`. Decoder: `app/.../scale/NScale.kt`, checked by `NScaleTest` against the
+recording (`app/src/test/resources/scale/nscale.tsv`): all 8 weights typed in grams match to 0.1 g, from -209.1 to 840.7 g.
+
+- Service `ffb0`, notify `ffb2`, not encrypted, no command needed. 8 bytes about every 0.23 s:
+  `ac 05 00 | tenths of a gram, big-endian | unit + sign | ca still / ce moving | unknown`.
+- Unit (high digit of byte 5): 0 g, 1 ml, 2 oz (/10); 3 and 4 look like lb:oz and fl oz (/100), not confirmed.
+- After a pour stops, "still" comes about 0.5 s later. On a very slow trickle the number can stick for around a second.
+- Its advertisement carries a similar block (`ac 05 00 00 00 00 ce ce`), so the weight may also be readable
+  without connecting. Only one was caught, at zero: VERIFY.
+- Not known: how to tare from the app (`ffb1` / `ffb3` accept writes). Luxe can subtract a starting weight instead.
