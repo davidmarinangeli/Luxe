@@ -362,6 +362,8 @@ private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: ()
             }
         }
 
+        ScaleSetting(vm, s)
+
         Lab(stringResource(R.string.set_audio_sec), Modifier.padding(top = 6.dp))
 
         SettingRow(stringResource(R.string.set_mic_perm)) {
@@ -699,6 +701,36 @@ internal fun shareText(ctx: android.content.Context, text: String) {
     val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
         .putExtra(android.content.Intent.EXTRA_TEXT, text)
     ctx.startActivity(android.content.Intent.createChooser(send, null).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
+/** The one trace of the scale for who has none: pair it, see it, forget it. */
+@Composable
+private fun ScaleSetting(vm: LuxeViewModel, s: Map<String, String>) {
+    val c = LocalLuxe.current
+    val hub = vm.scale
+    val paired = !s[LuxeViewModel.SCALE_ADDRESS].isNullOrBlank()
+    var problem by remember { mutableStateOf<Int?>(null) }
+    fun pair() {
+        problem = if (!hub.bluetoothOn) R.string.scale_set_bt else if (hub.locationMissing) R.string.scale_set_loc else null
+        if (problem == null) hub.pair()
+    }
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
+    ) { if (it.values.all { ok -> ok }) pair() }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { hub.stopPairing() } }
+    SettingRow(problem?.let { stringResource(it) } ?: stringResource(R.string.scale_set)) {
+        when {
+            paired -> Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Txt(stringResource(if (hub.on) R.string.scale_set_on else R.string.scale_set_waiting), size = 15.sp, weight = FontWeight.Bold, color = if (hub.on) c.acc else c.mute)
+                Ghost(stringResource(R.string.scale_set_forget), height = 38.dp) { vm.scaleForget() }
+            }
+            hub.link == com.luxe.companion.scale.ScaleHub.Link.PAIRING -> Txt(stringResource(R.string.scale_set_pairing), size = 15.sp, weight = FontWeight.Bold, color = c.acc)
+            else -> Ghost(stringResource(R.string.scale_set_pair), height = 38.dp, icon = Icons.Scale) { ask.launch(com.luxe.companion.scale.ScaleLink.PERMISSIONS) }
+        }
+    }
+    if (com.luxe.companion.BuildConfig.APPLICATION_ID.endsWith(".test")) {
+        ToggleRow(stringResource(R.string.scale_set_demo), s[LuxeViewModel.SCALE_DEMO] == "on") { vm.put(LuxeViewModel.SCALE_DEMO, if (it) "on" else "off") }
+    }
 }
 
 @Composable

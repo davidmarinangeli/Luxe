@@ -69,10 +69,12 @@ import com.luxe.companion.ui.components.drinkName
 import com.luxe.companion.ui.components.EarRow
 import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
-import com.luxe.companion.ui.components.LocalScale
-import com.luxe.companion.ui.components.ScalePill
+import com.luxe.companion.ui.components.CupCard
+import com.luxe.companion.ui.components.CupFace
 import com.luxe.companion.ui.components.ScaleRow
-import com.luxe.companion.ui.components.ScaleYield
+import com.luxe.companion.ui.components.Weighing
+import com.luxe.companion.scale.WeighTask
+import com.luxe.companion.scale.Weigher
 import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.DimReason
 import com.luxe.companion.data.Coach
@@ -133,7 +135,21 @@ fun TimerScreen(
     val c = LocalLuxe.current
     val drink = setup.drink
     val phase = vm.phase
-    val scale = LocalScale.current
+    val hub = vm.scale
+    val settings by vm.settings.collectAsState()
+    val guest = com.luxe.companion.data.Guest.isOn(settings)
+    // The cup stands on the scale under the spouts: grams live. It stays so if the scale drops at the end.
+    val live = hub.cup.under && !guest && phase != TimerPhase.READY && (hub.on || phase == TimerPhase.DONE)
+    val weighing = hub.on && !guest && !live
+    Weighing(
+        hub,
+        when {
+            !weighing -> null
+            phase == TimerPhase.READY -> WeighTask.Cup
+            phase == TimerPhase.DONE -> WeighTask.Yield(hub.cup.cupG, vm.usualYieldG)
+            else -> null
+        },
+    ) { event, grams -> if (event == Weigher.Event.SETTLED && vm.phase == TimerPhase.DONE) vm.weighedYield(grams) }
     val target = setup.targetMl
     val timed = drink.kind == DrinkKind.ESPRESSO // the community window is about espresso shots only
 
@@ -152,7 +168,6 @@ fun TimerScreen(
         Tag(setup.grindUsed.toString(), stringResource(R.string.tag_grind))
         Tag(setup.strength.glyph, valueColor = c.acc)
         setup.brewTemp?.let { Tag(it.label, stringResource(R.string.brew_temp_tag)) }
-        if (scale?.pill == true) ScalePill(scale)
     }
     Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         /* ----- the shot's phases, and the hands-on buttons under them ----- */
@@ -184,7 +199,7 @@ fun TimerScreen(
                 when (phase) {
                     TimerPhase.READY -> Ghost(stringResource(R.string.timer_manual_start), Modifier.fillMaxWidth(), icon = Icons.Play) { vm.startShot() }
                     TimerPhase.RUNNING -> {
-                        if (scale == null) DripButton(marked = vm.firstDripS != null) { vm.markFirstDrip() }
+                        if (!live) DripButton(marked = vm.firstDripS != null) { vm.markFirstDrip() }
                         Cta(stringResource(R.string.timer_stop), Modifier.weight(1f), trailing = null) { vm.stopShot() }
                     }
                     // Quiet: once the shot is over the amber goes to the taste.
@@ -205,13 +220,12 @@ fun TimerScreen(
                 Box(Modifier.height(34.dp), contentAlignment = Alignment.Center) {
                     val micGranted = LocalMicGranted.current
                     val requestMic = LocalRequestMic.current
-                    val settings by vm.settings.collectAsState()
                     if (phase != TimerPhase.DONE) {
                         when {
                             vm.pumpListening -> EarRow(stringResource(if (vm.pumpOn) R.string.pump_on else R.string.step_brew_listening), heard = vm.pumpOn, level = vm::pumpLevel, modifier = Modifier.width(300.dp))
                             !micGranted && AppPrefs.audioPumpOn(settings) -> Ghost(stringResource(R.string.mic_enable_short), height = 34.dp, icon = Icons.Mic, onClick = requestMic)
                         }
-                    } else WindowLine(vm, timed)
+                    } else if (weighing && !vm.yieldWeighed) ScaleRow(hub, Modifier.width(300.dp)) else WindowLine(vm, timed)
                 }
             }
         }
@@ -223,7 +237,10 @@ fun TimerScreen(
                 .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (phase == TimerPhase.READY) ReadyCard(Modifier.weight(1f)) else if (scale?.pill == false) ScaleYield(scale, Modifier.weight(1f)) else YieldCard(vm, target, vm.usualYieldG, Modifier.weight(1f))
+            if (phase == TimerPhase.READY) ReadyCard(Modifier.weight(1f)) else if (live) CupCard(
+                hub.cup.net, if (phase == TimerPhase.RUNNING) hub.cup.flow.takeIf { it > 0 } else vm.shotFlow(), vm.usualYieldG,
+                vm.doseG.takeIf { vm.doseTouched }, Modifier.weight(1f),
+            ) else YieldCard(vm, target, vm.usualYieldG, Modifier.weight(1f))
             // Dim until the shot is over (and say so), then they light up one after the other.
             val done = phase == TimerPhase.DONE
             if (!done) DimReason(stringResource(R.string.timer_after_shot), Modifier.padding(start = 6.dp))
@@ -418,6 +435,8 @@ private fun ShotRing(vm: LuxeViewModel, timed: Boolean, ringSize: androidx.compo
                 stringResource(R.string.timer_press).split("\n").forEach { w -> H(w, 36.sp, color = c.acc, maxLines = 1) }
                 Txt(stringResource(R.string.timer_press_sub), Modifier.widthIn(max = 150.dp), size = 14.sp, lineHeight = 18.sp, color = c.soft, align = TextAlign.Center)
             }
+        } else if (vm.scale.cup.under) {
+            CupFace(vm.scale.cup.net, vm.scale.cup.settled, sec(ringSeconds(vm)) + " s")
         } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
             val main = vm.mainStartS
             // Done and timed by hand: the extraction is estimated as the total less the pre-infusion,
@@ -514,7 +533,7 @@ private fun WindowLine(vm: LuxeViewModel, timed: Boolean) {
                     append(stringResource(verdict))
                 }
             },
-            size = 14.sp, color = c.mute, maxLines = 1, minSize = 11.sp,
+            size = 14.sp, lineHeight = 16.sp, color = c.mute, maxLines = 2, minSize = 12.sp,
         )
     }
 }
@@ -540,7 +559,7 @@ private fun ReadyCard(modifier: Modifier) {
 @Composable
 private fun YieldCard(vm: LuxeViewModel, target: Double?, usual: Double?, modifier: Modifier) {
     val c = LocalLuxe.current
-    val weighed = LocalScale.current != null && vm.phase == TimerPhase.DONE
+    val weighed = vm.yieldWeighed
     var open by rememberSaveable(weighed) { mutableStateOf(weighed) }
     Column(
         modifier

@@ -44,4 +44,23 @@ recording (`app/src/test/resources/scale/nscale.tsv`): all 8 weights typed in gr
 - After a pour stops, "still" comes about 0.5 s later. On a very slow trickle the number can stick for around a second.
 - Its advertisement carries a similar block (`ac 05 00 00 00 00 ce ce`), so the weight may also be readable
   without connecting. Only one was caught, at zero: VERIFY.
-- Not known: how to tare from the app (`ffb1` / `ffb3` accept writes). Luxe can subtract a starting weight instead.
+- No remote tare is known, so Luxe remembers containers and subtracts them.
+
+## What else it can do
+
+From Marek Lewandowski's [huajun-bluetooth-kitchen-scale-api](https://github.com/mlewand/huajun-bluetooth-kitchen-scale-api) (MIT), which
+worked out the same model. VERIFY on ours: only the weight messages above were seen in our recording.
+
+| | What | Bytes |
+|---|---|---|
+| Read | weight, unit, below zero, still / moving | `ac 05 00 …` (above) |
+| Read | the +Plate or Total button was pressed | `ac 05 fe 1e 03` / `04` |
+| Write | the four nutrition counters on its display | 20 bytes to `ffb1`: `ad 01` + six 24-bit numbers × 10 |
+
+Nobody has found a remote tare, a sound, a light or the battery level. `ffb3`–`ffb6` and service `181d` are unexplored.
+
+## In Luxe
+
+`app/.../scale/`: `ScaleLink` (radio), `ScaleHub` (what screens see), `Weigher` + `CupMeter` (readings → settled, lifted, first drip; pure,
+`WeigherTest`), `ScaleDemo` (a pretend scale, test build only). Screens: `ui/components/ScaleUi.kt`. Guide clips:
+`tools/scale-video`.

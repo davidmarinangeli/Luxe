@@ -1,0 +1,118 @@
+package com.luxe.companion.scale
+
+import com.luxe.companion.scale.WeighTask.Label
+import com.luxe.companion.scale.Weigher.Event
+import com.luxe.companion.scale.Weigher.Stage
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class WeigherTest {
+    /** Feeds a ramp from [from] to [to], then [still] still readings; returns what was heard. */
+    private fun Weigher.go(from: Double, to: Double, steps: Int = 4, still: Int = 4): List<Event> {
+        val heard = (1..steps).mapNotNull { on(from + (to - from) * it / steps, false) }
+        return heard + (1..still).mapNotNull { on(to, true) }
+    }
+
+    @Test fun doseNeedsNoTare() {
+        val empty = Weigher(WeighTask.EmptyPortafilter)
+        assertEquals(listOf(Event.SETTLED), empty.go(0.0, 512.4))
+        assertEquals(512.4, empty.net, .01)
+        assertEquals(listOf(Event.LIFTED), empty.go(512.4, 0.0))
+
+        val dose = Weigher(WeighTask.Dose(512.4, 9.0))
+        assertEquals(listOf(Event.SETTLED), dose.go(0.0, 521.3))
+        assertEquals(8.9, dose.net, .01)
+        assertEquals(listOf(Event.LIFTED), dose.go(521.3, 0.0))
+        assertEquals(8.9, dose.net, .01)
+    }
+
+    @Test fun theEmptyPortafilterIsNoDose() {
+        val w = Weigher(WeighTask.Dose(512.4, 9.0))
+        assertEquals(emptyList<Event>(), w.go(0.0, 512.6))
+        assertEquals(Stage.LIVE, w.stage)
+        // Taken away to grind: nothing was done, so the guide must not move on.
+        assertEquals(emptyList<Event>(), w.go(512.6, 0.0))
+    }
+
+    @Test fun aDoseTaredOnTheScaleItselfCounts() {
+        val w = Weigher(WeighTask.Dose(512.4, 9.0))
+        assertEquals(listOf(Event.SETTLED), w.go(0.0, 9.1))
+        assertEquals(9.1, w.net, .01)
+    }
+
+    @Test fun unknownPortafilterSaysNothing() {
+        val w = Weigher(WeighTask.Dose(null, 18.0))
+        assertEquals(emptyList<Event>(), w.go(0.0, 530.0))
+        assertEquals(0.0, w.net, .0)
+        val y = Weigher(WeighTask.Yield(null, 34.0))
+        assertEquals("a full cup with no empty weight", emptyList<Event>(), y.go(0.0, 248.0))
+    }
+
+    @Test fun aFingerIsNotAPortafilter() {
+        assertEquals(emptyList<Event>(), Weigher(WeighTask.EmptyPortafilter).go(0.0, 40.0))
+    }
+
+    @Test fun topUpSettlesAgain() {
+        val w = Weigher(WeighTask.Dose(500.0, 18.0))
+        w.go(0.0, 517.0)
+        assertEquals(listOf(Event.SETTLED), w.go(517.0, 518.2))
+        assertEquals(18.2, w.net, .01)
+    }
+
+    @Test fun pourIntoAGlassTakesTheGlassOff() {
+        val w = Weigher(WeighTask.Fill(Label.MILK, 100.0, inJug = false))
+        assertEquals(emptyList<Event>(), w.go(0.0, 280.0))
+        assertEquals(0.0, w.net, .01)
+        assertEquals("a pause halfway is not the end", emptyList<Event>(), w.go(280.0, 330.0, 15))
+        assertEquals(50.0, w.net, .01)
+        assertEquals(listOf(Event.SETTLED), w.go(330.0, 379.0, 15))
+        assertEquals(99.0, w.net, .01)
+        assertEquals(listOf(Event.LIFTED), w.go(379.0, 0.0))
+    }
+
+    @Test fun aGlassTaredByHandWorksToo() {
+        val w = Weigher(WeighTask.Fill(Label.MILK, 100.0, inJug = true))
+        assertEquals(listOf(Event.SETTLED), w.go(0.0, 100.0, 25))
+        assertEquals(100.0, w.net, 8.0)
+    }
+
+    @Test fun theJugFilledAwayFromTheScale() {
+        val w = Weigher(WeighTask.Fill(Label.MILK, 100.0, inJug = true))
+        w.go(0.0, 300.0); w.go(300.0, 0.0)
+        assertEquals(listOf(Event.SETTLED), w.go(0.0, 401.0))
+        assertEquals(101.0, w.net, .01)
+    }
+
+    @Test fun theCupUnderTheSpouts() {
+        val m = CupMeter()
+        var t = 0L
+        fun on(g: Double, still: Boolean, started: Boolean) = m.on(g, still, started, t).also { t += 225 }
+        repeat(4) { on(214.0, true, false) }
+        assertEquals(214.0, m.cupG!!, .01)
+        m.start()
+        assertTrue(m.under)
+        repeat(40) { assertNull(on(214.0 + (it % 2) * .1, false, true)) } // pre-infusion, the pump shaking it
+        val heard = (1..90).mapNotNull { on(214.0 + it * .38, false, true) }
+        assertEquals(listOf(CupMeter.Event.FIRST_DRIP), heard)
+        assertEquals(.38 / .225, m.flow, .1)
+        m.stop()
+        assertEquals(listOf(CupMeter.Event.SETTLED), (1..6).mapNotNull { on(249.0, true, true) })
+        assertEquals(35.0, m.net, .01)
+        on(0.0, false, true)
+        assertEquals("the number stays once the cup is gone", 35.0, m.net, .01)
+        m.reset()
+        assertEquals(214.0, m.cupG!!, .01)
+    }
+
+    @Test fun noCupNoLiveShot() {
+        val m = CupMeter()
+        repeat(4) { m.on(0.0, true, false, 0) }
+        m.start()
+        assertFalse(m.under)
+        assertNull(m.on(30.0, false, true, 1000))
+        assertNull(m.cupG)
+    }
+}

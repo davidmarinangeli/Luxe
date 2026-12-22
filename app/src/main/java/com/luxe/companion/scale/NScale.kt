@@ -11,6 +11,10 @@ import java.util.UUID
  *
  * HH LL: the number on the display without its decimal point. US: unit in the high digit, lowest bit = below zero.
  * ST: ca = still, ce = moving. xx: unknown, it changes while everything else stands still, so it is ignored.
+ *
+ * What else the scale can say or be told (Marek Lewandowski's github.com/mlewand/huajun-bluetooth-kitchen-scale-api, MIT, same scale;
+ * not tried on ours): `ac 05 fe 1e 03|04 …` = the +Plate / Total button; 20 bytes to FFB1, `ad 01` + six 24-bit
+ * numbers × 10, fill the four nutrition counters of its display. No remote tare, sound, light or battery level is known.
  */
 object NScale {
     const val NAME = "NSCALE"
@@ -24,7 +28,7 @@ object NScale {
     fun isScale(name: String?): Boolean = name?.trim() == NAME
 
     fun parse(b: ByteArray): Reading? {
-        if (b.size != 8 || b[0] != 0xac.toByte() || b[1] != 0x05.toByte()) return null
+        if (b.size != 8 || b[0] != 0xac.toByte() || b[1] != 0x05.toByte() || b[2] != 0.toByte()) return null
         val still = when (b[6]) {
             0xca.toByte() -> true
             0xce.toByte() -> false

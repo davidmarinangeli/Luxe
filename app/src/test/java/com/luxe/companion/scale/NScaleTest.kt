@@ -32,6 +32,8 @@ class NScaleTest {
     @Test fun otherMessages() {
         assertNull(NScale.parse(ByteArray(8)))
         assertNull(NScale.parse(byteArrayOf(0xac.toByte(), 5)))
+        // A press of the scale's +Plate button is not a weight.
+        assertNull(NScale.parse(byteArrayOf(0xac.toByte(), 5, 0xfe.toByte(), 0x1e, 3, 0, 0xca.toByte(), 0)))
         assertTrue(NScale.isScale("NSCALE                 "))
         assertTrue(!NScale.isScale(null))
     }

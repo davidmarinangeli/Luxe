@@ -358,8 +358,18 @@ everything is still open.
 - Scale lab (2026-12-22, module `:scalelab`, `docs/scale-lab.md`): "Luxe Bilancia" (`com.luxe.scalelab`), a separate APK that
   records everything a Bluetooth scale says next to the weights read off its display and exports one text file. The scale
   (Huajun, app SmartApple by Cannyscale, Bluetooth name `NSCALE`) went to the owner's sister; her recording gave the
-  protocol (`scale/NScale.kt`, `NScaleTest`; not wired to the timer or the UI yet). Never published as a GitHub release
+  protocol (`scale/NScale.kt`, `NScaleTest`). Never published as a GitHub release
   (the dock updates from `releases/latest`); release.yml builds `:app:` only.
+- Scale in Luxe (2026-12-22, owner chose A "live numbers" + "the number must be the only thing you see"; `scale/`, `ui/components/ScaleUi.kt`,
+  protocol and functions in `docs/scale-lab.md`): one row in Settings → App pairs it (`scale.addr`); until then nothing shows. While the app is
+  in front `ScaleLink` waits for it (autoConnect + scan), on any screen. `ScaleStage` in `MainActivity` sits over everything: an
+  island drops when it connects, then stays as an amber LED; while something is weighed the number fills the screen (swells on
+  every change, tick when still), then goes back to the step's `ScaleRow`. A screen says what it wants with `Weighing(hub, WeighTask…)`.
+  No tare ever: `scale.empty.<basket>` keeps the empty portafilter, the glass / jug is the first still weight. Brew step 1 empty portafilter,
+  2 dose (lifting it after the tick goes on), 6 cup; timer: a cup left under the spouts is followed live (first drip, flow, yield), else the
+  full cup is weighed after. Recipes: `RStep.weigh` / `weighOf`. A 3D clip (`tools/scale-video`, Blender) explains each kind once
+  (`scale.taught.*`), a tap on the row shows it again. Never for guests. `-Ptwin` has a pretend scale in Settings (`scale.demo`).
+  Checks `WeigherTest`, renders `ScaleScreenShots`. Not yet tried with the real scale; not on the web.
 - Cloud builds: `./gradlew assembleRelease -Ptwin` makes "Luxe test" (`com.luxe.companion.test`), which installs
   next to the dock's app: a cloud build is signed with another debug key, so it cannot update the real app (the
   Mac's `~/.android/debug.keystore` signs that one). No Gemini key built in (type it on the dock), not device owner

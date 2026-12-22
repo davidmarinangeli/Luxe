@@ -701,7 +701,7 @@ object Icons {
     val Dial = IconSpec(listOf("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M12 3v3.5"), stroke = 2.2f)
     val Wifi = IconSpec(listOf("M2.5 9a14 14 0 0 1 19 0", "M5.5 12.5a9.5 9.5 0 0 1 13 0", "M8.8 16a4.6 4.6 0 0 1 6.4 0", "M12 19.6v.01"), stroke = 2.2f)
     val Clock = IconSpec(listOf("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M12 7v5l3 2"), stroke = 2f)
-    val Scale = IconSpec(listOf("M4 9h16l-2 11H6z", "M9 9V7a3 3 0 0 1 6 0v2"), stroke = 2f)
+    val Scale = IconSpec(listOf("M7 5h10M12 5v4", "M5 9h14l1.5 10h-17z", "M9.5 15h5"), stroke = 2f)
     val Thermo = IconSpec(listOf("M10 4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0z", "M12 10v6"), stroke = 2f)
     val Refresh = IconSpec(listOf("M20 11a8 8 0 1 0-2.3 5.7", "M20 5v6h-6"), stroke = 2f)
     val Edit = IconSpec(listOf("M4 20h4L19 9l-4-4L4 16z", "M13.5 6.5l4 4"), stroke = 2f)
