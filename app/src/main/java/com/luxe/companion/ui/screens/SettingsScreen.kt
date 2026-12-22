@@ -2,6 +2,7 @@ package com.luxe.companion.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -81,10 +82,10 @@ import kotlinx.coroutines.withContext
  * Dedicated Settings screen: Machine & region, App & audio sensing, AI (Gemini) & Dock/Kiosk mode.
  */
 @Composable
-fun SettingsScreen(vm: LuxeViewModel, onBack: () -> Unit, onRerunOnboarding: () -> Unit, onSupport: () -> Unit = {}) {
+fun SettingsScreen(vm: LuxeViewModel, onBack: () -> Unit, onRerunOnboarding: () -> Unit, onSupport: () -> Unit = {}, startTab: Int = 0) {
     val c = LocalLuxe.current
     val settings by vm.settings.collectAsState()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var tab by rememberSaveable { mutableIntStateOf(startTab) }
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         /* ----- header with tabs ----- */
@@ -101,11 +102,15 @@ fun SettingsScreen(vm: LuxeViewModel, onBack: () -> Unit, onRerunOnboarding: () 
                 LuxeIcon(Icons.Back, 18.dp, c.acc)
                 H(stringResource(R.string.set_title), 24.sp, maxLines = 1)
             }
-            Spacer(Modifier.width(6.dp))
-            Pill(stringResource(R.string.set_tab_machine), on = tab == 0, icon = Icons.Espresso) { tab = 0 }
-            Pill(stringResource(R.string.set_tab_app), on = tab == 1, icon = Icons.Dial) { tab = 1 }
-            Pill(stringResource(R.string.set_tab_ai), on = tab == 2, icon = Icons.Clock) { tab = 2 }
-            Pill(stringResource(R.string.set_tab_guest), on = tab == 3, icon = Icons.People) { tab = 3 }
+            Spacer(Modifier.width(2.dp))
+            // Five tabs: words only, and they scroll where a language runs longer.
+            Row(
+                Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf(R.string.set_tab_machine, R.string.set_tab_app, R.string.set_tab_ai, R.string.set_tab_guest, R.string.set_tab_phones)
+                    .forEachIndexed { i, res -> Pill(stringResource(res), on = tab == i) { tab = i } }
+            }
         }
 
         /* ----- tab content ----- */
@@ -114,7 +119,8 @@ fun SettingsScreen(vm: LuxeViewModel, onBack: () -> Unit, onRerunOnboarding: () 
                 0 -> MachineTab(vm, settings)
                 1 -> AppAudioTab(vm, settings, onSupport)
                 2 -> AiDockTab(vm, settings, onRerunOnboarding)
-                else -> GuestTab(vm, settings)
+                3 -> GuestTab(vm, settings)
+                else -> PhonesTab()
             }
         }
     }

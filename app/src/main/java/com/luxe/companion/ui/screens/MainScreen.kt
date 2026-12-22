@@ -67,6 +67,7 @@ import com.luxe.companion.data.BrewPrefs
 import com.luxe.companion.data.db.BeanEntity
 import com.luxe.companion.data.machine.Category
 import com.luxe.companion.data.Usual
+import com.luxe.companion.data.Linked
 import com.luxe.companion.data.Pantry
 import com.luxe.companion.data.Support
 import com.luxe.companion.data.machine.Drink
@@ -176,7 +177,7 @@ fun MainScreen(
                         category = cat; menu = false; counter = false
                     }
                 }
-                ExploreChip(stringResource(R.string.menu_count_chip, menuCount), Icons.Book, Modifier.weight(1f)) {
+                ExploreChip(stringResource(R.string.menu_count_chip, menuCount), Icons.Book, Modifier.weight(1f), news = Linked.fresh.isNotEmpty()) {
                     menu = true; counter = false
                 }
             }
@@ -213,7 +214,7 @@ fun MainScreen(
                 val cat = categories[i]
                 Pill(stringResource(cat.nameRes), on = !menu && cat == category, icon = categoryIcon(cat)) { category = cat; menu = false }
             }
-            item { Pill(stringResource(R.string.menu_count_chip, menuCount), on = menu, icon = Icons.Book) { menu = true } }
+            item { Pill(stringResource(R.string.menu_count_chip, menuCount), on = menu, icon = Icons.Book, news = Linked.fresh.isNotEmpty()) { menu = true } }
         }
         }
         val drinks = MachineFacts.drinksIn(category, profile)
@@ -230,7 +231,7 @@ fun MainScreen(
 
 /** One way to explore under the usual: a 52 dp glass pill, icon and name; the name shrinks rather than cut. */
 @Composable
-private fun ExploreChip(label: String, icon: IconSpec, modifier: Modifier, onClick: () -> Unit) {
+private fun ExploreChip(label: String, icon: IconSpec, modifier: Modifier, news: Boolean = false, onClick: () -> Unit) {
     val c = LocalLuxe.current
     Row(
         modifier.press(onClick = onClick).height(52.dp).glass(26.dp).padding(horizontal = 12.dp),
@@ -239,6 +240,7 @@ private fun ExploreChip(label: String, icon: IconSpec, modifier: Modifier, onCli
     ) {
         LuxeIcon(icon, 18.dp, c.soft)
         Txt(label, size = 15.sp, weight = FontWeight.SemiBold, color = c.ink, maxLines = 1, minSize = 11.sp)
+        if (news) com.luxe.companion.ui.components.NewsDot()
     }
 }
 

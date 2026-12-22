@@ -21,6 +21,8 @@ import { Care } from './screens/care';
 import { Inventory, Unlock } from './screens/pantry';
 import { ImportDrink, MyDrinkEditor } from './screens/mydrink';
 import { drinkInHash } from './mine';
+import { pairInHash } from './linked';
+import { LinkCard, Pair } from './screens/link';
 import { Shelf } from './screens/shelf';
 import { GiftBeanButton, Support, supportUrl } from './screens/support';
 import { GuestCard, GuestHome } from './screens/guest';
@@ -41,6 +43,8 @@ export function App() {
   // A route in the hash (`#{"name":"brew",...}`) opens that screen directly: screenshots, and later shared links.
   const [route, setRoute] = useState<Route>(() => {
     if (guestActive()) return { name: 'guest' };
+    const pair = pairInHash(location.hash);
+    if (pair) return { name: 'pair', code: pair };
     const shared = drinkInHash(location.hash);
     if (shared) return { name: 'import', code: shared };
     try { if (location.hash.length > 1) return JSON.parse(decodeURIComponent(location.hash.slice(1))) as Route; } catch { /* ignore */ }
@@ -124,13 +128,13 @@ export function App() {
 
   return (
     <div class={`app ${showTabs ? 'with-tabs' : ''}`} key={lang}>
-      {route.name !== 'setup' && route.name !== 'support' ? <TabBar tab={tab} onTab={(k) => go(k === 'log' || k === 'beans' || k === 'care' ? { name: k } : { name: 'home' }, true)} labels={{ drinks: t('nav_drinks'), beans: t('nav_beans'), log: t('nav_log'), care: t('nav_care') }} /> : null}
+      {route.name !== 'setup' && route.name !== 'support' && route.name !== 'pair' ? <TabBar tab={tab} onTab={(k) => go(k === 'log' || k === 'beans' || k === 'care' ? { name: k } : { name: 'home' }, true)} labels={{ drinks: t('nav_drinks'), beans: t('nav_beans'), log: t('nav_log'), care: t('nav_care') }} /> : null}
       {route.name === 'setup' && (
         <Setup model={model} region={region} lang={lang} onLang={switchLang} onRegion={setRegion}
           onPick={(m) => { const first = !model; setModel(m); if (first) go({ name: 'home' }, true); }}
           onDone={model ? () => go({ name: 'home' }, true) : undefined}
           onOpenClock={() => { go({ name: 'home' }, true); setShelf(true); }}
-          onSupport={() => go({ name: 'support' })}
+          onSupport={() => go({ name: 'support' })} go={go}
           onGuest={() => go({ name: 'guest' }, true)}
           wakeSupported={wakeRef.current?.supported ?? (typeof navigator !== 'undefined' && 'wakeLock' in navigator)} />
       )}
@@ -144,7 +148,8 @@ export function App() {
       {route.name === 'care' && <Care key={route.topic} p={p} topic={route.topic} go={go} />}
       {route.name === 'inventory' && <Inventory go={go} />}
       {route.name === 'unlock' && <Unlock p={p} go={go} />}
-      {route.name === 'import' && <ImportDrink key={route.code} p={p} code={route.code} go={go} />}
+      {route.name === 'import' && <ImportDrink key={route.code} p={p} code={route.code} by={route.by} go={go} />}
+      {route.name === 'pair' && <Pair go={go} done={route.done} />}
       {route.name === 'mine' && <MyDrinkEditor key={`${route.id}-${route.page}`} p={p} id={route.id} page={route.page} go={go} />}
       {route.name === 'beans' && <Beans key={`${route.edit}-${route.id}`} p={p} edit={route.edit} id={route.id} go={go} />}
       {route.name === 'support' && <Support go={go} dark={theme !== 'light'} />}
@@ -157,7 +162,7 @@ export function App() {
 /** First run: the machine. Later (the machine chip on Home): language, machine, region, dock, audio, AI, backup, install. */
 function Setup(props: {
   model: string; region: string; lang: Lang; onLang: (l: Lang) => void; onRegion: (r: string) => void;
-  onPick: (m: string) => void; onDone?: () => void; onOpenClock: () => void; onSupport: () => void; onGuest: () => void; wakeSupported: boolean;
+  onPick: (m: string) => void; onDone?: () => void; onOpenClock: () => void; onSupport: () => void; onGuest: () => void; wakeSupported: boolean; go: Go;
 }) {
   const [msg, setMsg] = useState('');
   const curIsMini = M.models.find((m) => m.id === props.model)?.isMini ?? false;
@@ -216,6 +221,7 @@ function Setup(props: {
               {inst.can ? <Ghost icon="Arrow" label={t('web_install_go')} onClick={() => void inst.install()} /> : null}
             </section>
           ) : null}
+          <LinkCard go={props.go} />
           <DockCard onOpenClock={props.onOpenClock} wakeSupported={props.wakeSupported} />
           <AudioCard />
           <AiCard />

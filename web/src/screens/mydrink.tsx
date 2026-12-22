@@ -6,6 +6,9 @@ import { t, num } from '../i18n';
 import { M, drinkById, drinkName, type Drink, type Profile } from '../machine';
 import { DrinkGlass, myGlass } from '../glass';
 import { EXTRAS, cap, deleteMine, extra, extraText, findMine, fromShareCode, hasMilk, layers, newId, saveMine, shareUrl, toDrink, why, type Extra, type MyDrink } from '../mine';
+import { get } from '../store';
+import { LINK_ON } from '../linked';
+import { Signature } from './link';
 import { QrSvg } from './guest';
 import { baseMilk, espressoBase, recipeSteps } from '../steps';
 import { BackNext, Cta, Ghost, Icon, Lab, LinkAction, RoundButton, useDock } from '../ui';
@@ -125,6 +128,7 @@ export function ShareDrink({ d, onClose }: { d: MyDrink; onClose: () => void }) 
           <Lab>{t('my_share')}</Lab>
           <h2 class="h title">{t('my_share_title', d.name.trim())}</h2>
           <p class="soft">{t('my_share_body')}</p>
+          <Signature />
           <div class="row">
             <Ghost icon="Share" label={copied ? t('web_guest_copied') : t('web_guest_copy')} onClick={() => void copy()} />
             {canShare ? <Ghost label={t('my_share_link')} onClick={() => void navigator.share({ title: d.name.trim(), url }).catch(() => {})} /> : null}
@@ -140,7 +144,7 @@ export function ShareDrink({ d, onClose }: { d: MyDrink; onClose: () => void }) 
  * A drink someone shared (#drink=…): the glass, its parts and steps, and "Add to my drinks". Nothing is saved before
  * that tap; a broken or newer link says so.
  */
-export function ImportDrink({ p, code, go }: { p: Profile; code: string; go: Go }) {
+export function ImportDrink({ p, code, by, go }: { p: Profile; code: string; by?: string; go: Go }) {
   const [d] = useState(() => fromShareCode(code));
   const home = () => go({ name: 'home' }, true);
   if (!d) {
@@ -162,9 +166,9 @@ export function ImportDrink({ p, code, go }: { p: Profile; code: string; go: Go 
   return (
     <main class="page mine summary import">
       <div class="mine-body">
-        <GlassPanel d={d} page={null} eyebrow={t('my_import_eyebrow')} />
+        <GlassPanel d={d} page={null} eyebrow={by ? t('sign_shared', by) : t('my_import_eyebrow')} />
         <section class="mine-content">
-          <p class="soft">{t('my_import_body')}</p>
+          <p class="soft">{t(get(LINK_ON) ? 'link_import_body' : 'my_import_body')}</p>
           <div class="sum-rows">
             {[['#3E2416', 0, coffeeLine(d)], ['#E6D8C2', 1, milkLine(d)], ['#9A6638', 2, glassLine(d)], ['var(--acc)', 3, topLine(d)]].map(([dot, page, value]) => (
               <div class="glass sum-row static"><i class="dot" style={{ background: dot as string }} /><span class="lab">{t(PAGES[page as number])}</span><b class="h">{value}</b></div>

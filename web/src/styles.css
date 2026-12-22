@@ -1258,3 +1258,28 @@ html:not(.light) .sup.snow.wide { --s-ink: #f2efea; --s-soft: #d3d8dc; }
   .menu-group { scroll-margin-top: 66px; }
   .missing-bar { margin-top: 12px; }
 }
+
+/* ---------- Linked phones, signed recipes (screens/link.tsx) ---------- */
+.news { width: 9px; height: 9px; border-radius: 50%; background: var(--fill); flex: none; display: inline-block; }
+.menu-cell { position: relative; }
+.menu-cell > .news { position: absolute; top: 11px; left: 11px; }
+.pair { min-height: 100dvh; display: flex; flex-direction: column; gap: 18px; padding-top: 40px; max-width: 520px; margin: 0 auto; }
+.pair .grow, .link-state .grow { flex: 1; }
+.pair-disc { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--chip); color: var(--ink); flex: none; }
+.pair-disc.on { background: var(--fill); color: var(--on-fill); }
+.pair-disc.small { width: 40px; height: 40px; }
+.pair-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.pair-list li { display: flex; gap: 14px; align-items: flex-start; font-size: 16px; line-height: 22px; color: var(--ink); }
+.pair-list svg { flex: none; color: var(--acc); margin-top: 1px; }
+.pair-name { display: flex; flex-direction: column; gap: 8px; }
+.pair input, .link-type input, .sign input { height: 52px; border-radius: 18px; padding: 0 16px; font: 600 17px 'DM Sans', sans-serif; color: var(--ink); min-width: 0; width: 100%; }
+.pair input::placeholder, .link-type input::placeholder, .sign input::placeholder { color: var(--mute); font-weight: 400; }
+.link-state { display: flex; align-items: center; gap: 12px; }
+.link-state .grow { display: flex; flex-direction: column; }
+.link-state b { font-size: 17px; }
+.link-type { display: flex; gap: 10px; align-items: center; }
+.link-type input { flex: 1; font-variant-numeric: tabular-nums; letter-spacing: .06em; }
+.sign { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 16px; color: var(--ink); }
+.sign input { flex: 1; height: 44px; border-radius: 14px; font-size: 15px; }
+.pair-disc.glass { background: var(--glass); }
+.sum-row.static b { white-space: normal; overflow: visible; }

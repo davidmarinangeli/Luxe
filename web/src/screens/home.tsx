@@ -8,6 +8,7 @@ import { get, picks, useStore, type Pick } from '../store';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { BackButton, Chip, Icon, Lab, useDock, type IconName } from '../ui';
 import { have, menuDrinks, missing, showAll } from '../pantry';
+import { hasFresh } from '../linked';
 import { Menu } from './menu';
 import { basketShort, daysAgo, glyph, greeting, hm, outOf, type Go } from '../nav';
 import { BeanChip } from './beans';
@@ -79,7 +80,7 @@ export function Home({ p, cat, go, top }: { p: Profile; cat?: string; go: Go; to
           {EXPLORE.filter(([c]) => drinksIn(c, p).length).map(([c, ic]) => (
             <button class="glass explore-chip" onClick={() => go({ name: 'home', cat: c })}><Icon name={ic} size={20} /><span>{t(M.categories[c])}</span></button>
           ))}
-          <button class="glass explore-chip" onClick={() => go({ name: 'home', cat: 'menu' })}><Icon name="Book" size={20} /><span>{t('menu_count_chip', menu.length)}</span></button>
+          <button class="glass explore-chip" onClick={() => go({ name: 'home', cat: 'menu' })}><Icon name="Book" size={20} /><span>{t('menu_count_chip', menu.length)}</span>{hasFresh() ? <i class="news" /> : null}</button>
         </div>
       </main>
     );
@@ -92,7 +93,7 @@ export function Home({ p, cat, go, top }: { p: Profile; cat?: string; go: Go; to
       {EXPLORE.filter(([c]) => drinksIn(c, p).length).map(([c, ic]) => (
         <Chip label={t(M.categories[c])} icon={ic} on={cat === c} onClick={() => go({ name: 'home', cat: c }, true)} />
       ))}
-      <Chip label={t('menu_home')} icon="Book" count={menu.length} on={cat === 'menu'} onClick={() => go({ name: 'home', cat: 'menu' }, true)} />
+      <Chip label={t('menu_home')} icon="Book" news={hasFresh()} count={menu.length} on={cat === 'menu'} onClick={() => go({ name: 'home', cat: 'menu' }, true)} />
     </nav>
     </div>
   );
