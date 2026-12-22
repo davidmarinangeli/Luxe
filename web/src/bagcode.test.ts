@@ -48,7 +48,7 @@ describe('Open Food Facts', () => {
   }
 
   it('tells an unknown coffee from a database that does not answer', async () => {
-    const at = (status: number) => vi.fn().mockResolvedValue({ status, json: async () => cases[0].answer }) as any;
+    const at = (status: number) => vi.fn().mockResolvedValue({ status, json: async () => cases[1].answer }) as any;
     expect((await lookup(EAN, 'it', at(200))).product!.scan.name).toBe('Qualità Oro');
     expect(await lookup(EAN, 'it', at(404))).toEqual({ product: null, reached: true });
     expect(await lookup(EAN, 'it', at(503))).toEqual({ product: null, reached: false });

@@ -65,6 +65,11 @@ const ROASTS: [string, RegExp][] = [
   ['light', /light roast|blonde roast|tostatura chiara|helle röstung|hell geröstet|torréfaction claire|tueste claro|torra clara|světlé pražení/i],
 ];
 
+/** Where the beans grew: "Italy, Non European Union" (where they were roasted, what the law asks for) is no origin. */
+const NOT_GROWN = /union|europ|\bnon\b|\beu\b|\bue\b|unspecified|unknown|ital|german|deutschland|allemagne|france|frankreich|francia/i;
+export const growers = (origins: string): string | null =>
+  origins.split(',').map((o) => o.trim()).filter((o) => o && !NOT_GROWN.test(o)).join(', ') || null;
+
 /** "Lavazza Qualità Oro 1000 g" beside the brand Lavazza is "Qualità Oro". */
 export function tidyName(name: string, brand: string): string {
   const short = name.replace(SIZE, '').trim();
@@ -104,7 +109,7 @@ export function parseProduct(j: any, lang: string): Product | null {
   if (!cats.some((c) => c.includes('coffee')) && !COFFEE.test(text)) return null;
   const brand = str('brands').split(',')[0].trim();
   const scan = parseScan(JSON.stringify({
-    name: tidyName(name, brand) || null, roaster: brand || null, origin: str('origins') || null,
+    name: tidyName(name, brand) || null, roaster: brand || null, origin: growers(str('origins')),
     roastLevel: ROASTS.find(([, r]) => r.test(text))?.[0] ?? null, roastDate: null, notes: species(text),
   }));
   if (!scan) return null;

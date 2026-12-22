@@ -121,13 +121,18 @@ object BagCode {
         val out = JSONObject()
             .put("name", tidyName(name, brand).ifEmpty { null })
             .put("roaster", brand.ifEmpty { null })
-            .put("origin", str("origins").ifEmpty { null })
+            .put("origin", growers(str("origins")))
             .put("roastLevel", ROASTS.firstOrNull { it.second.containsMatchIn(text) }?.first?.key)
             .put("notes", species(text))
         // The same checks and length caps as a label's answer.
         val scan = BagScan.parse(out.toString()) ?: return null
         Product(scan, str("image_front_url").takeIf { it.startsWith("https://images.openfoodfacts.org/") })
     }.getOrNull()
+
+    /** Where the beans grew: "Italy, Non European Union" (where they were roasted, what the law asks for) is no origin. */
+    private val NOT_GROWN = Regex("""union|europ|\bnon\b|\beu\b|\bue\b|unspecified|unknown|ital|german|deutschland|allemagne|france|frankreich|francia""", RegexOption.IGNORE_CASE)
+    internal fun growers(origins: String): String? =
+        origins.split(',').map { it.trim() }.filter { it.isNotEmpty() && !NOT_GROWN.containsMatchIn(it) }.joinToString(", ").ifEmpty { null }
 
     /** "Lavazza Qualità Oro 1000 g" beside the brand Lavazza is "Qualità Oro". */
     internal fun tidyName(name: String, brand: String): String {
