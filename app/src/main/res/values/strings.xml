@@ -1545,16 +1545,20 @@
     <string name="scan_bag">Scan the bag</string>
     <string name="scan_again">New photo</string>
     <string name="scan_saving">Saving the photo…</string>
-    <string name="scan_reading">Reading the label…</string>
+    <string name="scan_reading">Reading the bag…</string>
     <string name="scan_done">Filled from the label: check it before saving.</string>
-    <string name="scan_no_key">Photo kept. With a Gemini key in Settings, Luxe also reads the label and fills these fields.</string>
+    <string name="scan_known">Recognised by its barcode: a new bag of a coffee you already have.</string>
+    <string name="scan_code_found">Found by its barcode in Open Food Facts: check it before saving.</string>
+    <string name="scan_code_unknown">Barcode read, but Open Food Facts doesn\'t have this coffee: fill it in once and Luxe knows the next bag.</string>
+    <string name="scan_code_offline">Barcode read, but Open Food Facts didn\'t answer: fill it in by hand.</string>
+    <string name="scan_no_key">Photo kept. Try the barcode, or add a Gemini key in Settings to read the label.</string>
     <string name="scan_fail_key">Gemini key not valid: photo kept, fill in by hand.</string>
     <string name="scan_fail_limit">Gemini free limit reached: photo kept, try again later.</string>
     <string name="scan_fail_busy">Gemini is busy: photo kept, try again shortly.</string>
     <string name="scan_fail_unreadable">Couldn\'t read the label: photo kept, fill in by hand.</string>
     <string name="scan_fail_other">Gemini did not answer: photo kept, fill in by hand.</string>
     <string name="scan_qr_title">Photograph the bag</string>
-    <string name="scan_qr_body">Scan this code with your phone and take a photo of the label: it comes back here.</string>
+    <string name="scan_qr_body">Scan this code with your phone and photograph the label or the barcode: it comes back here.</string>
     <string name="bean_photo">Photo of the bag</string>
 
     <!-- Clock format & system clock (Settings → App) -->

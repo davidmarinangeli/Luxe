@@ -38,7 +38,7 @@ export function BeanChip({ go }: { go: Go }) {
   );
 }
 
-export function Beans({ p, edit, id, go }: { p: Profile; edit?: BeanEditKind; id?: number; go: Go }) {
+export function Beans({ p, edit, id, scanned, go }: { p: Profile; edit?: BeanEditKind; id?: number; scanned?: boolean; go: Go }) {
   useStore();
   const list = beans();
   const active = activeBean();
@@ -46,7 +46,7 @@ export function Beans({ p, edit, id, go }: { p: Profile; edit?: BeanEditKind; id
   const kind = edit ?? (list.length === 0 ? 'new' : undefined);
   if (kind) {
     const bean = list.find((b) => b.id === id) ?? active ?? null;
-    return <Editor p={p} kind={kind} bean={kind === 'new' ? null : bean} canCancel={list.length > 0} go={go} />;
+    return <Editor key={`${kind}${id ?? ''}`} p={p} scanned={scanned} kind={kind} bean={kind === 'new' ? null : bean} canCancel={list.length > 0} go={go} />;
   }
   const open = (k: BeanEditKind, b?: Bean) => go({ name: 'beans', edit: k, id: b?.id });
   return (
@@ -208,7 +208,7 @@ function BeanItem({ b, onClick }: { b: Bean; onClick: () => void }) {
 
 /* ======================= editor ======================= */
 
-function Editor({ p, kind, bean, canCancel, go }: { p: Profile; kind: BeanEditKind; bean: Bean | null; canCancel: boolean; go: Go }) {
+function Editor({ p, kind, bean, canCancel, scanned, go }: { p: Profile; scanned?: boolean; kind: BeanEditKind; bean: Bean | null; canCancel: boolean; go: Go }) {
   const now = today();
   const start = bean && kind !== 'bag' ? bean.roastEpochDay : now - 3;
   const [name, setName] = useState(kind === 'edit' ? bean?.name ?? '' : '');
@@ -241,9 +241,12 @@ function Editor({ p, kind, bean, canCancel, go }: { p: Profile; kind: BeanEditKi
     if (!f) return;
     const key = geminiKey();
     setBag({ busy: true, noKey: !key, thumb: bag?.thumb });
-    const out = await readBag(f, key).catch((): BagPhoto | null => null);
+    // Adding a coffee: the barcode of one already in the list means a new bag of it.
+    const own = (ean: string) => (kind === 'new' ? beans().find((b) => beanMeta(b.id).ean === ean)?.id ?? null : null);
+    const out = await readBag(f, key, own).catch((): BagPhoto | null => null);
     if (!alive.current) return;
     if (!out) { setBag({ failure: 'unreadable', noKey: !key }); return; }
+    if (out.known != null) { go({ name: 'beans', edit: 'bag', id: out.known, scanned: true }, true); return; }
     setBag(out);
     const r = out.scan;
     if (!r) return;
@@ -262,7 +265,7 @@ function Editor({ p, kind, bean, canCancel, go }: { p: Profile; kind: BeanEditKi
   const canSave = (kind !== 'new' && kind !== 'edit') || name.trim().length > 0;
   const done = () => go({ name: 'beans' }, true);
   const save = () => {
-    const meta: BeanMeta = { roaster, roastLevel: level, origin, notes, photo: photo ?? meta0.photo ?? null };
+    const meta: BeanMeta = { roaster, roastLevel: level, origin, notes, photo: photo ?? meta0.photo ?? null, ean: bag?.ean ?? meta0.ean ?? null };
     if (kind === 'new') {
       const id = addBean(name, roastValue, temp, M.drinks.filter((d) => ['espresso', 'americano', 'cold_pressed'].includes(d.kind)).map((d) => d.id), p.grindMax);
       saveMeta(id, meta);
@@ -277,7 +280,8 @@ function Editor({ p, kind, bean, canCancel, go }: { p: Profile; kind: BeanEditKi
   const shift = (k: number) => { setRoast((r) => Math.min(now, r + k)); setKnown(true); };
   const ago = now - roast;
   const cta = kind === 'switch' ? t('ed_use') : kind === 'bag' ? t('ed_bag_save') : kind === 'new' ? t('ed_add') : t('ed_save');
-  const steps = kind === 'bag' ? ['steps_bag_1', 'steps_bag_2'] : ['steps_switch_1', 'steps_switch_2', 'steps_switch_3', 'steps_switch_4'];
+  // A new bag of a coffee that is not in the hopper (found by its barcode) is a switch of beans too.
+  const steps = kind === 'bag' && bean?.active ? ['steps_bag_1', 'steps_bag_2'] : ['steps_switch_1', 'steps_switch_2', 'steps_switch_3', 'steps_switch_4'];
   const roastField = (
     <div class="field"><Lab>{t('ed_roast')}</Lab>
       <div class="roast-picker">
@@ -336,7 +340,7 @@ function Editor({ p, kind, bean, canCancel, go }: { p: Profile; kind: BeanEditKi
                   <h2 class="h title">{bean!.name}</h2>
                   <p class="soft">{t('ed_switch_body')}</p>
                 </>
-              ) : roastField}
+              ) : <>{scanned ? <p class="soft">{t('scan_known')}</p> : null}{roastField}</>}
             </>
           )}
           {withMeta ? null : <div class="grow" />}
