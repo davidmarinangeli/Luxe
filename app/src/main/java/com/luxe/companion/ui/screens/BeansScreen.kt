@@ -110,12 +110,12 @@ fun BeansScreen(vm: LuxeViewModel, startIn: String? = null, onDrink: (Drink) -> 
     val active by vm.activeBean.collectAsState()
     val settings by vm.settings.collectAsState()
     val shots by vm.shots.collectAsState()
-    // [startIn] "bag" or "new": start on that editor (screenshot tests).
+    // [startIn] "bag", "new", "edit" or "photo" (new coffee, scanning its bag): start there (screenshot tests).
     var edit by remember {
         mutableStateOf<BeanEdit?>(
             when (startIn) {
                 "bag" -> active?.let { BeanEdit.Bag(it) }
-                "new" -> BeanEdit.New
+                "new", "photo" -> BeanEdit.New
                 "edit" -> active?.let { BeanEdit.Edit(it) }
                 else -> null
             },
@@ -140,7 +140,7 @@ fun BeansScreen(vm: LuxeViewModel, startIn: String? = null, onDrink: (Drink) -> 
                 onEdit = { edit = it },
             )
         } else {
-            Editor(vm, e, settings, canCancel = beans.isNotEmpty(), onSwitch = { edit = it }) { edit = null }
+            Editor(vm, e, settings, canCancel = beans.isNotEmpty(), startScan = startIn == "photo", onSwitch = { edit = it }) { edit = null }
         }
     }
 }
@@ -471,7 +471,7 @@ private fun AddItem(modifier: Modifier, onClick: () -> Unit) {
 /* ======================= editor ======================= */
 
 @Composable
-private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>, canCancel: Boolean, onSwitch: (BeanEdit) -> Unit, onDone: () -> Unit) {
+private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>, canCancel: Boolean, startScan: Boolean = false, onSwitch: (BeanEdit) -> Unit, onDone: () -> Unit) {
     val c = LocalLuxe.current
     val focus = LocalFocusManager.current
     val today = LocalDate.now().toEpochDay()
@@ -497,6 +497,7 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
     var level by rememberSaveable { mutableStateOf(meta0.roastLevel?.key) }
     var tempFromRoast by rememberSaveable { mutableStateOf(false) }
     val scanUi by vm.bagScan.collectAsState()
+    var scanning by rememberSaveable { mutableStateOf(startScan) }
     DisposableEffect(Unit) { onDispose { vm.clearBagScan() } }
     // A label read: its fields go in (the owner just asked for it); a name already typed on an edit stays.
     LaunchedEffect(scanUi?.seq, scanUi?.scan) {
@@ -532,6 +533,12 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
         onDone()
     }
 
+    // The photo panel takes the form's place; what is typed so far stays in the states above.
+    if (scanning) {
+        BagPhotoPanel(vm) { scanning = false }
+        return
+    }
+
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(
             Modifier
@@ -546,7 +553,7 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Lab(title, Modifier.weight(1f), color = c.acc, maxLines = 2)
                     BagThumb(photo, RoastLevel.of(level), 38.dp, 46.dp)
-                    ScanBagButton(vm, hasPhoto = photo != null)
+                    ScanBagButton(vm, hasPhoto = photo != null) { focus.clearFocus(); scanning = true }
                 }
                 val status = scanStatus(scanUi)
                 if (status != null) {

@@ -229,7 +229,7 @@ private fun NoKeyBar(modifier: Modifier = Modifier, onSave: (String) -> Unit) {
 
 /** The QR another phone scans (same Wi-Fi), or why there is none. */
 @Composable
-private fun QrCard(url: String?, off: Boolean = false) {
+internal fun QrCard(url: String?, off: Boolean = false) {
     val c = LocalLuxe.current
     Column(
         Modifier.fillMaxSize().glass(24.dp).padding(horizontal = 16.dp, vertical = 14.dp),
@@ -268,7 +268,7 @@ private fun QrCard(url: String?, off: Boolean = false) {
 
 /** The right panel while there is no verdict yet: one icon, one line, maybe one hint, a pulse while it waits. */
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.Status(title: String, hint: String?, busy: Boolean) {
+internal fun androidx.compose.foundation.layout.ColumnScope.Status(title: String, hint: String?, busy: Boolean) {
     val c = LocalLuxe.current
     Column(
         Modifier.weight(1f).fillMaxWidth(),
