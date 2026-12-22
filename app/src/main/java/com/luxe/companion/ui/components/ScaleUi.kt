@@ -133,7 +133,7 @@ private fun WeighTask.targetG(): Double? = when (this) {
 private val WeighTask.clip get() = when (this) {
     WeighTask.EmptyPortafilter -> "scale_empty"
     is WeighTask.Dose -> "scale_full"
-    is WeighTask.Fill -> "scale_pour"
+    is WeighTask.Fill -> if (inJug) "scale_pour" else "scale_glass"
     is WeighTask.Yield -> "scale_yield"
     else -> "scale_cup"
 }
@@ -446,12 +446,12 @@ fun WeighCard(cupG: Double, modifier: Modifier, onByHand: () -> Unit) {
         Clip("scale_yield", LocalMachineProfile.current.model, 600f, 600f, playing = true, modifier = Modifier.fillMaxSize())
         Column(
             Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xE60D0F11), Color.Transparent)))
-                .padding(start = 16.dp, top = 12.dp, end = 54.dp, bottom = 14.dp),
+                .padding(start = 16.dp, top = 12.dp, end = 14.dp, bottom = 14.dp),
         ) {
-            H(stringResource(R.string.scale_after), 20.sp, color = Color.White, maxLines = 1, minSize = 15.sp)
+            H(stringResource(R.string.scale_after), 20.sp, Modifier.padding(end = 40.dp), color = Color.White, maxLines = 1, minSize = 15.sp)
             Txt(
                 stringResource(R.string.scale_after_d, "%.0f".format(LocalAppLocale.current, cupG)),
-                size = 14.sp, lineHeight = 17.sp, color = Color.White.copy(alpha = .78f), maxLines = 2,
+                Modifier.padding(top = 5.dp), size = 14.sp, lineHeight = 17.sp, color = Color.White.copy(alpha = .78f), maxLines = 1, minSize = 11.sp,
             )
         }
         val hand = stringResource(R.string.scale_by_hand)

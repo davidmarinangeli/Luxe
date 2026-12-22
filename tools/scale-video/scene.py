@@ -1,6 +1,6 @@
 """The scale guide's clips, modelled and rendered in Blender (Cycles): the portafilter empty and full,
 the cup empty and after the shot, milk poured on the scale. The portafilter (with basket and grinding funnel) and the milk jug are modelled
-after Ninja's own photos of the ES601; its wordmark is left out. Usage: python scene.py <empty|full|cup|yield|pour> <outdir> [first last] (needs `pip install bpy`)."""
+after Ninja's own photos of the ES601; its wordmark is left out. Usage: python scene.py <empty|full|cup|yield|pour|glass> <outdir> [first last] (needs `pip install bpy`)."""
 import math
 import os
 import sys
@@ -56,6 +56,7 @@ JUGSTEEL = brushed("jugsteel", (.66, .66, .67), .27, (1.2, 1.2, 130))
 SPUN = brushed("spun", (.74, .74, .75), .22, (90, 90, 90))
 SATIN = mat("satin", (.010, .010, .012), 0, .38, Coat_Weight=.25)
 CLEAR = mat("clear", (.93, .95, .97), 0, .05, Transmission_Weight=1.0, IOR=1.32)
+ESPRESSO = mat("espresso", (.045, .016, .007), 0, .25)
 CREMA = mat("crema", (.17, .055, .013), 0, .4)
 MILK = mat("milk", (.93, .89, .82), 0, .22, Subsurface_Weight=.25)
 LIT = mat("lit", (1, .62, .22), 0, .5)
@@ -262,19 +263,30 @@ def jug():
     return group([body, bar, ring, cap, arm])
 
 
+def glass():
+    """A tumbler with the espresso already in it: the milk goes on top."""
+    wall = lathe([(0, 0), (.40, 0), (.43, .02), (.45, .10), (.53, 1.28), (.522, 1.30), (.505, 1.30), (.497, 1.28), (.425, .12), (.40, .09), (0, .085)], CLEAR)
+    wall.visible_shadow = False  # else what is in the glass stays dark
+    return group([
+        wall,
+        lathe([(0, .10), (.395, .10), (.418, .125), (.426, .24), (.433, .355), (.430, .36), (.42, .36), (0, .36)], ESPRESSO),
+    ])
+
+
 def ease(t):
     t = max(0.0, min(1.0, t))
     return t * t * (3 - 2 * t)
 
 
-thing = {"empty": lambda: portafilter(False), "full": lambda: portafilter(True), "cup": cup, "yield": lambda: cup(True), "pour": jug}[CLIP]()
+thing = {"empty": lambda: portafilter(False), "full": lambda: portafilter(True), "cup": cup, "yield": lambda: cup(True), "pour": jug, "glass": glass}[CLIP]()
 stream = level = None
-if CLIP == "pour":
+if CLIP in ("pour", "glass"):
     thing.rotation_euler.z = math.radians(-50)
     stream = tube([(0, 0, 0), (0, 0, 3.4)], .045, MILK)
-    level = lathe([(.001, 0), (.577, 0)], MILK)
+    # In the glass the milk is seen from the side too, so there it is a body, stretched upwards.
+    level = lathe([(.001, 0), (.577, 0)], MILK) if CLIP == "pour" else lathe([(0, 0), (.42, 0), (.430, .002), (.4335, .02), (.45, .5), (.470, .97), (.468, .99), (.455, 1), (.001, 1)], MILK)
 LEVEL = .95  # how far up the jug the milk comes
-FINAL = {"empty": 512.4, "full": 521.3, "cup": 214.0, "yield": 248.2, "pour": 120.0}[CLIP]
+FINAL = {"empty": 512.4, "full": 521.3, "cup": 214.0, "yield": 248.2, "pour": 120.0, "glass": 120.0}[CLIP]
 
 
 AT = .34 if CLIP in ("empty", "full") else 0
@@ -282,23 +294,26 @@ AT = .34 if CLIP in ("empty", "full") else 0
 
 def pose(f):
     """Comes down (0-16), lands, the number runs up and settles (16-28), rests, then lifts for the loop (54-64)."""
-    if CLIP == "pour":
+    if CLIP in ("pour", "glass"):
         thing.location = (0, .25, TOP)
         k = ease((f - 8) / 34)
         flowing = 6 <= f <= 42
         stream.hide_render = not flowing
-        z = .10 + LEVEL * k
+        back = 1 - ease((f - 56) / 7)
+        z = .10 + LEVEL * k * back if CLIP == "pour" else .361 + .58 * k * back
         level.hide_render = f < 8
-        level.scale = (.98, .98, 1)
-        level.location = (0, .25, TOP + z)
+        if CLIP == "pour":
+            level.scale = (.98, .98, 1)
+            level.location = (0, .25, TOP + z)
+        else:
+            level.scale = (1, 1, max(.001, z - .361))
+            level.location = (0, .25, TOP + .361)
         # The stream falls from above the frame to the milk's surface.
         head = 1 if f > 8 else (f - 5) / 3
         tail = 1 if f < 40 else (43 - f) / 3
         stream.location = (0, .25, TOP + z + (1 - head) * 3)
         stream.scale = (tail, tail, 1)
         v = FINAL * k if f < 56 else FINAL * (1 - ease((f - 56) / 7))
-        if f >= 56:
-            level.location.z = TOP + .10 + LEVEL * (1 - ease((f - 56) / 7))
     else:
         down = ease(f / 15)
         up = ease((f - 53) / 10)
@@ -308,7 +323,7 @@ def pose(f):
         v = FINAL * ease((f - 14) / 9) if f < 54 else FINAL * (1 - ease((f - 54) / 4))
     num.body = f"{v:.1f}"
     # The number swells while it moves, like the app's.
-    moving = {"pour": 8 < f < 42}.get(CLIP, 14 < f < 23)
+    moving = 8 < f < 42 if CLIP in ("pour", "glass") else 14 < f < 23
     s = 1.08 if moving else 1
     no.scale = (s, s, 1)
 
