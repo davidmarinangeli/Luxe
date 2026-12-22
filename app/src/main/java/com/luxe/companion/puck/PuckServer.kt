@@ -293,7 +293,7 @@ class PuckServer(
         private const val HTML = "text/html; charset=utf-8"
         private const val MAX_BYTES = 8 * 1024 * 1024
         private const val MAX_CLIP_BYTES = 12 * 1024 * 1024
-        private const val TOKEN_TTL_MS = 15 * 60_000L
+        const val TOKEN_TTL_MS = 15 * 60_000L
         /** The page shrinks a photo to this many pixels on its long side before sending it. */
         private const val MAX_PX = 1600
         private const val ASSET_DIR = "companion"

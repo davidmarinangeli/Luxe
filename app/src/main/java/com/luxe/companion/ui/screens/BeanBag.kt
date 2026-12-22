@@ -2,6 +2,7 @@ package com.luxe.companion.ui.screens
 
 import android.graphics.BitmapFactory
 import android.util.Base64
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -57,18 +59,18 @@ import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
 import com.luxe.companion.data.RoastLevel
 import com.luxe.companion.gemini.BagScanner
+import com.luxe.companion.puck.CameraPhoto
+import com.luxe.companion.puck.PuckServer
+import com.luxe.companion.ui.components.Cta
 import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Icons
-import com.luxe.companion.ui.components.Lab
-import com.luxe.companion.ui.components.LinkAction
-import com.luxe.companion.ui.components.QrCode
 import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.glass
-import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.theme.DmSans
 import com.luxe.companion.ui.theme.LocalLuxe
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.max
@@ -184,64 +186,72 @@ internal fun scanStatus(ui: LuxeViewModel.BagScanUi?): String? = when {
     else -> null
 }
 
+/** "Scan the bag" in the editor's header: opens [BagPhotoPanel]. */
+@Composable
+internal fun ScanBagButton(vm: LuxeViewModel, hasPhoto: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val busy = vm.bagScan.collectAsState().value?.busy == true
+    Ghost(
+        stringResource(if (hasPhoto) R.string.scan_again else R.string.scan_bag), modifier, height = 46.dp,
+        icon = Icons.Camera, enabled = !busy, onClick = onClick,
+    )
+}
+
 /**
- * "Scan the bag": this phone's camera app when there is one and the phone is not a kiosk; on the dock (lock task
- * blocks the camera, and its camera is weak) a QR opens the companion page on the phone in your hand.
+ * How the bag's photo gets here, laid out like the puck check: always a one-time QR for another phone (same server and
+ * companion page as the puck), plus this phone's own camera where it can be used. The QR never depends on the camera:
+ * a dock that is not a locked kiosk has a camera app too (owner, 2026-12-22: "no way to do it from the dock").
+ * It takes the editor's place and closes itself once the photo is in; the editor then shows the reading.
  */
 @Composable
-internal fun ScanBagButton(vm: LuxeViewModel, hasPhoto: Boolean, modifier: Modifier = Modifier) {
+internal fun BagPhotoPanel(vm: LuxeViewModel, onClose: () -> Unit) {
     val ctx = LocalContext.current
     val camera = remember { canUseCamera(ctx) }
     var camFile by rememberSaveable { mutableStateOf<String?>(null) }
-    var qr by remember { mutableStateOf(false) }
     val shoot = rememberLauncherForActivityResult(TakePuckPhoto) { ok ->
         val f = camFile?.let(::File)
         camFile = null
         if (ok && f != null) vm.scanBag(f)
     }
-    val busy = vm.bagScan.collectAsState().value?.busy == true
-    Ghost(
-        stringResource(if (hasPhoto) R.string.scan_again else R.string.scan_bag), modifier, height = 46.dp,
-        icon = Icons.Camera, enabled = !busy,
-    ) {
-        if (camera) {
-            runCatching {
-                val (f, uri) = com.luxe.companion.puck.CameraPhoto.target(ctx)
-                camFile = f.path
-                shoot.launch(uri)
-            }
-        } else qr = true
-    }
-    if (qr) BagQrSheet(vm) { qr = false }
-}
-
-/** The dock's way in: a one-time upload QR (same server and companion page as the puck photo). */
-@Composable
-private fun BagQrSheet(vm: LuxeViewModel, onClose: () -> Unit) {
-    val c = LocalLuxe.current
-    val url = remember { vm.bagQrUrl() }
-    val incoming by vm.puckIncoming.collectAsState()
+    val incomingNow by vm.puckIncoming.collectAsState()
+    val incoming = PreviewHooks.incoming ?: incomingNow
     val seq = vm.bagScan.collectAsState().value?.seq
     val opened = remember { seq }
-    DisposableEffect(Unit) { onDispose { vm.stopBagServer() } }
-    // The photo arrived: back to the editor, which shows it and the reading.
     LaunchedEffect(seq) { if (seq != null && seq != opened) onClose() }
-    androidx.compose.ui.window.Popup(alignment = Alignment.Center, onDismissRequest = onClose) {
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .55f)).press(onClick = onClose), contentAlignment = Alignment.Center) {
-            Row(
-                Modifier.width(560.dp).glass(26.dp).press { }.padding(22.dp),
-                horizontalArrangement = Arrangement.spacedBy(22.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (url != null) Box(Modifier.clip(RoundedCornerShape(14.dp)).background(Color.White).padding(8.dp)) { QrCode(url, 170.dp) }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Lab(stringResource(R.string.scan_bag), color = c.acc)
-                    H(stringResource(R.string.scan_qr_title), 22.sp, maxLines = 2, minSize = 16.sp)
-                    Txt(
-                        stringResource(if (url == null) R.string.pk_no_wifi else if (incoming != null) R.string.pk_receiving else R.string.scan_qr_body),
-                        size = 15.sp, color = if (incoming != null) c.acc else c.soft, lineHeight = 20.sp,
-                    )
-                    LinkAction(stringResource(R.string.my_close), arrow = false, onClick = onClose)
+
+    var url by remember { mutableStateOf(PreviewHooks.fakeUrl) }
+    DisposableEffect(Unit) { onDispose { vm.stopBagServer() } }
+    LaunchedEffect(Unit) {
+        if (PreviewHooks.fakeUrl != null) return@LaunchedEffect
+        // Off the Wi-Fi: the QR appears as soon as the phone is back on it. A link left open is renewed before it expires.
+        while (true) {
+            url = vm.bagQrUrl()
+            delay(if (url == null) 2_000L else PuckServer.TOKEN_TTL_MS - 30_000L)
+        }
+    }
+    BackHandler(onBack = onClose)
+
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.height(52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            BackButton(onClose)
+            H(stringResource(R.string.scan_bag), 24.sp, maxLines = 1, minSize = 18.sp)
+        }
+        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(Modifier.width(300.dp).fillMaxHeight()) { QrCard(url) }
+            Column(Modifier.weight(1f).fillMaxHeight().glass(24.dp).padding(start = 22.dp, end = 14.dp, top = 18.dp, bottom = 14.dp)) {
+                Column(Modifier.weight(1f).fillMaxWidth().padding(end = 8.dp)) {
+                    if (incoming != null) Status(stringResource(R.string.pk_receiving), null, busy = true)
+                    else Status(stringResource(R.string.scan_qr_title), stringResource(R.string.scan_qr_body), busy = url != null)
+                }
+                if (camera && incoming == null) {
+                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.End) {
+                        Cta(stringResource(R.string.pk_this_phone), Modifier.width(300.dp)) {
+                            runCatching {
+                                val (f, uri) = CameraPhoto.target(ctx)
+                                camFile = f.path
+                                shoot.launch(uri)
+                            }
+                        }
+                    }
                 }
             }
         }

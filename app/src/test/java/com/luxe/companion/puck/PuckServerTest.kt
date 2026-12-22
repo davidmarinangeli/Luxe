@@ -92,6 +92,17 @@ class PuckServerTest {
         assertEquals("expired", cfg(again).getString("kind"))
     }
 
+    /** "Scan the bag" from the dock: the QR's page asks for the bag, and the photo reaches the bean editor's stage. */
+    @Test fun bagPhotoComesInThroughTheQr() {
+        val url = server.newUrl("bag")!!
+        val token = url.substringAfterLast('/')
+        assertEquals("bag", cfg(get(url).second).getString("stage"))
+        val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 1, 2, 3)
+        assertEquals(200, post("http://127.0.0.1:${PuckServer.PORT}/u/$token", jpeg))
+        assertEquals("bag", photo?.second)
+        assertTrue(photo!!.third.readBytes().contentEquals(jpeg))
+    }
+
     @Test fun keyIsSentOnceAndTested() {
         var sent: String? = null
         val s = PuckServer(dir, asset = { page.toByteArray() }, onKey = { _, k -> sent = k }, address = { "127.0.0.1" }) { _, _, _ -> }

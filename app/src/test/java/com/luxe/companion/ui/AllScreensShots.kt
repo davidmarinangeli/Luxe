@@ -182,7 +182,7 @@ class AllScreensShots {
                     if (screen == "shelf") ShelfScreen(vm)
                     else Row {
                         val section = when (base) {
-                            "beans", "beans_bag", "beans_new", "beans_edit", "beans_scan", "beans_nokey" -> Section.BEANS
+                            "beans", "beans_bag", "beans_new", "beans_edit", "beans_scan", "beans_nokey", "beans_photo", "beans_photo_dock" -> Section.BEANS
                             "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details" -> Section.LOG
                             "care", "care_filter", "care_clean", "care_menu" -> Section.CARE
                             else -> Section.DRINKS
@@ -246,6 +246,13 @@ class AllScreensShots {
                                         }
                                         BeansScreen(vm, startIn = "new") {}
                                     }
+                                    // "Scan the bag": a phone or an unlocked dock (QR + camera) / the kiosk dock (QR only).
+                                    "beans_photo", "beans_photo_dock" -> {
+                                        com.luxe.companion.ui.screens.PreviewHooks.forceCamera = screen == "beans_photo"
+                                        com.luxe.companion.ui.screens.PreviewHooks.fakeUrl = "http://192.168.1.42:8765/p/3f9a1c0be27d45a8e1"
+                                        com.luxe.companion.ui.screens.PreviewHooks.incoming = null
+                                        BeansScreen(vm, startIn = "photo") {}
+                                    }
                                     "log" -> LogScreen(vm) {}
                                     "coach_ask" -> CoachScreen(vm, shotId, {}, {}, onPuck = {})
                                     "coach" -> CoachScreen(vm, shotId - 1, {}, {}, onPuck = {})
@@ -300,7 +307,7 @@ class AllScreensShots {
             rule.runOnUiThread { view.draw(Canvas(bmp)) }
             File(out, "all_${name}_${if (light) "light" else "dark"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        val screens = listOf("main", "main_es701", "home_iced", "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name", "mine_recipe", "mine_recipe_froth", "mine_iced", "brew", "brew_basket_photo", "brew_basket_photo_es701", "brew_grind", "brew_grind_photo", "brew_grind_photo_es701", "brew_tamp_photo", "brew_tamp_photo_es701", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_lock_photo", "brew_lock_photo_es701", "brew_lock_photo_es501", "brew_select_photo", "brew_select_photo_es701", "brew_select_photo_es501", "brew_pour_photo", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "beans_scan", "beans_nokey", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details", "care", "care_filter", "care_clean", "care_menu", "recipe", "community", "menu", "menu_all", "menu_end", "unlock", "inventory", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "puck_cam", "puck_after", "puck_receiving", "puck_nokey", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf") + MINI + listOf("guest_home", "guest_pin", "guest_brew", "guest_recipe")
+        val screens = listOf("main", "main_es701", "home_iced", "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name", "mine_recipe", "mine_recipe_froth", "mine_iced", "brew", "brew_basket_photo", "brew_basket_photo_es701", "brew_grind", "brew_grind_photo", "brew_grind_photo_es701", "brew_tamp_photo", "brew_tamp_photo_es701", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_lock_photo", "brew_lock_photo_es701", "brew_lock_photo_es501", "brew_select_photo", "brew_select_photo_es701", "brew_select_photo_es501", "brew_pour_photo", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "beans_scan", "beans_nokey", "beans_photo", "beans_photo_dock", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details", "care", "care_filter", "care_clean", "care_menu", "recipe", "community", "menu", "menu_all", "menu_end", "unlock", "inventory", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "puck_cam", "puck_after", "puck_receiving", "puck_nokey", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf") + MINI + listOf("guest_home", "guest_pin", "guest_brew", "guest_recipe")
         val only = System.getProperty("luxe.screens")?.split(",")?.map { it.trim() }
         for (l in listOf(false, true)) {
             light = l
