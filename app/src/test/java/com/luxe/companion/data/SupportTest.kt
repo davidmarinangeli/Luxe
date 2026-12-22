@@ -53,4 +53,9 @@ class SupportTest {
         assertFalse(Support.shouldShowMilestone(3, mapOf(Support.NUDGE_KEY to "dismissed"), url))
         assertFalse(Support.shouldShowMilestone(5, emptyMap(), ""))
     }
+
+    @Test fun snowsFromDecemberToFebruaryOnly() {
+        val months = (1..12).filter { com.luxe.companion.ui.components.isSnowSeason(java.time.LocalDate.of(2026, it, 15)) }
+        assertEquals(listOf(1, 2, 12), months)
+    }
 }

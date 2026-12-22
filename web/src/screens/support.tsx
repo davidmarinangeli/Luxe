@@ -1,10 +1,11 @@
-// Standalone "Buy me a bag of coffee" screen (Proposal A — The Countertop Pour), plus the compact
-// animated gift-with-bean button for Home and the gentle 3rd-balanced-shot milestone pill for Coach.
-import { useState } from 'preact/hooks';
-import { t, tp } from '../i18n';
+// "Buy me a coffee": a shot pours by itself, one button opens Ko-fi, the amount is chosen there. Snow from December
+// to February, the counter the rest of the year. Plus the gift button for Home and the milestone pill for Coach.
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { isSnowSeason, mountCoffeeScene, type Rect, type Scene } from '../coffeescene';
+import { t } from '../i18n';
 import { M } from '../machine';
-import { beans, get, set, shots, useStore } from '../store';
-import { BackButton, Cta, Ghost, Lab } from '../ui';
+import { get, set } from '../store';
+import { BackButton, Cta } from '../ui';
 import type { Go } from '../nav';
 
 export const SUPPORT_NUDGE_KEY = 'support.nudge';
@@ -18,12 +19,6 @@ export function supportUrl(): string {
 export function shouldShowMilestone(balancedCount: number): boolean {
   return supportUrl() !== '' && balancedCount >= SUPPORT_MILESTONE_BALANCED && get(SUPPORT_NUDGE_KEY) !== 'dismissed';
 }
-
-const TIERS = [
-  { title: 'support_tier_1_title', sub: 'support_tier_1_sub', coffee: 36, crema: 14 },
-  { title: 'support_tier_2_title', sub: 'support_tier_2_sub', coffee: 56, crema: 16 },
-  { title: 'support_tier_3_title', sub: 'support_tier_3_sub', coffee: 72, crema: 18 },
-] as const;
 
 /** Gift box with a crema-amber coffee bean gently popping out from the tilted lid. */
 export function GiftBeanGlyph({ size = 22 }: { size?: number }) {
@@ -75,87 +70,73 @@ export function SupportMilestonePill({ balancedCount, go }: { balancedCount: num
   );
 }
 
-export function Support({ go }: { go: Go }) {
-  useStore();
-  const [tierIdx, setTierIdx] = useState(1);
-  const [copied, setCopied] = useState(false);
+/** Where the cup stands. Portrait: above the words, whose top is [textTop]. Landscape: on the right. */
+export function cupPlace(w: number, h: number, textTop: number, wide: boolean, snow: boolean) {
+  const ch = wide ? Math.min(h * .275, w * .135) : Math.min(textTop * .259, w * .37);
+  const y = wide ? h * .87 : textTop * .8525;
+  return { cup: { x: wide ? w * .745 : w / 2, y, h: ch }, spoutY: y - ch * 1.42, ground: y - ch * (snow ? .426 : .22) };
+}
+
+export function Support({ go, dark }: { go: Go; dark: boolean }) {
+  const [thanks, setThanks] = useState(false);
+  const [snow] = useState(isSnowSeason);
+  const [cup, setCup] = useState<Rect | null>(null);
+  const root = useRef<HTMLElement>(null), back = useRef<HTMLCanvasElement>(null), front = useRef<HTMLCanvasElement>(null);
+  const words = useRef<HTMLDivElement>(null), action = useRef<HTMLDivElement>(null), scene = useRef<Scene | null>(null);
   const url = supportUrl();
-  const tier = TIERS[tierIdx] ?? TIERS[1];
-  const shotCount = shots().length;
-  const beanCount = beans().length;
 
-  const openTip = () => {
-    if (url) window.open(url, '_blank', 'noopener,noreferrer');
-  };
-  const copyLink = async () => {
+  useLayoutEffect(() => {
+    const el = root.current!, calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const rectOf = (n: HTMLElement): Rect => { const r = n.getBoundingClientRect(), o = el.getBoundingClientRect(); return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height }; };
+    const build = () => {
+      scene.current?.stop();
+      const w = el.clientWidth, h = el.clientHeight, wide = w > h && w >= 560;
+      el.classList.toggle('wide', wide);
+      // Landscape: the words stand on the horizon, the button on the snow. Its place depends only on the window.
+      if (wide) el.style.setProperty('--horizon', `${cupPlace(w, h, 0, true, true).ground}px`);
+      const geo = cupPlace(w, h, rectOf(words.current!).y, wide, snow);
+      setCup({ x: geo.cup.x - geo.cup.h * .7, y: geo.cup.y - geo.cup.h * 1.2, w: geo.cup.h * 1.4, h: geo.cup.h * 1.3 });
+      const s = mountCoffeeScene({
+        back: back.current!, front: front.current!, w, h, dark, snow, geo,
+        button: () => rectOf(action.current!.querySelector('button')!), quiet: rectOf(words.current!),
+      });
+      scene.current = s;
+      if (calm.matches) s.still(); else { s.pour(); s.start(); }
+    };
+    build();
+    let alive = true, w = el.clientWidth, h = el.clientHeight;
+    // The words move once the web fonts are in.
+    if (document.fonts.status !== 'loaded') void document.fonts.ready.then(() => { if (alive) build(); });
+    const onSize = new ResizeObserver(() => { if (el.clientWidth !== w || el.clientHeight !== h) { w = el.clientWidth; h = el.clientHeight; build(); } });
+    onSize.observe(el);
+    calm.addEventListener('change', build);
+    return () => { alive = false; onSize.disconnect(); calm.removeEventListener('change', build); scene.current?.stop(); };
+  }, [dark]);
+
+  const again = () => { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { scene.current?.pour(); scene.current?.gust(); } };
+  const leave = () => go({ name: 'home' }, true);
+  const tip = () => {
+    scene.current?.shake();
     if (!url) return;
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2200);
-    } catch {
-      openTip();
-    }
+    window.open(url, '_blank', 'noopener,noreferrer');
+    setThanks(true);
   };
 
+  // Both texts are always laid out, so nothing moves when one takes the other's place.
   return (
-    <main class="page support">
-      <div class="title-row">
-        <BackButton onClick={() => go({ name: 'home' }, true)} />
-        <Lab>{t('support_eyebrow')}</Lab>
+    <main class={`sup ${snow ? 'snow' : 'counter'}`} ref={root}>
+      <canvas ref={back} aria-hidden="true" />
+      {cup ? <button class="sup-cup" aria-label={t('support_pour_again')} onClick={again} style={{ left: `${cup.x}px`, top: `${cup.y}px`, width: `${cup.w}px`, height: `${cup.h}px` }} /> : null}
+      <BackButton onClick={leave} />
+      <div class="sup-words" ref={words} aria-live="polite">
+        <div class={thanks ? '' : 'on'} aria-hidden={thanks}><h1 class="h">{t('support_title')}</h1><p>{t('support_body')}</p></div>
+        <div class={thanks ? 'on' : ''} aria-hidden={!thanks}><h1 class="h">{t('support_thanks_title')}</h1><p>{t('support_thanks_body')}</p></div>
       </div>
-
-      <div class="support-body">
-        <section class="glass card support-stage">
-          <div class="support-porthole">
-            <div class="support-porthole-in">
-              <div class="support-steam" aria-hidden="true">
-                <i /><i /><i />
-              </div>
-              <div class="support-stream" aria-hidden="true" />
-              <div class="support-cup" aria-hidden="true">
-                <div class="support-cup-coffee" style={{ height: `${tier.coffee}%` }} />
-                <div class="support-cup-crema" style={{ height: `${tier.crema}%` }} />
-              </div>
-            </div>
-          </div>
-
-          <div class="support-stats">
-            <div class="support-stat">
-              <strong>{shotCount > 0 ? tp('support_stat_shots', shotCount) : t('support_stat_zero_ads')}</strong>
-              <span>{t(shotCount > 0 ? 'support_stat_shots_sub' : 'support_stat_forever')}</span>
-            </div>
-            <div class="support-stat">
-              <strong>{beanCount > 0 ? tp('support_stat_bags', beanCount) : t('support_stat_offline')}</strong>
-              <span>{t(beanCount > 0 ? 'support_stat_bags_sub' : 'support_stat_offline_sub')}</span>
-            </div>
-          </div>
-        </section>
-
-        <section class="support-story-col">
-          <div class="support-copy">
-            <h1 class="h title">{t('support_headline')}</h1>
-            <p class="soft">{t('support_story')}</p>
-          </div>
-
-          <div class="support-tiers">
-            {TIERS.map((item, idx) => (
-              <button
-                class={`support-tier ${idx === tierIdx ? 'on' : ''}`}
-                onClick={() => setTierIdx(idx)}
-              >
-                <strong>{t(item.title)}</strong>
-                <span>{t(item.sub)}</span>
-              </button>
-            ))}
-          </div>
-
-          <div class="support-actions">
-            <Cta wide icon="Bean" label={t('support_cta')} onClick={openTip} />
-            <Ghost icon="Arrow" label={t(copied ? 'support_link_copied' : 'support_copy_link')} onClick={() => void copyLink()} />
-          </div>
-        </section>
+      <div class="sup-act" ref={action}>
+        <Cta wide label={t(thanks ? 'support_back' : 'support_cta')} onClick={thanks ? leave : tip} />
+        <p class={thanks ? 'off' : ''} aria-hidden={thanks}>{t('support_note')}</p>
       </div>
+      <canvas class="front" ref={front} aria-hidden="true" />
     </main>
   );
 }

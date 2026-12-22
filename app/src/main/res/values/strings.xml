@@ -1357,42 +1357,20 @@
     <string name="care_descale_2_mini">Use 475 ml white vinegar, or Ninja descale powder dissolved in 1.1 L water.</string>
     <string name="care_descale_3_mini">Then follow your Mini\'s guide: the container and the rinse differ from the full-size machine.</string>
     <string name="support_sec">Support Luxe</string>
-    <string name="support_body">Luxe is free, offline and open source — no ads, no accounts. If it helped you dial in a good cup, you can buy me a bag of coffee.</string>
-    <string name="support_cta">Buy me a bag of coffee</string>
-    <string name="support_qr_show">Show QR</string>
-    <string name="support_qr_hide">Hide QR</string>
-    <string name="support_qr_hint">Scan with your pocket phone to open the link.</string>
-    <string name="support_open_failed">No browser found — tap Show QR to scan from your phone.</string>
-    <string name="support_eyebrow">Built at the counter · Not in a boardroom</string>
-    <string name="support_headline">No subscriptions.\nJust good espresso.</string>
-    <string name="support_story">Every coffee app wants a monthly fee and your email. Luxe stays free, offline and open source — built by one owner who wanted a better morning cup. If it saved you a bag of wasted beans, help keep my hopper full.</string>
+    <string name="support_title">Next round’s on you?</string>
+    <string name="support_body">Luxe is free, and it stays free. If it has made your mornings better, you can buy me a coffee.</string>
+    <string name="support_cta">Buy me a coffee</string>
+    <string name="support_note">You choose how much on Ko-fi.</string>
+    <string name="support_qr_title">Point your phone here.</string>
+    <string name="support_qr_body">It opens Ko-fi, where you choose how much.</string>
+    <string name="support_qr_done">Done</string>
+    <string name="support_thanks_title">Thank you.</string>
+    <string name="support_thanks_body">Ko-fi is open in your browser. Go and drink yours before it gets cold.</string>
+    <string name="support_back">Back to Luxe</string>
+    <string name="support_pour_again">Pour again</string>
     <string name="support_settings_hint">Free, offline and open source — no ads or accounts.</string>
-    <string name="support_tier_1_title">Single shot</string>
-    <string name="support_tier_1_sub">€3 · quick espresso</string>
-    <string name="support_tier_2_title">Bag of beans</string>
-    <string name="support_tier_2_sub">€12 · keeps it going</string>
-    <string name="support_tier_3_title">Specialty roast</string>
-    <string name="support_tier_3_sub">€25 · huge fuel</string>
-    <string name="support_qr_dock">QR for dock</string>
-    <string name="support_show_cup">Show cup</string>
-    <string name="support_copy_link">Copy link</string>
-    <string name="support_link_copied">Link copied</string>
-    <string name="support_stat_shots_sub">timed with Luxe</string>
-    <string name="support_stat_bags_sub">dialed in · €0</string>
-    <string name="support_stat_zero_ads">0 ads</string>
-    <string name="support_stat_forever">forever</string>
-    <string name="support_stat_offline">100%</string>
-    <string name="support_stat_offline_sub">offline · €0</string>
     <string name="support_milestone">%1$d balanced shots with Luxe — keep the beans flowing?</string>
     <string name="support_milestone_open">Open →</string>
-    <plurals name="support_stat_shots">
-        <item quantity="one">%d shot</item>
-        <item quantity="other">%d shots</item>
-    </plurals>
-    <plurals name="support_stat_bags">
-        <item quantity="one">%d bag</item>
-        <item quantity="other">%d bags</item>
-    </plurals>
 
     <!-- Guest / Airbnb mode (Guest.kt, web/src/guest.ts) -->
     <string name="set_tab_guest">Guests</string>

@@ -1362,44 +1362,20 @@
     <string name="care_descale_2_mini">Použijte 475 ml bílého octa nebo odvápňovací prášek Ninja rozpuštěný v 1,1 l vody.</string>
     <string name="care_descale_3_mini">Pak postupujte podle návodu k Mini: nádoba a proplach se liší od velkého stroje.</string>
     <string name="support_sec">Podpořit Luxe</string>
-    <string name="support_body">Luxe je zdarma, offline a open source — bez reklam a účtů. Pokud ti pomohla vyladit dobrou kávu, můžeš mi koupit balíček zrnek.</string>
-    <string name="support_cta">Kup mi balíček kávy</string>
-    <string name="support_qr_show">Zobrazit QR</string>
-    <string name="support_qr_hide">Skrýt QR</string>
-    <string name="support_qr_hint">Naskenuj svým telefonem pro otevření odkazu.</string>
-    <string name="support_open_failed">Prohlížeč nenalezen — klepni na Zobrazit QR a naskenuj telefonem.</string>
-    <string name="support_eyebrow">Vytvořeno u kávovaru · Ne v zasedačce</string>
-    <string name="support_headline">Žádné předplatné.\nJen dobré espresso.</string>
-    <string name="support_story">Každá kávová aplikace chce měsíční poplatek a tvůj e-mail. Luxe zůstává zdarma, offline a open source — od jednoho nadšence pro lepší ranní kávu. Pokud ti ušetřila balíček zbytečně mletých zrn, pomoz doplnit mou násypku.</string>
+    <string name="support_title">Další kolo platíš ty?</string>
+    <string name="support_body">Luxe je zdarma a zdarma zůstane. Jestli ti zlepšila rána, můžeš mi koupit kávu.</string>
+    <string name="support_cta">Kup mi kávu</string>
+    <string name="support_note">Částku si vybereš na Ko-fi.</string>
+    <string name="support_qr_title">Namiř sem telefon.</string>
+    <string name="support_qr_body">Otevře se Ko-fi, kde si vybereš částku.</string>
+    <string name="support_qr_done">Hotovo</string>
+    <string name="support_thanks_title">Díky.</string>
+    <string name="support_thanks_body">Ko-fi je otevřené v prohlížeči. Vypij si tu svou, než vystydne.</string>
+    <string name="support_back">Zpět do Luxe</string>
+    <string name="support_pour_again">Nalít znovu</string>
     <string name="support_settings_hint">Zdarma, offline a open source — bez reklam a účtů.</string>
-    <string name="support_tier_1_title">Jedno espresso</string>
-    <string name="support_tier_1_sub">3 € · rychlá káva</string>
-    <string name="support_tier_2_title">Balíček zrn</string>
-    <string name="support_tier_2_sub">12 € · drží vývoj v chodu</string>
-    <string name="support_tier_3_title">Výběrová káva</string>
-    <string name="support_tier_3_sub">25 € · velké palivo</string>
-    <string name="support_qr_dock">QR pro dock</string>
-    <string name="support_show_cup">Zobrazit šálek</string>
-    <string name="support_copy_link">Zkopírovat odkaz</string>
-    <string name="support_link_copied">Odkaz zkopírován</string>
-    <string name="support_stat_shots_sub">změřeno s Luxe</string>
-    <string name="support_stat_bags_sub">vyladěno · 0 €</string>
-    <string name="support_stat_zero_ads">0 reklam</string>
-    <string name="support_stat_forever">navždy</string>
-    <string name="support_stat_offline">100%</string>
-    <string name="support_stat_offline_sub">offline · 0 €</string>
     <string name="support_milestone">%1$d vyvážených shotů s Luxe — doplníš zrnka?</string>
     <string name="support_milestone_open">Otevřít →</string>
-    <plurals name="support_stat_shots">
-        <item quantity="one">%d shot</item>
-        <item quantity="few">%d shoty</item>
-        <item quantity="other">%d shotů</item>
-    </plurals>
-    <plurals name="support_stat_bags">
-        <item quantity="one">%d balíček</item>
-        <item quantity="few">%d balíčky</item>
-        <item quantity="other">%d balíčků</item>
-    </plurals>
 
     <!-- Guest / Airbnb mode (Guest.kt, web/src/guest.ts) -->
     <string name="set_tab_guest">Hosté</string>

@@ -1,7 +1,8 @@
 package com.luxe.companion.ui.screens
 
+import android.graphics.RectF
+import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -15,31 +16,40 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -49,47 +59,45 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
 import com.luxe.companion.data.Support
+import com.luxe.companion.kiosk.Kiosk
+import com.luxe.companion.ui.components.CoffeeScene
 import com.luxe.companion.ui.components.Cta
-import com.luxe.companion.ui.components.Ghost
+import com.luxe.companion.ui.components.CupPlace
 import com.luxe.companion.ui.components.H
-import com.luxe.companion.ui.components.Icons
-import com.luxe.companion.ui.components.Lab
 import com.luxe.companion.ui.components.QrCode
 import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.glass
+import com.luxe.companion.ui.components.isSnowSeason
 import com.luxe.companion.ui.components.press
-import com.luxe.companion.ui.components.steel
+import com.luxe.companion.ui.theme.DarkSteel
 import com.luxe.companion.ui.theme.LocalLuxe
 import kotlin.math.PI
 import kotlin.math.sin
-
-private data class CoffeeTier(
-    val titleRes: Int,
-    val subRes: Int,
-    val coffeeFill: Float,
-    val cremaFill: Float,
-)
-
-private val TIERS = listOf(
-    CoffeeTier(R.string.support_tier_1_title, R.string.support_tier_1_sub, 0.36f, 0.14f),
-    CoffeeTier(R.string.support_tier_2_title, R.string.support_tier_2_sub, 0.56f, 0.16f),
-    CoffeeTier(R.string.support_tier_3_title, R.string.support_tier_3_sub, 0.72f, 0.18f),
-)
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Compact circular Home button showing a gift box with a roasted coffee bean gently popping out of the lid.
@@ -204,325 +212,146 @@ fun GiftBeanGlyph(pop: Float = 0.35f, size: Dp = 22.dp, modifier: Modifier = Mod
     }
 }
 
+/** What the words and the button say. */
+private enum class Ask { HOME, QR, THANKS }
+
 /**
- * Standalone "Buy me a bag of coffee" screen (Proposal A — The Countertop Pour):
- * brushed-steel espresso porthole with animated pour & steam, reactive to playful tier cards,
- * live personal stats from the user's local database, and a smooth flip to a dock QR code.
+ * "Buy me a coffee": a shot pours by itself ([CoffeeScene]: snow from December to February, the counter the rest of the
+ * year) and one button leads to Ko-fi, where the amount is chosen. The dock has no browser, so there (or where none
+ * opens) the button turns the words into a QR code for a phone. [active] = false (the shelf is over it) stops the motion.
  */
 @Composable
-fun SupportScreen(vm: LuxeViewModel, onBack: () -> Unit, startQr: Boolean = false) {
+fun SupportScreen(
+    onBack: () -> Unit,
+    active: Boolean = true,
+    startQr: Boolean = false,
+    snow: Boolean = remember { isSnowSeason() },
+) {
     val c = LocalLuxe.current
     val ctx = LocalContext.current
-    val shots by vm.shots.collectAsState()
-    val beans by vm.beans.collectAsState()
-    var tierIdx by rememberSaveable { mutableIntStateOf(1) }
-    var showQr by rememberSaveable { mutableStateOf(startQr) }
-    val tier = TIERS[tierIdx.coerceIn(TIERS.indices)]
+    val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
+    var ask by rememberSaveable { mutableStateOf(if (startQr) Ask.QR else Ask.HOME) }
+    val calm = remember { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
 
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Header: compact back button + reflective eyebrow.
-        Row(
-            Modifier.fillMaxWidth().height(42.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            BackButton(onBack)
-            Lab(stringResource(R.string.support_eyebrow), color = c.acc, maxLines = 1)
+    BoxWithConstraints(Modifier.fillMaxSize().background(if (snow && c.isLight) Color(0xFFB4C1CC) else if (c.isLight) Color(0xFFECEEF0) else Color(0xFF0F1418))) {
+        val w = maxWidth
+        val h = maxHeight
+        val place = remember(w, h, snow) { CupPlace(w.value, h.value, snow) }
+        // Off the main thread: painting the backdrop once takes a moment on the dock's phone.
+        val scene by produceState<CoffeeScene?>(null, w, h, density.density, snow, c.isLight) {
+            value = withContext(Dispatchers.Default) { CoffeeScene(w.value, h.value, density.density, dark = !c.isLight, snow = snow) }
+                .apply { if (calm) still() else pour() }
         }
-
-        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            /* ----- Left stage: steel porthole (animated espresso pour) / dock QR + personal reflection stats ----- */
-            Column(
-                Modifier
-                    .width(268.dp)
-                    .fillMaxHeight()
-                    .glass(24.dp)
-                    .drawBehind {
-                        drawOval(
-                            brush = Brush.radialGradient(
-                                colors = listOf(c.acc.copy(alpha = 0.24f), Color.Transparent),
-                                center = Offset(size.width / 2f, size.height * 0.88f),
-                                radius = size.width * 0.62f,
-                            ),
-                            topLeft = Offset(-size.width * 0.1f, size.height * 0.45f),
-                            size = Size(size.width * 1.2f, size.height * 0.7f),
-                        )
-                    }
-                    .padding(14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    AnimatedContent(
-                        targetState = showQr,
-                        transitionSpec = { fadeIn(tween(240)) togetherWith fadeOut(tween(160)) },
-                        label = "supportStage",
-                    ) { qr ->
-                        if (qr) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                QrCode(Support.URL, 140.dp)
-                                Txt(
-                                    stringResource(R.string.support_qr_hint),
-                                    size = 12.sp,
-                                    color = c.mute,
-                                    align = TextAlign.Center,
-                                    maxLines = 2,
-                                )
-                            }
-                        } else {
-                            EspressoPorthole(
-                                coffeeTarget = tier.coffeeFill,
-                                cremaTarget = tier.cremaFill,
-                                modifier = Modifier.size(164.dp),
-                            )
-                        }
-                    }
-                }
-
-                // Personal reflection stats strip drawn from local DB (falls back to honest zero-ads / offline pills).
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val shotCount = shots.size
-                    val beanCount = beans.size
-                    StatPill(
-                        value = if (shotCount > 0) pluralStringResource(R.plurals.support_stat_shots, shotCount, shotCount)
-                        else stringResource(R.string.support_stat_zero_ads),
-                        caption = stringResource(if (shotCount > 0) R.string.support_stat_shots_sub else R.string.support_stat_forever),
-                        modifier = Modifier.weight(1f),
-                    )
-                    StatPill(
-                        value = if (beanCount > 0) pluralStringResource(R.plurals.support_stat_bags, beanCount, beanCount)
-                        else stringResource(R.string.support_stat_offline),
-                        caption = stringResource(if (beanCount > 0) R.string.support_stat_bags_sub else R.string.support_stat_offline_sub),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-
-            /* ----- Right stage: reflective story, playful cup tiers, liquid-metal CTA + dock QR toggle ----- */
-            Column(
-                Modifier.weight(1f).fillMaxHeight(),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    H(
-                        stringResource(R.string.support_headline),
-                        size = 26.sp,
-                        maxLines = 2,
-                        minSize = 20.sp,
-                    )
-                    Txt(
-                        stringResource(R.string.support_story),
-                        size = 14.sp,
-                        color = c.soft,
-                        lineHeight = 20.sp,
-                        maxLines = 4,
-                        minSize = 12.sp,
-                    )
-                }
-
-                // Interactive visual tier selector (changes cup fill & steam in the porthole).
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TIERS.forEachIndexed { idx, item ->
-                        val selected = idx == tierIdx
-                        val shape = RoundedCornerShape(16.dp)
-                        Column(
-                            Modifier
-                                .weight(1f)
-                                .press { tierIdx = idx; if (showQr) showQr = false }
-                                .clip(shape)
-                                .background(
-                                    if (selected) Brush.linearGradient(
-                                        listOf(c.acc.copy(alpha = 0.22f), c.acc.copy(alpha = 0.06f)),
-                                    ) else Brush.linearGradient(listOf(c.chip, c.chip)),
-                                )
-                                .border(1.dp, if (selected) c.acc else c.glassBd, shape)
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            Txt(
-                                stringResource(item.titleRes),
-                                size = 14.sp,
-                                weight = FontWeight.Bold,
-                                color = if (selected) c.acc else c.ink,
-                                maxLines = 1,
-                                minSize = 11.sp,
-                            )
-                            Txt(
-                                stringResource(item.subRes),
-                                size = 12.sp,
-                                color = c.mute,
-                                maxLines = 1,
-                                minSize = 10.sp,
-                            )
-                        }
-                    }
-                }
-
-                // Bottom actions: liquid-metal ring CTA + dock QR toggle.
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Cta(
-                        stringResource(R.string.support_cta),
-                        Modifier.weight(1f),
-                        height = 52.dp,
-                    ) { Support.openInBrowser(ctx) }
-                    Ghost(
-                        stringResource(if (showQr) R.string.support_show_cup else R.string.support_qr_dock),
-                        height = 52.dp,
-                        icon = if (showQr) Icons.Espresso else Icons.Wifi,
-                    ) { showQr = !showQr }
-                }
+        val shown by animateFloatAsState(if (scene != null) 1f else 0f, tween(400), label = "scene")
+        var frame by remember { mutableLongStateOf(0L) }
+        LaunchedEffect(scene, active) {
+            val s = scene ?: return@LaunchedEffect
+            if (calm || !active) return@LaunchedEffect
+            var last = 0L
+            while (true) withFrameNanos { now ->
+                if (last != 0L) s.step(((now - last) / 1e9f).coerceIn(0f, .05f))
+                last = now
+                frame = now
             }
         }
-    }
-}
+        fun rectOf(x: LayoutCoordinates) = x.boundsInParent().let { r ->
+            RectF(r.left / density.density, r.top / density.density, r.right / density.density, r.bottom / density.density)
+        }
+        var words by remember { mutableStateOf<RectF?>(null) }
+        var button by remember { mutableStateOf<RectF?>(null) }
+        SideEffect { scene?.let { it.quiet = words; it.button = button } }
 
-@Composable
-private fun StatPill(value: String, caption: String, modifier: Modifier = Modifier) {
-    val c = LocalLuxe.current
-    val shape = RoundedCornerShape(12.dp)
-    Column(
-        modifier
-            .clip(shape)
-            .background(c.chip)
-            .border(1.dp, c.line, shape)
-            .padding(horizontal = 8.dp, vertical = 7.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(1.dp),
-    ) {
-        Txt(value, size = 14.sp, weight = FontWeight.Bold, color = c.ink, maxLines = 1, minSize = 11.sp)
-        Txt(caption, size = 11.sp, color = c.mute, maxLines = 1, minSize = 9.sp)
-    }
-}
+        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = shown }) {
+            frame
+            scene?.draw(drawContext.canvas.nativeCanvas)
+        }
 
-/**
- * Brushed stainless-steel circular porthole housing a live espresso pour, rising crema wisps,
- * and a glass cup whose level smoothly reacts to the chosen tier.
- */
-@Composable
-private fun EspressoPorthole(coffeeTarget: Float, cremaTarget: Float, modifier: Modifier = Modifier) {
-    val c = LocalLuxe.current
-    val coffeeFill by animateFloatAsState(coffeeTarget, tween(480, easing = FastOutSlowInEasing), label = "coffeeFill")
-    val cremaFill by animateFloatAsState(cremaTarget, tween(480, easing = FastOutSlowInEasing), label = "cremaFill")
-    val inf = rememberInfiniteTransition(label = "pourAnim")
-    val steamPhase by inf.animateFloat(
-        0f, 1f, infiniteRepeatable(tween(3400, easing = LinearEasing), RepeatMode.Restart), label = "steam",
-    )
-    val streamPulse by inf.animateFloat(
-        0.78f, 1.12f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "stream",
-    )
-
-    Box(modifier.steel().padding(6.dp), contentAlignment = Alignment.Center) {
+        // A tap on the cup pours again.
+        val again = stringResource(R.string.support_pour_again)
         Box(
             Modifier
-                .fillMaxSize()
-                .clip(CircleShape)
-                .background(Brush.radialGradient(listOf(c.faceA, c.faceB))),
-        ) {
-            Canvas(Modifier.fillMaxSize()) {
-                val w = size.width
-                val h = size.height
-                val cx = w / 2f
-
-                // Cup geometry centered near bottom of porthole.
-                val cupW = w * 0.46f
-                val cupH = h * 0.44f
-                val cupLeft = cx - cupW / 2f
-                val cupTop = h * 0.44f
-                val cupBottom = cupTop + cupH
-
-                // Rising curved crema aroma wisps above the cup.
-                val wispOffsets = listOf(-0.15f, 0.01f, 0.15f)
-                wispOffsets.forEachIndexed { i, dx ->
-                    val p = (steamPhase + i * 0.33f) % 1f
-                    val alpha = sin(p * PI).toFloat() * 0.48f
-                    val wx = cx + w * dx
-                    val wy = cupTop - h * 0.03f - p * h * 0.22f
-                    val wisp = Path().apply {
-                        moveTo(wx, wy + h * 0.12f)
-                        cubicTo(
-                            wx - w * 0.035f, wy + h * 0.08f,
-                            wx + w * 0.045f, wy + h * 0.04f,
-                            wx + w * 0.01f, wy,
-                        )
+                .offset((place.x - place.cupH * .7f).dp, (place.y - place.cupH * 1.2f).dp)
+                .size((place.cupH * 1.4f).dp, (place.cupH * 1.3f).dp)
+                .semantics { contentDescription = again }
+                .pointerInput(scene) {
+                    detectTapGestures {
+                        if (!calm) scene?.pour(gust = true)
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     }
-                    drawPath(
-                        wisp,
-                        color = c.acc.copy(alpha = alpha),
-                        style = Stroke(w * 0.018f, cap = StrokeCap.Round),
-                    )
-                }
+                },
+        )
 
-                // Liquid fill inside cup (coffee + rich crema cap).
-                val totalFrac = (coffeeFill + cremaFill).coerceIn(0.1f, 0.94f)
-                val fillTop = cupBottom - cupH * totalFrac
-                val cremaH = cupH * cremaFill
-
-                // Espresso pour stream from top into crema surface.
-                val streamW = w * 0.026f * streamPulse
-                drawLine(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(Color(0xFF5A2F12), Color(0xFFC57E2D), Color(0xFFF0C27B)),
-                        startY = 0f,
-                        endY = fillTop + cremaH * 0.35f,
-                    ),
-                    start = Offset(cx, 0f),
-                    end = Offset(cx, fillTop + cremaH * 0.35f),
-                    strokeWidth = streamW,
-                    cap = StrokeCap.Round,
-                )
-
-                // Cup vessel shape; clip liquid flush to its walls and curved bottom.
-                val cupPath = Path().apply {
-                    moveTo(cupLeft, cupTop)
-                    lineTo(cupLeft, cupBottom - cupW * 0.28f)
-                    quadraticTo(cupLeft, cupBottom, cupLeft + cupW * 0.28f, cupBottom)
-                    lineTo(cupLeft + cupW * 0.72f, cupBottom)
-                    quadraticTo(cupLeft + cupW, cupBottom, cupLeft + cupW, cupBottom - cupW * 0.28f)
-                    lineTo(cupLeft + cupW, cupTop)
-                    close()
+        // On snow the button keeps its dark core in both themes.
+        val cutout = WindowInsets.displayCutout.asPaddingValues().calculateStartPadding(LayoutDirection.Ltr)
+        val left = maxOf(64.dp, cutout + 24.dp)
+        Box(Modifier.offset(maxOf(20.dp, cutout + 8.dp), 20.dp)) { BackButton(onBack) }
+        Box(
+            Modifier
+                .padding(start = left)
+                .size(minOf(w * .47f, 430.dp), (place.horizon - h.value * .09f).dp)
+                .padding(top = 72.dp)
+                .onGloballyPositioned { words = rectOf(it) },
+        ) {
+            AnimatedContent(
+                ask, Modifier.fillMaxSize(), transitionSpec = { fadeIn(tween(350, delayMillis = 80)) togetherWith fadeOut(tween(200)) }, label = "ask",
+            ) { a ->
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomStart) {
+                    when (a) {
+                        Ask.HOME -> Words(R.string.support_title, R.string.support_body)
+                        Ask.THANKS -> Words(R.string.support_thanks_title, R.string.support_thanks_body)
+                        Ask.QR -> Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                            QrCode(Support.URL, 156.dp)
+                            Words(R.string.support_qr_title, R.string.support_qr_body, size = 28.sp)
+                        }
+                    }
                 }
-                drawPath(cupPath, c.track.copy(alpha = 0.50f))
-                val coffeeTop = fillTop + cremaH
-                clipPath(cupPath) {
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            listOf(Color(0xFF7B431A), Color(0xFF47230D), Color(0xFF241106)),
-                            startY = coffeeTop,
-                            endY = cupBottom,
-                        ),
-                        topLeft = Offset(cupLeft, coffeeTop - 1f),
-                        size = Size(cupW, (cupBottom - coffeeTop + 2f).coerceAtLeast(0f)),
-                    )
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            listOf(Color(0xFFF2C885), Color(0xFFC47A2A)),
-                            startY = fillTop,
-                            endY = coffeeTop,
-                        ),
-                        topLeft = Offset(cupLeft, fillTop),
-                        size = Size(cupW, cremaH + 1f),
-                    )
-                }
-
-                // Cup glass rim outline (open top).
-                val rimPath = Path().apply {
-                    moveTo(cupLeft, cupTop)
-                    lineTo(cupLeft, cupBottom - cupW * 0.28f)
-                    quadraticTo(cupLeft, cupBottom, cupLeft + cupW * 0.28f, cupBottom)
-                    lineTo(cupLeft + cupW * 0.72f, cupBottom)
-                    quadraticTo(cupLeft + cupW, cupBottom, cupLeft + cupW, cupBottom - cupW * 0.28f)
-                    lineTo(cupLeft + cupW, cupTop)
-                }
-                drawPath(rimPath, c.edge, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
         }
+        Column(Modifier.offset(left, (place.horizon - 10).dp).width(300.dp)) {
+            CompositionLocalProvider(LocalLuxe provides if (snow) DarkSteel else c) {
+                Cta(
+                    stringResource(
+                        when (ask) {
+                            Ask.HOME -> R.string.support_cta
+                            Ask.QR -> R.string.support_qr_done
+                            Ask.THANKS -> R.string.support_back
+                        },
+                    ),
+                    Modifier.fillMaxWidth().onGloballyPositioned {
+                        // Inside the column: its own place plus the column's.
+                        val at = rectOf(it)
+                        button = at.apply { offset(left.value, place.horizon - 10) }
+                    },
+                ) {
+                    scene?.shake()
+                    ask = when (ask) {
+                        Ask.HOME -> if (!Kiosk.isOwner(ctx) && Support.openInBrowser(ctx)) Ask.THANKS else Ask.QR
+                        Ask.QR -> Ask.HOME
+                        Ask.THANKS -> Ask.THANKS.also { onBack() }
+                    }
+                }
+            }
+            val note by animateFloatAsState(if (ask == Ask.HOME) 1f else 0f, tween(350), label = "note")
+            Txt(
+                stringResource(R.string.support_note), Modifier.fillMaxWidth().padding(top = 12.dp).graphicsLayer { alpha = note },
+                size = 14.sp, color = if (snow) Color(0xFF1B242B) else c.soft, align = TextAlign.Center, maxLines = 1, minSize = 12.sp,
+            )
+        }
+
+        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = shown }) {
+            frame
+            scene?.drawFront(drawContext.canvas.nativeCanvas)
+        }
+    }
+}
+
+@Composable
+private fun Words(title: Int, body: Int, size: TextUnit = 36.sp) {
+    val c = LocalLuxe.current
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        H(stringResource(title), size = size, maxLines = 2, minSize = 24.sp)
+        Txt(stringResource(body), size = 17.sp, color = if (c.isLight) Color(0xFF2F3840) else Color(0xFFD3D8DC), lineHeight = 24.sp, maxLines = 4, minSize = 14.sp)
     }
 }
 

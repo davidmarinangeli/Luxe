@@ -124,7 +124,7 @@ export function App() {
 
   return (
     <div class={`app ${showTabs ? 'with-tabs' : ''}`} key={lang}>
-      {route.name !== 'setup' ? <TabBar tab={tab} onTab={(k) => go(k === 'log' || k === 'beans' || k === 'care' ? { name: k } : { name: 'home' }, true)} labels={{ drinks: t('nav_drinks'), beans: t('nav_beans'), log: t('nav_log'), care: t('nav_care') }} /> : null}
+      {route.name !== 'setup' && route.name !== 'support' ? <TabBar tab={tab} onTab={(k) => go(k === 'log' || k === 'beans' || k === 'care' ? { name: k } : { name: 'home' }, true)} labels={{ drinks: t('nav_drinks'), beans: t('nav_beans'), log: t('nav_log'), care: t('nav_care') }} /> : null}
       {route.name === 'setup' && (
         <Setup model={model} region={region} lang={lang} onLang={switchLang} onRegion={setRegion}
           onPick={(m) => { const first = !model; setModel(m); if (first) go({ name: 'home' }, true); }}
@@ -147,7 +147,7 @@ export function App() {
       {route.name === 'import' && <ImportDrink key={route.code} p={p} code={route.code} go={go} />}
       {route.name === 'mine' && <MyDrinkEditor key={`${route.id}-${route.page}`} p={p} id={route.id} page={route.page} go={go} />}
       {route.name === 'beans' && <Beans key={`${route.edit}-${route.id}`} p={p} edit={route.edit} id={route.id} go={go} />}
-      {route.name === 'support' && <Support go={go} />}
+      {route.name === 'support' && <Support go={go} dark={theme !== 'light'} />}
       {shelf ? <Shelf p={p} onWake={wake} /> : null}
     </div>
   );

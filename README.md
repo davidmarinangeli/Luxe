@@ -261,7 +261,7 @@ If you'd like to refine an existing translation or add another language (Dutch, 
 
 ## Support Luxe
 
-Luxe is free, offline and open source — no accounts, no ads, no paywalls. If it helped you dial in a good cup, you can **[buy me a bag of coffee](https://ko-fi.com/davidmarinangeli)** (totally optional).
+Luxe is free, offline and open source — no accounts, no ads, no paywalls. If it helped you dial in a good cup, you can **[buy me a coffee](https://ko-fi.com/davidmarinangeli)** (totally optional).
 
 ---
 

@@ -3,11 +3,9 @@ package com.luxe.companion.data
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
-import com.luxe.companion.R
 
 /**
- * Optional voluntary tip link ("Buy me a bag of coffee").
+ * Optional voluntary tip link ("Buy me a coffee").
  *
  * Change [URL] here to point to your live Ko-fi, Buy Me a Coffee, GitHub Sponsors, or PayPal.me page,
  * then run `./gradlew testDebugUnitTest -Pwebdata` so the web app picks up the exact same link.
@@ -31,19 +29,13 @@ object Support {
         isValidUrl(url) && balancedCount >= MILESTONE_BALANCED && settings[NUDGE_KEY] != "dismissed"
 
     /**
-     * Opens [url] in the system browser. [ctx] may be the locale-wrapped context from
+     * Opens [url] in the system browser; false when there is none (the screen shows the QR then). [ctx] may be the locale-wrapped context from
      * createConfigurationContext (not an Activity), so [Intent.FLAG_ACTIVITY_NEW_TASK] is always set.
      */
     fun openInBrowser(ctx: Context, url: String = URL): Boolean {
         if (!isValidUrl(url)) return false
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        return runCatching {
-            ctx.startActivity(intent)
-            true
-        }.getOrElse {
-            Toast.makeText(ctx, ctx.getString(R.string.support_open_failed), Toast.LENGTH_SHORT).show()
-            false
-        }
+        return runCatching { ctx.startActivity(intent) }.isSuccess
     }
 }

@@ -1,42 +1,17 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { LANGS, setLang, t, tp } from './i18n';
+import { isSnowSeason } from './coffeescene';
+import { LANGS, setLang, t } from './i18n';
 import { M } from './machine';
-import { SUPPORT_NUDGE_KEY, shouldShowMilestone, supportUrl } from './screens/support';
+import { SUPPORT_NUDGE_KEY, cupPlace, shouldShowMilestone, supportUrl } from './screens/support';
 import { set } from './store';
 
 const SUPPORT_KEYS = [
-  'support_sec',
-  'support_body',
-  'support_cta',
-  'support_eyebrow',
-  'support_headline',
-  'support_story',
-  'support_settings_hint',
-  'support_tier_1_title',
-  'support_tier_1_sub',
-  'support_tier_2_title',
-  'support_tier_2_sub',
-  'support_tier_3_title',
-  'support_tier_3_sub',
-  'support_qr_dock',
-  'support_show_cup',
-  'support_copy_link',
-  'support_link_copied',
-  'support_stat_shots_sub',
-  'support_stat_bags_sub',
-  'support_stat_zero_ads',
-  'support_stat_forever',
-  'support_stat_offline',
-  'support_stat_offline_sub',
-  'support_milestone',
-  'support_milestone_open',
-  'support_qr_show',
-  'support_qr_hide',
-  'support_qr_hint',
-  'support_open_failed',
+  'support_sec', 'support_settings_hint', 'support_title', 'support_body', 'support_cta', 'support_note',
+  'support_qr_title', 'support_qr_body', 'support_qr_done', 'support_thanks_title', 'support_thanks_body',
+  'support_back', 'support_pour_again', 'support_milestone', 'support_milestone_open',
 ];
 
-describe('Support ("Buy me a bag of coffee" — Proposal A)', () => {
+describe('Support ("Buy me a coffee")', () => {
   beforeEach(() => {
     set(SUPPORT_NUDGE_KEY, '');
   });
@@ -56,7 +31,7 @@ describe('Support ("Buy me a bag of coffee" — Proposal A)', () => {
     expect(shouldShowMilestone(3)).toBe(false);
   });
 
-  it('has all support strings and plurals translated in every locale', () => {
+  it('has all support strings translated in every locale', () => {
     for (const lang of LANGS) {
       setLang(lang);
       for (const k of SUPPORT_KEYS) {
@@ -64,11 +39,26 @@ describe('Support ("Buy me a bag of coffee" — Proposal A)', () => {
         expect(val, `${lang}.${k}`).not.toBe(k);
         expect(val.trim().length, `${lang}.${k}`).toBeGreaterThan(0);
       }
-      for (const n of [1, 3, 14]) {
-        expect(tp('support_stat_shots', n), `${lang}.shots.${n}`).toContain(String(n));
-        expect(tp('support_stat_bags', n), `${lang}.bags.${n}`).toContain(String(n));
-      }
     }
     setLang('en');
+  });
+
+  it('snows from December to February only', () => {
+    const months = Array.from({ length: 12 }, (_, m) => isSnowSeason(new Date(2026, m, 15)));
+    expect(months.flatMap((on, m) => (on ? [m + 1] : []))).toEqual([1, 2, 12]);
+  });
+
+  it('keeps the cup, the spouts and the words apart on every screen size', () => {
+    for (const [w, h] of [[320, 568], [360, 640], [393, 852], [430, 932], [768, 1024]] as const) {
+      const top = h - 300, g = cupPlace(w, h, top, false, true);
+      expect(g.cup.y, `${w}x${h}`).toBeLessThan(top);
+      expect(g.cup.h * 2, `${w}x${h}`).toBeLessThan(w); // the lock collar is about two cups wide
+      expect(g.spoutY, `${w}x${h}`).toBeGreaterThan(0);
+    }
+    for (const [w, h] of [[667, 375], [829, 393], [1024, 768], [1920, 1080]] as const) {
+      const g = cupPlace(w, h, 0, true, true);
+      expect(g.cup.x - g.cup.h * 1.05, `${w}x${h}`).toBeGreaterThan(w * .54);
+      expect(g.ground, `${w}x${h}`).toBeLessThan(g.cup.y);
+    }
   });
 });

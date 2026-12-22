@@ -270,7 +270,9 @@ class MainActivity : ComponentActivity() {
                     // The drink editor takes the whole screen (owner, 2026-12-15: "the space must be maximised"); the
                     // inset keeps it clear of the notch.
                     val editing = route.startsWith("mydrink/")
-                    if (!editing && !guestOn) NavRail(section, labels, onSecret = { Kiosk.leave(this@MainActivity) }) { s ->
+                    // "Buy me a coffee" is one picture from edge to edge; it clears the notch by itself.
+                    val fullBleed = route == "support"
+                    if (!editing && !fullBleed && !guestOn) NavRail(section, labels, onSecret = { Kiosk.leave(this@MainActivity) }) { s ->
                         home()
                         when (s) {
                             Section.DRINKS -> Unit
@@ -293,7 +295,10 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .padding(start = start, top = 16.dp, end = maxOf(20.dp, cutoutEnd + 8.dp), bottom = 16.dp),
+                            .then(
+                                if (fullBleed) Modifier
+                                else Modifier.padding(start = start, top = 16.dp, end = maxOf(20.dp, cutoutEnd + 8.dp), bottom = 16.dp),
+                            ),
                         enterTransition = { fadeIn(tween(160)) },
                         exitTransition = { fadeOut(tween(90)) },
                         popEnterTransition = { fadeIn(tween(160)) },
@@ -372,7 +377,7 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         composable("support") {
-                            SupportScreen(vm, onBack = { nav.popBackStack() })
+                            SupportScreen(onBack = { nav.popBackStack() }, active = !shelf)
                         }
                         composable("setup") { SetupScreen(vm, onExit = { home() }, onAddBean = { home(); beansRoute() }) }
                         composable(
