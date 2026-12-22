@@ -194,11 +194,11 @@ fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}, onSettings: () -> Un
                 MenuRow(5, R.string.h05, "NO")
                 val hardness: () -> Unit = { vm.put(CareKeys.HD, (((hd ?: -1) + 1) % 6).toString()) }
                 val frothTemp: () -> Unit = { cycle(CareKeys.h(7), listOf("LO", "M", "HI"), "M") }
-                if (profile.isMini) {
-                    // Mini menu (ES301UK / ES350UK guides): _h06 froth temperature, _h07 hardness, _h08 froth volume
-                    // (Mini Plus only). Brew temperature is the TEMP/STRENGTH button. The froth temperature keeps its
+                if (profile.hasTempButton) {
+                    // Minis and ES701 (ES301UK / ES350UK / ES701UK guides): _h06 froth temperature, _h07 hardness,
+                    // _h08 froth volume (Mini Plus only). Brew temperature is the TEMP/STRENGTH button. The froth temperature keeps its
                     // full-size key, so switching machines does not lose it.
-                    val plus = profile.frothMode == FrothMode.AUTO
+                    val plus = profile.isMini && profile.frothMode == FrothMode.AUTO
                     MenuRow(6, R.string.h07, s[CareKeys.h(7)] ?: "M", onClick = frothTemp)
                     MenuRow(7, R.string.h08, hd?.let { "hd $it" } ?: "—", last = !plus, onClick = hardness)
                     if (plus) {
@@ -332,7 +332,7 @@ private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, o
                 }
                 else -> {
                     add(stringResource(R.string.care_menu_1))
-                    add(stringResource(R.string.care_menu_2))
+                    add(if (profile.hasTempButton) stringResource(R.string.care_menu_2_mini, 7) else stringResource(R.string.care_menu_2))
                 }
             }
             add(stringResource(R.string.care_menu_3))

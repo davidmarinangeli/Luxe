@@ -844,13 +844,11 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
                     RStep(stringResource(R.string.gs_froth_type), stringResource(R.string.gs_froth_type_detail, stringResource(d.froth!!.nameRes)), video = RecipeClip.MILK_TYPE),
                     RStep(
                         stringResource(if (mini) R.string.gs_froth_go_plus else R.string.gs_froth_go),
-                        stringResource(
-                            when {
-                                d.froth == Froth.COLD_FOAM -> R.string.gs_froth_go_cold
-                                mini -> R.string.gs_froth_go_detail_plus
-                                else -> R.string.gs_froth_go_detail
-                            },
-                        ),
+                        when {
+                            d.froth == Froth.COLD_FOAM -> stringResource(R.string.gs_froth_go_cold)
+                            mini -> stringResource(R.string.gs_froth_go_detail_plus)
+                            else -> profile.codes(stringResource(R.string.gs_froth_go_detail))
+                        },
                         froth = true,
                     ),
                 )

@@ -78,6 +78,9 @@ everything is still open.
   Care shows the Mini rows and how to open the menu (ES301: hold DESCALE; Plus: MENU). ES301 manual-wand steps follow
   IB301 (PRE-HEAT, STEAM/BREW valve, 5–7 / 8–12 s). Minis hide the setup guide and the water filter card (full-size
   procedures). Renders: `-Pscreens=m301eu_care,m352eu_froth_go,m301us_filter,…` (prefix `m<model><eu|us>_`).
+- ES701 Pro temperatures (2026-12-22, Reddit report, `docs/es701-pro-facts.md`): like the Minis, brew temperature is the
+  TEMP/STRENGTH button (hold 3 s), _h06 is froth temperature, _h07 hardness, no _h08. Key on `profile.hasTempButton`, not
+  `isMini`, for anything about these codes. ES501 still VERIFY. Renders `-Pscreens=m701eu_care,…`.
 - Menu "B · Shelf" (2026-12-21, owner chose B on https://claude.ai/artifact/49RW3VBjnAep4ys38vW38c; `MenuPanel` in
   `MenuScreen.kt`, web `screens/menu.tsx`): switch "My inventory N | All N" (setting `menu.all` "1"/"0"; unset = All while no
   `inv.<id>` key exists, and the first opening of the Menu stores that), round inventory button, kind chips. Compact cells

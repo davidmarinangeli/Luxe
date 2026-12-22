@@ -60,14 +60,14 @@ americano, so the app offers none on a Mini.
 Open: ES301 hold DESCALE 3 s (IB301); Mini Plus press MENU, press again to leave (IG350). Turn the centre dial,
 START BREW to select.
 
-| Code | Mini / Mini Plus | Full-size (for comparison) |
+| Code | Mini / Mini Plus | ES601 (for comparison; the ES701 Pro is in `es701-pro-facts.md`) |
 | --- | --- | --- |
 | _h01–_h05 | beeps, eco, recommended grind, Barista Assist reset, factory reset | same |
 | _h06 | **froth temperature** LO / M / HI | brew temperature |
 | _h07 | **water hardness** hd 0–5 | froth temperature |
 | _h08 | froth volume + ON / OFF (Mini Plus only) | water hardness |
 
-`MachineProfile.codes()` rewrites full-size texts on a Mini (_h06 → TEMP, _h07 → _h06).
+`MachineProfile.codes()` rewrites ES601 texts on a Mini and on the ES701 (_h06 → TEMP, _h07 → _h06).
 
 ## Milk
 
