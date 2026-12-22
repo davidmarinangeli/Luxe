@@ -2,15 +2,31 @@
 // public web page but not in an app that is in no app store, so the phone app only ever links to the page itself.
 import type { Profile } from './machine';
 
-/** The owner's Amazon.it affiliate tag ("something-21"). Empty = plain links, no affiliate wording. */
-export const AMAZON_TAG: string = '';
-
 export type GearId = 'filter' | 'clean' | 'descale' | 'scale';
-/** Amazon.it product codes (ASIN), checked by the owner. Without one the item keeps its advice and shows no link. */
-export const ASIN: Record<GearId, string> = { filter: '', clean: '', descale: '', scale: '' };
+type Store = {
+  host: string;
+  /** The owner's affiliate tag in this store's programme ("something-21" in Italy, "-20" in the US). Empty = plain links. */
+  tag: string;
+  /** Product codes in this store, checked by the owner. Without one the item keeps its advice and shows no link. */
+  asin: Partial<Record<GearId, string>>;
+};
+/**
+ * Two stores: Italy, and Amazon.com for everyone else. Amazon's OneLink (set in the US account, nothing to do here) sends
+ * an Amazon.com link on to the visitor's own store and credits the owner there.
+ */
+export const STORES: Record<'it' | 'us', Store> = {
+  it: { host: 'www.amazon.it', tag: '', asin: {} },
+  us: { host: 'www.amazon.com', tag: '', asin: {} },
+};
 
-export const amazonUrl = (asin: string, tag = AMAZON_TAG) =>
-  /^[A-Z0-9]{10}$/.test(asin) ? `https://www.amazon.it/dp/${asin}${tag ? `?tag=${encodeURIComponent(tag)}` : ''}` : '';
+/** Where the visitor is, by their clock's time zone: the page asks nothing and sends nothing. */
+export const storeFor = (timeZone: string): Store =>
+  (/^Europe\/(Rome|San_Marino|Vatican)$/.test(timeZone) ? STORES.it : STORES.us);
+
+export const amazonUrl = (store: Store, id: GearId) => {
+  const asin = store.asin[id] ?? '';
+  return /^[A-Z0-9]{10}$/.test(asin) ? `https://${store.host}/dp/${asin}${store.tag ? `?tag=${encodeURIComponent(store.tag)}` : ''}` : '';
+};
 
 /** No Mini guide lists a water filter (docs/luxe-mini-facts.md). */
 export const gearFor = (p: Pick<Profile, 'isMini'>): GearId[] => (p.isMini ? ['clean', 'descale', 'scale'] : ['filter', 'clean', 'descale', 'scale']);

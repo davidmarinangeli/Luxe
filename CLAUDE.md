@@ -358,7 +358,9 @@ everything is still open.
 - What to buy (2026-12-22, `web/gear.html`, `web/src/gear.ts`, `data/Gear.kt`): a page of the site, outside the app, with the water
   filter, cleaning tablets, descaler (and the manual's vinegar) and the Huajun scale. Care's job pages link to it ("What to buy"; the
   dock shows a QR). Amazon allows affiliate links on a public web page but not in an app that is in no app store: never put a shop
-  link in the APK. `AMAZON_TAG` and `ASIN` in `gear.ts`: an item without a code shows no link; without a tag the links are plain.
+  link in the APK. `STORES` in `gear.ts` holds tag + product codes for Amazon.it (visitors in
+  Italy, by time zone) and Amazon.com (everyone else; Amazon's OneLink, set in the US account, passes them to their own store). An
+  item without a code shows no link; without a tag the links are plain.
   With a tag every link says "Ad · affiliate link" and the page carries Amazon's own sentence.
 - Cloud builds: `./gradlew assembleRelease -Ptwin` makes "Luxe test" (`com.luxe.companion.test`), which installs
   next to the dock's app: a cloud build is signed with another debug key, so it cannot update the real app (the
