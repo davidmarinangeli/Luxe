@@ -1049,6 +1049,7 @@
     <string name="set_cta">Estilo metálico de botones</string>
     <string name="set_cta_ring">Aro líquido</string>
     <string name="set_cta_turned">Acero torneado</string>
+    <string name="set_sounds">Sonidos de la app</string>
     <string name="set_audio_sec">Detección de audio</string>
     <string name="set_mic_perm">Permiso de micrófono</string>
     <string name="set_mic_ok">Concedido</string>

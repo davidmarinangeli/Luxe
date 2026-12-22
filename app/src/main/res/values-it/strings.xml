@@ -1049,6 +1049,7 @@
     <string name="set_cta">Stile pulsanti</string>
     <string name="set_cta_ring">Anello liquido</string>
     <string name="set_cta_turned">Acciaio tornito</string>
+    <string name="set_sounds">Suoni dell\'app</string>
     <string name="set_audio_sec">Rilevamento audio</string>
     <string name="set_mic_perm">Permesso microfono</string>
     <string name="set_mic_ok">Attivo</string>

@@ -258,6 +258,7 @@ object AppPrefs {
     const val AUDIO_PUMP = "audio.pump" // "on" | "off"
     const val AUDIO_GRIND = "audio.grind" // "on" | "off"
     const val AUDIO_BEEP = "audio.beep" // "on" | "off"
+    const val SOUNDS = "sound.on" // "on" | "off"
     const val AI_SHOT = "ai.shot" // "on" | "off"
     const val DOCK_SHELF = "dock.shelf" // "on" | "off"
     const val DOCK_SHELF_MIN = "dock.shelf_min" // "5" | "10" | "30"
@@ -305,6 +306,7 @@ object AppPrefs {
     fun audioPumpOn(s: Map<String, String>): Boolean = s[AUDIO_PUMP] != "off"
     fun audioGrindOn(s: Map<String, String>): Boolean = s[AUDIO_GRIND] != "off"
     fun audioBeepOn(s: Map<String, String>): Boolean = s[AUDIO_BEEP] != "off"
+    fun soundsOn(s: Map<String, String>): Boolean = s[SOUNDS] != "off"
     fun aiShotOn(s: Map<String, String>): Boolean = s[AI_SHOT] != "off"
     fun shelfOn(s: Map<String, String>): Boolean = s[DOCK_SHELF] != "off"
     fun shelfMinutes(s: Map<String, String>): Int = s[DOCK_SHELF_MIN]?.toIntOrNull()?.coerceIn(1, 120) ?: 10
