@@ -131,6 +131,9 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.layout.Spacer
 import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
+import com.luxe.companion.ui.components.LocalScale
+import com.luxe.companion.ui.components.ScalePill
+import com.luxe.companion.ui.components.ScaleRow
 import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.Lab
 import com.luxe.companion.ui.components.Txt
@@ -258,6 +261,7 @@ fun BrewScreen(
     }
 
     val clipName = BREW_CLIPS[step - 1]
+    val weigh = LocalScale.current
     val clipRev = ClipAssets.revision
     val clipAvailable = remember(profile.model, clipName, clipRev) { ClipAssets.hasClip(ctx, profile.model, clipName) }
     var playing by remember(step, clipAvailable) {
@@ -307,6 +311,7 @@ fun BrewScreen(
                     }
                 }
             }
+            if (weigh?.pill == true) ScalePill(weigh)
         }
         Row(Modifier.fillMaxWidth().weight(1f)) {
             /* ----- the steps, top to bottom like the guide itself: the open one glows ----- */
@@ -346,7 +351,7 @@ fun BrewScreen(
                     }
                 } else null,
                 ear = when (step) {
-                    GRIND_STEP -> { { GrindEar(vm) } }
+                    GRIND_STEP -> { { if (weigh?.pill == false) ScaleRow(weigh) else GrindEar(vm) } }
                     last -> { { PumpEar(vm) } }
                     else -> null
                 },

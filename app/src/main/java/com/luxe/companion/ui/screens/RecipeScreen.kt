@@ -101,6 +101,9 @@ import com.luxe.companion.ui.components.BackNext
 import com.luxe.companion.ui.components.DrinkGlass
 import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
+import com.luxe.companion.ui.components.LocalScale
+import com.luxe.companion.ui.components.ScalePill
+import com.luxe.companion.ui.components.ScaleRow
 import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.Lab
 import com.luxe.companion.ui.components.Layer
@@ -229,7 +232,8 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
             }
         }
     }
-    val fills = spec.layers.indices.map { i -> if (showcase) 1f else if (draining) 0f else if (pours[i] <= cur) 1f else 0f }
+    val weigh = LocalScale.current
+    val fills = spec.layers.indices.map { i -> if (showcase) 1f else if (draining) 0f else if (weigh?.pill == false && pours[i] == cur) (weigh.value / weigh.target!!).toFloat() else if (pours[i] <= cur) 1f else 0f }
     val glowAt = if (showcase || draining) -1 else pours.indices.lastOrNull { pours[it] == cur } ?: -1
 
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -336,6 +340,7 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
                         listOf(stringResource(R.string.rc_double), stringResource(R.string.rc_single)),
                         if (single) 1 else 0,
                     ) { single = it == 1 }
+                    if (weigh?.pill == true) { Spacer(Modifier.width(10.dp)); ScalePill(weigh) }
                 }
             }
             val scroll = rememberScrollState()
@@ -361,7 +366,7 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
                                 onBack = if (cur > 0) { { step = cur - 1 } } else null,
                                 onGuide = { base?.let { vm.recipeFor = recipe; onGuide(it) } },
                                 onNext = ::forward,
-                                ear = if (s.froth) { { FrothEar(vm) } } else null,
+                                ear = if (s.froth) { { FrothEar(vm) } } else if (weigh?.pill == false) { { ScaleRow(weigh) } } else null,
                             )
                             else -> UpcomingStep(i + 1, s.title) { if (showcase) showcase = false; step = i }
                         }

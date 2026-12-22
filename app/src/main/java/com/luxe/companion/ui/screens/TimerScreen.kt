@@ -69,6 +69,10 @@ import com.luxe.companion.ui.components.drinkName
 import com.luxe.companion.ui.components.EarRow
 import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
+import com.luxe.companion.ui.components.LocalScale
+import com.luxe.companion.ui.components.ScalePill
+import com.luxe.companion.ui.components.ScaleRow
+import com.luxe.companion.ui.components.ScaleYield
 import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.DimReason
 import com.luxe.companion.data.Coach
@@ -129,6 +133,7 @@ fun TimerScreen(
     val c = LocalLuxe.current
     val drink = setup.drink
     val phase = vm.phase
+    val scale = LocalScale.current
     val target = setup.targetMl
     val timed = drink.kind == DrinkKind.ESPRESSO // the community window is about espresso shots only
 
@@ -147,6 +152,7 @@ fun TimerScreen(
         Tag(setup.grindUsed.toString(), stringResource(R.string.tag_grind))
         Tag(setup.strength.glyph, valueColor = c.acc)
         setup.brewTemp?.let { Tag(it.label, stringResource(R.string.brew_temp_tag)) }
+        if (scale?.pill == true) ScalePill(scale)
     }
     Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         /* ----- the shot's phases, and the hands-on buttons under them ----- */
@@ -178,7 +184,7 @@ fun TimerScreen(
                 when (phase) {
                     TimerPhase.READY -> Ghost(stringResource(R.string.timer_manual_start), Modifier.fillMaxWidth(), icon = Icons.Play) { vm.startShot() }
                     TimerPhase.RUNNING -> {
-                        DripButton(marked = vm.firstDripS != null) { vm.markFirstDrip() }
+                        if (scale == null) DripButton(marked = vm.firstDripS != null) { vm.markFirstDrip() }
                         Cta(stringResource(R.string.timer_stop), Modifier.weight(1f), trailing = null) { vm.stopShot() }
                     }
                     // Quiet: once the shot is over the amber goes to the taste.
@@ -217,7 +223,7 @@ fun TimerScreen(
                 .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (phase == TimerPhase.READY) ReadyCard(Modifier.weight(1f)) else YieldCard(vm, target, vm.usualYieldG, Modifier.weight(1f))
+            if (phase == TimerPhase.READY) ReadyCard(Modifier.weight(1f)) else if (scale?.pill == false) ScaleYield(scale, Modifier.weight(1f)) else YieldCard(vm, target, vm.usualYieldG, Modifier.weight(1f))
             // Dim until the shot is over (and say so), then they light up one after the other.
             val done = phase == TimerPhase.DONE
             if (!done) DimReason(stringResource(R.string.timer_after_shot), Modifier.padding(start = 6.dp))
@@ -534,7 +540,8 @@ private fun ReadyCard(modifier: Modifier) {
 @Composable
 private fun YieldCard(vm: LuxeViewModel, target: Double?, usual: Double?, modifier: Modifier) {
     val c = LocalLuxe.current
-    var open by rememberSaveable { mutableStateOf(false) }
+    val weighed = LocalScale.current != null && vm.phase == TimerPhase.DONE
+    var open by rememberSaveable(weighed) { mutableStateOf(weighed) }
     Column(
         modifier
             .fillMaxWidth()
