@@ -268,20 +268,25 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
     val hub = vm.scale
     val weighing = hub.on && !com.luxe.companion.data.Guest.isOn(settings) && !showcase
     val filterBasket = if (recipe.kind == DrinkKind.FILTER) (if (profile.hasLuxeBasket || !profile.isMini) Basket.LUXE else Basket.DOUBLE) else null
+    // As they were when the step opened: weighing changes them, and must not start over.
+    val empties = remember(cur) { filterBasket?.let { LuxeViewModel.empties(settings, it) }.orEmpty() }
+    val asksEmpty = remember(cur) { filterBasket != null && LuxeViewModel.asksEmpty(settings, filterBasket) }
     val task: WeighTask? = when {
         !weighing -> null
-        filterBasket != null && cur == 0 -> WeighTask.EmptyPortafilter
-        filterBasket != null && cur == FILTER_GRIND -> WeighTask.Dose(settings[LuxeViewModel.emptyKey(filterBasket)]?.toDoubleOrNull(), null)
+        filterBasket != null && cur == 0 -> WeighTask.EmptyPortafilter.takeIf { asksEmpty }
+        filterBasket != null && cur == FILTER_GRIND -> WeighTask.Dose(empties, null)
         else -> weighOf(recipe, cur, steps[cur].weigh, single)
     }
     val pouring = (task as? WeighTask.Fill)?.takeIf { !it.inJug }
     Weighing(hub, task, teach = task != null && settings[LuxeViewModel.taughtKey(task)].isNullOrEmpty() && (task is WeighTask.Fill || cur == 0)) { event, grams ->
         if (event == Weigher.Event.SETTLED) {
             if (task != null) vm.put(LuxeViewModel.taughtKey(task), "1")
-            if (task == WeighTask.EmptyPortafilter) vm.put(LuxeViewModel.emptyKey(filterBasket!!), grams.toString())
-            if (task is WeighTask.Dose) vm.put("filter.dose.${recipe.id}", grams.toString())
+            if (task == WeighTask.EmptyPortafilter) vm.emptyWeighed(filterBasket!!, grams)
+            if (task is WeighTask.Dose) { vm.put("filter.dose.${recipe.id}", grams.toString()); vm.emptyFits(filterBasket!!, true) }
         } else if (cur < steps.lastIndex) forward()
     }
+    val oddDose = hub.shown?.let { it.unknown && it.task is WeighTask.Dose } == true
+    LaunchedEffect(oddDose) { if (oddDose && filterBasket != null) vm.emptyFits(filterBasket, false) }
     val fills = spec.layers.indices.map { i -> if (showcase) 1f else if (draining) 0f else if (pouring != null && pours[i] == cur) ((hub.shown?.net ?: 0.0) / pouring.targetG).toFloat().coerceIn(0f, 1f) else if (pours[i] <= cur) 1f else 0f }
     val glowAt = if (showcase || draining) -1 else pours.indices.lastOrNull { pours[it] == cur } ?: -1
 

@@ -35,7 +35,7 @@ class ScaleDemo(private val hub: ScaleHub, private val scope: CoroutineScope) {
     private suspend fun play(task: WeighTask) {
         when (task) {
             WeighTask.EmptyPortafilter -> { ramp(512.4, 4); rest(14, task); ramp(0.0, 2) }
-            is WeighTask.Dose -> { ramp((task.emptyG ?: 0.0) + (task.nominalG ?: 18.0) - .1, 5); rest(14, task); ramp(0.0, 2) }
+            is WeighTask.Dose -> { ramp((task.empties.firstOrNull() ?: 0.0) + (task.nominalG ?: 18.0) - .1, 5); rest(14, task); ramp(0.0, 2) }
             WeighTask.Cup -> { ramp(214.0, 4); rest(14, task); ramp(0.0, 2) }
             is WeighTask.Yield -> { ramp((task.cupG ?: 0.0) + 34.2, 4); rest(14, task); ramp(0.0, 2) }
             is WeighTask.Fill -> {

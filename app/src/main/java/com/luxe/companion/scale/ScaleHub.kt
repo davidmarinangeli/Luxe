@@ -16,7 +16,7 @@ class ScaleHub(context: Context) : ScaleLink.Listener {
     enum class Link { OFF, PAIRING, SEARCHING, ON }
 
     /** What the full-screen weight shows. */
-    data class Shown(val task: WeighTask, val stage: Weigher.Stage, val net: Double, val unknown: Boolean = false)
+    data class Shown(val task: WeighTask, val stage: Weigher.Stage, val net: Double, val unknown: Boolean = false, val funnel: Int = 0, val learned: Double? = null)
 
     private val radio = ScaleLink(context, this)
 
@@ -125,7 +125,7 @@ class ScaleHub(context: Context) : ScaleLink.Listener {
         val ev = w.on(gross, still)
         if (gross < 3) hidden = false
         if (w.stage != Weigher.Stage.WAITING) teaching = false
-        shown = Shown(w.task, w.stage, w.net, w.unknown)
+        shown = Shown(w.task, w.stage, w.net, w.unknown, w.funnel, w.learned)
         if (ev == Weigher.Event.SETTLED && w.task == WeighTask.Cup) { setCup(w.net); onCupWeighed(w.net) }
         if (ev != null) onEvent(ev, w.net)
     }

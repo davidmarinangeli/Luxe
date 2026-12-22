@@ -1577,7 +1577,7 @@
     <string name="scale_ok_fill">C\'est bon</string>
     <string name="scale_unknown_empty">Pesez le porte-filtre vide avant de moudre et la dose s\'affichera ici.</string>
     <string name="scale_t_empty">Posez le porte-filtre vide sur la balance</string>
-    <string name="scale_t_empty_d">Avec le panier et l\'entonnoir. Luxe retient son poids : jamais de tare à faire.</string>
+    <string name="scale_t_empty_d">Avec le panier, avec ou sans entonnoir. Une fois suffit : Luxe retient le poids.</string>
     <string name="scale_t_dose">Posez maintenant le porte-filtre plein</string>
     <string name="scale_t_dose_d">Luxe retire le poids à vide. Soulevez-le et le guide avance.</string>
     <string name="scale_t_jug">Posez le pichet vide sur la balance</string>
@@ -1611,4 +1611,7 @@
     <string name="scale_after_d">Je retire la tasse vide : %1$s g</string>
     <string name="scale_by_hand">Saisir les grammes</string>
     <string name="scale_unknown_cup">Ce n\'est pas la même tasse, semble-t-il. Pesez-la vide avant la prochaine extraction.</string>
+    <string name="scale_funnel_on">Mettez l\'entonnoir</string>
+    <string name="scale_funnel_off">Retirez l\'entonnoir</string>
+    <string name="scale_funnel_d">Comme lors de la pesée à vide. La prochaine fois, Luxe le verra seule.</string>
 </resources>

@@ -1577,7 +1577,7 @@
     <string name="scale_ok_fill">Das reicht</string>
     <string name="scale_unknown_empty">Wiege den Siebträger vor dem Mahlen leer, dann erscheint hier die Dosis.</string>
     <string name="scale_t_empty">Stell den leeren Siebträger auf die Waage</string>
-    <string name="scale_t_empty_d">Mit Sieb und Trichter. Luxe merkt sich das Gewicht, du musst nie tarieren.</string>
+    <string name="scale_t_empty_d">Mit Sieb, mit oder ohne Trichter. Einmal genügt: Luxe merkt sich das Gewicht.</string>
     <string name="scale_t_dose">Stell jetzt den vollen Siebträger drauf</string>
     <string name="scale_t_dose_d">Luxe zieht das Leergewicht selbst ab. Beim Abheben geht es weiter.</string>
     <string name="scale_t_jug">Stell das leere Kännchen auf die Waage</string>
@@ -1611,4 +1611,7 @@
     <string name="scale_after_d">Die leere Tasse ziehe ich ab: %1$s g</string>
     <string name="scale_by_hand">Gramm eintippen</string>
     <string name="scale_unknown_cup">Das scheint nicht dieselbe Tasse zu sein. Wiege sie vor dem nächsten Shot leer.</string>
+    <string name="scale_funnel_on">Setz den Trichter auf</string>
+    <string name="scale_funnel_off">Nimm den Trichter ab</string>
+    <string name="scale_funnel_d">Wie beim Leerwiegen. Nächstes Mal erkennt Luxe es selbst.</string>
 </resources>

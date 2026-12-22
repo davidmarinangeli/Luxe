@@ -1577,7 +1577,7 @@
     <string name="scale_ok_fill">Já chega</string>
     <string name="scale_unknown_empty">Pesa o porta-filtro vazio antes de moer e a dose aparece aqui.</string>
     <string name="scale_t_empty">Põe o porta-filtro vazio na balança</string>
-    <string name="scale_t_empty_d">Com o filtro e o funil. A Luxe lembra-se do peso, por isso nunca precisas de tarar.</string>
+    <string name="scale_t_empty_d">Com o filtro, com ou sem funil. Basta uma vez: a Luxe lembra-se do peso.</string>
     <string name="scale_t_dose">Agora põe o porta-filtro cheio</string>
     <string name="scale_t_dose_d">A Luxe desconta o peso em vazio. Ao levantar, o guia avança.</string>
     <string name="scale_t_jug">Põe o jarro vazio na balança</string>
@@ -1611,4 +1611,7 @@
     <string name="scale_after_d">Eu desconto a chávena vazia: %1$s g</string>
     <string name="scale_by_hand">Escrever os gramas</string>
     <string name="scale_unknown_cup">Não parece a mesma chávena. Pesa-a vazia antes do próximo shot.</string>
+    <string name="scale_funnel_on">Põe o funil</string>
+    <string name="scale_funnel_off">Tira o funil</string>
+    <string name="scale_funnel_d">Como quando o pesaste vazio. Da próxima vez a Luxe percebe sozinha.</string>
 </resources>

@@ -1582,7 +1582,7 @@
     <string name="scale_ok_fill">To stačí</string>
     <string name="scale_unknown_empty">Zvaž páku prázdnou před mletím a tady uvidíš dávku.</string>
     <string name="scale_t_empty">Polož prázdnou páku na váhu</string>
-    <string name="scale_t_empty_d">Se sítkem a trychtýřem. Luxe si váhu zapamatuje, nikdy nemusíš tárovat.</string>
+    <string name="scale_t_empty_d">Se sítkem, s trychtýřem i bez. Stačí jednou: Luxe si váhu zapamatuje.</string>
     <string name="scale_t_dose">Teď polož plnou páku</string>
     <string name="scale_t_dose_d">Luxe prázdnou váhu odečte. Zvedni ji a průvodce pokračuje.</string>
     <string name="scale_t_jug">Postav prázdnou konvičku na váhu</string>
@@ -1616,4 +1616,7 @@
     <string name="scale_after_d">Prázdný šálek odečtu: %1$s g</string>
     <string name="scale_by_hand">Zadat gramy ručně</string>
     <string name="scale_unknown_cup">Tohle asi není stejný šálek. Před dalším shotem ho zvaž prázdný.</string>
+    <string name="scale_funnel_on">Nasaď trychtýř</string>
+    <string name="scale_funnel_off">Sundej trychtýř</string>
+    <string name="scale_funnel_d">Jako při vážení naprázdno. Příště to Luxe pozná sama.</string>
 </resources>

@@ -1,16 +1,22 @@
 package com.luxe.companion.scale
 
+import kotlin.math.abs
+
 /** What a step wants on the scale. */
 sealed interface WeighTask {
     val label: Label
 
     enum class Label { PORTAFILTER, DOSE, CUP, YIELD, MILK, CREAM, TONIC, GELATO, SPREAD }
 
-    /** The portafilter with its basket, before grinding: remembered, so the dose needs no tare. */
+    /** The portafilter with its basket, before grinding: weighed once and remembered, so the dose needs no tare. */
     data object EmptyPortafilter : WeighTask { override val label = Label.PORTAFILTER }
 
-    /** The same portafilter after grinding. [emptyG] null: never weighed empty. */
-    data class Dose(val emptyG: Double?, val nominalG: Double?) : WeighTask { override val label = Label.DOSE }
+    /** The same portafilter after grinding. [empties]: what it weighs empty, with and without the funnel as far as known. */
+    data class Dose(val empties: List<Double>, val nominalG: Double?) : WeighTask {
+        override val label = Label.DOSE
+        /** More than this is not coffee: the funnel, or another basket. */
+        val maxG get() = nominalG?.let { it * 1.5 + 3 } ?: 60.0
+    }
 
     /** The empty cup before the shot. */
     data object Cup : WeighTask { override val label = Label.CUP }
@@ -30,6 +36,17 @@ sealed interface WeighTask {
  * container is tared by remembering it. Pure, one reading at a time (about 4.4 a second).
  */
 class Weigher(val task: WeighTask) {
+    companion object {
+        /** A funnel weighs something in this range (ours, not from the manual): only used to tell it from another object. */
+        const val FUNNEL_MIN_G = 5.0
+        const val FUNNEL_MAX_G = 150.0
+        /** Where the machine states no dose (filter): only picks between two empty weights. */
+        private const val LIKELY_DOSE_G = 25.0
+
+        /** [grams] joins the empty weights known for a basket, latest first: with the funnel and without. */
+        fun remember(known: List<Double>, grams: Double) = (listOf(grams) + known.filter { abs(it - grams) > 4 }).take(2)
+    }
+
     enum class Stage {
         /** Nothing (useful) on the scale yet. */
         WAITING,
@@ -50,6 +67,18 @@ class Weigher(val task: WeighTask) {
     /** Something is on the scale, but not the container whose empty weight is known. */
     var unknown = false
         private set
+
+    /** While [unknown]: the portafilter would fit with the funnel put on (1) or taken off (-1); 0 = neither. */
+    var funnel = 0
+        private set
+
+    /** The portafilter's other empty weight, learned when the funnel went on or off with the same coffee inside. */
+    var learned: Double? = null
+        private set
+
+    /** The weight that did not fit, and the empty weight the current dose is counted from. */
+    private var odd: Double? = null
+    private var from: Double? = null
 
     private var base: Double? = null
     private var lifted = true
@@ -78,10 +107,11 @@ class Weigher(val task: WeighTask) {
         val min = when (task) {
             WeighTask.EmptyPortafilter -> 120.0
             WeighTask.Cup -> 15.0
+            is WeighTask.Dose -> maxOf(3.0, (task.nominalG ?: 0.0) * .5)
             else -> 3.0
         }
         val value = when (task) {
-            is WeighTask.Dose -> less(gross, task.emptyG)
+            is WeighTask.Dose -> dose(gross, task)
             is WeighTask.Yield -> less(gross, task.cupG)
             else -> gross
         }
@@ -91,18 +121,43 @@ class Weigher(val task: WeighTask) {
             return null
         }
         val max = when (task) {
-            is WeighTask.Dose -> 60.0
+            is WeighTask.Dose -> task.maxG
             is WeighTask.Yield -> task.maxG
             else -> 5000.0
         }
         if (value > max) {
             // Not the container that was weighed empty: any number would be a guess, and the screen says how to fix it. Only once
             // it stands still, though: on its way down every weight passes by.
-            if (stillRun >= 2) { stage = Stage.LIVE; unknown = true; net = 0.0 }
+            if (stillRun >= 2) {
+                stage = Stage.LIVE; unknown = true; net = 0.0
+                if (task is WeighTask.Dose) {
+                    odd = gross
+                    val near = task.empties.minByOrNull { abs(gross - it) }?.takeIf { abs(gross - it) < FUNNEL_MAX_G }
+                    funnel = if (near == null) 0 else if (gross < near) 1 else -1
+                }
+            }
             return null
         }
         unknown = false
-        return settle(value.coerceAtLeast(0.0), value >= min, .4)
+        val event = settle(value.coerceAtLeast(0.0), value >= min, .4)
+        if (event == Event.SETTLED) {
+            val o = odd
+            val e = from
+            if (o != null && e != null && abs(gross - o) in FUNNEL_MIN_G..FUNNEL_MAX_G) learned = e - (gross - o)
+        }
+        return event
+    }
+
+    /**
+     * The coffee in a portafilter whose funnel may be on or off: of the empty weights known, the one that leaves the likeliest
+     * dose. One of those weights itself is an empty portafilter.
+     */
+    private fun dose(gross: Double, t: WeighTask.Dose): Double {
+        from = null
+        if (t.empties.any { abs(gross - it) <= 2 }) return 0.0
+        val e = t.empties.filter { gross > it }.minByOrNull { abs(gross - it - (t.nominalG ?: LIKELY_DOSE_G)) } ?: return gross
+        from = e
+        return gross - e
     }
 
     /** Off comes the remembered container; a load lighter than it was tared on the scale itself. */
@@ -135,7 +190,7 @@ class Weigher(val task: WeighTask) {
 
     private fun settle(value: Double, enough: Boolean, slack: Double): Event? {
         if (stage == Stage.OK) {
-            if (kotlin.math.abs(value - net) <= slack) return null
+            if (abs(value - net) <= slack) return null
             stage = Stage.LIVE
             stillRun = minOf(stillRun, 1)
         } else stage = Stage.LIVE

@@ -1577,7 +1577,7 @@
     <string name="scale_ok_fill">Así basta</string>
     <string name="scale_unknown_empty">Pesa el portafiltro vacío antes de moler y aquí verás la dosis.</string>
     <string name="scale_t_empty">Pon el portafiltro vacío en la báscula</string>
-    <string name="scale_t_empty_d">Con el filtro y el embudo puestos. Luxe recuerda su peso y nunca tienes que tarar.</string>
+    <string name="scale_t_empty_d">Con el filtro puesto, con o sin embudo. Basta una vez: Luxe recuerda el peso.</string>
     <string name="scale_t_dose">Ahora pon el portafiltro lleno</string>
     <string name="scale_t_dose_d">Luxe resta el peso en vacío. Al levantarlo, la guía avanza.</string>
     <string name="scale_t_jug">Pon la jarra vacía en la báscula</string>
@@ -1611,4 +1611,7 @@
     <string name="scale_after_d">Yo resto la taza vacía: %1$s g</string>
     <string name="scale_by_hand">Escribir los gramos</string>
     <string name="scale_unknown_cup">No parece la misma taza. Pésala vacía antes del próximo shot.</string>
+    <string name="scale_funnel_on">Pon el embudo</string>
+    <string name="scale_funnel_off">Quita el embudo</string>
+    <string name="scale_funnel_d">Como cuando lo pesaste vacío. La próxima vez Luxe lo reconoce sola.</string>
 </resources>

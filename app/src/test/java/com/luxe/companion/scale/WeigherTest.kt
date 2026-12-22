@@ -22,7 +22,7 @@ class WeigherTest {
         assertEquals(512.4, empty.net, .01)
         assertEquals(listOf(Event.LIFTED), empty.go(512.4, 0.0))
 
-        val dose = Weigher(WeighTask.Dose(512.4, 9.0))
+        val dose = Weigher(WeighTask.Dose(listOf(512.4), 9.0))
         assertEquals(listOf(Event.SETTLED), dose.go(0.0, 521.3))
         assertEquals(8.9, dose.net, .01)
         assertEquals(listOf(Event.LIFTED), dose.go(521.3, 0.0))
@@ -30,7 +30,7 @@ class WeigherTest {
     }
 
     @Test fun theEmptyPortafilterIsNoDose() {
-        val w = Weigher(WeighTask.Dose(512.4, 9.0))
+        val w = Weigher(WeighTask.Dose(listOf(512.4), 9.0))
         assertEquals(emptyList<Event>(), w.go(0.0, 512.6))
         assertEquals(Stage.LIVE, w.stage)
         // Taken away to grind: nothing was done, so the guide must not move on.
@@ -38,16 +38,56 @@ class WeigherTest {
     }
 
     @Test fun aDoseTaredOnTheScaleItselfCounts() {
-        val w = Weigher(WeighTask.Dose(512.4, 9.0))
+        val w = Weigher(WeighTask.Dose(listOf(512.4), 9.0))
         assertEquals(listOf(Event.SETTLED), w.go(0.0, 9.1))
         assertEquals(9.1, w.net, .01)
     }
 
     @Test fun unknownPortafilterSaysNothing() {
-        val w = Weigher(WeighTask.Dose(null, 18.0))
+        val w = Weigher(WeighTask.Dose(emptyList(), 18.0))
         assertEquals(emptyList<Event>(), w.go(0.0, 530.0))
         assertEquals(0.0, w.net, .0)
         assertTrue(w.unknown)
+    }
+
+    /** Weighed empty with the funnel (512.4), dosed without it, and the other way round: a 40 g funnel. */
+    @Test fun theFunnelIsNoCoffee() {
+        for ((empty, nominal) in listOf(512.4 to 9.0, 512.4 to 18.0, 512.4 to null)) {
+            val dose = nominal ?: 22.0
+            val off = Weigher(WeighTask.Dose(listOf(empty), nominal))
+            assertEquals(emptyList<Event>(), off.go(0.0, empty - 40 + dose))
+            assertEquals(1, off.funnel)
+            assertEquals("$nominal", listOf(Event.SETTLED), off.go(0.0, empty + dose))
+            assertEquals(dose, off.net, .01)
+            assertEquals(empty - 40, off.learned!!, .01)
+
+            // Known both ways from now on.
+            val both = listOf(empty, off.learned!!)
+            for (e in both) {
+                val w = Weigher(WeighTask.Dose(both, nominal))
+                assertEquals(listOf(Event.SETTLED), w.go(0.0, e + dose))
+                assertEquals(dose, w.net, .01)
+                assertEquals(emptyList<Event>(), Weigher(WeighTask.Dose(both, nominal)).go(0.0, e))
+            }
+        }
+        val on = Weigher(WeighTask.Dose(listOf(472.4), 9.0))
+        assertEquals(emptyList<Event>(), on.go(0.0, 521.4))
+        assertEquals(-1, on.funnel)
+        assertEquals(listOf(Event.SETTLED), on.go(521.4, 481.4))
+        assertEquals(512.4, on.learned!!, .01)
+    }
+
+    /** With a funnel lighter than the coffee, what is left over must not pass for a dose. */
+    @Test fun aLightFunnelIsNotADoseEither() {
+        val w = Weigher(WeighTask.Dose(listOf(512.4), 18.0))
+        assertEquals(emptyList<Event>(), w.go(0.0, 512.4 - 14 + 18))
+    }
+
+    @Test fun emptyWeightsAreKeptTwoAtMost() {
+        assertEquals(listOf(512.4), Weigher.remember(emptyList(), 512.4))
+        assertEquals(listOf(511.9), Weigher.remember(listOf(512.4), 511.9))
+        assertEquals(listOf(472.0, 511.9), Weigher.remember(listOf(511.9), 472.0))
+        assertEquals(listOf(600.0, 472.0), Weigher.remember(listOf(472.0, 511.9), 600.0))
     }
 
     @Test fun theCupAfterTheShot() {
@@ -78,7 +118,7 @@ class WeigherTest {
     }
 
     @Test fun topUpSettlesAgain() {
-        val w = Weigher(WeighTask.Dose(500.0, 18.0))
+        val w = Weigher(WeighTask.Dose(listOf(500.0), 18.0))
         w.go(0.0, 517.0)
         assertEquals(listOf(Event.SETTLED), w.go(517.0, 518.2))
         assertEquals(18.2, w.net, .01)

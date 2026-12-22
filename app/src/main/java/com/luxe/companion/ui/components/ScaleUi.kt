@@ -276,7 +276,10 @@ private fun BigWeight(s: ScaleHub.Shown) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Txt(stringResource(s.task.label.res()), size = 24.sp, weight = FontWeight.SemiBold, color = c.soft, maxLines = 1)
-            Row(
+            // The funnel is on where it was off, or the other way round: what to do is the big thing, there is no number yet.
+            if (unknown && s.funnel != 0) Box(Modifier.height(190.dp).padding(horizontal = 40.dp), contentAlignment = Alignment.Center) {
+                H(stringResource(if (s.funnel > 0) R.string.scale_funnel_on else R.string.scale_funnel_off), 72.sp, maxLines = 1, minSize = 40.sp)
+            } else Row(
                 Modifier.graphicsLayer { scaleX = swell.value; scaleY = swell.value },
                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom,
             ) {
@@ -289,7 +292,16 @@ private fun BigWeight(s: ScaleHub.Shown) {
                 if (ok) Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     OkMark(56.dp)
                     H(stringResource(if (s.task is WeighTask.Fill) R.string.scale_ok_fill else R.string.scale_ok_saved), 28.sp, maxLines = 1)
-                } else if (unknown) Txt(stringResource(if (s.task is WeighTask.Yield) R.string.scale_unknown_cup else R.string.scale_unknown_empty), size = 20.sp, color = c.soft, maxLines = 2)
+                } else if (unknown) Txt(
+                    stringResource(
+                        when {
+                            s.task is WeighTask.Yield -> R.string.scale_unknown_cup
+                            s.funnel != 0 -> R.string.scale_funnel_d
+                            else -> R.string.scale_unknown_empty
+                        },
+                    ),
+                    Modifier.padding(horizontal = 40.dp), size = 20.sp, color = c.soft, maxLines = 2, minSize = 16.sp,
+                )
                 else if (target != null) Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     ScaleBar((s.net / target).toFloat().coerceIn(0f, 1.2f), Modifier.width(380.dp), 14.dp)
                     H("${shownTarget(s.task)} ${unitOf(s.task)}", 26.sp, color = c.soft, maxLines = 1)

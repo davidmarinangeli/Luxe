@@ -156,6 +156,14 @@ class ScaleScreenShots {
             put(518.6, 521.3, 2, 4); settle(700); shot("09_dose_ok")
             settle(3000); shot("10_dose_row")
             put(521.3, 0.0, 2, 3); settle()
+            // The empty one is asked for once; without its funnel it is told how to be recognised, then known both ways.
+            screen = "empty"; settle(); shot("10_empty_known")
+            screen = "dose"; settle(); put(0.0, 481.3, 3, 4); settle(700); shot("10_funnel_on")
+            put(481.3, 0.0, 2, 3); put(0.0, 521.3, 3, 4); settle(700); shot("10_funnel_ok"); settle(3000)
+            put(521.3, 0.0, 2, 3); settle()
+            screen = "cup"; settle()
+            screen = "dose"; settle(); put(0.0, 481.4, 3, 4); settle(700); shot("10_funnel_off_known"); settle(3000)
+            put(481.4, 0.0, 2, 3); settle()
             screen = "cup"; settle(); shot("11_teach_cup")
             put(0.0, 214.0, 3, 4); settle(4000); shot("12_cup_row")
             fun run(under: Boolean) {

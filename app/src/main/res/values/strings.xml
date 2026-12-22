@@ -1577,7 +1577,7 @@
     <string name="scale_ok_fill">That\'s enough</string>
     <string name="scale_unknown_empty">Weigh the portafilter empty before grinding and the dose shows here.</string>
     <string name="scale_t_empty">Put the empty portafilter on the scale</string>
-    <string name="scale_t_empty_d">With the basket and funnel on. Luxe remembers its weight, so you never have to tare.</string>
+    <string name="scale_t_empty_d">With the basket in, funnel on or off. Once is enough: Luxe remembers the weight.</string>
     <string name="scale_t_dose">Now put the full portafilter on</string>
     <string name="scale_t_dose_d">Luxe takes the empty weight off by itself. Lift it and the guide moves on.</string>
     <string name="scale_t_jug">Put the empty jug on the scale</string>
@@ -1611,4 +1611,7 @@
     <string name="scale_after_d">I take off the empty cup: %1$s g</string>
     <string name="scale_by_hand">Type the grams</string>
     <string name="scale_unknown_cup">This does not look like the same cup. Weigh it empty before the next shot.</string>
+    <string name="scale_funnel_on">Put the funnel on</string>
+    <string name="scale_funnel_off">Take the funnel off</string>
+    <string name="scale_funnel_d">As when it was weighed empty. Next time Luxe tells by itself.</string>
 </resources>

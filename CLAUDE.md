@@ -365,7 +365,9 @@ everything is still open.
   in front `ScaleLink` waits for it (autoConnect + scan), on any screen. `ScaleStage` in `MainActivity` sits over everything: an
   island drops when it connects, then stays as an amber LED; while something is weighed the number fills the screen (swells on
   every change, tick when still), then goes back to the step's `ScaleRow`. A screen says what it wants with `Weighing(hub, WeighTask…)`.
-  No tare ever: `scale.empty.<basket>` keeps the empty portafilter, the glass / jug is the first still weight. Brew step 1 empty portafilter,
+  No tare button: `scale.empty.<basket>` keeps the empty portafilter, asked for once per basket (owner, 2026-12-23), up to two weights:
+  with the funnel and without. A dose that fits neither is never shown: "Metti / Togli l'imbuto", and doing it teaches the other weight
+  (`Weigher.learned`); `scale.again.<basket>` makes step 1 ask again after one that stayed unknown. The glass / jug is the first still weight. Brew step 1 empty portafilter,
   2 dose (lifting it after the tick goes on), 6 empty cup (`scale.cup`, kept between shots). After the shot (owner, 2026-12-22: the scale
   does not fit under the machine) `WeighCard` takes the yield card's place, shakes every 3.4 s and plays the clip until the full cup is weighed;
   its pencil opens the manual stepper. More coffee than `WeighTask.Yield.maxG` = another cup, so no number. Where a scale does fit, coffee

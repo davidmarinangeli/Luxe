@@ -1577,7 +1577,7 @@
     <string name="scale_ok_fill">Basta così</string>
     <string name="scale_unknown_empty">Pesa il portafiltro vuoto prima di macinare e qui vedrai la dose.</string>
     <string name="scale_t_empty">Appoggia il portafiltro vuoto sulla bilancia</string>
-    <string name="scale_t_empty_d">Con il filtro e l\'imbuto montati. Luxe ricorda il suo peso, così non devi mai fare la tara.</string>
+    <string name="scale_t_empty_d">Con il filtro montato, con o senza imbuto. Basta la prima volta: Luxe ricorda il peso.</string>
     <string name="scale_t_dose">Ora appoggia il portafiltro pieno</string>
     <string name="scale_t_dose_d">Luxe toglie da sola il peso a vuoto. Quando lo sollevi, la guida va avanti.</string>
     <string name="scale_t_jug">Appoggia la lattiera vuota sulla bilancia</string>
@@ -1611,4 +1611,7 @@
     <string name="scale_after_d">Tolgo io la tazza vuota: %1$s g</string>
     <string name="scale_by_hand">Scrivi i grammi a mano</string>
     <string name="scale_unknown_cup">Non sembra la tazza di prima. Pesala vuota prima del prossimo shot.</string>
+    <string name="scale_funnel_on">Metti l\'imbuto</string>
+    <string name="scale_funnel_off">Togli l\'imbuto</string>
+    <string name="scale_funnel_d">Come quando l\'hai pesato vuoto. La prossima volta Luxe lo capisce da sola.</string>
 </resources>

@@ -137,8 +137,17 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         /** Test build only: a pretend scale that plays the owner's part. */
         const val SCALE_DEMO = "scale.demo"
 
-        /** Weight of the portafilter with this basket in it, empty. */
+        /** Weight of the portafilter with this basket in it, empty: one or two numbers, with the funnel and without. */
         fun emptyKey(b: com.luxe.companion.data.machine.Basket) = "scale.empty.${b.name.lowercase()}"
+
+        /** "1": the last dose in this basket fitted no known empty weight, so the guide asks for it again. */
+        fun emptyAgainKey(b: com.luxe.companion.data.machine.Basket) = "scale.again.${b.name.lowercase()}"
+
+        fun empties(s: Map<String, String>, b: com.luxe.companion.data.machine.Basket): List<Double> =
+            s[emptyKey(b)].orEmpty().split(',').mapNotNull { it.toDoubleOrNull() }
+
+        /** The empty portafilter is weighed once per basket, not at every coffee. */
+        fun asksEmpty(s: Map<String, String>, b: com.luxe.companion.data.machine.Basket) = empties(s, b).isEmpty() || s[emptyAgainKey(b)] == "1"
 
         /** The clip for this kind of weighing was seen through once. */
         fun taughtKey(t: WeighTask) = "scale.taught." + when (t) {
@@ -659,7 +668,23 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         put(SCALE_ADDRESS, "")
         put(SCALE_CUP, "")
         scale.setCup(null)
-        com.luxe.companion.data.machine.Basket.entries.forEach { put(emptyKey(it), "") }
+        com.luxe.companion.data.machine.Basket.entries.forEach { put(emptyKey(it), ""); put(emptyAgainKey(it), "") }
+    }
+
+    fun emptyWeighed(b: com.luxe.companion.data.machine.Basket, grams: Double) {
+        put(emptyKey(b), com.luxe.companion.scale.Weigher.remember(empties(settings.value, b), grams).joinToString(","))
+        put(emptyAgainKey(b), "")
+    }
+
+    /** The dose in this basket could be told ([known]) or not; a funnel put on or taken off meanwhile teaches the other weight. */
+    fun emptyFits(b: com.luxe.companion.data.machine.Basket, known: Boolean) {
+        if (!known) return put(emptyAgainKey(b), "1")
+        val other = scale.shown?.learned
+        if (other != null) {
+            val e = empties(settings.value, b)
+            if (e.size == 1) put(emptyKey(b), (e + other).joinToString(","))
+        }
+        if (settings.value[emptyAgainKey(b)] == "1") put(emptyAgainKey(b), "")
     }
 
     /** Weighed on the grind step, before the timer knows the shot: kept for the next shot of that drink. */
