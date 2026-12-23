@@ -8,7 +8,7 @@ import { t, num } from '../i18n';
 import { drinkById, M, type Drink, type Profile, drinkName } from '../machine';
 import { PRE_INFUSION_S, expectedSeconds, timeBand, usualYield, target, type Shot } from '../coach';
 import { activeBean, addMade, addShot, get, mineKey, num0, recKey, shots, tempKey, updateShot, DEFAULT_GRIND } from '../store';
-import { Cta, EarRow, Ghost, Icon, Lab } from '../ui';
+import { Cta, EarRow, Ghost, Icon, Lab, RoundButton } from '../ui';
 import { Ear, type EarState } from '../ear';
 import { MAIN_MIN_MS, pumpRun } from '../pump';
 import { linkBefore } from '../puck';
@@ -16,6 +16,7 @@ import { s1, type Go } from '../nav';
 import { BrewTags, Header } from './brew';
 import { guestActive } from '../guest';
 import { chime } from '../sound';
+import { parseWeight } from '../typedweight';
 
 const RING_S = 40; // the ring's full turn, as RING_SECONDS on the phone
 type Phase = 'ready' | 'running' | 'done';
@@ -285,6 +286,29 @@ export function Timer({ d, p, from, go, mainsHz }: { d: Drink; p: Profile; from?
 }
 
 /**
+ * The weight between − and +, tapped to type it (the phone app opens its own keypad: WeightPad). Every valid keystroke
+ * counts at once, so leaving for the taste without closing the keyboard loses nothing; text that is no weight falls back
+ * to the value it started from.
+ */
+function WeightField({ value, label, big, onChange }: { value: number; label: string; big: boolean; onChange: (v: number) => void }) {
+  const [text, setText] = useState<string | null>(null);
+  const before = useRef(value);
+  return (
+    <label class={`weight-field h ${big ? 'big' : 'mid'}`}>
+      <input
+        type="text" inputMode="decimal" enterKeyHint="done" autoComplete="off" maxLength={5} aria-label={label}
+        value={text ?? s1(value)}
+        onFocus={(e) => { before.current = value; setText(s1(value)); const el = e.currentTarget; requestAnimationFrame(() => el.select()); }}
+        onInput={(e) => { const v = e.currentTarget.value; setText(v); onChange(parseWeight(v) ?? before.current); }}
+        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+        onBlur={() => setText(null)}
+      />
+      <small>{t('g')}</small>
+    </label>
+  );
+}
+
+/**
  * Yield · optional (YieldCard): the machine pours a preset volume, so weighing is a check of what the cup really got,
  * in grams, against the usual cup once there are a few weighed shots, else the preset. The dose turns it into a ratio.
  */
@@ -306,11 +330,11 @@ function YieldCard({ shot, usual, preset, onShot }: { shot: Shot | null; usual: 
     : usual != null && Math.abs(diff) < 0.01 ? t('yield_on_usual', num(usual))
       : usual != null ? t('yield_diff_usual', signed, num(usual))
         : Math.abs(diff) < 0.01 ? t('yield_on_target', num(ref)) : t('yield_diff', signed, num(ref));
-  const stepper = (v: string, unit: string, less: string, more: string, k: number, set: (k: number) => void, big = true) => (
+  const stepper = (v: number, label: string, less: string, more: string, k: number, nudge: (k: number) => void, set: (v: number) => void, big = true) => (
     <div class="stepper">
-      <button class="rb glass" aria-label={less} onClick={() => set(-k)}>−</button>
-      <span class={`h ${big ? 'big' : 'mid'}`}>{v}<small> {unit}</small></span>
-      <button class="rb glass" aria-label={more} onClick={() => set(k)}>+</button>
+      <RoundButton repeat sign="−" label={less} onClick={() => nudge(-k)} />
+      <WeightField value={v} label={label} big={big} onChange={set} />
+      <RoundButton repeat sign="+" label={more} onClick={() => nudge(k)} />
     </div>
   );
   return (
@@ -326,11 +350,11 @@ function YieldCard({ shot, usual, preset, onShot }: { shot: Shot | null; usual: 
         </>
       ) : (
         <div class="yield-open">
-          {stepper(s1(g), t('g'), t('yield_less'), t('yield_more'), 0.5, (k) => setG((v) => Math.max(1, v + k)))}
+          {stepper(g, t('yield_type'), t('yield_less'), t('yield_more'), 0.5, (k) => setG((v) => Math.max(1, Math.round((v + k) * 10) / 10)), setG)}
           {dose != null ? (
             <>
-              {stepper(num(dose), t('g'), t('dose_less'), t('dose_more'), 0.1, (k) => setDose((v) => Math.max(1, Math.round(((v ?? 0) + k) * 10) / 10)), false)}
-              <p class="caption center">{t('dose_ratio', num(dose), num(g), dose > 0 ? (g / dose).toFixed(1) : '—')}</p>
+              {stepper(dose, t('dose_type'), t('dose_less'), t('dose_more'), 0.1, (k) => setDose((v) => Math.max(1, Math.round(((v ?? 0) + k) * 10) / 10)), setDose, false)}
+              <p class="caption center dose-ratio">{t('dose_ratio', num(dose), num(g), dose > 0 ? (g / dose).toFixed(1) : '—')}</p>
             </>
           ) : (
             <>

@@ -289,7 +289,12 @@ em { font-style: normal; color: var(--acc); font-weight: 600; }
 .yield-open { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
 .yield-open .link-action { align-self: center; }
 .yield .stepper { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.yield .rb { width: 44px; height: 44px; font-size: 24px; }
+.yield .rb { flex: none; width: 44px; height: 44px; font-size: 24px; }
+.weight-field { display: inline-flex; align-items: baseline; justify-content: center; gap: 3px; height: 44px; padding: 0 10px; box-sizing: border-box; line-height: 42px; border: 1px solid var(--line); border-radius: 14px; background: #0E1012; cursor: text; }
+.light .weight-field { background: #F4F5F6; }
+.weight-field:focus-within { border-color: var(--acc); }
+.weight-field input { width: 2.9em; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; text-align: right; }
+@supports (field-sizing: content) { .weight-field input { field-sizing: content; width: auto; min-width: 1ch; } }
 .big { font-size: 26px; font-variant-numeric: tabular-nums; }
 .mid { font-size: 20px; font-variant-numeric: tabular-nums; }
 .big small, .mid small { font-size: 14px; color: var(--mute); font-family: 'DM Sans', sans-serif; font-weight: 400; }
@@ -313,6 +318,10 @@ em { font-style: normal; color: var(--acc); font-weight: 600; }
   .yield { justify-content: space-between; }
   .yield-words { flex: 1; min-height: 0; overflow: auto; -webkit-mask: linear-gradient(#000 80%, transparent); mask: linear-gradient(#000 80%, transparent); }
   .yield .ghost-btn { min-height: 46px; }
+  /* The weighed dose needs the room: the dimmed puck button keeps its place, its reason goes. */
+  .yield .stepper { gap: 6px; }
+  .weight-field { padding: 0 6px; }
+  .timer-right:has(.dose-ratio) .pk-need { display: none; }
 }
 .log-top { display: flex; flex-direction: column; gap: 12px; }
 

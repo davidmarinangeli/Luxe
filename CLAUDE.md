@@ -382,6 +382,11 @@ everything is still open.
   `tools/sounds/chimes.py` (four families kept there), encoded by `build.sh`. They play while the mic listens, so a new sound must
   pass `tools/sounds/mic-check.ts` (nothing under 200 Hz, no held 4065 Hz tone, no steady treble). Checked with simulated machine noise
   only, not on the machine. Web check: `npm run check:sound`.
+- Typing the weight (2026-12-23, Reddit request): on the timer's yield card the yield and the dose sit in a field between −/+. A tap
+  opens `WeightPad` (own keys, in place of the right column: the system keyboard would cover the dock's low screen; rules in
+  `data/TypedWeight.kt`); −/+ held run up faster (`RoundButton(repeat = true)`). The web types into the field itself with the
+  phone's decimal keyboard (`WeightField` in `timer.tsx`, `typedweight.ts`) and saves at every keystroke. `vm.yieldTouched` is
+  what keeps the card open. Checks: `WeightEntryTest`, `TypedWeightTest`, `typedweight.test.ts`, `npm run check:weight`.
 - Cloud builds: `./gradlew assembleRelease -Ptwin` makes "Luxe test" (`com.luxe.companion.test`), which installs
   next to the dock's app: a cloud build is signed with another debug key, so it cannot update the real app (the
   Mac's `~/.android/debug.keystore` signs that one). No Gemini key built in (type it on the dock), not device owner

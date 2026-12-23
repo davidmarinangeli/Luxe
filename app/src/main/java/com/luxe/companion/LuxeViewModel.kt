@@ -1012,8 +1012,11 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     var doseTouched by mutableStateOf(false)
         private set
 
-    fun nudgeDose(delta: Double) {
-        doseG = (Math.round((doseG + delta) * 10) / 10.0).coerceAtLeast(0.0)
+    fun nudgeDose(delta: Double) = enterDose(doseG + delta)
+
+    /** The dose as typed on the keypad. */
+    fun enterDose(grams: Double) {
+        doseG = (Math.round(grams * 10) / 10.0).coerceAtLeast(0.0)
         touchDose()
     }
 
@@ -1050,7 +1053,9 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     /** Id of the shot just saved by the timer (for the coach). */
     var shotId by mutableStateOf<Long?>(null)
         private set
-    private var yieldTouched = false
+    /** The cup was weighed ("L'ho pesata", the arrows or the keypad): the card stays open and the shot keeps the value. */
+    var yieldTouched by mutableStateOf(false)
+        private set
 
     private fun now() = (SystemClock.elapsedRealtime() - startedAt) / 1000.0
 
@@ -1124,8 +1129,11 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         doseTouched = false
     }
 
-    fun nudgeYield(delta: Double) {
-        yieldMl = (yieldMl + delta).coerceAtLeast(0.0)
+    fun nudgeYield(delta: Double) = enterYield(yieldMl + delta)
+
+    /** The yield as typed on the keypad. */
+    fun enterYield(grams: Double) {
+        yieldMl = (Math.round(grams * 10) / 10.0).coerceAtLeast(0.0)
         touchYield()
     }
 

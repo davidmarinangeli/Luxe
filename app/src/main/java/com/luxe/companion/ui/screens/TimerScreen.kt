@@ -102,6 +102,13 @@ import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalLuxe
 import com.luxe.companion.ui.theme.LocalMicGranted
 import com.luxe.companion.ui.theme.LocalRequestMic
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.unit.Dp
+import com.luxe.companion.data.TypedWeight
+import com.luxe.companion.ui.components.RoundIcon
+import java.text.DecimalFormatSymbols
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.cos
@@ -131,6 +138,9 @@ fun TimerScreen(
     val phase = vm.phase
     val target = setup.targetMl
     val timed = drink.kind == DrinkKind.ESPRESSO // the community window is about espresso shots only
+    var typing by rememberSaveable { mutableStateOf<Weight?>(null) }
+    // A new shot (the pump can start one by itself) closes the keypad: the weight was the last shot's.
+    LaunchedEffect(vm.yieldTouched) { if (!vm.yieldTouched) typing = null }
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
     /* ----- what is brewing, as the guide's header shows it (owner, 2026-12-12): the ring gets the room ----- */
@@ -210,6 +220,15 @@ fun TimerScreen(
             }
         }
 
+        /* ----- a weight being typed: the keypad takes the column, the ring stays in view ----- */
+        typing?.let { what ->
+            WeightPad(
+                what, if (what == Weight.DOSE) vm.doseG else vm.yieldMl, Modifier.width(232.dp).fillMaxHeight(),
+                onClose = { typing = null },
+            ) { if (what == Weight.DOSE) vm.enterDose(it) else vm.enterYield(it); typing = null }
+            return@Row
+        }
+
         /* ----- optional yield check and next steps ----- */
         Column(
             Modifier
@@ -217,7 +236,7 @@ fun TimerScreen(
                 .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (phase == TimerPhase.READY) ReadyCard(Modifier.weight(1f)) else YieldCard(vm, target, vm.usualYieldG, Modifier.weight(1f))
+            if (phase == TimerPhase.READY) ReadyCard(Modifier.weight(1f)) else YieldCard(vm, target, vm.usualYieldG, Modifier.weight(1f)) { typing = it }
             // Dim until the shot is over (and say so), then they light up one after the other.
             val done = phase == TimerPhase.DONE
             if (!done) DimReason(stringResource(R.string.timer_after_shot), Modifier.padding(start = 6.dp))
@@ -532,9 +551,9 @@ private fun ReadyCard(modifier: Modifier) {
  * machine usually pours for the drink once there are a few weighed shots, else with the preset.
  */
 @Composable
-private fun YieldCard(vm: LuxeViewModel, target: Double?, usual: Double?, modifier: Modifier) {
+private fun YieldCard(vm: LuxeViewModel, target: Double?, usual: Double?, modifier: Modifier, onType: (Weight) -> Unit) {
     val c = LocalLuxe.current
-    var open by rememberSaveable { mutableStateOf(false) }
+    val open = vm.yieldTouched
     Column(
         modifier
             .fillMaxWidth()
@@ -560,12 +579,12 @@ private fun YieldCard(vm: LuxeViewModel, target: Double?, usual: Double?, modifi
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        RoundButton("−", stringResource(R.string.yield_less)) { vm.nudgeYield(-0.5) }
-                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
+                        RoundButton("−", stringResource(R.string.yield_less), repeat = true) { vm.nudgeYield(-0.5) }
+                        WeightField(R.string.yield_type, 3.dp, { onType(Weight.YIELD) }) {
                             H(sec(vm.yieldMl), 26.sp, tabular = true, maxLines = 1)
                             Txt(stringResource(R.string.g), Modifier.padding(bottom = 3.dp), size = 14.sp, color = c.mute)
                         }
-                        RoundButton("+", stringResource(R.string.yield_more)) { vm.nudgeYield(0.5) }
+                        RoundButton("+", stringResource(R.string.yield_more), repeat = true) { vm.nudgeYield(0.5) }
                     }
                     val ref = usual ?: target
                     val diff = ref?.let { vm.yieldMl - it }
@@ -580,13 +599,13 @@ private fun YieldCard(vm: LuxeViewModel, target: Double?, usual: Double?, modifi
                     // The weighed dose (portafilter tared empty, weighed after grinding) turns the yield into a ratio.
                     if (vm.doseTouched) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            RoundButton("−", stringResource(R.string.dose_less)) { vm.nudgeDose(-0.1) }
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+                            RoundButton("−", stringResource(R.string.dose_less), repeat = true) { vm.nudgeDose(-0.1) }
+                            WeightField(R.string.dose_type, 6.dp, { onType(Weight.DOSE) }) {
                                 Txt(stringResource(R.string.dose_label), Modifier.padding(bottom = 2.dp), size = 14.sp, color = c.mute)
                                 H(num(vm.doseG), 20.sp, tabular = true, maxLines = 1)
                                 Txt(stringResource(R.string.g), Modifier.padding(bottom = 2.dp), size = 14.sp, color = c.mute)
                             }
-                            RoundButton("+", stringResource(R.string.dose_more)) { vm.nudgeDose(0.1) }
+                            RoundButton("+", stringResource(R.string.dose_more), repeat = true) { vm.nudgeDose(0.1) }
                         }
                         val ratio = if (vm.doseG > 0) String.format(LocalAppLocale.current, "%.1f", vm.yieldMl / vm.doseG) else "—"
                         Txt(
@@ -600,6 +619,73 @@ private fun YieldCard(vm: LuxeViewModel, target: Double?, usual: Double?, modifi
                 }
             }
         }
-        if (!open) Ghost(stringResource(R.string.yield_measured), Modifier.fillMaxWidth(), height = 46.dp, icon = Icons.Scale) { open = true; vm.touchYield() }
+        if (!open) Ghost(stringResource(R.string.yield_measured), Modifier.fillMaxWidth(), height = 46.dp, icon = Icons.Scale) { vm.touchYield() }
+    }
+}
+
+/** What the keypad is typing. */
+private enum class Weight { YIELD, DOSE }
+
+/** The weight between − and +, in a well so it reads as a field: a tap opens the keypad. */
+@Composable
+private fun WeightField(description: Int, gap: Dp, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
+    val c = LocalLuxe.current
+    val shape = RoundedCornerShape(14.dp)
+    val label = stringResource(description)
+    Row(
+        Modifier
+            .press(onClick = onClick)
+            .semantics { contentDescription = label }
+            .height(44.dp)
+            .clip(shape)
+            .background(c.well)
+            .border(1.dp, c.line, shape)
+            .padding(horizontal = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(gap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) { Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.Bottom, content = content) }
+}
+
+/**
+ * Types a weight (r/NinjaLuxeCafe, 2026-12-23: the arrows are slow when the cup is far from the usual). Our own keys, as the
+ * system keyboard would cover the shot on the dock's low screen. The value on the card shows dimmed until the first key.
+ */
+@Composable
+private fun WeightPad(what: Weight, current: Double, modifier: Modifier, onClose: () -> Unit, onSave: (Double) -> Unit) {
+    val c = LocalLuxe.current
+    var text by rememberSaveable { mutableStateOf("") }
+    val separator = DecimalFormatSymbols.getInstance(LocalAppLocale.current).decimalSeparator
+    val grams = TypedWeight.grams(text)
+    BackHandler(onBack = onClose)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            RoundIcon(Icons.Back, stringResource(R.string.rc_back), onClick = onClose)
+            Row(
+                Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(14.dp)).background(c.well)
+                    .border(1.5.dp, c.acc, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Txt(if (what == Weight.DOSE) stringResource(R.string.dose_label) else "", Modifier.weight(1f), size = 14.sp, color = c.mute, maxLines = 1, minSize = 11.sp)
+                H(if (text.isEmpty()) sec(current) else text.replace(TypedWeight.SEPARATOR, separator), 26.sp, color = if (text.isEmpty()) c.mute else c.ink, tabular = true, maxLines = 1)
+                Txt(stringResource(R.string.g), size = 14.sp, color = c.mute)
+            }
+        }
+        val delete = stringResource(R.string.key_delete)
+        listOf("123", "456", "789", "${TypedWeight.SEPARATOR}0${TypedWeight.DELETE}").forEach { row ->
+            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { k ->
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight().press { text = TypedWeight.press(text, k) }.glass(14.dp)
+                            .then(if (k == TypedWeight.DELETE) Modifier.semantics { contentDescription = delete } else Modifier),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        H(when (k) { TypedWeight.DELETE -> "⌫"; TypedWeight.SEPARATOR -> separator.toString(); else -> k.toString() }, 22.sp, tabular = true, maxLines = 1)
+                    }
+                }
+            }
+        }
+        if (grams != null) Cta(stringResource(R.string.inv_note_save), Modifier.fillMaxWidth()) { onSave(grams) }
+        else Cta(stringResource(R.string.inv_note_save), Modifier.fillMaxWidth(), enabled = false) {}
     }
 }
