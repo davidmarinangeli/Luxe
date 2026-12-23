@@ -1316,7 +1316,7 @@
     <string name="set_grind_scale_note">Les moutures de ta machine précédente restent séparées. Repars de la valeur RECOMMENDED affichée.</string>
     <string name="log_grind_old_scale">1–%1$d</string>
     <string name="brew_temp_how_button">Maintiens TEMP/STRENGTH 3 s · pour ce café</string>
-    <string name="care_h06_button_hint">Sur la Mini, la température d\'extraction n\'est pas dans ce menu : maintenez TEMP/STRENGTH 3 s sur le panneau. Ici _h06 est la température de la mousse et _h07 la dureté de l\'eau.</string>
+    <string name="care_h06_button_hint">Sur ce modèle, la température d\'extraction n\'est pas dans ce menu : maintenez TEMP/STRENGTH 3 s sur le panneau. Ici _h06 est la température de la mousse et _h07 la dureté de l\'eau.</string>
     <string name="gs_wand_purge">Préchauffez la buse</string>
     <string name="gs_wand_purge_detail">Appuyez sur PRE-HEAT. La buse est prête quand la coche s\'allume.</string>
     <string name="gs_wand_stretch_steamed">Vapeur, buse juste sous la surface</string>
