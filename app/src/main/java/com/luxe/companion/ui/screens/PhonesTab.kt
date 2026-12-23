@@ -14,7 +14,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,8 +34,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.luxe.companion.R
-import com.luxe.companion.data.Linked
-import com.luxe.companion.data.LinkedPhone
+import com.luxe.companion.LuxeViewModel
+import com.luxe.companion.data.link.Linked
+import com.luxe.companion.data.link.LinkedPhone
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.Lab
@@ -41,8 +49,21 @@ import com.luxe.companion.ui.theme.LocalLuxe
 
 /** Settings → Phones: the pairing code at the left, the phones already linked at the right. */
 @Composable
-internal fun PhonesTab() {
+internal fun PhonesTab(vm: LuxeViewModel) {
     val c = LocalLuxe.current
+    val scope = rememberCoroutineScope()
+    // While this is on screen the dock offers a code and answers whoever uses it; leaving withdraws the code.
+    LaunchedEffect(Unit) {
+        val since = System.currentTimeMillis()
+        try {
+            while (true) {
+                vm.link.attend()
+                delay(if (System.currentTimeMillis() - since < 10 * 60_000L) 2_500L else 20_000L)
+            }
+        } finally {
+            withContext(NonCancellable) { vm.link.leave() }
+        }
+    }
     val offer = Linked.offer
     val phones = Linked.phones
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -51,16 +72,16 @@ internal fun PhonesTab() {
             horizontalArrangement = Arrangement.spacedBy(20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (offer == null) {
+            if (Linked.offline) {
                 Txt(stringResource(R.string.link_offline), size = 16.sp, color = c.soft)
             } else {
-                QrCode(offer.url, 188.dp)
+                if (offer != null) QrCode(offer.url, 188.dp) else Box(Modifier.size(188.dp).clip(RoundedCornerShape(18.dp)).background(c.chip))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     H(stringResource(R.string.link_scan), 22.sp, maxLines = 2, minSize = 18.sp)
                     Txt(stringResource(R.string.link_scan_body), size = 15.sp, color = c.soft, lineHeight = 20.sp)
                     Spacer(Modifier.size(2.dp))
                     Lab(stringResource(R.string.link_code))
-                    H(offer.code, 26.sp, color = c.acc, tabular = true, maxLines = 1, minSize = 20.sp)
+                    H(offer?.code ?: "···· ····", 26.sp, color = c.acc, tabular = true, maxLines = 1, minSize = 20.sp)
                 }
             }
         }
@@ -76,7 +97,7 @@ internal fun PhonesTab() {
                 }
             } else {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    phones.forEach { PhoneRow(it) }
+                    phones.forEach { PhoneRow(it) { scope.launch { vm.link.unlink(it) } } }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -88,15 +109,15 @@ internal fun PhonesTab() {
 }
 
 @Composable
-private fun PhoneRow(p: LinkedPhone) {
+private fun PhoneRow(p: LinkedPhone, onUnlink: () -> Unit) {
     val c = LocalLuxe.current
-    var ask by remember(p.name) { mutableStateOf(false) }
+    var ask by remember(p.id) { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(40.dp).clip(CircleShape).background(if (p.added != null) c.fill else c.chip), contentAlignment = Alignment.Center) {
             LuxeIcon(if (p.added != null) Icons.Check else Icons.Phone, 20.dp, if (p.added != null) c.onFill else c.soft)
         }
         Column(Modifier.weight(1f)) {
-            H(p.name, 17.sp, maxLines = 1, minSize = 14.sp)
+            H(p.name.ifBlank { stringResource(R.string.link_a_phone) }, 17.sp, maxLines = 1, minSize = 14.sp)
             Txt(
                 when {
                     p.added != null -> pluralStringResource(R.plurals.link_just_now, p.added, p.added)
@@ -107,7 +128,7 @@ private fun PhoneRow(p: LinkedPhone) {
             )
         }
         LinkAction(stringResource(if (ask) R.string.link_remove_sure else R.string.link_remove), arrow = false) {
-            if (ask) Linked.phones = Linked.phones - p else ask = true
+            if (ask) onUnlink() else ask = true
         }
     }
 }

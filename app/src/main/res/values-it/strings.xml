@@ -1586,6 +1586,7 @@
     <string name="link_remove">Scollega</string>
     <string name="link_remove_sure">Sicuro?</string>
     <string name="link_from">da %1$s</string>
+    <string name="link_a_phone">Telefono</string>
     <string name="sign_by">di %1$s</string>
     <string name="sign_change">Cambia</string>
     <string name="sign_hint">Il tuo nome, per firmarla</string>

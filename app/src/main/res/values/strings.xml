@@ -1586,6 +1586,7 @@
     <string name="link_remove">Unlink</string>
     <string name="link_remove_sure">Sure?</string>
     <string name="link_from">from %1$s</string>
+    <string name="link_a_phone">Phone</string>
     <string name="sign_by">by %1$s</string>
     <string name="sign_change">Change</string>
     <string name="sign_hint">Your name, to sign it</string>

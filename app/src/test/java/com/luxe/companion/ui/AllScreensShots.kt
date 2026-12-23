@@ -199,7 +199,7 @@ class AllScreensShots {
                                     "link_none", "link_phones" -> com.luxe.companion.ui.screens.SettingsScreen(vm, {}, {}, startTab = 4)
                                     "link_share", "link_share_first" -> Box {
                                         MyDrinkScreen(vm, null, {}, {}, {}, start = MY_LATTE)
-                                        com.luxe.companion.ui.screens.ShareDrinkSheet(MY_LATTE) {}
+                                        com.luxe.companion.ui.screens.ShareDrinkSheet(MY_LATTE, if (screen == "link_share_first") null else "David") {}
                                     }
                                     "link_home" -> MainScreen(vm, {}, {}, {})
                                     "link_menu" -> MainScreen(vm, {}, {}, {}, startMenu = true)
@@ -324,11 +324,7 @@ class AllScreensShots {
             rule.runOnUiThread { view.draw(Canvas(bmp)) }
             File(out, "all_${name}_${if (light) "light" else "dark"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-<<<<<<< HEAD
-        val screens = listOf("main", "main_es701", "home_iced", "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name", "mine_recipe", "mine_recipe_froth", "mine_iced", "brew", "brew_basket_photo", "brew_basket_photo_es701", "brew_grind", "brew_grind_photo", "brew_grind_photo_es701", "brew_tamp_photo", "brew_tamp_photo_es701", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_lock_photo", "brew_lock_photo_es701", "brew_lock_photo_es501", "brew_select_photo", "brew_select_photo_es701", "brew_select_photo_es501", "brew_pour_photo", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "beans_scan", "beans_nokey", "beans_photo", "beans_photo_dock", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details", "care", "care_filter", "care_clean", "care_menu", "recipe", "community", "menu", "menu_all", "menu_end", "unlock", "inventory", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "puck_cam", "puck_after", "puck_receiving", "puck_nokey", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf", "support", "support_qr", "support_july") + MINI + listOf("guest_home", "guest_pin", "guest_brew", "guest_recipe") + listOf("link_none", "link_phones", "link_share_first", "link_share", "link_home", "link_menu")
-=======
-        val screens = listOf("main", "main_es701", "home_iced", "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name", "mine_recipe", "mine_recipe_froth", "mine_iced", "brew", "brew_basket_photo", "brew_basket_photo_es701", "brew_grind", "brew_grind_photo", "brew_grind_photo_es701", "brew_tamp_photo", "brew_tamp_photo_es701", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_lock_photo", "brew_lock_photo_es701", "brew_lock_photo_es501", "brew_select_photo", "brew_select_photo_es701", "brew_select_photo_es501", "brew_pour_photo", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "beans_scan", "beans_nokey", "beans_code", "beans_code_unknown", "beans_known", "beans_photo", "beans_photo_dock", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details", "care", "care_filter", "care_clean", "care_menu", "recipe", "community", "menu", "menu_all", "menu_end", "unlock", "inventory", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "puck_cam", "puck_after", "puck_receiving", "puck_nokey", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf", "support", "support_qr", "support_july") + MINI + listOf("guest_home", "guest_pin", "guest_brew", "guest_recipe")
->>>>>>> origin/main
+        val screens = listOf("main", "main_es701", "home_iced", "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name", "mine_recipe", "mine_recipe_froth", "mine_iced", "brew", "brew_basket_photo", "brew_basket_photo_es701", "brew_grind", "brew_grind_photo", "brew_grind_photo_es701", "brew_tamp_photo", "brew_tamp_photo_es701", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_lock_photo", "brew_lock_photo_es701", "brew_lock_photo_es501", "brew_select_photo", "brew_select_photo_es701", "brew_select_photo_es501", "brew_pour_photo", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "beans_scan", "beans_nokey", "beans_code", "beans_code_unknown", "beans_known", "beans_photo", "beans_photo_dock", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details", "care", "care_filter", "care_clean", "care_menu", "recipe", "community", "menu", "menu_all", "menu_end", "unlock", "inventory", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "puck_cam", "puck_after", "puck_receiving", "puck_nokey", "brew_recipe", "timer_recipe", "setup", "setup_first", "shelf", "support", "support_qr", "support_july", "guest_home", "guest_pin", "guest_brew", "guest_recipe", "link_none", "link_phones", "link_share_first", "link_share", "link_home", "link_menu")
         val only = System.getProperty("luxe.screens")?.split(",")?.map { it.trim() }
         for (l in listOf(false, true)) {
             light = l
@@ -379,13 +375,12 @@ class AllScreensShots {
                 }
                 if (only != null && s !in only) continue
                 if (s.startsWith("link_")) rule.runOnUiThread {
-                    val L = com.luxe.companion.data.Linked
-                    L.offer = com.luxe.companion.data.Linked.Offer("https://davidmarinangeli.github.io/Luxe/#pair=q7Zt2mXcV9sKfB4nRw8yLd3HjPa6TeUx", "K7M2 4QPX")
+                    val L = com.luxe.companion.data.link.Linked
+                    L.offer = com.luxe.companion.data.link.Linked.Offer("https://davidmarinangeli.github.io/Luxe/#pair=q7Zt2mXcV9sKfB4nRw8yLd3HjPa6TeUx", "K7M2 4QPX")
                     L.phones = if (s == "link_none") emptyList() else listOf(
-                        com.luxe.companion.data.LinkedPhone("iPhone di Sara", 0, added = 2), com.luxe.companion.data.LinkedPhone("Pixel di David", 4),
+                        com.luxe.companion.data.link.LinkedPhone("a", "iPhone di Sara", 0, added = 2), com.luxe.companion.data.link.LinkedPhone("b", "Pixel di David", 4),
                     )
-                    L.signature = if (s == "link_share_first") null else "David"
-                    L.fresh = if (s == "link_home" || s == "link_menu") mapOf("my_b" to "iPhone di Sara") else emptyMap()
+                    vm.put(L.FRESH, if (s == "link_home" || s == "link_menu") "{\"my_b\":\"iPhone di Sara\"}" else "{}")
                     if (s == "link_home" || s == "link_menu") listOf(MY_SHORT, MY_ICED, MY_LATTE).forEach { com.luxe.companion.data.machine.MyDrinks.upsert(it) }
                 }
                 // The Menu with every recipe, and the end of the shelf when it holds only what the kitchen has.

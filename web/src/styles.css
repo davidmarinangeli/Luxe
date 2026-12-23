@@ -1283,3 +1283,4 @@ html:not(.light) .sup.snow.wide { --s-ink: #f2efea; --s-soft: #d3d8dc; }
 .sign input { flex: 1; height: 44px; border-radius: 14px; font-size: 15px; }
 .pair-disc.glass { background: var(--glass); }
 .sum-row.static b { white-space: normal; overflow: visible; }
+.pair-err { margin: 0; color: var(--acc); font-weight: 600; font-size: 16px; line-height: 22px; }

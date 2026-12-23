@@ -67,7 +67,7 @@ import com.luxe.companion.data.BrewPrefs
 import com.luxe.companion.data.db.BeanEntity
 import com.luxe.companion.data.machine.Category
 import com.luxe.companion.data.Usual
-import com.luxe.companion.data.Linked
+import com.luxe.companion.data.link.Linked
 import com.luxe.companion.data.Pantry
 import com.luxe.companion.data.Support
 import com.luxe.companion.data.machine.Drink
@@ -149,6 +149,7 @@ fun MainScreen(
     // The setup guide follows the full-size manual (water filter, M+ flush), so the Minis do not get it yet.
     val firstTime = shots.isEmpty() && settings[SETUP_DONE_KEY] == null && !profile.isMini
     val made = settings[Usual.MADE_KEY]
+    val news = remember(settings) { Linked.fresh(settings).isNotEmpty() }
     val picks = remember(shots, made, profile, MyDrinks.all) { Usual.picks(shots, Usual.parseMade(made), now, profile) }
     val menuAll = menuDrinks()
     val menuCount = remember(menuAll, settings) { Pantry.menuCount(menuAll, settings) }
@@ -177,7 +178,7 @@ fun MainScreen(
                         category = cat; menu = false; counter = false
                     }
                 }
-                ExploreChip(stringResource(R.string.menu_count_chip, menuCount), Icons.Book, Modifier.weight(1f), news = Linked.fresh.isNotEmpty()) {
+                ExploreChip(stringResource(R.string.menu_count_chip, menuCount), Icons.Book, Modifier.weight(1f), news = news) {
                     menu = true; counter = false
                 }
             }
@@ -214,7 +215,7 @@ fun MainScreen(
                 val cat = categories[i]
                 Pill(stringResource(cat.nameRes), on = !menu && cat == category, icon = categoryIcon(cat)) { category = cat; menu = false }
             }
-            item { Pill(stringResource(R.string.menu_count_chip, menuCount), on = menu, icon = Icons.Book, news = Linked.fresh.isNotEmpty()) { menu = true } }
+            item { Pill(stringResource(R.string.menu_count_chip, menuCount), on = menu, icon = Icons.Book, news = news) { menu = true } }
         }
         }
         val drinks = MachineFacts.drinksIn(category, profile)

@@ -108,7 +108,8 @@ fun SettingsScreen(vm: LuxeViewModel, onBack: () -> Unit, onRerunOnboarding: () 
                 Modifier.weight(1f).horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                listOf(R.string.set_tab_machine, R.string.set_tab_app, R.string.set_tab_ai, R.string.set_tab_guest, R.string.set_tab_phones)
+                (listOf(R.string.set_tab_machine, R.string.set_tab_app, R.string.set_tab_ai, R.string.set_tab_guest) +
+                    (if (vm.link.available || startTab == 4) listOf(R.string.set_tab_phones) else emptyList()))
                     .forEachIndexed { i, res -> Pill(stringResource(res), on = tab == i) { tab = i } }
             }
         }
@@ -120,7 +121,7 @@ fun SettingsScreen(vm: LuxeViewModel, onBack: () -> Unit, onRerunOnboarding: () 
                 1 -> AppAudioTab(vm, settings, onSupport)
                 2 -> AiDockTab(vm, settings, onRerunOnboarding)
                 3 -> GuestTab(vm, settings)
-                else -> PhonesTab()
+                else -> PhonesTab(vm)
             }
         }
     }

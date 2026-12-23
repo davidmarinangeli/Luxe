@@ -32,6 +32,8 @@ export const M = data as unknown as {
   grind: { finest: number; coarsest: number };
   espressoRatio?: Record<string, number>;
   supportUrl?: string;
+  /** Where linked devices meet (relay/); blank = linking is hidden. */
+  relayUrl?: string;
   filterSizesMl: Record<string, number>;
   baskets: Record<string, { name: string; short: string }>;
   froths: Record<string, string>;

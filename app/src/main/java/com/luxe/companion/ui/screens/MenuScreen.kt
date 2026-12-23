@@ -75,7 +75,7 @@ import com.luxe.companion.R
 import com.luxe.companion.data.BrewPrefs
 import com.luxe.companion.data.Guest
 import com.luxe.companion.data.Ingredient
-import com.luxe.companion.data.Linked
+import com.luxe.companion.data.link.Linked
 import com.luxe.companion.data.MenuKind
 import com.luxe.companion.data.Need
 import com.luxe.companion.data.Pantry
@@ -158,9 +158,10 @@ fun MenuPanel(
     }
     val inKitchen = remember(all, have) { all.filter { Pantry.missing(it, have).isEmpty() } }
     val groups = remember(all, have, every) { Pantry.groups(if (every) all else inKitchen, have) }
-    val columns = remember(groups, Linked.fresh) {
+    val fresh = remember(settings) { Linked.fresh(settings) }
+    val columns = remember(groups, fresh) {
         val shelf = groups.map { (kind, drinks) ->
-            kind to drinks.sortedBy { it.id !in Linked.fresh }.map { Cell.Recipe(it, Pantry.missing(it, have)) } + (if (kind == MenuKind.MINE) listOf(Cell.New) else emptyList())
+            kind to drinks.sortedBy { it.id !in fresh }.map { Cell.Recipe(it, Pantry.missing(it, have)) } + (if (kind == MenuKind.MINE) listOf(Cell.New) else emptyList())
         }
         val rest = if (every || inKitchen.size == all.size) emptyList()
         else listOf(null to Pantry.unlocks(all, have).take(2).map { (item, ds) -> Cell.Unlock(item, ds.size) } + Cell.All)
@@ -204,7 +205,7 @@ fun MenuPanel(
                 state = chipState, horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 items(chips, key = { it.first }) { (kind, drinks) ->
-                    KindChip(stringResource(kind.nameRes), drinks.size, kind == current, news = kind == MenuKind.MINE && Linked.fresh.isNotEmpty()) {
+                    KindChip(stringResource(kind.nameRes), drinks.size, kind == current, news = kind == MenuKind.MINE && fresh.isNotEmpty()) {
                         tapped = kind
                         scope.launch {
                             val i = columns.indexOfFirst { it.kind == kind }
@@ -226,7 +227,7 @@ fun MenuPanel(
                 ) {
                     val slot = Modifier.fillMaxWidth().weight(1f)
                     for (cell in col.cells) when (cell) {
-                        is Cell.Recipe -> RecipeCell(cell.drink, needsText(cell.missing), slot) { onDrink(cell.drink) }
+                        is Cell.Recipe -> RecipeCell(cell.drink, needsText(cell.missing), fresh[cell.drink.id], slot) { onDrink(cell.drink) }
                         Cell.New -> ActCell(stringResource(R.string.my_new), slot, onClick = onNewDrink) {
                             Disc(LocalLuxe.current.fill) { LuxeIcon(Icons.Plus, 20.dp, LocalLuxe.current.onFill) }
                         }
@@ -276,11 +277,10 @@ private fun ModeButton(label: String, count: Int, on: Boolean, onClick: () -> Un
 
 /** A recipe on the shelf: glass, name, and its sizes or what it still needs. */
 @Composable
-private fun RecipeCell(drink: Drink, needs: String?, modifier: Modifier, onClick: () -> Unit) {
+private fun RecipeCell(drink: Drink, needs: String?, from: String?, modifier: Modifier, onClick: () -> Unit) {
     val c = LocalLuxe.current
     val spec = remember(drink) { glassOf(drink) }
     // Came from another phone and not opened here yet: a dot, and whose it is in place of the sizes.
-    val from = Linked.fresh[drink.id]
     CellFrame(modifier, onClick, glass = {
         if (from != null) com.luxe.companion.ui.components.NewsDot(Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 5.dp))
         DrinkGlass(
@@ -290,7 +290,7 @@ private fun RecipeCell(drink: Drink, needs: String?, modifier: Modifier, onClick
     }) {
         H(drinkName(drink), 16.sp, color = if (needs != null) c.soft else c.ink, maxLines = 2, minSize = 13.sp)
         // The longest names and needs give up a little size rather than a word.
-        Txt(if (from != null) stringResource(R.string.link_from, from) else if (needs != null) "+ $needs" else tileSpec(drink).text, size = 14.sp, color = c.soft, maxLines = 2, lineHeight = 1.15.em, minSize = 12.sp)
+        Txt(if (from != null) stringResource(R.string.link_from, from.ifBlank { stringResource(R.string.link_a_phone) }) else if (needs != null) "+ $needs" else tileSpec(drink).text, size = 14.sp, color = c.soft, maxLines = 2, lineHeight = 1.15.em, minSize = 12.sp)
     }
 }
 

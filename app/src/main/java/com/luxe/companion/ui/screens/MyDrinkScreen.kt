@@ -25,6 +25,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -58,7 +59,7 @@ import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
-import com.luxe.companion.data.Linked
+import com.luxe.companion.data.link.Linked
 import com.luxe.companion.data.machine.Drink
 import com.luxe.companion.data.machine.DrinkKind
 import com.luxe.companion.data.machine.Extra
@@ -149,7 +150,7 @@ fun MyDrinkScreen(
                 d, canDelete = saved && start == null, onPage = { page = it.ordinal }, onDelete = { vm.deleteMyDrink(d.id); onDeleted() },
                 onCancel = onCancel, onSave = ::save, onShare = { sharing = true }.takeIf { saved && why(d) == null },
             )
-            if (sharing) ShareDrinkSheet(d) { sharing = false }
+            if (sharing) ShareDrinkSheet(d, vm.settings.collectAsState().value[Linked.SIGNATURE], onSign = { vm.put(Linked.SIGNATURE, it) }) { sharing = false }
         }
     } else {
         val p = MyPage.entries[page]
@@ -211,10 +212,10 @@ private fun Summary(
 
 /** The drink as a QR and a link (#drink=…): the web app opens it on a preview with "Add to my drinks". */
 @Composable
-internal fun ShareDrinkSheet(d: MyDrink, onClose: () -> Unit) {
+internal fun ShareDrinkSheet(d: MyDrink, sign: String?, onSign: (String) -> Unit = {}, onClose: () -> Unit) {
     val c = LocalLuxe.current
     val ctx = LocalContext.current
-    val url = remember(d) { MyDrinks.shareUrl(d) }
+    val url = remember(d) { MyDrinks.shareUrl(d, sign) }
     Box(
         Modifier.fillMaxSize().background(Color.Black.copy(alpha = .55f)).press(onClick = onClose),
         contentAlignment = Alignment.Center,
@@ -229,7 +230,8 @@ internal fun ShareDrinkSheet(d: MyDrink, onClose: () -> Unit) {
                 Lab(stringResource(R.string.my_share), color = c.acc)
                 H(stringResource(R.string.my_share_title, d.name.trim()), 22.sp, maxLines = 2, minSize = 16.sp)
                 Txt(stringResource(R.string.my_share_body), size = 15.sp, color = c.soft, lineHeight = 20.sp)
-                SignatureRow()
+                if (d.by != null) Txt(stringResource(R.string.sign_by, d.by), size = 16.sp, weight = FontWeight.SemiBold, maxLines = 1)
+                else SignatureRow(sign?.ifBlank { null }, onSign)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Ghost(stringResource(R.string.my_share_link), icon = Icons.Share) { shareText(ctx, url) }
                     LinkAction(stringResource(R.string.my_close), arrow = false, onClick = onClose)
@@ -241,11 +243,10 @@ internal fun ShareDrinkSheet(d: MyDrink, onClose: () -> Unit) {
 
 /** Who the recipe is signed by: asked once, then one quiet line with "Change". */
 @Composable
-private fun SignatureRow() {
+private fun SignatureRow(name: String?, onSign: (String) -> Unit) {
     val c = LocalLuxe.current
-    val name = Linked.signature
-    var editing by remember { mutableStateOf(name == null) }
-    var draft by remember { mutableStateOf(name.orEmpty()) }
+    var editing by remember(name) { mutableStateOf(name == null) }
+    var draft by remember(name) { mutableStateOf(name.orEmpty()) }
     Row(Modifier.fillMaxWidth().height(46.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         if (!editing && name != null) {
             Txt(stringResource(R.string.sign_by, name), size = 16.sp, weight = FontWeight.SemiBold, maxLines = 1)
@@ -258,11 +259,11 @@ private fun SignatureRow() {
             ) {
                 if (draft.isEmpty()) Txt(stringResource(R.string.sign_hint), size = 15.sp, color = c.mute, maxLines = 1)
                 BasicTextField(
-                    draft, { draft = it.take(24) }, Modifier.fillMaxWidth(), singleLine = true,
+                    draft, { draft = it.take(Linked.SIGNATURE_MAX) }, Modifier.fillMaxWidth(), singleLine = true,
                     textStyle = androidx.compose.ui.text.TextStyle(color = c.ink, fontSize = 15.sp, fontFamily = DmSans), cursorBrush = SolidColor(c.acc),
                 )
             }
-            LinkAction(stringResource(R.string.sign_save), arrow = false) { Linked.signature = draft.trim().ifEmpty { null }; editing = draft.isBlank() }
+            LinkAction(stringResource(R.string.sign_save), arrow = false) { onSign(draft.trim()); editing = draft.isBlank() }
         }
     }
 }

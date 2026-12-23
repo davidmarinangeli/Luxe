@@ -148,8 +148,8 @@ export function App() {
       {route.name === 'care' && <Care key={route.topic} p={p} topic={route.topic} go={go} />}
       {route.name === 'inventory' && <Inventory go={go} />}
       {route.name === 'unlock' && <Unlock p={p} go={go} />}
-      {route.name === 'import' && <ImportDrink key={route.code} p={p} code={route.code} by={route.by} go={go} />}
-      {route.name === 'pair' && <Pair go={go} done={route.done} />}
+      {route.name === 'import' && <ImportDrink key={route.code} p={p} code={route.code} go={go} />}
+      {route.name === 'pair' && <Pair key={route.code} code={route.code} go={go} done={route.done} ready={!!model} />}
       {route.name === 'mine' && <MyDrinkEditor key={`${route.id}-${route.page}`} p={p} id={route.id} page={route.page} go={go} />}
       {route.name === 'beans' && <Beans key={`${route.edit}-${route.id}`} p={p} edit={route.edit} id={route.id} scanned={route.scanned} go={go} />}
       {route.name === 'support' && <Support go={go} dark={theme !== 'light'} />}

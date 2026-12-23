@@ -22,7 +22,7 @@ export type Route =
   | { name: 'support' }
   | { name: 'guest' }
   | { name: 'pair'; code: string; done?: boolean }
-  | { name: 'import'; code: string; by?: string };
+  | { name: 'import'; code: string };
 export type Go = (r: Route, replace?: boolean) => void;
 
 export const glyph = (dots: number) => '•'.repeat(Math.max(0, dots));

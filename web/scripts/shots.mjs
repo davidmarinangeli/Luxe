@@ -51,13 +51,13 @@ const seed = {
   // The bitter shot's after photo, read by Gemini (its JPEG is not seeded: the bezel shows empty).
   pucks: JSON.stringify([{ id: 1, atMillis: now - 2 * H, shotId: 6, stage: 'after', photo: 'none', verdict: 'Compact puck', checks: '+Dry surface\n!Dirty rim at 3 o\'clock', source: 'gemini', issue: 'ok' }]),
 };
-const DRINK = Buffer.from('{"v":1,"name":"Iced maple latte","base":"espresso_double","milk":160,"ice":true,"plant":true,"cupx":[{"k":"OTHER","t":0,"x":"sciroppo d\'acero"}],"topx":[{"k":"CINNAMON","t":0,"x":""}]}').toString('base64url');
+const DRINK = Buffer.from('{"v":1,"name":"Iced maple latte","base":"espresso_double","milk":160,"ice":true,"plant":true,"cupx":[{"k":"OTHER","t":0,"x":"sciroppo d\'acero"}],"topx":[{"k":"CINNAMON","t":0,"x":""}],"by":"Giulia"}').toString('base64url');
 const screens = {
   link_ask: { name: 'pair', code: 'x' },
   link_done: { name: 'pair', code: 'x', done: true },
   link_type: { name: 'setup' },
   link_on: { name: 'setup' },
-  link_import: { name: 'import', code: DRINK, by: 'Giulia' },
+  link_import: { name: 'import', code: DRINK },
   link_home: { name: 'home' },
   link_menu: { name: 'home', cat: 'menu' },
   link_share: { name: 'mine', id: 'my_c' },
@@ -149,7 +149,7 @@ for (const [size, { sa, mobile, ...viewport }] of Object.entries(sizes)) for (co
     if (name.startsWith('guest_')) await page.addInitScript(() => localStorage.setItem('guest.on', 'on'));
     if (process.env.SHOTS_LANG) await page.addInitScript((l) => localStorage.setItem('app.lang', l), process.env.SHOTS_LANG);
     if (name.startsWith('link_')) await page.addInitScript((n) => {
-      if (['link_on', 'link_import', 'link_home', 'link_menu'].includes(n)) localStorage.setItem('link.on', 'dock'); else localStorage.removeItem('link.on');
+      if (['link_on', 'link_import', 'link_home', 'link_menu'].includes(n)) localStorage.setItem('link.state', '{"r":"","k":"","d":"","s":"","c":0}'); else localStorage.removeItem('link.state');
       if (['link_home', 'link_menu'].includes(n)) localStorage.setItem('link.fresh', '{"my_b":"iPhone di Sara"}'); else localStorage.removeItem('link.fresh');
       localStorage.setItem('link.sign', 'David');
       localStorage.setItem('link.phone', n === 'link_ask' ? 'Pixel di David' : '');
