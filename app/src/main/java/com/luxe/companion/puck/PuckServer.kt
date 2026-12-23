@@ -11,6 +11,7 @@ import java.net.Socket
 import java.net.SocketException
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import org.json.JSONObject
 
@@ -55,6 +56,8 @@ class PuckServer(
     }
     private var socket: ServerSocket? = null
     private val random = SecureRandom()
+    /** Wrong clip codes since the last one was made: four digits must not be there to be tried one by one. */
+    private val wrongPins = AtomicInteger()
 
     val running: Boolean get() = socket?.isClosed == false
 
@@ -103,6 +106,7 @@ class PuckServer(
         val stage = "$STAGE_CLIPS$modelId"
         tokens.entries.removeIf { it.value.stage.startsWith(STAGE_CLIPS) }
         val pin = "%04d".format(random.nextInt(10_000))
+        wrongPins.set(0)
         tokens[pin] = Token(stage, System.currentTimeMillis())
         return "http://$ip:$PORT/c/$pin"
     }
@@ -111,6 +115,13 @@ class PuckServer(
         val t = tokens[token] ?: return null
         if (System.currentTimeMillis() - t.created > TOKEN_TTL_MS) { tokens.remove(token); return null }
         return t
+    }
+
+    /** The clip code's token. After [MAX_WRONG_PINS] wrong ones the code is dropped: the dock's screen makes a new one. */
+    private fun clips(pin: String): Token? {
+        valid(pin)?.takeIf { it.stage.startsWith(STAGE_CLIPS) }?.let { return it }
+        if (wrongPins.incrementAndGet() >= MAX_WRONG_PINS) tokens.entries.removeIf { it.value.stage.startsWith(STAGE_CLIPS) }
+        return null
     }
 
     private fun handle(client: Socket) {
@@ -142,14 +153,14 @@ class PuckServer(
             }
             method == "GET" && path.startsWith("/c/") -> {
                 val token = path.removePrefix("/c/")
-                val t = valid(token)?.takeIf { it.stage.startsWith(STAGE_CLIPS) }
+                val t = clips(token)
                     ?: return companion(out, 410, JSONObject().put("kind", "expired").put("what", "clips"))
                 val model = t.stage.removePrefix(STAGE_CLIPS)
                 companion(out, 200, JSONObject().put("kind", "clips").put("token", token).put("model", model))
             }
             method == "POST" && path.startsWith("/c/") -> {
                 val token = path.removePrefix("/c/")
-                val t = valid(token)?.takeIf { it.stage.startsWith(STAGE_CLIPS) }
+                val t = clips(token)
                     ?: return respond(out, 410, "application/json", """{"ok":false,"error":"expired"}""")
                 val model = t.stage.removePrefix(STAGE_CLIPS)
                 val fileName = query.split('&')
@@ -289,6 +300,7 @@ class PuckServer(
         private val PHOTO_STAGES = setOf("before", "after", "bag")
         private const val STAGE_KEY = "key"
         private const val STAGE_CLIPS = "clips:"
+        private const val MAX_WRONG_PINS = 20
         private val CLIP_NAME = Regex("""^[a-z0-9_]+\.(mp4|jpg)$""")
         private const val HTML = "text/html; charset=utf-8"
         private const val MAX_BYTES = 8 * 1024 * 1024

@@ -57,4 +57,7 @@ Phone: at once after a change, every 20 s while on screen, and when it comes bac
 
 `.github/workflows/relay.yml` publishes from main when the secrets `CLOUDFLARE_API_TOKEN` ("Edit Cloudflare Workers") and
 `CLOUDFLARE_ACCOUNT_ID` exist. Free plan: 100,000 requests a
-day, about 5,000 for a dock in use all day.
+day, about 5,000 for a dock in use all day. The limits are shared by every house on this relay: past them linking pauses for
+everyone until 00:00 UTC, and nothing saved on the devices is touched. The Free plan cannot run up a bill.
+
+A room is deleted after 400 days without a visit, or 30 days when no phone is linked to it.

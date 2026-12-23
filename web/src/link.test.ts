@@ -64,6 +64,14 @@ describe('around it', () => {
     restoreJson(file.replace('"theme"', '"link.state": "evil", "theme"'));
     expect(localStorage.getItem('link.state')).toBe('key');
   });
+  it('keeps the Gemini key out of backups, and still restores an older file that has one', () => {
+    localStorage.setItem('gemini.key', 'secret'); localStorage.setItem('theme', 'dark');
+    const file = backupJson();
+    expect(file).not.toContain('secret');
+    localStorage.clear();
+    restoreJson(file.replace('"theme"', '"gemini.key": "old", "theme"'));
+    expect(localStorage.getItem('gemini.key')).toBe('old');
+  });
   it('signs a shared drink, and keeps the first author', () => {
     const d: MyDrink = { id: 'my_a', name: 'Latte', base: 'espresso_double', milk: 100, froth: 'thin', ice: false, plant: false, cup: [], top: [] };
     expect(fromShareCode(shareCode(d))!.by).toBeUndefined();
