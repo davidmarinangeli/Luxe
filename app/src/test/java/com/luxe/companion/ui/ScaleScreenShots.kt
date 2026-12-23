@@ -57,6 +57,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import com.luxe.companion.scale.ScaleCheck
 import java.io.File
 import java.time.LocalDate
 
@@ -215,6 +216,72 @@ class ScaleScreenShots {
             settle(3000)
             screen = "dose"; settle(3000); put(0.0, 530.0, 3, 4); settle(); shot("21_unknown")
             put(530.0, 0.0, 2, 3); settle()
+        }
+    }
+
+    /** "Does your scale work with Luxe?": every answer it can end with. */
+    @Test @Config(qualifiers = "it-rIT-w829dp-h393dp-land-xhdpi") fun theGuide() {
+        assumeTrue(out != null)
+        out!!.mkdirs()
+        guide("")
+    }
+
+    /** The longest words. */
+    @Test @Config(qualifiers = "fr-rFR-w829dp-h393dp-land-xhdpi") fun theGuideInFrench() {
+        assumeTrue(out != null)
+        guide("_fr")
+    }
+
+    @Test @Config(qualifiers = "de-rDE-w829dp-h393dp-land-xhdpi") fun theGuideInGerman() {
+        assumeTrue(out != null)
+        guide("_de")
+    }
+
+    private fun guide(tag: String) {
+        val vm = LuxeViewModel(ApplicationProvider.getApplicationContext())
+        val check = ScaleCheck(object : ScaleCheck.Radio {
+            override fun scan() = Unit
+            override fun connect(address: String) = Unit
+            override fun close() = Unit
+        })
+        // No browser, as on the dock: the report becomes a code.
+        shadowOf(ApplicationProvider.getApplicationContext<Application>()).checkActivities(true)
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            LuxeTheme(light) {
+                Box(Modifier.size(829.dp, 393.dp).luxeBackground(if (light) NordicLight else DarkSteel)) {
+                    Row {
+                        NavRail(Section.DRINKS, emptyMap()) {}
+                        Box(Modifier.weight(1f).fillMaxHeight().padding(start = 10.dp, top = 16.dp, end = 20.dp, bottom = 16.dp)) {
+                            key(light) { com.luxe.companion.ui.screens.ScaleGuide(vm, check) {} }
+                        }
+                    }
+                }
+            }
+        }
+        fun ui(block: () -> Unit) = rule.runOnUiThread(block)
+        fun weight(tenths: Int) = byteArrayOf(0xac.toByte(), 5, 0, (tenths shr 8).toByte(), tenths.toByte(), 0, 0xca.toByte(), 1)
+        for (l in if (tag.isEmpty()) listOf(false, true) else listOf(false)) {
+            light = l
+            settle(); shot("30_start$tag")
+            ui { check.look() }
+            settle(13_000); shot("31_none$tag")
+            ui { listOf("LE-Bose QC", "Kitchen Scale", "Mi Smart Band 8", "[TV] Samsung", "MY_SCALE").forEachIndexed { i, n -> check.heard("$i", n, -60) } }
+            settle(); shot("32_which$tag")
+            ui { check.pick(check.near[1]) }
+            settle(); shot("33_trying$tag")
+            ui { check.offered("fff0/fff1 8"); check.offered("fff0/fff4 10"); repeat(8) { i -> check.frame("fff0/fff4", ByteArray(10) { (it * i).toByte() }) }; check.waited() }
+            settle(); shot("34_other$tag")
+            rule.onNodeWithText(rule.activity.getString(com.luxe.companion.R.string.sg_report)).performClick(); settle(); shot("34_report$tag")
+            ui { check.look(); check.pick(ScaleCheck.Near("1", "Kitchen Scale")); check.lost() }
+            settle(); shot("35_refused$tag")
+            ui { check.look(); check.pick(ScaleCheck.Near("1", "NSCALE")); check.frame(ScaleCheck.CHANNEL, weight(0)) }
+            settle(); shot("36_empty$tag")
+            ui { check.frame(ScaleCheck.CHANNEL, weight(2140)) }
+            settle(); shot("37_same$tag")
+            ui { check.same(true) }
+            settle(); shot("38_works$tag")
+            ui { check.leave() }
         }
     }
 }

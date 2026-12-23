@@ -682,7 +682,6 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     /* ----- the Bluetooth scale (scale/ScaleHub.kt): nothing shows until one is paired ----- */
 
     val scale = ScaleHub(app).apply {
-        onPaired = { put(SCALE_ADDRESS, it) }
         onCupWeighed = { put(SCALE_CUP, it.toString()) }
         shotPhase = { phase.ordinal - 1 }
         onCup = { e ->
@@ -694,6 +693,9 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
     private val demo = ScaleDemo(scale, viewModelScope)
+
+    /** "Does your scale work with Luxe?": finds, tries and pairs one. */
+    val scaleCheck = com.luxe.companion.scale.ScaleProbe(app).let { radio -> com.luxe.companion.scale.ScaleCheck(radio).also { radio.check = it } }
 
     /** The app is in front and a scale is paired: wait for it, for as long as it takes. */
     fun scaleListen() {
@@ -755,6 +757,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         scaleRest()
+        scaleCheck.leave()
         server.stop()
         probe.stop()
         grindProbe.stop()

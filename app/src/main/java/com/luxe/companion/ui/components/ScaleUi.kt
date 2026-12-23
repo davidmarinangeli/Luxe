@@ -200,7 +200,7 @@ private fun ScaleBar(fraction: Float, modifier: Modifier, h: Dp = 6.dp) {
 
 /** The tick, drawn as a stroke that runs, inside a ring that closes, with one wave going out. */
 @Composable
-private fun OkMark(size: Dp, modifier: Modifier = Modifier) {
+fun OkMark(size: Dp, modifier: Modifier = Modifier) {
     val c = LocalLuxe.current
     val p = remember { Animatable(0f) }
     LaunchedEffect(Unit) { p.animateTo(1f, tween(700, easing = FastOutSlowInEasing)) }

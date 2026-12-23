@@ -13,7 +13,7 @@ import kotlin.math.abs
  * main thread only. Without a paired scale [link] stays OFF and nothing in the app shows.
  */
 class ScaleHub(context: Context) : ScaleLink.Listener {
-    enum class Link { OFF, PAIRING, SEARCHING, ON }
+    enum class Link { OFF, SEARCHING, ON }
 
     /** What the full-screen weight shows. */
     data class Shown(val task: WeighTask, val stage: Weigher.Stage, val net: Double, val unknown: Boolean = false, val funnel: Int = 0, val learned: Double? = null)
@@ -44,8 +44,6 @@ class ScaleHub(context: Context) : ScaleLink.Listener {
     val bluetoothOn get() = radio.bluetoothOn
     val locationMissing get() = radio.locationMissing
 
-    /** Pairing found the scale: the address to keep. */
-    var onPaired: (String) -> Unit = {}
     var onCup: (CupMeter.Event) -> Unit = {}
     /** The empty cup was weighed: worth keeping for the shots to come. */
     var onCupWeighed: (Double) -> Unit = {}
@@ -61,10 +59,6 @@ class ScaleHub(context: Context) : ScaleLink.Listener {
 
     // ---- connection
 
-    fun pair() { link = Link.PAIRING; radio.pair() }
-
-    fun stopPairing() { if (link == Link.PAIRING) { radio.close(); link = Link.OFF } }
-
     /** The app is in front: wait for the paired scale. */
     fun listen(address: String) {
         if (link == Link.OFF) link = Link.SEARCHING
@@ -74,7 +68,6 @@ class ScaleHub(context: Context) : ScaleLink.Listener {
     /** The app left the screen, or the scale was forgotten. */
     fun close() { radio.close(); link = Link.OFF }
 
-    override fun onFound(address: String) = onPaired(address)
     override fun onConnected() { link = Link.ON }
     override fun onGone() { link = Link.SEARCHING; losses++; wrongUnit = false }
 

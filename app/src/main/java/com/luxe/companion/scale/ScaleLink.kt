@@ -22,15 +22,13 @@ import android.os.Looper
 import java.util.UUID
 
 /**
- * The radio side of the scale. Once paired it is always listening while the app is in front: a standing
+ * The radio side of a scale already paired ([ScaleCheck] does that). Once paired it is always listening while the app is in front: a standing
  * connection request (Android waits for the scale with no scan of ours, so no location is needed on Android 10)
  * plus, where scanning is allowed, a scan that catches it sooner. Callbacks arrive on the main thread.
  */
 @SuppressLint("MissingPermission")
 class ScaleLink(private val context: Context, private val listener: Listener) {
     interface Listener {
-        /** Pairing found it: remember [address]. */
-        fun onFound(address: String)
         fun onConnected()
         fun onGone()
         fun onBytes(bytes: ByteArray)
@@ -41,7 +39,6 @@ class ScaleLink(private val context: Context, private val listener: Listener) {
     private var gatt: BluetoothGatt? = null
     private var scanning = false
     private var address: String? = null
-    private var pairing = false
     private var up = false
 
     val bluetoothOn get() = runCatching { adapter?.isEnabled == true }.getOrDefault(false)
@@ -53,12 +50,6 @@ class ScaleLink(private val context: Context, private val listener: Listener) {
     private fun has(p: String) = context.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
     private val canConnect get() = Build.VERSION.SDK_INT < 31 || has(Manifest.permission.BLUETOOTH_CONNECT)
     private val canScan get() = PERMISSIONS.all(::has)
-
-    fun pair() {
-        close()
-        pairing = true
-        scan()
-    }
 
     /** Wait for a scale already paired, however long it takes. */
     fun listen(mac: String) {
@@ -73,7 +64,6 @@ class ScaleLink(private val context: Context, private val listener: Listener) {
         stopScan()
         drop()
         address = null
-        pairing = false
     }
 
     private fun await() {
@@ -103,10 +93,9 @@ class ScaleLink(private val context: Context, private val listener: Listener) {
     private fun scan() {
         if (scanning || !canScan || !bluetoothOn) return
         val scanner = adapter?.bluetoothLeScanner ?: return
-        // Paired: only its address, gently. Pairing: every name, since the scale pads its own with spaces.
-        val filter = address?.let { listOf(ScanFilter.Builder().setDeviceAddress(it).build()) }
-        val mode = if (pairing) ScanSettings.SCAN_MODE_LOW_LATENCY else ScanSettings.SCAN_MODE_BALANCED
-        scanning = runCatching { scanner.startScan(filter, ScanSettings.Builder().setScanMode(mode).build(), scanCallback) }.isSuccess
+        val filter = listOf(ScanFilter.Builder().setDeviceAddress(address ?: return).build())
+        val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_BALANCED).build()
+        scanning = runCatching { scanner.startScan(filter, settings, scanCallback) }.isSuccess
     }
 
     private fun stopScan() {
@@ -122,13 +111,6 @@ class ScaleLink(private val context: Context, private val listener: Listener) {
 
     private fun seen(r: ScanResult) {
         if (!scanning || up) return
-        val name = r.scanRecord?.deviceName ?: runCatching { r.device.name }.getOrNull()
-        if (pairing) {
-            if (!NScale.isScale(name)) return
-            pairing = false
-            address = r.device.address
-            listener.onFound(r.device.address)
-        }
         stopScan()
         connect(r.device.address, auto = false)
     }
@@ -176,7 +158,7 @@ class ScaleLink(private val context: Context, private val listener: Listener) {
     companion object {
         private val CCCD: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
 
-        /** What pairing asks for. */
+        /** What finding a scale asks for. */
         val PERMISSIONS: Array<String> = if (Build.VERSION.SDK_INT >= 31) arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
         else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
     }

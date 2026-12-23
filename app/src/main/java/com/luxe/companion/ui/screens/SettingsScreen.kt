@@ -87,6 +87,10 @@ fun SettingsScreen(vm: LuxeViewModel, onBack: () -> Unit, onRerunOnboarding: () 
     val settings by vm.settings.collectAsState()
     var tab by rememberSaveable { mutableIntStateOf(startTab) }
 
+    // A page of its own over the tabs.
+    var scaleGuide by rememberSaveable { mutableStateOf(false) }
+    if (scaleGuide) return ScaleGuide(vm) { scaleGuide = false }
+
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         /* ----- header with tabs ----- */
         Row(
@@ -118,7 +122,7 @@ fun SettingsScreen(vm: LuxeViewModel, onBack: () -> Unit, onRerunOnboarding: () 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
                 0 -> MachineTab(vm, settings)
-                1 -> AppAudioTab(vm, settings, onSupport)
+                1 -> AppAudioTab(vm, settings, onSupport) { scaleGuide = true }
                 2 -> AiDockTab(vm, settings, onRerunOnboarding)
                 3 -> GuestTab(vm, settings)
                 else -> PhonesTab(vm)
@@ -310,7 +314,7 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
 }
 
 @Composable
-private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: () -> Unit) {
+private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: () -> Unit, onScale: () -> Unit) {
     val c = LocalLuxe.current
     val micGranted = LocalMicGranted.current
     val requestMic = LocalRequestMic.current
@@ -369,7 +373,7 @@ private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: ()
             }
         }
 
-        ScaleSetting(vm, s)
+        ScaleSetting(vm, s, onScale)
 
         Lab(stringResource(R.string.set_audio_sec), Modifier.padding(top = 6.dp))
 
@@ -710,29 +714,19 @@ internal fun shareText(ctx: android.content.Context, text: String) {
     ctx.startActivity(android.content.Intent.createChooser(send, null).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
-/** The one trace of the scale for who has none: pair it, see it, forget it. */
+/** The one trace of the scale for who has none: try and pair it ([ScaleGuide]), see it, forget it. */
 @Composable
-private fun ScaleSetting(vm: LuxeViewModel, s: Map<String, String>) {
+private fun ScaleSetting(vm: LuxeViewModel, s: Map<String, String>, onCheck: () -> Unit) {
     val c = LocalLuxe.current
     val hub = vm.scale
     val paired = !s[LuxeViewModel.SCALE_ADDRESS].isNullOrBlank()
-    var problem by remember { mutableStateOf<Int?>(null) }
-    fun pair() {
-        problem = if (!hub.bluetoothOn) R.string.scale_set_bt else if (hub.locationMissing) R.string.scale_set_loc else null
-        if (problem == null) hub.pair()
-    }
-    val ask = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
-    ) { if (it.values.all { ok -> ok }) pair() }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { hub.stopPairing() } }
-    SettingRow(problem?.let { stringResource(it) } ?: stringResource(R.string.scale_set)) {
+    SettingRow(stringResource(R.string.scale_set)) {
         when {
             paired -> Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Txt(stringResource(if (hub.on) R.string.scale_set_on else R.string.scale_set_waiting), size = 15.sp, weight = FontWeight.Bold, color = if (hub.on) c.acc else c.mute)
                 Ghost(stringResource(R.string.scale_set_forget), height = 38.dp) { vm.scaleForget() }
             }
-            hub.link == com.luxe.companion.scale.ScaleHub.Link.PAIRING -> Txt(stringResource(R.string.scale_set_pairing), size = 15.sp, weight = FontWeight.Bold, color = c.acc)
-            else -> Ghost(stringResource(R.string.scale_set_pair), height = 38.dp, icon = Icons.Scale) { ask.launch(com.luxe.companion.scale.ScaleLink.PERMISSIONS) }
+            else -> Ghost(stringResource(R.string.scale_set_pair), height = 38.dp, icon = Icons.Scale, onClick = onCheck)
         }
     }
     if (com.luxe.companion.BuildConfig.APPLICATION_ID.endsWith(".test")) {
