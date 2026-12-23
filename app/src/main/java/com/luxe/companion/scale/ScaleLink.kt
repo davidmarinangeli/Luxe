@@ -106,7 +106,10 @@ class ScaleLink(private val context: Context, private val listener: Listener) {
 
     private val scanCallback = object : ScanCallback() {
         override fun onScanResult(type: Int, r: ScanResult) { main.post { seen(r) } }
-        override fun onScanFailed(code: Int) { main.post { scanning = false } }
+        override fun onScanFailed(code: Int) {
+            // The standing request goes on without it; the scan is only quicker.
+            main.post { scanning = false; if (!up) main.postDelayed({ if (!up) scan() }, 30_000) }
+        }
     }
 
     private fun seen(r: ScanResult) {

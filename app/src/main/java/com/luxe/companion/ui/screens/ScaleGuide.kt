@@ -161,7 +161,17 @@ internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, on
                             var late by remember { mutableStateOf(false) }
                             LaunchedEffect(Unit) { delay(PATIENCE_MS); late = true }
                             val none = check.near.isEmpty()
-                            Words(stringResource(R.string.sg_which), stringResource(if (none && late) R.string.sg_none else R.string.sg_which_d))
+                            Words(stringResource(R.string.sg_which), stringResource(if (check.deaf) R.string.sg_deaf else if (none && late) R.string.sg_none else R.string.sg_which_d), check.deaf)
+                            if (check.deaf) {
+                                Spacer(Modifier.weight(1f))
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    LinkAction(stringResource(R.string.sg_settings), arrow = false) {
+                                        runCatching { ctx.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                                    }
+                                    Cta(stringResource(R.string.gem_retry), Modifier.weight(1f)) { search() }
+                                }
+                                return@Column
+                            }
                             Searching()
                             // Six at most, two to a row: they fit without scrolling.
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

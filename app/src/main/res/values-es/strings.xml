@@ -1627,7 +1627,8 @@
     <string name="sg_settings">Abrir ajustes</string>
     <string name="sg_which">¿Cuál es la tuya?</string>
     <string name="sg_which_d">Aquí aparece lo que hay cerca. Toca tu báscula.</string>
-    <string name="sg_none">Nada todavía. Despierta la báscula hasta que se encienda la pantalla y comprueba que tiene Bluetooth: las que solo tienen Wi-Fi no sirven.</string>
+    <string name="sg_none">Nada todavía. Despierta la báscula hasta que se encienda la pantalla y comprueba que tiene Bluetooth: las que solo tienen Wi-Fi no sirven. ¿Sigue sin aparecer? Apaga y enciende el Bluetooth del teléfono.</string>
+    <string name="sg_deaf">El Bluetooth del teléfono está bloqueado: apágalo y enciéndelo, y prueba otra vez.</string>
     <string name="sg_trying">Probando %1$s</string>
     <string name="sg_trying_d">Mientras tanto, pon algo encima.</string>
     <string name="sg_same">¿Es el mismo número?</string>

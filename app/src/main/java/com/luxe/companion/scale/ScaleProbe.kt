@@ -29,11 +29,30 @@ class ScaleProbe(private val context: Context) : ScaleCheck.Radio {
     private val adapter get() = (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
     private var gatt: BluetoothGatt? = null
     private var scanning = false
+    private var failures = 0
 
     override fun scan() {
         close()
+        // A scale another app on this phone is holding advertises nothing, but its connection can be shared.
+        runCatching {
+            (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).getConnectedDevices(BluetoothProfile.GATT)
+                .firstOrNull { NScale.isScale(it.name.orEmpty()) }
+        }.getOrNull()?.let { return check.heard(it.address, it.name, 0) }
+        start(0)
+    }
+
+    /** Android sometimes refuses to start a scan. A moment later it often agrees; if not, only restarting Bluetooth helps. */
+    private fun start(tries: Int) {
+        failures = tries
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
-        scanning = runCatching { adapter!!.bluetoothLeScanner!!.startScan(null, settings, scanCallback) }.isSuccess
+        scanning = true
+        runCatching { adapter!!.bluetoothLeScanner!!.startScan(null, settings, scanCallback) }.onFailure { refused() }
+    }
+
+    private fun refused() {
+        if (!scanning) return
+        scanning = false
+        if (failures < RETRY_MS.size) main.postDelayed({ start(failures + 1) }, RETRY_MS[failures]) else check.deaf()
     }
 
     override fun connect(address: String) {
@@ -58,7 +77,7 @@ class ScaleProbe(private val context: Context) : ScaleCheck.Radio {
             val name = r.scanRecord?.deviceName ?: runCatching { r.device.name }.getOrNull()
             main.post { if (scanning) check.heard(r.device.address, name, r.rssi) }
         }
-        override fun onScanFailed(code: Int) { main.post { scanning = false } }
+        override fun onScanFailed(code: Int) { main.post(::refused) }
     }
 
     /** Android does one request at a time and drops the others without a word: they wait here. */
@@ -108,6 +127,7 @@ class ScaleProbe(private val context: Context) : ScaleCheck.Radio {
     }
 
     companion object {
+        private val RETRY_MS = longArrayOf(1_000, 3_000)
         private const val CONNECT_MS = 15_000L
         /** Long enough to put something on it: some scales only speak when the weight changes. */
         private const val LISTEN_MS = 15_000L

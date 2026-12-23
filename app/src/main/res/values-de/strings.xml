@@ -1627,7 +1627,8 @@
     <string name="sg_settings">Einstellungen öffnen</string>
     <string name="sg_which">Welche ist deine?</string>
     <string name="sg_which_d">Hier erscheint, was in der Nähe ist. Tippe auf deine Waage.</string>
-    <string name="sg_none">Noch nichts. Weck die Waage, bis das Display leuchtet, und prüfe, ob sie Bluetooth hat: Modelle nur mit WLAN gehen nicht.</string>
+    <string name="sg_none">Noch nichts. Weck die Waage, bis das Display leuchtet, und prüfe, ob sie Bluetooth hat: Modelle nur mit WLAN gehen nicht. Immer noch nichts? Bluetooth am Telefon aus- und wieder einschalten.</string>
+    <string name="sg_deaf">Das Bluetooth des Telefons hängt: aus- und wieder einschalten, dann erneut versuchen.</string>
     <string name="sg_trying">Ich versuche %1$s</string>
     <string name="sg_trying_d">Leg inzwischen etwas darauf.</string>
     <string name="sg_same">Ist es dieselbe Zahl?</string>

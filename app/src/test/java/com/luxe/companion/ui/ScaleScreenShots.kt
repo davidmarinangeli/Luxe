@@ -268,6 +268,8 @@ class ScaleScreenShots {
             settle(); shot("30_start$tag")
             ui { check.look() }
             settle(13_000); shot("31_none$tag")
+            ui { check.deaf() }; settle(); shot("31_stuck$tag")
+            ui { check.look() }
             ui { listOf("LE-Bose QC", "Kitchen Scale", "Mi Smart Band 8", "[TV] Samsung", "MY_SCALE").forEachIndexed { i, n -> check.heard("$i", n, -60) } }
             settle(); shot("32_which$tag")
             ui { check.pick(check.near[1]) }

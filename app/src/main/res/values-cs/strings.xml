@@ -1632,7 +1632,8 @@
     <string name="sg_settings">Otevřít nastavení</string>
     <string name="sg_which">Která je tvoje?</string>
     <string name="sg_which_d">Tady se objeví, co je poblízku. Klepni na svou váhu.</string>
-    <string name="sg_none">Zatím nic. Probuď váhu, až se rozsvítí displej, a ověř, že má Bluetooth: váhy jen s Wi-Fi nefungují.</string>
+    <string name="sg_none">Zatím nic. Probuď váhu, až se rozsvítí displej, a ověř, že má Bluetooth: váhy jen s Wi-Fi nefungují. Pořád nic? Vypněte a zapněte Bluetooth v telefonu.</string>
+    <string name="sg_deaf">Bluetooth v telefonu se zasekl: vypněte ho a zapněte, pak to zkuste znovu.</string>
     <string name="sg_trying">Zkouším %1$s</string>
     <string name="sg_trying_d">Zatím na ni něco polož.</string>
     <string name="sg_same">Je to stejné číslo?</string>

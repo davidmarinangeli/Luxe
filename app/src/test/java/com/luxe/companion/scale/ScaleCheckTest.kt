@@ -38,6 +38,16 @@ class ScaleCheckTest {
         assertEquals(Stage.WORKS, check.stage)
     }
 
+    @Test fun aRefusedSearchIsSaidUntilTheNextOne() {
+        check.deaf()
+        assertFalse("nobody is searching", check.deaf)
+        check.look()
+        check.deaf()
+        assertTrue(check.deaf)
+        check.look()
+        assertFalse(check.deaf)
+    }
+
     @Test fun onlyNamedAndNearOnesAreListed() {
         check.look()
         check.heard("A", null, -40)

@@ -37,12 +37,17 @@ class ScaleCheck(private val radio: Radio) {
     var reading by mutableStateOf<NScale.Reading?>(null)
         private set
 
+    /** The phone's Bluetooth refuses to search. */
+    var deaf by mutableStateOf(false)
+        private set
+
     private val offers = LinkedHashSet<String>()
     private val said = LinkedHashSet<String>()
 
     fun look() {
         near.clear()
         picked = null
+        deaf = false
         stage = Stage.LOOKING
         radio.scan()
     }
@@ -53,6 +58,8 @@ class ScaleCheck(private val radio: Radio) {
         picked = null
         near.clear()
     }
+
+    fun deaf() { if (stage == Stage.LOOKING) deaf = true }
 
     /** A device nearby. One that is known to work needs no picking. */
     fun heard(address: String, name: String?, rssi: Int) {

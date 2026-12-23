@@ -1627,7 +1627,8 @@
     <string name="sg_settings">Open settings</string>
     <string name="sg_which">Which one is yours?</string>
     <string name="sg_which_d">What is nearby shows up here. Tap your scale.</string>
-    <string name="sg_none">Nothing yet. Wake the scale until its display lights up, and check that it has Bluetooth: the ones with Wi-Fi only do not work.</string>
+    <string name="sg_none">Nothing yet. Wake the scale until its display lights up, and check that it has Bluetooth: the ones with Wi-Fi only do not work. Still nothing? Turn the phone\'s Bluetooth off and on.</string>
+    <string name="sg_deaf">The phone\'s Bluetooth is stuck: turn it off and on, then try again.</string>
     <string name="sg_trying">Trying %1$s</string>
     <string name="sg_trying_d">Put something on it in the meantime.</string>
     <string name="sg_same">Is it the same number?</string>

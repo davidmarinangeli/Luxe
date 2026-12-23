@@ -1627,7 +1627,8 @@
     <string name="sg_settings">Abrir definições</string>
     <string name="sg_which">Qual é a tua?</string>
     <string name="sg_which_d">Aqui aparece o que está perto. Toca na tua balança.</string>
-    <string name="sg_none">Ainda nada. Acorda a balança até o ecrã acender e confirma que tem Bluetooth: as que só têm Wi-Fi não funcionam.</string>
+    <string name="sg_none">Ainda nada. Acorda a balança até o ecrã acender e confirma que tem Bluetooth: as que só têm Wi-Fi não funcionam. Ainda nada? Desligue e volte a ligar o Bluetooth do telemóvel.</string>
+    <string name="sg_deaf">O Bluetooth do telemóvel está bloqueado: desligue-o e volte a ligá-lo, depois tente de novo.</string>
     <string name="sg_trying">A experimentar %1$s</string>
     <string name="sg_trying_d">Entretanto, põe algo em cima.</string>
     <string name="sg_same">É o mesmo número?</string>

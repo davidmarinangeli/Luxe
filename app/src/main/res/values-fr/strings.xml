@@ -1627,7 +1627,8 @@
     <string name="sg_settings">Ouvrir les réglages</string>
     <string name="sg_which">Laquelle est la vôtre ?</string>
     <string name="sg_which_d">Ce qui est à proximité s\'affiche ici. Touchez votre balance.</string>
-    <string name="sg_none">Toujours rien. Réveillez la balance jusqu\'à ce que l\'écran s\'allume et vérifiez qu\'elle a le Bluetooth : celles en Wi-Fi seul ne marchent pas.</string>
+    <string name="sg_none">Toujours rien. Réveillez la balance jusqu\'à ce que l\'écran s\'allume et vérifiez qu\'elle a le Bluetooth : celles en Wi-Fi seul ne marchent pas. Toujours rien ? Désactivez puis réactivez le Bluetooth du téléphone.</string>
+    <string name="sg_deaf">Le Bluetooth du téléphone est bloqué : désactivez-le, réactivez-le, puis réessayez.</string>
     <string name="sg_trying">Essai de %1$s</string>
     <string name="sg_trying_d">En attendant, posez quelque chose dessus.</string>
     <string name="sg_same">Est-ce le même nombre ?</string>

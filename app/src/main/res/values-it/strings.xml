@@ -1627,7 +1627,8 @@
     <string name="sg_settings">Apri impostazioni</string>
     <string name="sg_which">Qual è la tua?</string>
     <string name="sg_which_d">Qui compare quello che c\'è vicino. Tocca la tua bilancia.</string>
-    <string name="sg_none">Ancora niente. Sveglia la bilancia finché si accende il display, e controlla che abbia il Bluetooth: quelle solo Wi-Fi non funzionano.</string>
+    <string name="sg_none">Ancora niente. Sveglia la bilancia finché si accende il display, e controlla che abbia il Bluetooth: quelle solo Wi-Fi non funzionano. Ancora nulla? Spegni e riaccendi il Bluetooth del telefono.</string>
+    <string name="sg_deaf">Il Bluetooth del telefono è bloccato: spegnilo e riaccendilo, poi riprova.</string>
     <string name="sg_trying">Provo con %1$s</string>
     <string name="sg_trying_d">Intanto appoggiaci sopra qualcosa.</string>
     <string name="sg_same">È lo stesso numero?</string>
