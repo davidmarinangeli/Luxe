@@ -15,6 +15,7 @@ import { linkBefore } from '../puck';
 import { s1, type Go } from '../nav';
 import { BrewTags, Header } from './brew';
 import { guestActive } from '../guest';
+import { chime } from '../sound';
 
 const RING_S = 40; // the ring's full turn, as RING_SECONDS on the phone
 type Phase = 'ready' | 'running' | 'done';
@@ -123,6 +124,7 @@ export function Timer({ d, p, from, go, mainsHz }: { d: Drink; p: Profile; from?
   const begin = (at: number) => {
     Object.assign(live.current, { startAt: at, stopped: false, runAt: 0, pulses: 0, main: null, waterDone: false, water: false });
     setStartAt(at); setWater(false);
+    chime('shotStart');
   };
   const americano = d.kind === 'americano';
   const onPump = (on: boolean, at: number) => {
@@ -192,6 +194,7 @@ export function Timer({ d, p, from, go, mainsHz }: { d: Drink; p: Profile; from?
     const L = live.current;
     if (L.startAt == null || L.stopped) return;
     L.stopped = true;
+    chime('shotEnd');
     // Stopped by hand during a long pump run: that run was the main extraction.
     if (L.main == null && !L.water && L.pumpOn && L.runAt > 0 && at - L.runAt >= MAIN_MIN_MS) { L.main = (L.runAt - L.startAt) / 1000; setMainStartS(L.main); }
     setStopAt(at);

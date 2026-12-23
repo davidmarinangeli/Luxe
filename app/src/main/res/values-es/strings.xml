@@ -1049,6 +1049,7 @@
     <string name="set_cta">Estilo metálico de botones</string>
     <string name="set_cta_ring">Aro líquido</string>
     <string name="set_cta_turned">Acero torneado</string>
+    <string name="set_sounds">Sonidos de la app</string>
     <string name="set_audio_sec">Detección de audio</string>
     <string name="set_mic_perm">Permiso de micrófono</string>
     <string name="set_mic_ok">Concedido</string>
@@ -1642,7 +1643,7 @@
     <string name="sg_other_d">%1$s envía mensajes que Luxe aún no sabe leer.</string>
     <string name="sg_wrong_d">El número de %1$s no coincide con su pantalla.</string>
     <string name="sg_report">Enviar el informe</string>
-    <string name="sg_report_d">Abre una página pública en GitHub con el nombre y los mensajes de la báscula. A menudo basta para añadirla.</string>
+    <string name="sg_report_d">Abre una página pública en GitHub con el nombre y los mensajes de la báscula. Puede bastar para añadirla.</string>
     <string name="sg_report_qr">Escanea el código con otro móvil: abre una página pública en GitHub con el nombre y los mensajes de la báscula.</string>
     <!-- Dock and phones kept in step, signed recipes -->
     <string name="set_tab_phones">Teléfonos</string>

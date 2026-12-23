@@ -253,7 +253,9 @@ class ScaleScreenShots {
                     Row {
                         NavRail(Section.DRINKS, emptyMap()) {}
                         Box(Modifier.weight(1f).fillMaxHeight().padding(start = 10.dp, top = 16.dp, end = 20.dp, bottom = 16.dp)) {
-                            key(light) { com.luxe.companion.ui.screens.ScaleGuide(vm, check) {} }
+                            CompositionLocalProvider(LocalAppLocale provides java.util.Locale.ITALY) {
+                                key(light) { com.luxe.companion.ui.screens.ScaleGuide(vm, check) {} }
+                            }
                         }
                     }
                 }

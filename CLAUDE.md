@@ -364,7 +364,7 @@ everything is still open.
   `mydrink.*` and `inv.*` only; next beans + settings, then the shot log (they use local ids: they need global ones first).
   Settings → Phones (`PhonesTab.kt`) offers a QR and a typed code; keys `link.state` (holds the secret: never export it),
   `link.items`, `link.fresh` (the amber dot), `link.sign` (signature: `by` in a shared drink, the first author stays).
-  `Linked.RELAY_URL` blank = linking hidden. Checks: `npm run check:link` in web/ (relay + dock Kotlin + browsers), `npm test`
+  Relay live since 2026-12-23 (`Linked.RELAY_URL`; published by relay.yml from main); blank = linking hidden. Checks: `npm run check:link` in web/ (relay + dock Kotlin + browsers), `npm test`
   in relay/. Renders `link_none,link_phones,link_share_first,link_share,link_home,link_menu`; web `link_*` need a build with
   `VITE_RELAY=https://…`. Not yet on real devices. Only the web app can be a linked phone, the Android app is always the dock.
 - "Buy me a coffee" (2026-12-21, owner chose A "Snow at the counter" on https://claude.ai/artifact/5js9D56b4rRxaeJHyfHUqS;
@@ -381,7 +381,10 @@ everything is still open.
   protocol (`scale/NScale.kt`, `NScaleTest`). Never published as a GitHub release
   (the dock updates from `releases/latest`); release.yml builds `:app:` only.
 - Scale in Luxe (2026-12-22, owner chose A "live numbers" + "the number must be the only thing you see"; `scale/`, `ui/components/ScaleUi.kt`,
-  protocol and functions in `docs/scale-lab.md`): one row in Settings → App pairs it (`scale.addr`); until then nothing shows. While the app is
+  protocol and functions in `docs/scale-lab.md`): one row in Settings → App opens "Does your scale work with Luxe?"
+  (`ScaleGuide`, rules `ScaleCheck`, radio `ScaleProbe`; owner, 2026-12-23: wanted before the release): it finds the scale, listens, has one number
+  compared with its display and only then pairs it (`scale.addr`). Any scale that speaks `NScale` passes, whatever its name; an unknown one ends
+  in a filled-in public GitHub issue (never its address; a QR where there is no browser). Until paired nothing shows. While the app is
   in front `ScaleLink` waits for it (autoConnect + scan), on any screen. `ScaleStage` in `MainActivity` sits over everything: an
   island drops when it connects, then stays as an amber LED; while something is weighed the number fills the screen (swells on
   every change, tick when still), then goes back to the step's `ScaleRow`. A screen says what it wants with `Weighing(hub, WeighTask…)`.
@@ -393,7 +396,14 @@ everything is still open.
   its pencil opens the manual stepper. More coffee than `WeighTask.Yield.maxG` = another cup, so no number. Where a scale does fit, coffee
   landing on it (`CupMeter.pouring`) switches the timer to live grams. Recipes: `RStep.weigh` / `weighOf`. A 3D clip (`tools/scale-video`, Blender, modelled after Ninja's ES601 photos, no wordmark) explains each kind once
   (`scale.taught.*`), a tap on the row shows it again. Never for guests. `-Ptwin` has a pretend scale in Settings (`scale.demo`).
-  Checks `WeigherTest`, renders `ScaleScreenShots`. Not yet tried with the real scale; not on the web.
+  Checks `WeigherTest`, `ScaleCheckTest`, renders `ScaleScreenShots`. Not yet tried with the real scale; not on the web.
+- Sounds (2026-12-22, owner chose the family "Acciaio" on https://claude.ai/artifact/HSSX8Qd6LHqJqoshuD2P9n; `audio/Chimes.kt`, web
+  `sound.ts`): `vm.chime(Chime.X)`; on by default, setting `sound.on`, "Suoni dell'app" in Settings → App e audio, media volume. Wired:
+  DIAL (each click of the grind crown), STEP (guide moved on by the grinder's or frother's ear, never on a tap), SHOT_START, SHOT_END,
+  READY (last step of a recipe or guide). SCALE_ON, STEADY (once per settled weight), SCALE_OFF: the Bluetooth scale (`ScaleHub.onSound`). Synthesised by
+  `tools/sounds/chimes.py` (four families kept there), encoded by `build.sh`. They play while the mic listens, so a new sound must
+  pass `tools/sounds/mic-check.ts` (nothing under 200 Hz, no held 4065 Hz tone, no steady treble). Checked with simulated machine noise
+  only, not on the machine. Web check: `npm run check:sound`.
 - Cloud builds: `./gradlew assembleRelease -Ptwin` makes "Luxe test" (`com.luxe.companion.test`), which installs
   next to the dock's app: a cloud build is signed with another debug key, so it cannot update the real app (the
   Mac's `~/.android/debug.keystore` signs that one). No Gemini key built in (type it on the dock), not device owner

@@ -1049,6 +1049,7 @@
     <string name="set_cta">Estilo metálico do botão</string>
     <string name="set_cta_ring">Anel líquido</string>
     <string name="set_cta_turned">Aço escovado</string>
+    <string name="set_sounds">Sons da app</string>
     <string name="set_audio_sec">Detecção de áudio</string>
     <string name="set_mic_perm">Permissão de microfone</string>
     <string name="set_mic_ok">Concedida</string>
@@ -1642,7 +1643,7 @@
     <string name="sg_other_d">%1$s envia mensagens que a Luxe ainda não sabe ler.</string>
     <string name="sg_wrong_d">O número da %1$s não corresponde ao ecrã dela.</string>
     <string name="sg_report">Enviar o relatório</string>
-    <string name="sg_report_d">Abre uma página pública no GitHub com o nome e as mensagens da balança. Muitas vezes chega para a adicionar.</string>
+    <string name="sg_report_d">Abre uma página pública no GitHub com o nome e as mensagens da balança. Pode bastar para a adicionar.</string>
     <string name="sg_report_qr">Lê o código com outro telemóvel: abre uma página pública no GitHub com o nome e as mensagens da balança.</string>
     <!-- Dock and phones kept in step, signed recipes -->
     <string name="set_tab_phones">Celulares</string>

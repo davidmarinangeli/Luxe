@@ -374,6 +374,7 @@ private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: ()
         }
 
         ScaleSetting(vm, s, onScale)
+        ToggleRow(stringResource(R.string.set_sounds), AppPrefs.soundsOn(s)) { vm.setSounds(it) }
 
         Lab(stringResource(R.string.set_audio_sec), Modifier.padding(top = 6.dp))
 

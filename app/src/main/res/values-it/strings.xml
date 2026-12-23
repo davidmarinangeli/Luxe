@@ -1049,6 +1049,7 @@
     <string name="set_cta">Stile pulsanti</string>
     <string name="set_cta_ring">Anello liquido</string>
     <string name="set_cta_turned">Acciaio tornito</string>
+    <string name="set_sounds">Suoni dell\'app</string>
     <string name="set_audio_sec">Rilevamento audio</string>
     <string name="set_mic_perm">Permesso microfono</string>
     <string name="set_mic_ok">Attivo</string>
@@ -1642,7 +1643,7 @@
     <string name="sg_other_d">%1$s manda messaggi che Luxe non sa ancora leggere.</string>
     <string name="sg_wrong_d">Il numero di %1$s non corrisponde al suo display.</string>
     <string name="sg_report">Manda il rapporto</string>
-    <string name="sg_report_d">Apre una pagina pubblica su GitHub con il nome e i messaggi della bilancia. Spesso bastano per aggiungerla.</string>
+    <string name="sg_report_d">Apre una pagina pubblica su GitHub con il nome e i messaggi della bilancia. Può bastare per aggiungerla.</string>
     <string name="sg_report_qr">Inquadra il codice con un altro telefono: apre una pagina pubblica su GitHub con il nome e i messaggi della bilancia.</string>
     <!-- Dock and phones kept in step, signed recipes -->
     <string name="set_tab_phones">Telefoni</string>

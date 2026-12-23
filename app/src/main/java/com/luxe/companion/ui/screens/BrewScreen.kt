@@ -106,6 +106,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.luxe.companion.BrewSetup
 import com.luxe.companion.LuxeViewModel
+import com.luxe.companion.audio.Chime
 import com.luxe.companion.TimerPhase
 import com.luxe.companion.R
 import com.luxe.companion.data.BrewPrefs
@@ -238,6 +239,7 @@ fun BrewScreen(
             seen = heard
             if (step == GRIND_STEP) {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                vm.chime(Chime.STEP)
                 // With a scale the dose comes first: it asks for the portafilter, and lifting it off moves on.
                 if (weighing && !vm.doseWeighed(drink)) hub.teaching = true else step = TAMP_STEP
             }
@@ -415,6 +417,7 @@ fun BrewScreen(
             }
             GrindDial(
                 value = dialVal,
+                onClick = { vm.chime(Chime.DIAL) },
                 mine = mine,
                 recommended = rec,
                 caption = stringResource(if (editingRec) R.string.dial_rec else R.string.dial_mine),
@@ -436,6 +439,7 @@ fun BrewScreen(
                             .border(1.dp, c.edge, CircleShape)
                             .press(enabled = dialVal > MachineFacts.GRIND_FINEST) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                vm.chime(Chime.DIAL)
                                 saveDial(dialVal - 1)
                             },
                         contentAlignment = Alignment.Center,
@@ -449,6 +453,7 @@ fun BrewScreen(
                             .border(1.dp, c.edge, CircleShape)
                             .press(enabled = dialVal < scale) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                vm.chime(Chime.DIAL)
                                 saveDial(dialVal + 1)
                             },
                         contentAlignment = Alignment.Center,
@@ -957,6 +962,8 @@ fun GrindDial(
     captionAccent: Boolean,
     diameter: Dp = 214.dp,
     max: Int = MachineFacts.GRIND_COARSEST,
+    /** Each click passed while turning; [onChange] comes once, when the finger lifts. */
+    onClick: () -> Unit = {},
     onChange: (Int) -> Unit,
 ) {
     val c = LocalLuxe.current
@@ -964,6 +971,7 @@ fun GrindDial(
     val stepDeg = 270f / (max - MachineFacts.GRIND_FINEST).coerceAtLeast(1)
     val dragDegPerClick = maxOf(stepDeg, MIN_DRAG_DEG_PER_CLICK)
     val latestValue by rememberUpdatedState(value)
+    val latestOnClick by rememberUpdatedState(onClick)
     val latestOnChange by rememberUpdatedState(onChange)
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableIntStateOf(value) }
@@ -1013,6 +1021,7 @@ fun GrindDial(
                         if (v != dragValue) {
                             dragValue = v
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            latestOnClick()
                         }
                     },
                     onDragEnd = {

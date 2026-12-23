@@ -1049,6 +1049,7 @@
     <string name="set_cta">Button metal style</string>
     <string name="set_cta_ring">Liquid ring</string>
     <string name="set_cta_turned">Turned steel</string>
+    <string name="set_sounds">App sounds</string>
     <string name="set_audio_sec">Audio sensing</string>
     <string name="set_mic_perm">Microphone permission</string>
     <string name="set_mic_ok">Granted</string>
@@ -1642,7 +1643,7 @@
     <string name="sg_other_d">%1$s sends messages Luxe cannot read yet.</string>
     <string name="sg_wrong_d">The number from %1$s does not match its display.</string>
     <string name="sg_report">Send the report</string>
-    <string name="sg_report_d">It opens a public page on GitHub with the scale\'s name and messages. With those it can often be added.</string>
+    <string name="sg_report_d">It opens a public page on GitHub with the scale\'s name and messages. It may be enough to add it.</string>
     <string name="sg_report_qr">Scan the code with another phone: it opens a public page on GitHub with the scale\'s name and messages.</string>
     <!-- Dock and phones kept in step, signed recipes -->
     <string name="set_tab_phones">Phones</string>

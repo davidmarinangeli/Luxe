@@ -1049,6 +1049,7 @@
     <string name="set_cta">Tasten-Metallstil</string>
     <string name="set_cta_ring">Flüssigring</string>
     <string name="set_cta_turned">Gedrehter Stahl</string>
+    <string name="set_sounds">App-Töne</string>
     <string name="set_audio_sec">Audio-Erkennung</string>
     <string name="set_mic_perm">Mikrofon-Berechtigung</string>
     <string name="set_mic_ok">Erteilt</string>
@@ -1642,7 +1643,7 @@
     <string name="sg_other_d">%1$s sendet Nachrichten, die Luxe noch nicht lesen kann.</string>
     <string name="sg_wrong_d">Die Zahl von %1$s stimmt nicht mit dem Display überein.</string>
     <string name="sg_report">Bericht senden</string>
-    <string name="sg_report_d">Öffnet eine öffentliche Seite auf GitHub mit Name und Nachrichten der Waage. Oft reicht das, um sie hinzuzufügen.</string>
+    <string name="sg_report_d">Öffnet eine öffentliche Seite auf GitHub mit Name und Nachrichten der Waage. Das kann reichen, um sie aufzunehmen.</string>
     <string name="sg_report_qr">Scanne den Code mit einem anderen Handy: Er öffnet eine öffentliche Seite auf GitHub mit Name und Nachrichten der Waage.</string>
     <!-- Dock and phones kept in step, signed recipes -->
     <string name="set_tab_phones">Handys</string>

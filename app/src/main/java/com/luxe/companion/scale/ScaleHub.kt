@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.luxe.companion.audio.Chime
 import kotlin.math.abs
 
 /**
@@ -49,6 +50,8 @@ class ScaleHub(context: Context) : ScaleLink.Listener {
     var onCupWeighed: (Double) -> Unit = {}
     /** Something was put on or taken off: counts as use, like a touch. */
     var onMoved: () -> Unit = {}
+    /** Connected, a weight that settled, gone. */
+    var onSound: (Chime) -> Unit = {}
     /** -1 before the shot, 0 while it runs, 1 after. */
     var shotPhase: () -> Int = { -1 }
 
@@ -68,8 +71,8 @@ class ScaleHub(context: Context) : ScaleLink.Listener {
     /** The app left the screen, or the scale was forgotten. */
     fun close() { radio.close(); link = Link.OFF }
 
-    override fun onConnected() { link = Link.ON }
-    override fun onGone() { link = Link.SEARCHING; losses++; wrongUnit = false }
+    override fun onConnected() { link = Link.ON; onSound(Chime.SCALE_ON) }
+    override fun onGone() { link = Link.SEARCHING; losses++; wrongUnit = false; onSound(Chime.SCALE_OFF) }
 
     override fun onBytes(bytes: ByteArray) {
         val r = NScale.parse(bytes) ?: return
@@ -113,6 +116,7 @@ class ScaleHub(context: Context) : ScaleLink.Listener {
         val e = meter.on(gross, still, shotPhase() >= 0, t)
         publish()
         if (e != null) onCup(e)
+        if (e == CupMeter.Event.SETTLED) onSound(Chime.STEADY)
 
         val w = weigher ?: return
         val ev = w.on(gross, still)
@@ -120,6 +124,7 @@ class ScaleHub(context: Context) : ScaleLink.Listener {
         if (w.stage != Weigher.Stage.WAITING) teaching = false
         shown = Shown(w.task, w.stage, w.net, w.unknown, w.funnel, w.learned)
         if (ev == Weigher.Event.SETTLED && w.task == WeighTask.Cup) { setCup(w.net); onCupWeighed(w.net) }
+        if (ev == Weigher.Event.SETTLED && !hidden) onSound(Chime.STEADY)
         if (ev != null) onEvent(ev, w.net)
     }
 
