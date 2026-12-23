@@ -63,7 +63,7 @@ const web = 'http://localhost:4182/Luxe/';
 // By QR.
 const a = await phone({ 'mydrink.my_phone': drink('Phone iced latte') });
 await a.goto(web + new URL(dock().qr).hash);
-ok(!a.url().includes('pair='), 'the secret leaves the address bar');
+await until('the secret leaves the address bar', () => !a.url().includes('pair='), 3_000);
 await a.locator('.pair input').fill('Sara');
 await a.shot('1-ask');
 await a.getByRole('button', { name: 'Link', exact: true }).click();

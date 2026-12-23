@@ -14,7 +14,7 @@ object Linked {
      * Where the devices meet (relay/, docs/linked-phones.md). Blank: linking is hidden everywhere. The web reads it from
      * machine.json (WebDataExport).
      */
-    const val RELAY_URL = ""
+    const val RELAY_URL = "https://luxe-relay.david-marinangeli.workers.dev"
 
     /** Encrypted link, one-time: address the pairing QR opens, and the short code for a phone where Luxe is installed. */
     data class Offer(val url: String, val code: String)
