@@ -1317,7 +1317,7 @@
     <string name="set_grind_scale_note">Los ajustes de molido de tu máquina anterior se guardan por separado. Empieza desde el valor RECOMMENDED en pantalla.</string>
     <string name="log_grind_old_scale">1–%1$d</string>
     <string name="brew_temp_how_button">Mantén TEMP/STRENGTH 3 s · para este café</string>
-    <string name="care_h06_button_hint">En la Mini la temperatura de extracción no está en este menú: mantén pulsado TEMP/STRENGTH 3 s en el panel. Aquí _h06 es la temperatura de la espuma y _h07 la dureza del agua.</string>
+    <string name="care_h06_button_hint">En este modelo la temperatura de extracción no está en este menú: mantén pulsado TEMP/STRENGTH 3 s en el panel. Aquí _h06 es la temperatura de la espuma y _h07 la dureza del agua.</string>
     <string name="gs_wand_purge">Precalienta el vaporizador</string>
     <string name="gs_wand_purge_detail">Pulsa PRE-HEAT. El vaporizador está listo cuando se enciende la marca de verificación.</string>
     <string name="gs_wand_stretch_steamed">Vapor con la punta justo debajo</string>

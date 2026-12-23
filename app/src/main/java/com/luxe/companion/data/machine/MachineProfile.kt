@@ -181,20 +181,23 @@ data class MachineProfile(
             else -> listOf("S", "S+", "M", "M+")
         }
 
-    /** Minis set brew temperature on the panel (hold TEMP/STRENGTH 3 s); full-size models use hidden menu _h06. */
-    val hasTempButton: Boolean get() = isMini
+    /**
+     * The Minis and the Pro ES701 (ES700 series guides, UK and US) set brew temperature on the panel (hold
+     * TEMP/STRENGTH 3 s); the other full-size models use hidden menu _h06.
+     */
+    val hasTempButton: Boolean get() = isMini || model == MachineModel.ES701
 
-    /** Froth temperature in the hidden menu: _h07 on full-size models, _h06 on the Mini and Mini Plus. */
+    /** Froth temperature in the hidden menu: _h06 where brew temperature has its own button, else _h07. */
     val hasMilkTempSetting: Boolean get() = true
-    val frothTempCode: String get() = if (isMini) "_h06" else "_h07"
-    /** Water hardness in the hidden menu: _h08 on full-size models, _h07 on the Mini and Mini Plus. */
-    val hardnessCode: String get() = if (isMini) "_h07" else "_h08"
+    val frothTempCode: String get() = if (hasTempButton) "_h06" else "_h07"
+    /** Water hardness in the hidden menu: _h07 where brew temperature has its own button, else _h08. */
+    val hardnessCode: String get() = if (hasTempButton) "_h07" else "_h08"
 
     /**
-     * Rewrites hidden-menu codes in a full-size text for this machine. Full-size: _h06 brew temperature,
-     * _h07 froth temperature. Mini: brew temperature is the TEMP button and froth temperature is _h06.
+     * Rewrites hidden-menu codes in an ES601 text for this machine. ES601: _h06 brew temperature, _h07 froth
+     * temperature. Minis and ES701: brew temperature is the TEMP button and froth temperature is _h06.
      */
-    fun codes(text: String): String = if (!isMini) text else text
+    fun codes(text: String): String = if (!hasTempButton) text else text
         .replace("_h06", "\u0000").replace("_h07", "_h06").replace("\u0000", "TEMP")
 
     /** Milk jug minimum fill line (ml). */
@@ -211,7 +214,8 @@ data class MachineProfile(
             append("Ninja Luxe Café ")
             append(model.promptName)
             append(if (region == MachineRegion.EU_UK) " (EU/UK, 50 Hz)" else " (US/CA, 60 Hz)")
-            if (isMini) append(", 60-step grinder, no quad basket, brew temperature on the TEMP/STRENGTH button; its manual calls a 28–38 s shot optimum")
+            if (isMini) append(", 60-step grinder, no quad basket; its manual calls a 28–38 s shot optimum")
+            if (hasTempButton) append(", brew temperature on the TEMP/STRENGTH button")
             if (frothMode == FrothMode.MANUAL) append(", manual steam wand with a STEAM/BREW valve")
             if (hasIntegratedTamper) append(", integrated lever tamper")
             if (hasRistrettoLungo) append(", supports ristretto and lungo")

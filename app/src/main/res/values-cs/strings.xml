@@ -1322,7 +1322,7 @@
     <string name="set_grind_scale_note">Mletí z předchozího kávovaru zůstávají oddělená. Začni od hodnoty RECOMMENDED na displeji.</string>
     <string name="log_grind_old_scale">1–%1$d</string>
     <string name="brew_temp_how_button">Podrž TEMP/STRENGTH 3 s · pro tuto kávu</string>
-    <string name="care_h06_button_hint">U Mini není teplota extrakce v tomto menu: podržte na panelu TEMP/STRENGTH 3 s. Zde je _h06 teplota pěny a _h07 tvrdost vody.</string>
+    <string name="care_h06_button_hint">U tohoto modelu není teplota extrakce v tomto menu: podržte na panelu TEMP/STRENGTH 3 s. Zde je _h06 teplota pěny a _h07 tvrdost vody.</string>
     <string name="gs_wand_purge">Předehřejte trysku</string>
     <string name="gs_wand_purge_detail">Stiskněte PRE-HEAT. Tryska je připravena, když se rozsvítí fajfka.</string>
     <string name="gs_wand_stretch_steamed">Pára se špičkou těsně pod hladinou</string>

@@ -1317,7 +1317,7 @@
     <string name="set_grind_scale_note">Grind numbers from your previous machine are kept separate. Start from the RECOMMENDED value on your display.</string>
     <string name="log_grind_old_scale">1–%1$d</string>
     <string name="brew_temp_how_button">Hold TEMP/STRENGTH 3 s · for this coffee</string>
-    <string name="care_h06_button_hint">On the Mini, brew temperature is not in this menu: hold TEMP/STRENGTH for 3 s on the panel. Here _h06 is froth temperature and _h07 water hardness.</string>
+    <string name="care_h06_button_hint">On this model, brew temperature is not in this menu: hold TEMP/STRENGTH for 3 s on the panel. Here _h06 is froth temperature and _h07 water hardness.</string>
     <string name="gs_wand_purge">Pre-heat the wand</string>
     <string name="gs_wand_purge_detail">Press PRE-HEAT. The wand is ready when the check mark lights.</string>
     <string name="gs_wand_stretch_steamed">Steam with the tip just under</string>

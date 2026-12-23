@@ -1317,7 +1317,7 @@
     <string name="set_grind_scale_note">Mahlgrade der vorherigen Maschine bleiben getrennt gespeichert. Starte mit dem RECOMMENDED-Wert im Display.</string>
     <string name="log_grind_old_scale">1–%1$d</string>
     <string name="brew_temp_how_button">TEMP/STRENGTH 3 s halten · für diesen Kaffee</string>
-    <string name="care_h06_button_hint">Bei der Mini steht die Brühtemperatur nicht in diesem Menü: TEMP/STRENGTH am Bedienfeld 3 s gedrückt halten. Hier ist _h06 die Schaumtemperatur und _h07 die Wasserhärte.</string>
+    <string name="care_h06_button_hint">Bei diesem Modell steht die Brühtemperatur nicht in diesem Menü: TEMP/STRENGTH am Bedienfeld 3 s gedrückt halten. Hier ist _h06 die Schaumtemperatur und _h07 die Wasserhärte.</string>
     <string name="gs_wand_purge">Lanze vorheizen</string>
     <string name="gs_wand_purge_detail">PRE-HEAT drücken. Die Lanze ist bereit, wenn das Häkchen leuchtet.</string>
     <string name="gs_wand_stretch_steamed">Dampf mit der Spitze knapp unter</string>

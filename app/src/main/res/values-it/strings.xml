@@ -1317,7 +1317,7 @@
     <string name="set_grind_scale_note">Le macinature della macchina precedente restano separate. Riparti dal valore RECOMMENDED sul display.</string>
     <string name="log_grind_old_scale">1–%1$d</string>
     <string name="brew_temp_how_button">Tieni TEMP/STRENGTH 3 s · di questo caffè</string>
-    <string name="care_h06_button_hint">Sulla Mini la temperatura di estrazione non è in questo menu: tieni premuto TEMP/STRENGTH per 3 s sul pannello. Qui _h06 è la temperatura della schiuma e _h07 la durezza dell\'acqua.</string>
+    <string name="care_h06_button_hint">Su questo modello la temperatura di estrazione non è in questo menu: tieni premuto TEMP/STRENGTH per 3 s sul pannello. Qui _h06 è la temperatura della schiuma e _h07 la durezza dell\'acqua.</string>
     <string name="gs_wand_purge">Preriscalda la lancia</string>
     <string name="gs_wand_purge_detail">Premi PRE-HEAT. La lancia è pronta quando si accende il segno di spunta.</string>
     <string name="gs_wand_stretch_steamed">Vapore con la punta appena sotto</string>

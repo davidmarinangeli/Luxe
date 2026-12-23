@@ -160,8 +160,8 @@ class AllScreensShots {
         var light by mutableStateOf(false)
         rule.mainClock.autoAdvance = false
         rule.setContent {
-            // Mini renders: "m301eu_care" is the care screen on an ES301 set to EU/UK (m351us_, m352eu_ …).
-            val mini = Regex("^m(301|351|352)(eu|us)_").find(screen)
+            // Other models: "m301eu_care" is the care screen on an ES301 set to EU/UK (m351us_, m352eu_, m701eu_ …).
+            val mini = Regex("^m(301|351|352|701)(eu|us)_").find(screen)
             val base = if (mini != null) screen.substring(mini.value.length) else screen
             // Mic granted, as on a set-up dock: no "Enable microphone" prompts in the renders.
             androidx.compose.runtime.CompositionLocalProvider(
@@ -421,6 +421,7 @@ private val MY_LATTE = com.luxe.companion.data.machine.MyDrink(
 /** The Ninja Luxe Café Mini screens that differ from the full-size ones, per model and region. */
 private val MINI = listOf(
     "m301eu_main", "m301eu_care", "m301eu_care_menu", "m301eu_filter", "m301eu_froth", "m301eu_froth_go", "m301eu_recipe_froth", "m301eu_brew_grind", "m301eu_beans",
+    "m701eu_care", "m701eu_care_menu", "m701eu_beans", "m701eu_froth_go",
     "m301us_filter", "m352eu_main", "m352eu_care", "m352eu_care_menu", "m352eu_froth_go", "m352eu_recipe", "m352eu_filter", "m351us_care",
 )
 
