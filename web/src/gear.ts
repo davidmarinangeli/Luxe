@@ -3,29 +3,16 @@
 import type { Profile } from './machine';
 
 export type GearId = 'filter' | 'clean' | 'descale' | 'scale';
-type Store = {
-  host: string;
-  /** The owner's affiliate tag in this store's programme ("something-21" in Italy, "-20" in the US). Empty = plain links. */
-  tag: string;
-  /** Product codes in this store, checked by the owner. Without one the item keeps its advice and shows no link. */
-  asin: Partial<Record<GearId, string>>;
-};
 /**
- * Two stores: Italy, and Amazon.com for everyone else. Amazon's OneLink (set in the US account, nothing to do here) sends
- * an Amazon.com link on to the visitor's own store and credits the owner there.
+ * The owner's own short links from Amazon's SiteStripe (they carry his affiliate tag). One link serves every visitor: with
+ * Amazon's "global earnings" an Amazon.it affiliate's SiteStripe link opens the visitor's local store and credits him there
+ * (US, Canada, UK, Germany, France, Italy, Spain, Netherlands, Poland, Sweden). Never rebuild these as /dp/ links.
  */
-export const STORES: Record<'it' | 'us', Store> = {
-  it: { host: 'www.amazon.it', tag: '', asin: {} },
-  us: { host: 'www.amazon.com', tag: '', asin: {} },
-};
-
-/** Where the visitor is, by their clock's time zone: the page asks nothing and sends nothing. */
-export const storeFor = (timeZone: string): Store =>
-  (/^Europe\/(Rome|San_Marino|Vatican)$/.test(timeZone) ? STORES.it : STORES.us);
-
-export const amazonUrl = (store: Store, id: GearId) => {
-  const asin = store.asin[id] ?? '';
-  return /^[A-Z0-9]{10}$/.test(asin) ? `https://${store.host}/dp/${asin}${store.tag ? `?tag=${encodeURIComponent(store.tag)}` : ''}` : '';
+export const LINKS: Record<GearId, string> = {
+  filter: 'https://link.amazon/B0gHIVJWV', // B0FR4J1NX2, 15 filter inserts
+  clean: 'https://link.amazon/B0h4gN1Wz', // B0H4T1RD28, cleaning tablets
+  descale: 'https://link.amazon/B0jm96XJn', // B0CX9BVT8Z, citric acid sachets
+  scale: 'https://link.amazon/B0agDhTcf', // B0GHXTRVC8, Huajun
 };
 
 /** No Mini guide lists a water filter (docs/luxe-mini-facts.md). */
