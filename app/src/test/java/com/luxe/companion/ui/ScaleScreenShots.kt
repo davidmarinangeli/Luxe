@@ -206,7 +206,7 @@ class ScaleScreenShots {
             screen = "settings"; settle()
             rule.onNodeWithText("App e audio").performClick()
             settle()
-            rule.onNode(hasScrollAction()).performTouchInput { swipeUp(startY = bottom - 5, endY = top + 215) }
+            rule.onNode(hasScrollAction() and androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performTouchInput { swipeUp(startY = bottom - 5, endY = top + 215) }
             settle(); shot("19_settings_none")
             rule.runOnUiThread { vm.put(LuxeViewModel.SCALE_ADDRESS, "00:11:22:33:44:55") }
             settle(); shot("20_settings_on")
