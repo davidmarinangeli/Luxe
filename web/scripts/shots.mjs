@@ -51,7 +51,17 @@ const seed = {
   // The bitter shot's after photo, read by Gemini (its JPEG is not seeded: the bezel shows empty).
   pucks: JSON.stringify([{ id: 1, atMillis: now - 2 * H, shotId: 6, stage: 'after', photo: 'none', verdict: 'Compact puck', checks: '+Dry surface\n!Dirty rim at 3 o\'clock', source: 'gemini', issue: 'ok' }]),
 };
+const DRINK = Buffer.from('{"v":1,"name":"Iced maple latte","base":"espresso_double","milk":160,"ice":true,"plant":true,"cupx":[{"k":"OTHER","t":0,"x":"sciroppo d\'acero"}],"topx":[{"k":"CINNAMON","t":0,"x":""}],"by":"Giulia"}').toString('base64url');
 const screens = {
+  link_ask: { name: 'pair', code: 'x' },
+  link_done: { name: 'pair', code: 'x', done: true },
+  link_type: { name: 'setup' },
+  link_on: { name: 'setup' },
+  link_import: { name: 'import', code: DRINK },
+  link_home: { name: 'home' },
+  link_menu: { name: 'home', cat: 'menu' },
+  link_share: { name: 'mine', id: 'my_c' },
+
   home: { name: 'home' },
   guest_home: { name: 'guest' },
   guest_pin: { name: 'guest' },
@@ -137,6 +147,13 @@ for (const [size, { sa, mobile, ...viewport }] of Object.entries(sizes)) for (co
     // "Buy me a coffee": snow in December, the counter in July.
     if (name.startsWith('support')) await page.clock.setSystemTime(new Date(name === 'support_july' ? '2027-07-15T10:00' : '2026-12-21T10:00'));
     if (name.startsWith('guest_')) await page.addInitScript(() => localStorage.setItem('guest.on', 'on'));
+    if (process.env.SHOTS_LANG) await page.addInitScript((l) => localStorage.setItem('app.lang', l), process.env.SHOTS_LANG);
+    if (name.startsWith('link_')) await page.addInitScript((n) => {
+      if (['link_on', 'link_import', 'link_home', 'link_menu'].includes(n)) localStorage.setItem('link.state', '{"r":"","k":"","d":"","s":"","c":0}'); else localStorage.removeItem('link.state');
+      if (['link_home', 'link_menu'].includes(n)) localStorage.setItem('link.fresh', '{"my_b":"iPhone di Sara"}'); else localStorage.removeItem('link.fresh');
+      localStorage.setItem('link.sign', 'David');
+      localStorage.setItem('link.phone', n === 'link_ask' ? 'Pixel di David' : '');
+    }, name);
     await page.goto(url + '#' + encodeURIComponent(JSON.stringify(route)));
     if (name.startsWith('timer_')) {
       await page.getByRole('button', { name: 'Start', exact: true }).click();
@@ -146,6 +163,8 @@ for (const [size, { sa, mobile, ...viewport }] of Object.entries(sizes)) for (co
       if (name === 'timer_done') await page.getByRole('button', { name: 'Stop', exact: true }).click();
       await page.clock.runFor(200);
     }
+    if (name === 'link_type' || name === 'link_on') await page.locator('.link-card').evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 160));
+    if (name === 'link_share') await page.getByText(/^(Share|Condividi)$/).first().click();
     if (name === 'guest_pin') await page.locator('.top-actions button').click();
     if (name === 'support_thanks') {
       await page.evaluate(() => { window.open = () => null; });

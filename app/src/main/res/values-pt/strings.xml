@@ -1569,4 +1569,28 @@
     <string name="set_clock_24">24h</string>
     <string name="set_clock_system_hint">O Luxe usa a hora e AM/PM do relógio do sistema do celular</string>
     <string name="set_clock_system">Data e hora</string>
+    <!-- Dock and phones kept in step, signed recipes -->
+    <string name="set_tab_phones">Celulares</string>
+    <string name="link_scan">Conectar um celular</string>
+    <string name="link_scan_body">Escaneie com o celular: suas bebidas e seu estoque ficam iguais nos dois.</string>
+    <string name="link_code">Ou digite o código</string>
+    <string name="link_offline">Conecte o dock ao Wi-Fi para adicionar um celular.</string>
+    <string name="link_phones">Celulares conectados</string>
+    <string name="link_none">Nenhum celular ainda</string>
+    <string name="link_none_body">Quem mora com você pode conectar o seu. Todos veem as mesmas bebidas.</string>
+    <string name="link_private">Criptografado: só os seus aparelhos conseguem ler.</string>
+    <string name="link_synced_now">Atualizado</string>
+    <string name="link_synced">Atualizado há %1$d min</string>
+    <plurals name="link_just_now">
+        <item quantity="one">Conectado agora · %1$d bebida adicionada</item>
+        <item quantity="other">Conectado agora · %1$d bebidas adicionadas</item>
+    </plurals>
+    <string name="link_remove">Desconectar</string>
+    <string name="link_remove_sure">Tem certeza?</string>
+    <string name="link_from">de %1$s</string>
+    <string name="link_a_phone">Celular</string>
+    <string name="sign_by">de %1$s</string>
+    <string name="sign_change">Mudar</string>
+    <string name="sign_hint">Seu nome, para assinar</string>
+    <string name="sign_save">Assinar</string>
 </resources>

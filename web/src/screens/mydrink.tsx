@@ -6,6 +6,9 @@ import { t, num } from '../i18n';
 import { M, drinkById, drinkName, type Drink, type Profile } from '../machine';
 import { DrinkGlass, myGlass } from '../glass';
 import { EXTRAS, cap, deleteMine, extra, extraText, findMine, fromShareCode, hasMilk, layers, newId, saveMine, shareUrl, toDrink, why, type Extra, type MyDrink } from '../mine';
+import { useSetting } from '../store';
+import { SIGNATURE, isLinked } from '../linked';
+import { Signature } from './link';
 import { QrSvg } from './guest';
 import { baseMilk, espressoBase, recipeSteps } from '../steps';
 import { BackNext, Cta, Ghost, Icon, Lab, LinkAction, RoundButton, useDock } from '../ui';
@@ -111,7 +114,8 @@ function Summary({ d, onPage, onDelete, onCancel, onSave, shareable }: { d: MyDr
 
 /** The drink as a QR and a link (#drink=…), like ShareDrinkSheet on the phone: copy it, or hand it to the system share. */
 export function ShareDrink({ d, onClose }: { d: MyDrink; onClose: () => void }) {
-  const url = shareUrl(d);
+  const [sign] = useSetting(SIGNATURE, '');
+  const url = shareUrl(d, sign);
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try { await navigator.clipboard.writeText(url); setCopied(true); } catch { prompt('', url); }
@@ -125,6 +129,7 @@ export function ShareDrink({ d, onClose }: { d: MyDrink; onClose: () => void }) 
           <Lab>{t('my_share')}</Lab>
           <h2 class="h title">{t('my_share_title', d.name.trim())}</h2>
           <p class="soft">{t('my_share_body')}</p>
+          {d.by ? <p class="sign"><b>{t('sign_by', d.by)}</b></p> : <Signature />}
           <div class="row">
             <Ghost icon="Share" label={copied ? t('web_guest_copied') : t('web_guest_copy')} onClick={() => void copy()} />
             {canShare ? <Ghost label={t('my_share_link')} onClick={() => void navigator.share({ title: d.name.trim(), url }).catch(() => {})} /> : null}
@@ -162,9 +167,9 @@ export function ImportDrink({ p, code, go }: { p: Profile; code: string; go: Go 
   return (
     <main class="page mine summary import">
       <div class="mine-body">
-        <GlassPanel d={d} page={null} eyebrow={t('my_import_eyebrow')} />
+        <GlassPanel d={d} page={null} eyebrow={d.by ? t('sign_shared', d.by) : t('my_import_eyebrow')} />
         <section class="mine-content">
-          <p class="soft">{t('my_import_body')}</p>
+          <p class="soft">{t(isLinked() ? 'link_import_body' : 'my_import_body')}</p>
           <div class="sum-rows">
             {[['#3E2416', 0, coffeeLine(d)], ['#E6D8C2', 1, milkLine(d)], ['#9A6638', 2, glassLine(d)], ['var(--acc)', 3, topLine(d)]].map(([dot, page, value]) => (
               <div class="glass sum-row static"><i class="dot" style={{ background: dot as string }} /><span class="lab">{t(PAGES[page as number])}</span><b class="h">{value}</b></div>

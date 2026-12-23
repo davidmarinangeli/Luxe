@@ -1569,4 +1569,28 @@
     <string name="set_clock_24">24h</string>
     <string name="set_clock_system_hint">Luxe übernimmt Uhrzeit und AM/PM von der Systemuhr des Handys</string>
     <string name="set_clock_system">Datum &amp; Uhrzeit</string>
+    <!-- Dock and phones kept in step, signed recipes -->
+    <string name="set_tab_phones">Handys</string>
+    <string name="link_scan">Handy verbinden</string>
+    <string name="link_scan_body">Mit dem Handy scannen: deine Getränke und dein Vorrat bleiben auf beiden gleich.</string>
+    <string name="link_code">Oder Code eingeben</string>
+    <string name="link_offline">Verbinde das Dock mit dem WLAN, um ein Handy hinzuzufügen.</string>
+    <string name="link_phones">Verbundene Handys</string>
+    <string name="link_none">Noch kein Handy</string>
+    <string name="link_none_body">Alle zu Hause können ihres verbinden. Ihr seht dieselben Getränke.</string>
+    <string name="link_private">Verschlüsselt: nur deine Geräte können es lesen.</string>
+    <string name="link_synced_now">Aktuell</string>
+    <string name="link_synced">Aktuell vor %1$d Min.</string>
+    <plurals name="link_just_now">
+        <item quantity="one">Gerade verbunden · %1$d Getränk hinzugefügt</item>
+        <item quantity="other">Gerade verbunden · %1$d Getränke hinzugefügt</item>
+    </plurals>
+    <string name="link_remove">Trennen</string>
+    <string name="link_remove_sure">Sicher?</string>
+    <string name="link_from">von %1$s</string>
+    <string name="link_a_phone">Handy</string>
+    <string name="sign_by">von %1$s</string>
+    <string name="sign_change">Ändern</string>
+    <string name="sign_hint">Dein Name als Signatur</string>
+    <string name="sign_save">Signieren</string>
 </resources>

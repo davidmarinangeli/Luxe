@@ -21,6 +21,7 @@ export type Route =
   | { name: 'puck'; shot?: number; id?: string }
   | { name: 'support' }
   | { name: 'guest' }
+  | { name: 'pair'; code: string; done?: boolean }
   | { name: 'import'; code: string };
 export type Go = (r: Route, replace?: boolean) => void;
 

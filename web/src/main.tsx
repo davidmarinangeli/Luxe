@@ -4,6 +4,7 @@ import { currentLang } from './i18n';
 import { fitViewport } from './fit';
 import { listenForInstall } from './install';
 import { bootGuestFromHash } from './guest';
+import { startLink } from './linked';
 import './styles.css';
 
 // A host's countertop QR (#guest=…): the host's menu in an in-memory sandbox, before anything reads the store.
@@ -12,6 +13,8 @@ document.documentElement.lang = currentLang();
 // Chrome/Android's install prompt: kept for the "Install" chip on Home and the Settings button (install.ts).
 listenForInstall();
 render(<App />, document.getElementById('app')!);
+// Linked to a dock: drinks and inventory follow each other (linked.ts).
+startLink();
 // A phone on its side gets the dock's layout at the dock's width, scaled to the screen (fit.ts).
 fitViewport();
 
