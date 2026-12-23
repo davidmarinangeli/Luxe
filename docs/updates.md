@@ -33,7 +33,9 @@ the machine for a new build.
 
    It goes in `signing-sha256.txt` at the repo root (one line, the hex digest).
 
-2. **Read token for the phone.** GitHub → Settings → Developer settings → Personal access
+2. **Read token for the phone: private repositories only.** This repository is public, so leave the secret `UPDATE_TOKEN`
+   unset: whatever is built into a public APK can be read by anyone who downloads it, and the release workflow refuses to
+   publish one that carries a key. For a private fork: GitHub → Settings → Developer settings → Personal access
    tokens → Fine-grained tokens → Generate new token:
    - Repository access: *Only select repositories* → `luxe`
    - Permissions: *Contents: Read-only* (Metadata read-only is added by itself)
@@ -42,8 +44,7 @@ the machine for a new build.
    Add it as secret `UPDATE_TOKEN`, and to the Mac's `local.properties` as
    `github.token=github_pat_…` so builds from the Mac have it too.
 
-3. **Gemini key** (optional): secret `GEMINI_KEY` with the value of `gemini.key` from
-   `local.properties`, or CI builds will have no built-in key (a key typed on the dock still works).
+3. **Gemini key**: not in CI, for the same reason. Type it on the dock (Settings → AI & Dock).
 
 4. **Last install by cable.** The build on the phone has no updater yet. Merge this branch into
    `main`, then on the Mac (with `github.token` in `local.properties`):
