@@ -34,7 +34,8 @@ enum class RoastLevel(val key: String, @StringRes val nameRes: Int, val temp: Br
 /**
  * What a coffee's bag says, beside the [com.luxe.companion.data.db.BeanEntity] row (no schema change): setting
  * `bean.meta.<id>` = this as JSON. [photo] is a file name under `filesDir/beans` on the phone (`bag_<id>.jpg`), or a
- * `data:image/jpeg;base64,…` thumbnail written by the web app (a backup can carry either).
+ * `data:image/jpeg;base64,…` thumbnail written by the web app (a backup can carry either). [ean] is the barcode the bag
+ * was scanned with: the next bag with it is recognised as this coffee ([BagCode]).
  */
 data class BeanMeta(
     val roaster: String? = null,
@@ -42,8 +43,9 @@ data class BeanMeta(
     val origin: String? = null,
     val notes: String? = null,
     val photo: String? = null,
+    val ean: String? = null,
 ) {
-    val isEmpty: Boolean get() = roaster == null && roastLevel == null && origin == null && notes == null && photo == null
+    val isEmpty: Boolean get() = roaster == null && roastLevel == null && origin == null && notes == null && photo == null && ean == null
 
     fun toJson(): String = JSONObject().apply {
         roaster?.let { put("roaster", it) }
@@ -51,12 +53,13 @@ data class BeanMeta(
         origin?.let { put("origin", it) }
         notes?.let { put("notes", it) }
         photo?.let { put("photo", it) }
+        ean?.let { put("ean", it) }
     }.toString()
 
     /** Trimmed, length-capped, blanks dropped (what the editor saves). */
     fun clean(): BeanMeta = BeanMeta(
         roaster = roaster.tidy(ROASTER_MAX), roastLevel = roastLevel, origin = origin.tidy(ORIGIN_MAX),
-        notes = notes.tidy(NOTES_MAX), photo = photo?.takeIf { it.isNotBlank() },
+        notes = notes.tidy(NOTES_MAX), photo = photo?.takeIf { it.isNotBlank() }, ean = BagCode.normalise(ean),
     )
 
     companion object {
@@ -72,7 +75,7 @@ data class BeanMeta(
             runCatching {
                 val o = JSONObject(it)
                 fun str(k: String) = if (o.isNull(k)) null else o.optString(k).trim().takeIf { v -> v.isNotEmpty() }
-                BeanMeta(str("roaster"), RoastLevel.of(str("roastLevel")), str("origin"), str("notes"), str("photo")).clean()
+                BeanMeta(str("roaster"), RoastLevel.of(str("roastLevel")), str("origin"), str("notes"), str("photo"), str("ean")).clean()
             }.getOrNull()
         }
 

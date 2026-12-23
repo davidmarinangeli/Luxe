@@ -347,6 +347,14 @@ everything is still open.
   the app language), `BagScan.parse` / `parseScan` checks it (roast date only if printed as such, not future, ≤ 2 years)
   and fills the editor. Hero + list show photo/badge, roast pill, roaster · origin, notes. Tests `BeanMetaTest`,
   `bagscan.test.ts`; renders `beans_scan`, `beans_nokey`. Not yet tried against the real API or on the phone.
+- Bag barcode (2026-12-22, `data/BagCode.kt`, web `bagcode.ts`: same rules, shared vectors `app/src/test/resources/openfoodfacts.json`):
+  one photo for both, label or barcode. The dock (or the page) finds the EAN in the photo itself (ZXing, eight angles), so the
+  QR companion page did not change. Order: a coffee of the owner's with that `ean` (in `bean.meta.<id>`) → "New bag" of it,
+  no request; else Open Food Facts (no key, only the code is sent) beside Gemini's label reading; the label wins, the database
+  fills gaps and gives the front picture. Why not barcode only: its export of 2026-12-22 has 1,911 bean products, 84 % with
+  name and brand, 8 % origin, 8 % roast words, 29 % arabica/robusta, no Mokador. Roast is read only from explicit words
+  ("dark roast"), never from "espresso". Checks: `BagCodeTest`, `bagcode.test.ts`, `npm run check:bag`; renders `beans_code`,
+  `beans_code_unknown`, `beans_known`.
 - "Buy me a coffee" (2026-12-21, owner chose A "Snow at the counter" on https://claude.ai/artifact/5js9D56b4rRxaeJHyfHUqS;
   `SupportScreen.kt` + `ui/components/CoffeeScene.kt`, web `screens/support.tsx` + `coffeescene.ts`, the same scene ported line
   by line: change both). No amounts in the app: one button to Ko-fi (`Support.URL`), the amount is chosen there. The dock (device

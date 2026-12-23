@@ -27,6 +27,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
 
@@ -78,5 +79,15 @@ class BagPhotoPanelTest {
         rule.waitForIdle()
         rule.onNodeWithText("Kiambu AA").assertIsDisplayed()
         rule.onAllNodesWithText(s(R.string.scan_qr_title)).assertCountEquals(0)
+    }
+
+    @Test fun aKnownBarcodeOpensANewBagOfThatCoffee() {
+        val vm = open(camera = false)
+        vm.addBean("Mokador", -1, com.luxe.companion.data.machine.BrewTemp.LO, com.luxe.companion.data.BeanMeta(ean = "8000070025035"), null)
+        rule.waitUntil(5_000) { shadowOf(android.os.Looper.getMainLooper()).idle(); vm.beans.value.any { it.name == "Mokador" } }
+        val id = vm.beans.value.first { it.name == "Mokador" }.id
+        rule.runOnUiThread { vm.bagScan.value = LuxeViewModel.BagScanUi(seq = 9, ean = "8000070025035", known = id) }
+        rule.waitUntil(5_000) { rule.onAllNodesWithText(s(R.string.scan_known)).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText(s(R.string.ed_bag_save)).assertIsDisplayed()
     }
 }

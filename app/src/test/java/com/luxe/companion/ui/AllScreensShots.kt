@@ -185,7 +185,7 @@ class AllScreensShots {
                     }
                     else Row {
                         val section = when (base) {
-                            "beans", "beans_bag", "beans_new", "beans_edit", "beans_scan", "beans_nokey", "beans_photo", "beans_photo_dock" -> Section.BEANS
+                            "beans", "beans_bag", "beans_new", "beans_edit", "beans_scan", "beans_nokey", "beans_code", "beans_code_unknown", "beans_known", "beans_photo", "beans_photo_dock" -> Section.BEANS
                             "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details" -> Section.LOG
                             "care", "care_buy", "care_filter", "care_clean", "care_menu" -> Section.CARE
                             else -> Section.DRINKS
@@ -234,11 +234,18 @@ class AllScreensShots {
                                     "beans_bag" -> BeansScreen(vm, startIn = "bag") {}
                                     "beans_new" -> BeansScreen(vm, startIn = "new") {}
                                     "beans_edit" -> BeansScreen(vm, startIn = "edit") {}
+                                    "beans_known" -> BeansScreen(vm, startIn = "bag_code") {}
                                     // The bag scanned: label read (fields filled) / no Gemini key (photo only).
-                                    "beans_scan", "beans_nokey" -> {
+                                    "beans_scan", "beans_nokey", "beans_code", "beans_code_unknown" -> {
                                         // After the previous editor's dispose (which clears the scan).
                                         androidx.compose.runtime.LaunchedEffect(base) {
-                                            vm.bagScan.value = if (base == "beans_scan") LuxeViewModel.BagScanUi(
+                                            // The barcode: found in Open Food Facts / read but not in there (no Gemini key either way).
+                                            vm.bagScan.value = if (base == "beans_code") LuxeViewModel.BagScanUi(
+                                                thumb = photo, seq = 1, noKey = true, ean = "8000070025035", code = LuxeViewModel.CodeResult.FOUND,
+                                                scan = com.luxe.companion.data.BagScan(name = "Qualità Oro", roaster = "Lavazza", notes = "100% Arabica"),
+                                            ) else if (base == "beans_code_unknown") LuxeViewModel.BagScanUi(
+                                                thumb = photo, seq = 1, noKey = true, ean = "8000070025035", code = LuxeViewModel.CodeResult.UNKNOWN,
+                                            ) else if (base == "beans_scan") LuxeViewModel.BagScanUi(
                                                 thumb = photo, seq = 1,
                                                 scan = com.luxe.companion.data.BagScan(
                                                     name = "Kiambu AA", roaster = "Torrefazione Rubra", origin = "Kenya",
@@ -311,7 +318,7 @@ class AllScreensShots {
             rule.runOnUiThread { view.draw(Canvas(bmp)) }
             File(out, "all_${name}_${if (light) "light" else "dark"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        val screens = listOf("main", "main_es701", "home_iced", "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name", "mine_recipe", "mine_recipe_froth", "mine_iced", "brew", "brew_basket_photo", "brew_basket_photo_es701", "brew_grind", "brew_grind_photo", "brew_grind_photo_es701", "brew_tamp_photo", "brew_tamp_photo_es701", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_lock_photo", "brew_lock_photo_es701", "brew_lock_photo_es501", "brew_select_photo", "brew_select_photo_es701", "brew_select_photo_es501", "brew_pour_photo", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "beans_scan", "beans_nokey", "beans_photo", "beans_photo_dock", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details", "care", "care_buy", "care_filter", "care_clean", "care_menu", "recipe", "community", "menu", "menu_all", "menu_end", "unlock", "inventory", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "puck_cam", "puck_after", "puck_receiving", "puck_nokey", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf", "support", "support_qr", "support_july") + MINI + listOf("guest_home", "guest_pin", "guest_brew", "guest_recipe")
+        val screens = listOf("main", "main_es701", "home_iced", "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name", "mine_recipe", "mine_recipe_froth", "mine_iced", "brew", "brew_basket_photo", "brew_basket_photo_es701", "brew_grind", "brew_grind_photo", "brew_grind_photo_es701", "brew_tamp_photo", "brew_tamp_photo_es701", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_lock_photo", "brew_lock_photo_es701", "brew_lock_photo_es501", "brew_select_photo", "brew_select_photo_es701", "brew_select_photo_es501", "brew_pour_photo", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "beans_scan", "beans_nokey", "beans_code", "beans_code_unknown", "beans_known", "beans_photo", "beans_photo_dock", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details", "care", "care_buy", "care_filter", "care_clean", "care_menu", "recipe", "community", "menu", "menu_all", "menu_end", "unlock", "inventory", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "puck_cam", "puck_after", "puck_receiving", "puck_nokey", "brew_recipe", "timer_recipe") + NEW_RECIPES + listOf("setup", "setup_first", "shelf", "support", "support_qr", "support_july") + MINI + listOf("guest_home", "guest_pin", "guest_brew", "guest_recipe")
         val only = System.getProperty("luxe.screens")?.split(",")?.map { it.trim() }
         for (l in listOf(false, true)) {
             light = l

@@ -1547,16 +1547,20 @@
     <string name="scan_bag">Escanear o pacote</string>
     <string name="scan_again">Nova foto</string>
     <string name="scan_saving">Salvando a foto…</string>
-    <string name="scan_reading">Lendo o rótulo…</string>
+    <string name="scan_reading">Lendo o pacote…</string>
     <string name="scan_done">Preenchido pelo rótulo: confira antes de salvar.</string>
-    <string name="scan_no_key">Foto salva. Com uma chave do Gemini nas Configurações, o Luxe também lê o rótulo e preenche estes campos.</string>
+    <string name="scan_known">Reconhecido pelo código de barras: um pacote novo de um café que você já tem.</string>
+    <string name="scan_code_found">Encontrado pelo código de barras no Open Food Facts: confira antes de salvar.</string>
+    <string name="scan_code_unknown">Código lido, mas o Open Food Facts não tem este café: preencha uma vez e o Luxe reconhece o próximo pacote.</string>
+    <string name="scan_code_offline">Código lido, mas o Open Food Facts não responde: preencha à mão.</string>
+    <string name="scan_no_key">Foto salva. Tente o código de barras, ou adicione uma chave do Gemini nas Configurações para ler o rótulo.</string>
     <string name="scan_fail_key">Chave do Gemini inválida: foto salva, preencha à mão.</string>
     <string name="scan_fail_limit">Limite gratuito do Gemini atingido: foto salva, tente mais tarde.</string>
     <string name="scan_fail_busy">O Gemini está ocupado: foto salva, tente daqui a pouco.</string>
     <string name="scan_fail_unreadable">Não deu para ler o rótulo: foto salva, preencha à mão.</string>
     <string name="scan_fail_other">O Gemini não respondeu: foto salva, preencha à mão.</string>
     <string name="scan_qr_title">Fotografe o pacote</string>
-    <string name="scan_qr_body">Escaneie este código com o celular e fotografe o rótulo: a foto chega aqui.</string>
+    <string name="scan_qr_body">Escaneie este código com o celular e fotografe o rótulo ou o código de barras: a foto chega aqui.</string>
     <string name="bean_photo">Foto do pacote</string>
 
     <!-- Clock format & system clock (Settings → App) -->
