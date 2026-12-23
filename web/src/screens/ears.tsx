@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n';
 import { Ear, type EarState, type MicDetector } from '../ear';
 import { BeepDetector, GrindDetector } from '../grind';
+import { chime } from '../sound';
 import { get } from '../store';
 import { EarRow, Icon } from '../ui';
 
@@ -39,7 +40,7 @@ function useStepEar(kind: EarKind, active: boolean, onDone: () => void) {
     let heard = false;
     let startedAt = 0;
     let show: ReturnType<typeof setTimeout> | null = null;
-    const finish = () => { navigator.vibrate?.(40); done.current(); };
+    const finish = () => { navigator.vibrate?.(40); chime('step'); done.current(); };
     if (kind === 'grind') {
       return new Ear((at) => {
         const grind = on('audio.grind') ? new GrindDetector((isOn, sample) => {

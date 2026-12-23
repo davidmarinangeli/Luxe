@@ -375,6 +375,13 @@ everything is still open.
   the rest of the year. Static parts are bitmaps painted once off the main thread; motion stops under the shelf and with
   animations off. Owner's rules: copy confident, never needy; a low cup; the group drawn like the Ninja's own (two spouts, never
   bottomless). Renders `support,support_qr,support_july` (web `support,support_thanks,support_july`).
+- Sounds (2026-12-22, owner chose the family "Acciaio" on https://claude.ai/artifact/HSSX8Qd6LHqJqoshuD2P9n; `audio/Chimes.kt`, web
+  `sound.ts`): `vm.chime(Chime.X)`; on by default, setting `sound.on`, "Suoni dell'app" in Settings → App e audio, media volume. Wired:
+  DIAL (each click of the grind crown), STEP (guide moved on by the grinder's or frother's ear, never on a tap), SHOT_START, SHOT_END,
+  READY (last step of a recipe or guide). SCALE_ON, STEADY, SCALE_OFF are ready for the Bluetooth scale. Synthesised by
+  `tools/sounds/chimes.py` (four families kept there), encoded by `build.sh`. They play while the mic listens, so a new sound must
+  pass `tools/sounds/mic-check.ts` (nothing under 200 Hz, no held 4065 Hz tone, no steady treble). Checked with simulated machine noise
+  only, not on the machine. Web check: `npm run check:sound`.
 - Cloud builds: `./gradlew assembleRelease -Ptwin` makes "Luxe test" (`com.luxe.companion.test`), which installs
   next to the dock's app: a cloud build is signed with another debug key, so it cannot update the real app (the
   Mac's `~/.android/debug.keystore` signs that one). No Gemini key built in (type it on the dock), not device owner

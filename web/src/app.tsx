@@ -1,3 +1,4 @@
+import { SOUNDS, chime } from './sound';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { LANGS, t, currentLang, setLang, type Lang } from './i18n';
 import { DOCK_KEEP_ON, DOCK_SHELF, DOCK_SHELF_MIN, SHELF_MINUTES, createIdleController, createWakeLock, shelfTimeoutMs } from './dock';
@@ -324,6 +325,7 @@ function AudioCard() {
   return (
     <section class="glass card">
       <Lab>{t('set_audio_sec')}</Lab>
+      <OnOff k={SOUNDS} label="set_sounds" onSet={(v) => { if (v === 'on') chime('step', true); }} />
       <OnOff k="audio.pump" label="set_audio_pump" />
       <OnOff k="audio.grind" label="set_audio_grind" />
       <OnOff k="audio.beep" label="set_audio_beep" />
@@ -332,13 +334,13 @@ function AudioCard() {
   );
 }
 
-function OnOff({ k, label }: { k: string; label: string }) {
+function OnOff({ k, label, onSet }: { k: string; label: string; onSet?: (v: string) => void }) {
   const [v, setV] = useSetting(k, 'on');
   return (
     <div class="setting-row">
       <span>{t(label)}</span>
       <div class="segmented fill">
-        {['off', 'on'].map((x) => <button class={(v === 'off' ? 'off' : 'on') === x ? 'on' : ''} onClick={() => setV(x)}>{t(`set_${x}`)}</button>)}
+        {['off', 'on'].map((x) => <button class={(v === 'off' ? 'off' : 'on') === x ? 'on' : ''} onClick={() => { setV(x); onSet?.(x); }}>{t(`set_${x}`)}</button>)}
       </div>
     </div>
   );
