@@ -202,7 +202,7 @@ export function recipeSteps(d: Drink, base: Drink | undefined, milk: number | un
       }
       // Mini Plus: no whisk, FROTH button, froth temperature on _h06.
       return [s('gs_froth_jug', p.isMini ? 'gs_froth_jug_detail_mini' : 'gs_froth_jug_detail'), { title: t('gs_froth_type'), detail: t('gs_froth_type_detail', frothName(d.froth!)) },
-        { title: t(p.isMini ? 'gs_froth_go_plus' : 'gs_froth_go'), detail: t(d.froth === 'cold_foam' ? 'gs_froth_go_cold' : p.isMini ? 'gs_froth_go_detail_plus' : 'gs_froth_go_detail'), froth: true }];
+        { title: t(p.isMini ? 'gs_froth_go_plus' : 'gs_froth_go'), detail: d.froth === 'cold_foam' ? t('gs_froth_go_cold') : p.isMini ? t('gs_froth_go_detail_plus') : codes(p, t('gs_froth_go_detail')), froth: true }];
     case 'hot_water':
       return [s('gs_hw_cup', 'gs_hw_cup_detail'), s('gs_hw_temp', 'gs_hw_temp_detail'), s('gs_hw_go', 'gs_hw_go_detail')];
   }

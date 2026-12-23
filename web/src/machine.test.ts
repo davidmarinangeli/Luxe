@@ -76,5 +76,6 @@ describe('Ninja Luxe Café Mini profiles', () => {
   it('rewrites hidden-menu codes on a Mini', () => {
     expect(codes(profileOf('es352', 'eu'), 'Temp _h06, froth _h07')).toBe('Temp TEMP, froth _h06');
     expect(codes(profileOf('es601', 'eu'), 'Temp _h06')).toBe('Temp _h06');
+    for (const region of ['eu', 'us']) expect(codes(profileOf('es701', region), 'Temp _h06, froth _h07')).toBe('Temp TEMP, froth _h06');
   });
 });
