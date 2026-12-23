@@ -1576,7 +1576,7 @@
     <string name="set_tab_phones">Telefony</string>
     <string name="link_scan">Propojit telefon</string>
     <string name="link_scan_body">Naskenuj ho telefonem: nápoje i zásoby zůstanou na obou stejné.</string>
-    <string name="link_code">Nebo napiš tento kód v Luxe</string>
+    <string name="link_code">Nebo napiš kód</string>
     <string name="link_offline">Připoj dock k Wi-Fi, abys mohl přidat telefon.</string>
     <string name="link_phones">Propojené telefony</string>
     <string name="link_none">Zatím žádný telefon</string>

@@ -1571,7 +1571,7 @@
     <string name="set_tab_phones">Phones</string>
     <string name="link_scan">Link a phone</string>
     <string name="link_scan_body">Scan it with your phone: your drinks and your inventory stay the same on both.</string>
-    <string name="link_code">Or type this code in Luxe</string>
+    <string name="link_code">Or type this code</string>
     <string name="link_offline">Connect the dock to Wi-Fi to link a phone.</string>
     <string name="link_phones">Linked phones</string>
     <string name="link_none">No phone yet</string>

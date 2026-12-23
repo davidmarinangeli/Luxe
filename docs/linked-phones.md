@@ -55,5 +55,6 @@ Phone: at once after a change, every 20 s while on screen, and when it comes bac
 
 ## Publishing
 
-`.github/workflows/relay.yml` publishes from main when the secret `CLOUDFLARE_API_TOKEN` exists. Free plan: 100,000 requests a
+`.github/workflows/relay.yml` publishes from main when the secrets `CLOUDFLARE_API_TOKEN` ("Edit Cloudflare Workers") and
+`CLOUDFLARE_ACCOUNT_ID` exist. Free plan: 100,000 requests a
 day, about 5,000 for a dock in use all day.

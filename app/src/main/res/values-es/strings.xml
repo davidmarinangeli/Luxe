@@ -1571,7 +1571,7 @@
     <string name="set_tab_phones">Teléfonos</string>
     <string name="link_scan">Vincular un teléfono</string>
     <string name="link_scan_body">Escanéalo con el teléfono: tus bebidas y tu despensa quedan iguales en los dos.</string>
-    <string name="link_code">O escribe este código en Luxe</string>
+    <string name="link_code">O escribe el código</string>
     <string name="link_offline">Conecta el dock al Wi-Fi para añadir un teléfono.</string>
     <string name="link_phones">Teléfonos vinculados</string>
     <string name="link_none">Aún no hay teléfonos</string>

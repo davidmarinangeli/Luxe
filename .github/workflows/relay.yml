@@ -1,8 +1,8 @@
 name: Relay
 
 # The service that passes encrypted changes between a dock and its phones (relay/, docs/linked-phones.md).
-# Pull requests check it on a local copy; main (or "Run workflow") publishes it on Cloudflare with the secret
-# CLOUDFLARE_API_TOKEN, and prints its address: that goes in Linked.RELAY_URL.
+# Pull requests check it on a local copy; main (or "Run workflow") publishes it on Cloudflare with the secrets
+# CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID, and prints its address: that goes in Linked.RELAY_URL.
 on:
   push:
     branches: [main]
@@ -45,6 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -1571,7 +1571,7 @@
     <string name="set_tab_phones">Handys</string>
     <string name="link_scan">Handy verbinden</string>
     <string name="link_scan_body">Mit dem Handy scannen: deine Getränke und dein Vorrat bleiben auf beiden gleich.</string>
-    <string name="link_code">Oder diesen Code in Luxe eingeben</string>
+    <string name="link_code">Oder Code eingeben</string>
     <string name="link_offline">Verbinde das Dock mit dem WLAN, um ein Handy hinzuzufügen.</string>
     <string name="link_phones">Verbundene Handys</string>
     <string name="link_none">Noch kein Handy</string>

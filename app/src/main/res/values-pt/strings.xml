@@ -1571,7 +1571,7 @@
     <string name="set_tab_phones">Celulares</string>
     <string name="link_scan">Conectar um celular</string>
     <string name="link_scan_body">Escaneie com o celular: suas bebidas e seu estoque ficam iguais nos dois.</string>
-    <string name="link_code">Ou digite este código no Luxe</string>
+    <string name="link_code">Ou digite o código</string>
     <string name="link_offline">Conecte o dock ao Wi-Fi para adicionar um celular.</string>
     <string name="link_phones">Celulares conectados</string>
     <string name="link_none">Nenhum celular ainda</string>
