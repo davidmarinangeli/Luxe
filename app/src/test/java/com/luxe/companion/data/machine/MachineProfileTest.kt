@@ -181,6 +181,20 @@ class MachineProfileTest {
         assertEquals("Temperature · _h06", full.codes("Temperature · _h06"))
     }
 
+    /** ES700 series Owner's Guide, UK and US: TEMP/STRENGTH button, _h06 froth temperature, _h07 hard water. */
+    @Test fun proSetsBrewTemperatureOnThePanel() {
+        for (region in MachineRegion.entries) {
+            val pro = MachineProfile(MachineModel.ES701, region)
+            assertTrue(pro.hasTempButton)
+            assertEquals("_h06", pro.frothTempCode)
+            assertEquals("_h07", pro.hardnessCode)
+            assertEquals("Temperature · TEMP", pro.codes("Temperature · _h06"))
+            assertEquals("Froth temp: _h06.", pro.codes("Froth temp: _h07."))
+            assertTrue(pro.promptDescription.contains("TEMP/STRENGTH"))
+            assertFalse(MachineProfile(MachineModel.ES601, region).hasTempButton)
+        }
+    }
+
     @Test fun noRecipeRequiresExtraThickFroth() {
         val allRecipes = MachineFacts.DRINKS.filter { it.kind == DrinkKind.RECIPE } + CommunityAdvice.RECIPES
         assertTrue(allRecipes.none { it.froth == Froth.EXTRA_THICK })

@@ -323,6 +323,8 @@ fun Pill(
     icon: IconSpec? = null,
     badge: String? = null,
     modifier: Modifier = Modifier,
+    /** Something new inside: a small amber dot after the label. */
+    news: Boolean = false,
     onClick: () -> Unit,
 ) {
     val c = LocalLuxe.current
@@ -348,7 +350,14 @@ fun Pill(
             }
         }
         Txt(label, size = 15.sp, weight = FontWeight.SemiBold, color = fg, maxLines = 1, minSize = 13.sp)
+        if (news) NewsDot()
     }
+}
+
+/** The quiet "something new" mark (a drink from another phone, not opened yet). */
+@Composable
+fun NewsDot(modifier: Modifier = Modifier) {
+    Box(modifier.size(9.dp).clip(CircleShape).background(LocalLuxe.current.fill))
 }
 
 /**
@@ -686,6 +695,7 @@ object Icons {
     val Milk = IconSpec(listOf("M7 3h10l-1.5 18h-7z", "M8 9h8"), stroke = 2f)
     val Cold = IconSpec(listOf("M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"), stroke = 2f)
     val Book = IconSpec(listOf("M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z", "M5 17a3 3 0 0 1 3-3h10"), stroke = 2f)
+    val Phone = IconSpec(listOf("M7.5 3h9v18h-9z", "M11 18h2"), stroke = 2f)
     val People = IconSpec(listOf("M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M3 20a6 6 0 0 1 12 0", "M16 5.5a3 3 0 0 1 0 5.5", "M18 14.5a5 5 0 0 1 3 4.5"), stroke = 2f)
     val Chart = IconSpec(listOf("M3 17l5-5 4 3 8-8", "M15 7h5v5"), stroke = 2f)
     val BeanSmall = IconSpec(listOf("M9 6c3 3 0 8 5 12"), stroke = 2f, bean = true)

@@ -210,7 +210,8 @@ export function machineDescription() {
   const p = profileOf(model, region);
   const name = M.models.find((m) => m.id === model)?.promptName ?? 'Premier ES601';
   return `Ninja Luxe Café ${name}${region === 'eu' ? ' (EU/UK, 50 Hz)' : ' (US/CA, 60 Hz)'}`
-    + (p.isMini ? ', 60-step grinder, no quad basket, brew temperature on the TEMP/STRENGTH button; its manual calls a 28–38 s shot optimum' : '')
+    + (p.isMini ? ', 60-step grinder, no quad basket; its manual calls a 28–38 s shot optimum' : '')
+    + (p.hasTempButton ? ', brew temperature on the TEMP/STRENGTH button' : '')
     + (p.frothMode === 'manual' ? ', manual steam wand with a STEAM/BREW valve' : '')
     + (p.integratedTamper ? ', integrated lever tamper' : '')
     + (p.drinks.some((d) => d.startsWith('ristretto_') || d.startsWith('lungo_')) ? ', supports ristretto and lungo' : '');

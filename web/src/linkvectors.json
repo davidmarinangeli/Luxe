@@ -1,0 +1,353 @@
+{
+ "secret": "AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dw",
+ "room": "CRAXHiUsMzpBSE9WXWRrcg",
+ "invite": "yM_W3eTr8vkABw4VHCMqMQ",
+ "qr": "AQkQFx4lLDM6QUhPVl1ka3IDChEYHyYtNDtCSVBXXmVsc3qBiI-WnaSrsrnAx87V3MjP1t3k6_L5AAcOFRwjKjE",
+ "rowName": "mydrink.my_abc",
+ "rowId": "5HisXvfs-1VvlkRhp5YiKQ",
+ "iv": "MjlAR05VXGNqcXh_",
+ "plain": "{\"k\":\"mydrink.my_abc\",\"v\":\"Caffè ☕\",\"t\":5,\"by\":\"x\"}",
+ "sealed": "MjlAR05VXGNqcXh_OCUc0RiwdFIDZzenVJNT0OgnCaPotcwEprp8bJ_0gvZH5dYDGQzBIpS-OBcYvC26pavPasPiNIhc3YFABrvh3Up-OGk85A",
+ "code": "K7M24QPX",
+ "stretched": "1gldvNekXDqoNn32cPXnzFr-YjAHK9t1eiz9DPL4TdY",
+ "slot": "o8hZJhbu5bBMZd2wgAgfCw",
+ "exchange": "w8EICYz7GxaPWkLtcDBCn53hlNplkrsyHDl2g49DTXg",
+ "dockPub": "BI5ttzvfpN33_7vOu8spWL5-tmL9Ttgpo-YtdPFV9XNCjFvCiF6Pfw5zwGUk1Xlf8BVJowx7VoQyIOjHyfXoXyY",
+ "phonePub": "BPddULbMGGBbX8BEnAK69kxFqk1e2znUzdgFDM97Fk_syNZNN0iz07Kn5QXaGR1t62HNZJRuimyFnI_L7kbKy0o",
+ "proof": "HhlGAKVdnR1KOdaNgXBH4hZoTaKVcHDpL4wmLPueFs4",
+ "box": "jyA8h6EaQ2qTi9WSZ4DtKeIHhGeGTaWjsL6NFpUITC0",
+ "shared": {
+  "yes": [
+   "mydrink.my_a",
+   "inv.oat",
+   "inv.oat.note",
+   "inv.hot_choc"
+  ],
+  "no": [
+   "gemini.key",
+   "link.state",
+   "mydrink.",
+   "mydrink.a/b",
+   "inventory",
+   "inv.Oat",
+   "inv.oat.note.x",
+   "guest.pin"
+  ]
+ },
+ "scan": [
+  {
+   "name": "new, edited, deleted and untouched",
+   "values": {
+    "mydrink.my_a": "two",
+    "inv.oat": "1",
+    "inv.ice": "0",
+    "theme": "dark"
+   },
+   "items": {
+    "mydrink.my_a": {
+     "v": "one",
+     "t": 10,
+     "by": "p",
+     "rev": 3
+    },
+    "mydrink.my_b": {
+     "v": "x",
+     "t": 11,
+     "by": "p",
+     "rev": 4
+    },
+    "inv.ice": {
+     "v": "0",
+     "t": 1,
+     "by": "p",
+     "rev": 1
+    }
+   },
+   "me": "d",
+   "now": 100,
+   "changed": true,
+   "after": {
+    "mydrink.my_a": {
+     "v": "two",
+     "t": 100,
+     "by": "d",
+     "rev": 3,
+     "p": 1
+    },
+    "mydrink.my_b": {
+     "v": null,
+     "t": 100,
+     "by": "d",
+     "rev": 4,
+     "p": 1
+    },
+    "inv.ice": {
+     "v": "0",
+     "t": 1,
+     "by": "p",
+     "rev": 1
+    },
+    "inv.oat": {
+     "v": "1",
+     "t": 100,
+     "by": "d",
+     "rev": 0,
+     "p": 1
+    }
+   }
+  },
+  {
+   "name": "nothing new",
+   "values": {
+    "mydrink.my_a": "one"
+   },
+   "items": {
+    "mydrink.my_a": {
+     "v": "one",
+     "t": 10,
+     "by": "p",
+     "rev": 3
+    },
+    "mydrink.my_b": {
+     "v": null,
+     "t": 9,
+     "by": "p",
+     "rev": 2
+    }
+   },
+   "me": "d",
+   "now": 100,
+   "changed": false,
+   "after": {
+    "mydrink.my_a": {
+     "v": "one",
+     "t": 10,
+     "by": "p",
+     "rev": 3
+    },
+    "mydrink.my_b": {
+     "v": null,
+     "t": 9,
+     "by": "p",
+     "rev": 2
+    }
+   }
+  },
+  {
+   "name": "a clock that runs behind still moves on",
+   "values": {
+    "mydrink.my_a": "two"
+   },
+   "items": {
+    "mydrink.my_a": {
+     "v": "one",
+     "t": 500,
+     "by": "p",
+     "rev": 3
+    }
+   },
+   "me": "d",
+   "now": 100,
+   "changed": true,
+   "after": {
+    "mydrink.my_a": {
+     "v": "two",
+     "t": 501,
+     "by": "d",
+     "rev": 3,
+     "p": 1
+    }
+   }
+  }
+ ],
+ "take": [
+  {
+   "name": "unknown row",
+   "items": {},
+   "row": {
+    "k": "mydrink.my_a",
+    "v": "x",
+    "t": 5,
+    "by": "p",
+    "rev": 1
+   },
+   "follow": true,
+   "after": {
+    "mydrink.my_a": {
+     "v": "x",
+     "t": 5,
+     "by": "p",
+     "rev": 1
+    }
+   }
+  },
+  {
+   "name": "later edit wins over an unsent one",
+   "items": {
+    "mydrink.my_a": {
+     "v": "mine",
+     "t": 5,
+     "by": "d",
+     "rev": 1,
+     "p": 1
+    }
+   },
+   "row": {
+    "k": "mydrink.my_a",
+    "v": "theirs",
+    "t": 6,
+    "by": "p",
+    "rev": 2
+   },
+   "follow": true,
+   "after": {
+    "mydrink.my_a": {
+     "v": "theirs",
+     "t": 6,
+     "by": "p",
+     "rev": 2
+    }
+   }
+  },
+  {
+   "name": "our later edit stays and goes out again on top",
+   "items": {
+    "mydrink.my_a": {
+     "v": "mine",
+     "t": 7,
+     "by": "d",
+     "rev": 1,
+     "p": 1
+    }
+   },
+   "row": {
+    "k": "mydrink.my_a",
+    "v": "theirs",
+    "t": 6,
+    "by": "p",
+    "rev": 2
+   },
+   "follow": false,
+   "after": {
+    "mydrink.my_a": {
+     "v": "mine",
+     "t": 7,
+     "by": "d",
+     "rev": 2,
+     "p": 1
+    }
+   }
+  },
+  {
+   "name": "tie: the higher id",
+   "items": {
+    "mydrink.my_a": {
+     "v": "mine",
+     "t": 6,
+     "by": "d",
+     "rev": 1,
+     "p": 1
+    }
+   },
+   "row": {
+    "k": "mydrink.my_a",
+    "v": "theirs",
+    "t": 6,
+    "by": "p",
+    "rev": 2
+   },
+   "follow": true,
+   "after": {
+    "mydrink.my_a": {
+     "v": "theirs",
+     "t": 6,
+     "by": "p",
+     "rev": 2
+    }
+   }
+  },
+  {
+   "name": "an old row offered as new is not believed",
+   "items": {
+    "mydrink.my_a": {
+     "v": "now",
+     "t": 7,
+     "by": "d",
+     "rev": 5
+    }
+   },
+   "row": {
+    "k": "mydrink.my_a",
+    "v": "old",
+    "t": 3,
+    "by": "p",
+    "rev": 9
+   },
+   "follow": false,
+   "after": {
+    "mydrink.my_a": {
+     "v": "now",
+     "t": 7,
+     "by": "d",
+     "rev": 9,
+     "p": 1
+    }
+   }
+  },
+  {
+   "name": "deleted elsewhere",
+   "items": {
+    "mydrink.my_a": {
+     "v": "x",
+     "t": 5,
+     "by": "d",
+     "rev": 1
+    }
+   },
+   "row": {
+    "k": "mydrink.my_a",
+    "v": null,
+    "t": 6,
+    "by": "p",
+    "rev": 2
+   },
+   "follow": true,
+   "after": {
+    "mydrink.my_a": {
+     "v": null,
+     "t": 6,
+     "by": "p",
+     "rev": 2
+    }
+   }
+  },
+  {
+   "name": "our own row back after a lost answer",
+   "items": {
+    "mydrink.my_a": {
+     "v": "x",
+     "t": 5,
+     "by": "d",
+     "rev": 0,
+     "p": 1
+    }
+   },
+   "row": {
+    "k": "mydrink.my_a",
+    "v": "x",
+    "t": 5,
+    "by": "d",
+    "rev": 1
+   },
+   "follow": false,
+   "after": {
+    "mydrink.my_a": {
+     "v": "x",
+     "t": 5,
+     "by": "d",
+     "rev": 1
+    }
+   }
+  }
+ ]
+}

@@ -78,6 +78,9 @@ everything is still open.
   Care shows the Mini rows and how to open the menu (ES301: hold DESCALE; Plus: MENU). ES301 manual-wand steps follow
   IB301 (PRE-HEAT, STEAM/BREW valve, 5–7 / 8–12 s). Minis hide the setup guide and the water filter card (full-size
   procedures). Renders: `-Pscreens=m301eu_care,m352eu_froth_go,m301us_filter,…` (prefix `m<model><eu|us>_`).
+- ES701 Pro temperatures (2026-12-22, Reddit report, `docs/es701-pro-facts.md`): like the Minis, brew temperature is the
+  TEMP/STRENGTH button (hold 3 s), _h06 is froth temperature, _h07 hardness, no _h08. Key on `profile.hasTempButton`, not
+  `isMini`, for anything about these codes. ES501 still VERIFY. Renders `-Pscreens=m701eu_care,…`.
 - Menu "B · Shelf" (2026-12-21, owner chose B on https://claude.ai/artifact/49RW3VBjnAep4ys38vW38c; `MenuPanel` in
   `MenuScreen.kt`, web `screens/menu.tsx`): switch "My inventory N | All N" (setting `menu.all` "1"/"0"; unset = All while no
   `inv.<id>` key exists, and the first opening of the Menu stores that), round inventory button, kind chips. Compact cells
@@ -347,6 +350,23 @@ everything is still open.
   the app language), `BagScan.parse` / `parseScan` checks it (roast date only if printed as such, not future, ≤ 2 years)
   and fills the editor. Hero + list show photo/badge, roast pill, roaster · origin, notes. Tests `BeanMetaTest`,
   `bagscan.test.ts`; renders `beans_scan`, `beans_nokey`. Not yet tried against the real API or on the phone.
+- Bag barcode (2026-12-22, `data/BagCode.kt`, web `bagcode.ts`: same rules, shared vectors `app/src/test/resources/openfoodfacts.json`):
+  one photo for both, label or barcode. The dock (or the page) finds the EAN in the photo itself (ZXing, eight angles), so the
+  QR companion page did not change. Order: a coffee of the owner's with that `ean` (in `bean.meta.<id>`) → "New bag" of it,
+  no request; else Open Food Facts (no key, only the code is sent) beside Gemini's label reading; the label wins, the database
+  fills gaps and gives the front picture. Why not barcode only: its export of 2026-12-22 has 1,911 bean products, 84 % with
+  name and brand, 8 % origin, 8 % roast words, 29 % arabica/robusta, no Mokador. Roast is read only from explicit words
+  ("dark roast"), never from "espresso". Checks: `BagCodeTest`, `bagcode.test.ts`, `npm run check:bag`; renders `beans_code`,
+  `beans_code_unknown`, `beans_known`.
+- Linked phones, stage one (2026-12-23, owner's choices: everything in common in stages, several phones, no accounts, encrypted
+  relay; `docs/linked-phones.md`): `relay/` (Cloudflare Worker), dock `data/link/` (`LinkSync`, `LinkMerge`, `LinkCrypto`, `Linked`),
+  web `linked.ts` / `linkmerge.ts` / `linkcrypto.ts`, shared cases `web/src/linkvectors.json`: change both sides together. Shares
+  `mydrink.*` and `inv.*` only; next beans + settings, then the shot log (they use local ids: they need global ones first).
+  Settings → Phones (`PhonesTab.kt`) offers a QR and a typed code; keys `link.state` (holds the secret: never export it),
+  `link.items`, `link.fresh` (the amber dot), `link.sign` (signature: `by` in a shared drink, the first author stays).
+  `Linked.RELAY_URL` blank = linking hidden. Checks: `npm run check:link` in web/ (relay + dock Kotlin + browsers), `npm test`
+  in relay/. Renders `link_none,link_phones,link_share_first,link_share,link_home,link_menu`; web `link_*` need a build with
+  `VITE_RELAY=https://…`. Not yet on real devices. Only the web app can be a linked phone, the Android app is always the dock.
 - "Buy me a coffee" (2026-12-21, owner chose A "Snow at the counter" on https://claude.ai/artifact/5js9D56b4rRxaeJHyfHUqS;
   `SupportScreen.kt` + `ui/components/CoffeeScene.kt`, web `screens/support.tsx` + `coffeescene.ts`, the same scene ported line
   by line: change both). No amounts in the app: one button to Ko-fi (`Support.URL`), the amount is chosen there. The dock (device

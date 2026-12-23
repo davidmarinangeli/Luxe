@@ -1316,7 +1316,7 @@
     <string name="set_grind_scale_note">Grind numbers from your previous machine are kept separate. Start from the RECOMMENDED value on your display.</string>
     <string name="log_grind_old_scale">1–%1$d</string>
     <string name="brew_temp_how_button">Hold TEMP/STRENGTH 3 s · for this coffee</string>
-    <string name="care_h06_button_hint">On the Mini, brew temperature is not in this menu: hold TEMP/STRENGTH for 3 s on the panel. Here _h06 is froth temperature and _h07 water hardness.</string>
+    <string name="care_h06_button_hint">On this model, brew temperature is not in this menu: hold TEMP/STRENGTH for 3 s on the panel. Here _h06 is froth temperature and _h07 water hardness.</string>
     <string name="gs_wand_purge">Pre-heat the wand</string>
     <string name="gs_wand_purge_detail">Press PRE-HEAT. The wand is ready when the check mark lights.</string>
     <string name="gs_wand_stretch_steamed">Steam with the tip just under</string>
@@ -1545,16 +1545,20 @@
     <string name="scan_bag">Scan the bag</string>
     <string name="scan_again">New photo</string>
     <string name="scan_saving">Saving the photo…</string>
-    <string name="scan_reading">Reading the label…</string>
+    <string name="scan_reading">Reading the bag…</string>
     <string name="scan_done">Filled from the label: check it before saving.</string>
-    <string name="scan_no_key">Photo kept. With a Gemini key in Settings, Luxe also reads the label and fills these fields.</string>
+    <string name="scan_known">Recognised by its barcode: a new bag of a coffee you already have.</string>
+    <string name="scan_code_found">Found by its barcode in Open Food Facts: check it before saving.</string>
+    <string name="scan_code_unknown">Barcode read, but Open Food Facts doesn\'t have this coffee: fill it in once and Luxe knows the next bag.</string>
+    <string name="scan_code_offline">Barcode read, but Open Food Facts didn\'t answer: fill it in by hand.</string>
+    <string name="scan_no_key">Photo kept. Try the barcode, or add a Gemini key in Settings to read the label.</string>
     <string name="scan_fail_key">Gemini key not valid: photo kept, fill in by hand.</string>
     <string name="scan_fail_limit">Gemini free limit reached: photo kept, try again later.</string>
     <string name="scan_fail_busy">Gemini is busy: photo kept, try again shortly.</string>
     <string name="scan_fail_unreadable">Couldn\'t read the label: photo kept, fill in by hand.</string>
     <string name="scan_fail_other">Gemini did not answer: photo kept, fill in by hand.</string>
     <string name="scan_qr_title">Photograph the bag</string>
-    <string name="scan_qr_body">Scan this code with your phone and take a photo of the label: it comes back here.</string>
+    <string name="scan_qr_body">Scan this code with your phone and photograph the label or the barcode: it comes back here.</string>
     <string name="bean_photo">Photo of the bag</string>
 
     <!-- Clock format & system clock (Settings → App) -->
@@ -1614,4 +1618,28 @@
     <string name="scale_funnel_on">Put the funnel on</string>
     <string name="scale_funnel_off">Take the funnel off</string>
     <string name="scale_funnel_d">As when it was weighed empty. Next time Luxe tells by itself.</string>
+    <!-- Dock and phones kept in step, signed recipes -->
+    <string name="set_tab_phones">Phones</string>
+    <string name="link_scan">Link a phone</string>
+    <string name="link_scan_body">Scan it with your phone: your drinks and your inventory stay the same on both.</string>
+    <string name="link_code">Or type this code</string>
+    <string name="link_offline">Connect the dock to Wi-Fi to link a phone.</string>
+    <string name="link_phones">Linked phones</string>
+    <string name="link_none">No phone yet</string>
+    <string name="link_none_body">Anyone at home can link theirs. You all see the same drinks.</string>
+    <string name="link_private">Encrypted: only your devices can read it.</string>
+    <string name="link_synced_now">Up to date</string>
+    <string name="link_synced">Up to date %1$d min ago</string>
+    <plurals name="link_just_now">
+        <item quantity="one">Linked just now · %1$d drink added</item>
+        <item quantity="other">Linked just now · %1$d drinks added</item>
+    </plurals>
+    <string name="link_remove">Unlink</string>
+    <string name="link_remove_sure">Sure?</string>
+    <string name="link_from">from %1$s</string>
+    <string name="link_a_phone">Phone</string>
+    <string name="sign_by">by %1$s</string>
+    <string name="sign_change">Change</string>
+    <string name="sign_hint">Your name, to sign it</string>
+    <string name="sign_save">Sign</string>
 </resources>

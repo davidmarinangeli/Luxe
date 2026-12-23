@@ -4,10 +4,11 @@
 import { get, set } from './store';
 import { geminiKey, MODELS } from './puck';
 import { currentLang, langEnglishName } from './i18n';
+import { lookup, mergeScan, normaliseEan, picture, readCode } from './bagcode';
 
 export type RoastLevel = 'light' | 'medium' | 'dark';
 export const ROAST_LEVELS: RoastLevel[] = ['light', 'medium', 'dark'];
-export interface BeanMeta { roaster?: string | null; roastLevel?: RoastLevel | null; origin?: string | null; notes?: string | null; photo?: string | null }
+export interface BeanMeta { roaster?: string | null; roastLevel?: RoastLevel | null; origin?: string | null; notes?: string | null; photo?: string | null; ean?: string | null }
 export interface BagScan { name: string | null; roaster: string | null; origin: string | null; roastLevel: RoastLevel | null; roastDate: string | null; notes: string | null }
 export type Failure = 'key' | 'limit' | 'busy' | 'timeout' | 'unreadable' | 'error';
 
@@ -57,6 +58,8 @@ export function cleanMeta(m: BeanMeta): BeanMeta {
   if (origin) out.origin = origin;
   if (notes) out.notes = notes;
   if (typeof m.photo === 'string' && m.photo.trim()) out.photo = m.photo.trim();
+  const ean = normaliseEan(m.ean);
+  if (ean) out.ean = ean;
   return out;
 }
 
@@ -201,24 +204,49 @@ export async function scanBag(photo: Blob, key: string, l: string = currentLang(
   return { scan: null, failure };
 }
 
-export interface BagPhoto { thumb: string; scan: BagScan | null; failure: Failure | null; noKey: boolean }
+export type CodeResult = 'found' | 'unknown' | 'offline';
+/** `ean`: the barcode in the photo; `code`: what Open Food Facts made of it; `known`: the owner's coffee that carries it. */
+export interface BagPhoto { thumb: string; scan: BagScan | null; failure: Failure | null; noKey: boolean; ean?: string | null; code?: CodeResult | null; known?: number | null }
+/** What readBag asks of the world, so the tests can stand in for it. */
+export const bagTools = { scan: scanBag, shrink: shrinkTo, code: readCode, lookup, picture };
 
 /**
- * A bag photo picked in the editor: always kept as the thumbnail; with a Gemini key the label is read too.
- * Offline-first: no key = the thumbnail and a hint, no request.
+ * A bag photo picked in the editor: always kept as the thumbnail; with a Gemini key the label is read too. The same photo
+ * is searched for a barcode, here in the page: a coffee of the owner's with that code (`own`) is recognised at once, any
+ * other is looked up in Open Food Facts beside the label. Neither = the thumbnail and a hint.
  */
-export async function readBag(file: Blob, key: string | null = geminiKey(), scan: typeof scanBag = scanBag, shrink: typeof shrinkTo = shrinkTo): Promise<BagPhoto> {
-  const thumb = await toDataUrl(await shrink(file, THUMB_PX, 0.8));
-  if (!key) return { thumb, scan: null, failure: null, noKey: true };
-  const big = await shrink(file, 1600);
-  const out = await scan(big, key).catch((): ScanOutcome => ({ scan: null, failure: 'error' }));
-  return { thumb, scan: out.scan, failure: out.failure, noKey: false };
+export async function readBag(file: Blob, key: string | null = geminiKey(), own: (ean: string) => number | null = () => null, tools: typeof bagTools = bagTools): Promise<BagPhoto> {
+  const thumb = await toDataUrl(await tools.shrink(file, THUMB_PX, 0.8));
+  const big = await tools.shrink(file, 1600);
+  const noKey = !key;
+  const ean = await tools.code(big).catch(() => null);
+  const known = ean ? own(ean) : null;
+  if (known != null) return { thumb, scan: null, failure: null, noKey, ean, known };
+  const lang = currentLang();
+  // The label and the database at the same time: neither waits for the other.
+  const [label, found] = await Promise.all([
+    key ? tools.scan(big, key).catch((): ScanOutcome => ({ scan: null, failure: 'error' })) : null,
+    ean ? tools.lookup(ean, lang) : null,
+  ]);
+  // A photo of the barcode shows the back of the bag: the database's front picture makes the better badge.
+  const pic = found?.product?.image ? await tools.picture(found.product.image) : null;
+  const front = pic ? await tools.shrink(pic, THUMB_PX, 0.8).then(toDataUrl).catch(() => null) : null;
+  const scan = mergeScan(label?.scan ?? null, found?.product?.scan ?? null);
+  return {
+    thumb: front ?? thumb, scan, failure: scan ? null : label?.failure ?? null, noKey, ean,
+    code: !found ? null : found.product ? 'found' : found.reached ? 'unknown' : 'offline',
+  };
 }
 
 /** Status line under "Scan the bag" (same keys as the phone). */
-export function scanStatusKey(p: { busy?: boolean; thumb?: string | null; scan?: BagScan | null; failure?: Failure | null; noKey?: boolean } | null): string | null {
+export function scanStatusKey(p: { busy?: boolean; thumb?: string | null; scan?: BagScan | null; failure?: Failure | null; noKey?: boolean; code?: CodeResult | null; known?: number | null } | null): string | null {
   if (!p) return null;
-  if (p.busy) return p.noKey || !p.thumb ? 'scan_saving' : 'scan_reading';
+  if (p.busy) return 'scan_reading';
+  if (p.known != null) return 'scan_known';
+  if (p.code === 'found') return 'scan_code_found';
+  if (p.scan) return 'scan_done';
+  if (p.code === 'unknown') return 'scan_code_unknown';
+  if (p.code === 'offline') return 'scan_code_offline';
   if (p.noKey && p.thumb) return 'scan_no_key';
   switch (p.failure) {
     case 'key': return 'scan_fail_key';
@@ -226,6 +254,6 @@ export function scanStatusKey(p: { busy?: boolean; thumb?: string | null; scan?:
     case 'busy': return 'scan_fail_busy';
     case 'unreadable': return 'scan_fail_unreadable';
     case 'timeout': case 'error': return 'scan_fail_other';
-    default: return p.scan ? 'scan_done' : null;
+    default: return null;
   }
 }

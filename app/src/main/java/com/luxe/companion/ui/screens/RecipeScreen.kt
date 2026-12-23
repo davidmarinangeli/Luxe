@@ -190,6 +190,8 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
     val profile = LocalMachineProfile.current
     val micGranted = LocalMicGranted.current
     val settings by vm.settings.collectAsState()
+    // Came from another phone: opened now, its dot goes.
+    LaunchedEffect(recipe.id) { if (recipe.mine != null) vm.link.seen(recipe.id) }
     val bean by vm.activeBean.collectAsState()
     val usualId by vm.usualDrinkId.collectAsState()
     val community = recipe.recipe == null && recipe.kind == DrinkKind.RECIPE
@@ -903,13 +905,11 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
                     RStep(stringResource(R.string.gs_froth_type), stringResource(R.string.gs_froth_type_detail, stringResource(d.froth!!.nameRes)), video = RecipeClip.MILK_TYPE),
                     RStep(
                         stringResource(if (mini) R.string.gs_froth_go_plus else R.string.gs_froth_go),
-                        stringResource(
-                            when {
-                                d.froth == Froth.COLD_FOAM -> R.string.gs_froth_go_cold
-                                mini -> R.string.gs_froth_go_detail_plus
-                                else -> R.string.gs_froth_go_detail
-                            },
-                        ),
+                        when {
+                            d.froth == Froth.COLD_FOAM -> stringResource(R.string.gs_froth_go_cold)
+                            mini -> stringResource(R.string.gs_froth_go_detail_plus)
+                            else -> profile.codes(stringResource(R.string.gs_froth_go_detail))
+                        },
                         froth = true,
                     ),
                 )

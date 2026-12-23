@@ -32,6 +32,8 @@ export const M = data as unknown as {
   grind: { finest: number; coarsest: number };
   espressoRatio?: Record<string, number>;
   supportUrl?: string;
+  /** Where linked devices meet (relay/); blank = linking is hidden. */
+  relayUrl?: string;
   filterSizesMl: Record<string, number>;
   baskets: Record<string, { name: string; short: string }>;
   froths: Record<string, string>;
@@ -48,8 +50,8 @@ export const M = data as unknown as {
   sources: Record<string, string>;
 };
 
-/** MachineProfile.codes on the phone: on a Mini, brew temperature is the TEMP button and froth temperature is _h06. */
-export const codes = (p: Profile, text: string) => (!p.isMini ? text
+/** MachineProfile.codes on the phone: on the Minis and the ES701, brew temperature is the TEMP button and froth temperature is _h06. */
+export const codes = (p: Profile, text: string) => (!p.hasTempButton ? text
   : text.replace(/_h06/g, '\u0000').replace(/_h07/g, '_h06').replace(/\u0000/g, 'TEMP'));
 
 // Drinks that live in the store (the owner's own, mine.ts), registered at start so every screen finds them by id.

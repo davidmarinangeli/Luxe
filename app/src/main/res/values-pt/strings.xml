@@ -1316,7 +1316,7 @@
     <string name="set_grind_scale_note">As moagens da máquina anterior ficam separadas. Comece pelo valor RECOMMENDED no visor.</string>
     <string name="log_grind_old_scale">1–%1$d</string>
     <string name="brew_temp_how_button">Segure TEMP/STRENGTH 3 s · para este café</string>
-    <string name="care_h06_button_hint">Na Mini a temperatura de extração não está neste menu: mantenha TEMP/STRENGTH premido 3 s no painel. Aqui _h06 é a temperatura da espuma e _h07 a dureza da água.</string>
+    <string name="care_h06_button_hint">Neste modelo a temperatura de extração não está neste menu: mantenha TEMP/STRENGTH premido 3 s no painel. Aqui _h06 é a temperatura da espuma e _h07 a dureza da água.</string>
     <string name="gs_wand_purge">Pré-aqueça o vaporizador</string>
     <string name="gs_wand_purge_detail">Prima PRE-HEAT. O vaporizador está pronto quando acender o visto.</string>
     <string name="gs_wand_stretch_steamed">Vapor com a ponta logo abaixo</string>
@@ -1545,16 +1545,20 @@
     <string name="scan_bag">Escanear o pacote</string>
     <string name="scan_again">Nova foto</string>
     <string name="scan_saving">Salvando a foto…</string>
-    <string name="scan_reading">Lendo o rótulo…</string>
+    <string name="scan_reading">Lendo o pacote…</string>
     <string name="scan_done">Preenchido pelo rótulo: confira antes de salvar.</string>
-    <string name="scan_no_key">Foto salva. Com uma chave do Gemini nas Configurações, o Luxe também lê o rótulo e preenche estes campos.</string>
+    <string name="scan_known">Reconhecido pelo código de barras: um pacote novo de um café que você já tem.</string>
+    <string name="scan_code_found">Encontrado pelo código de barras no Open Food Facts: confira antes de salvar.</string>
+    <string name="scan_code_unknown">Código lido, mas o Open Food Facts não tem este café: preencha uma vez e o Luxe reconhece o próximo pacote.</string>
+    <string name="scan_code_offline">Código lido, mas o Open Food Facts não responde: preencha à mão.</string>
+    <string name="scan_no_key">Foto salva. Tente o código de barras, ou adicione uma chave do Gemini nas Configurações para ler o rótulo.</string>
     <string name="scan_fail_key">Chave do Gemini inválida: foto salva, preencha à mão.</string>
     <string name="scan_fail_limit">Limite gratuito do Gemini atingido: foto salva, tente mais tarde.</string>
     <string name="scan_fail_busy">O Gemini está ocupado: foto salva, tente daqui a pouco.</string>
     <string name="scan_fail_unreadable">Não deu para ler o rótulo: foto salva, preencha à mão.</string>
     <string name="scan_fail_other">O Gemini não respondeu: foto salva, preencha à mão.</string>
     <string name="scan_qr_title">Fotografe o pacote</string>
-    <string name="scan_qr_body">Escaneie este código com o celular e fotografe o rótulo: a foto chega aqui.</string>
+    <string name="scan_qr_body">Escaneie este código com o celular e fotografe o rótulo ou o código de barras: a foto chega aqui.</string>
     <string name="bean_photo">Foto do pacote</string>
 
     <!-- Clock format & system clock (Settings → App) -->
@@ -1614,4 +1618,28 @@
     <string name="scale_funnel_on">Põe o funil</string>
     <string name="scale_funnel_off">Tira o funil</string>
     <string name="scale_funnel_d">Como quando o pesaste vazio. Da próxima vez a Luxe percebe sozinha.</string>
+    <!-- Dock and phones kept in step, signed recipes -->
+    <string name="set_tab_phones">Celulares</string>
+    <string name="link_scan">Conectar um celular</string>
+    <string name="link_scan_body">Escaneie com o celular: suas bebidas e seu estoque ficam iguais nos dois.</string>
+    <string name="link_code">Ou digite o código</string>
+    <string name="link_offline">Conecte o dock ao Wi-Fi para adicionar um celular.</string>
+    <string name="link_phones">Celulares conectados</string>
+    <string name="link_none">Nenhum celular ainda</string>
+    <string name="link_none_body">Quem mora com você pode conectar o seu. Todos veem as mesmas bebidas.</string>
+    <string name="link_private">Criptografado: só os seus aparelhos conseguem ler.</string>
+    <string name="link_synced_now">Atualizado</string>
+    <string name="link_synced">Atualizado há %1$d min</string>
+    <plurals name="link_just_now">
+        <item quantity="one">Conectado agora · %1$d bebida adicionada</item>
+        <item quantity="other">Conectado agora · %1$d bebidas adicionadas</item>
+    </plurals>
+    <string name="link_remove">Desconectar</string>
+    <string name="link_remove_sure">Tem certeza?</string>
+    <string name="link_from">de %1$s</string>
+    <string name="link_a_phone">Celular</string>
+    <string name="sign_by">de %1$s</string>
+    <string name="sign_change">Mudar</string>
+    <string name="sign_hint">Seu nome, para assinar</string>
+    <string name="sign_save">Assinar</string>
 </resources>

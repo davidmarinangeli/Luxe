@@ -1316,7 +1316,7 @@
     <string name="set_grind_scale_note">Les moutures de ta machine précédente restent séparées. Repars de la valeur RECOMMENDED affichée.</string>
     <string name="log_grind_old_scale">1–%1$d</string>
     <string name="brew_temp_how_button">Maintiens TEMP/STRENGTH 3 s · pour ce café</string>
-    <string name="care_h06_button_hint">Sur la Mini, la température d\'extraction n\'est pas dans ce menu : maintenez TEMP/STRENGTH 3 s sur le panneau. Ici _h06 est la température de la mousse et _h07 la dureté de l\'eau.</string>
+    <string name="care_h06_button_hint">Sur ce modèle, la température d\'extraction n\'est pas dans ce menu : maintenez TEMP/STRENGTH 3 s sur le panneau. Ici _h06 est la température de la mousse et _h07 la dureté de l\'eau.</string>
     <string name="gs_wand_purge">Préchauffez la buse</string>
     <string name="gs_wand_purge_detail">Appuyez sur PRE-HEAT. La buse est prête quand la coche s\'allume.</string>
     <string name="gs_wand_stretch_steamed">Vapeur, buse juste sous la surface</string>
@@ -1545,16 +1545,20 @@
     <string name="scan_bag">Scanner le sachet</string>
     <string name="scan_again">Nouvelle photo</string>
     <string name="scan_saving">Enregistrement de la photo…</string>
-    <string name="scan_reading">Lecture de l\'étiquette…</string>
+    <string name="scan_reading">Lecture du sachet…</string>
     <string name="scan_done">Rempli d\'après l\'étiquette : vérifie avant d\'enregistrer.</string>
-    <string name="scan_no_key">Photo gardée. Avec une clé Gemini dans les Réglages, Luxe lit aussi l\'étiquette et remplit ces champs.</string>
+    <string name="scan_known">Reconnu à son code-barres : un nouveau sachet d\'un café que tu as déjà.</string>
+    <string name="scan_code_found">Trouvé par son code-barres dans Open Food Facts : vérifie avant d\'enregistrer.</string>
+    <string name="scan_code_unknown">Code lu, mais Open Food Facts n\'a pas ce café : remplis-le une fois et Luxe reconnaîtra le prochain sachet.</string>
+    <string name="scan_code_offline">Code lu, mais Open Food Facts ne répond pas : remplis à la main.</string>
+    <string name="scan_no_key">Photo gardée. Essaie le code-barres, ou ajoute une clé Gemini dans les Réglages pour lire l\'étiquette.</string>
     <string name="scan_fail_key">Clé Gemini non valide : photo gardée, remplis à la main.</string>
     <string name="scan_fail_limit">Limite gratuite de Gemini atteinte : photo gardée, réessaie plus tard.</string>
     <string name="scan_fail_busy">Gemini est occupé : photo gardée, réessaie dans un instant.</string>
     <string name="scan_fail_unreadable">Étiquette illisible : photo gardée, remplis à la main.</string>
     <string name="scan_fail_other">Gemini n\'a pas répondu : photo gardée, remplis à la main.</string>
     <string name="scan_qr_title">Photographie le sachet</string>
-    <string name="scan_qr_body">Scanne ce code avec ton téléphone et photographie l\'étiquette : la photo arrive ici.</string>
+    <string name="scan_qr_body">Scanne ce code avec ton téléphone et photographie l\'étiquette ou le code-barres : la photo arrive ici.</string>
     <string name="bean_photo">Photo du sachet</string>
 
     <!-- Clock format & system clock (Settings → App) -->
@@ -1614,4 +1618,28 @@
     <string name="scale_funnel_on">Mettez l\'entonnoir</string>
     <string name="scale_funnel_off">Retirez l\'entonnoir</string>
     <string name="scale_funnel_d">Comme lors de la pesée à vide. La prochaine fois, Luxe le verra seule.</string>
+    <!-- Dock and phones kept in step, signed recipes -->
+    <string name="set_tab_phones">Téléphones</string>
+    <string name="link_scan">Associer un téléphone</string>
+    <string name="link_scan_body">Scanne-le avec le téléphone : tes boissons et ton stock restent identiques sur les deux.</string>
+    <string name="link_code">Ou saisis ce code</string>
+    <string name="link_offline">Connecte le dock au Wi-Fi pour ajouter un téléphone.</string>
+    <string name="link_phones">Téléphones associés</string>
+    <string name="link_none">Aucun téléphone</string>
+    <string name="link_none_body">Chacun à la maison peut associer le sien. Vous voyez tous les mêmes boissons.</string>
+    <string name="link_private">Chiffré : seuls tes appareils peuvent le lire.</string>
+    <string name="link_synced_now">À jour</string>
+    <string name="link_synced">À jour il y a %1$d min</string>
+    <plurals name="link_just_now">
+        <item quantity="one">Associé à l’instant · %1$d boisson ajoutée</item>
+        <item quantity="other">Associé à l’instant · %1$d boissons ajoutées</item>
+    </plurals>
+    <string name="link_remove">Dissocier</string>
+    <string name="link_remove_sure">Sûr ?</string>
+    <string name="link_from">de %1$s</string>
+    <string name="link_a_phone">Téléphone</string>
+    <string name="sign_by">de %1$s</string>
+    <string name="sign_change">Modifier</string>
+    <string name="sign_hint">Ton nom, pour la signer</string>
+    <string name="sign_save">Signer</string>
 </resources>

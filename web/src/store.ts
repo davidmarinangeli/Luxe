@@ -31,6 +31,8 @@ const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
 /** Re-render store readers after a change kept outside localStorage (e.g. a Gemini reading in progress). */
 export const ping = () => emit();
+/** Calls [f] on every change; returns how to stop. */
+export const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 /** Re-render on any change to the store (settings or shots). */
 export function useStore() {
   const [, tick] = useState(0);
@@ -159,9 +161,11 @@ export function picks(p: Profile, now = Date.now()): Pick[] {
 }
 
 // ----- Backup: every key this app keeps, as one JSON file (the browser may clear storage; there is no account) -----
+// The link to a dock is this browser's own (it holds the key): never in a file, never overwritten by one.
+const LINK_OWN = /^link\.(state|items|fresh)$/;
 export function backupJson(): string {
   const data: Record<string, string> = {};
-  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i)!; data[k] = localStorage.getItem(k)!; }
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i)!; if (!LINK_OWN.test(k)) data[k] = localStorage.getItem(k)!; }
   return JSON.stringify({ app: 'luxe-web', version: 1, at: new Date().toISOString(), data }, null, 1);
 }
 /** Restores a backup; returns the number of shots in it, or null when the file is not a Luxe backup. */
@@ -169,7 +173,7 @@ export function restoreJson(text: string): number | null {
   try {
     const b = JSON.parse(text);
     if (b?.app !== 'luxe-web' || typeof b.data !== 'object') return null;
-    for (const [k, v] of Object.entries(b.data)) if (typeof v === 'string') localStorage.setItem(k, v);
+    for (const [k, v] of Object.entries(b.data)) if (typeof v === 'string' && !LINK_OWN.test(k)) localStorage.setItem(k, v);
     emit();
     return shots().length;
   } catch { return null; }

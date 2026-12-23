@@ -1316,7 +1316,7 @@
     <string name="set_grind_scale_note">Mahlgrade der vorherigen Maschine bleiben getrennt gespeichert. Starte mit dem RECOMMENDED-Wert im Display.</string>
     <string name="log_grind_old_scale">1–%1$d</string>
     <string name="brew_temp_how_button">TEMP/STRENGTH 3 s halten · für diesen Kaffee</string>
-    <string name="care_h06_button_hint">Bei der Mini steht die Brühtemperatur nicht in diesem Menü: TEMP/STRENGTH am Bedienfeld 3 s gedrückt halten. Hier ist _h06 die Schaumtemperatur und _h07 die Wasserhärte.</string>
+    <string name="care_h06_button_hint">Bei diesem Modell steht die Brühtemperatur nicht in diesem Menü: TEMP/STRENGTH am Bedienfeld 3 s gedrückt halten. Hier ist _h06 die Schaumtemperatur und _h07 die Wasserhärte.</string>
     <string name="gs_wand_purge">Lanze vorheizen</string>
     <string name="gs_wand_purge_detail">PRE-HEAT drücken. Die Lanze ist bereit, wenn das Häkchen leuchtet.</string>
     <string name="gs_wand_stretch_steamed">Dampf mit der Spitze knapp unter</string>
@@ -1545,16 +1545,20 @@
     <string name="scan_bag">Beutel scannen</string>
     <string name="scan_again">Neues Foto</string>
     <string name="scan_saving">Speichere das Foto…</string>
-    <string name="scan_reading">Lese das Etikett…</string>
+    <string name="scan_reading">Lese den Beutel…</string>
     <string name="scan_done">Vom Etikett übernommen: vor dem Speichern prüfen.</string>
-    <string name="scan_no_key">Foto behalten. Mit einem Gemini-Schlüssel in den Einstellungen liest Luxe auch das Etikett und füllt diese Felder aus.</string>
+    <string name="scan_known">Am Barcode erkannt: ein neuer Beutel eines Kaffees, den du schon hast.</string>
+    <string name="scan_code_found">Über den Barcode in Open Food Facts gefunden: vor dem Speichern prüfen.</string>
+    <string name="scan_code_unknown">Barcode gelesen, aber Open Food Facts kennt diesen Kaffee nicht: einmal ausfüllen, dann erkennt Luxe den nächsten Beutel.</string>
+    <string name="scan_code_offline">Barcode gelesen, aber Open Food Facts antwortet nicht: von Hand ausfüllen.</string>
+    <string name="scan_no_key">Foto behalten. Versuche den Barcode, oder füge in den Einstellungen einen Gemini-Schlüssel hinzu, um das Etikett zu lesen.</string>
     <string name="scan_fail_key">Gemini-Schlüssel ungültig: Foto behalten, bitte von Hand ausfüllen.</string>
     <string name="scan_fail_limit">Gratis-Limit von Gemini erreicht: Foto behalten, später erneut versuchen.</string>
     <string name="scan_fail_busy">Gemini ist ausgelastet: Foto behalten, gleich erneut versuchen.</string>
     <string name="scan_fail_unreadable">Etikett nicht lesbar: Foto behalten, bitte von Hand ausfüllen.</string>
     <string name="scan_fail_other">Gemini hat nicht geantwortet: Foto behalten, bitte von Hand ausfüllen.</string>
     <string name="scan_qr_title">Fotografiere den Beutel</string>
-    <string name="scan_qr_body">Scanne diesen Code mit deinem Handy und fotografiere das Etikett: das Foto kommt hierher.</string>
+    <string name="scan_qr_body">Scanne diesen Code mit deinem Handy und fotografiere das Etikett oder den Barcode: das Foto kommt hierher.</string>
     <string name="bean_photo">Foto des Beutels</string>
 
     <!-- Clock format & system clock (Settings → App) -->
@@ -1614,4 +1618,28 @@
     <string name="scale_funnel_on">Setz den Trichter auf</string>
     <string name="scale_funnel_off">Nimm den Trichter ab</string>
     <string name="scale_funnel_d">Wie beim Leerwiegen. Nächstes Mal erkennt Luxe es selbst.</string>
+    <!-- Dock and phones kept in step, signed recipes -->
+    <string name="set_tab_phones">Handys</string>
+    <string name="link_scan">Handy verbinden</string>
+    <string name="link_scan_body">Mit dem Handy scannen: deine Getränke und dein Vorrat bleiben auf beiden gleich.</string>
+    <string name="link_code">Oder Code eingeben</string>
+    <string name="link_offline">Verbinde das Dock mit dem WLAN, um ein Handy hinzuzufügen.</string>
+    <string name="link_phones">Verbundene Handys</string>
+    <string name="link_none">Noch kein Handy</string>
+    <string name="link_none_body">Alle zu Hause können ihres verbinden. Ihr seht dieselben Getränke.</string>
+    <string name="link_private">Verschlüsselt: nur deine Geräte können es lesen.</string>
+    <string name="link_synced_now">Aktuell</string>
+    <string name="link_synced">Aktuell vor %1$d Min.</string>
+    <plurals name="link_just_now">
+        <item quantity="one">Gerade verbunden · %1$d Getränk hinzugefügt</item>
+        <item quantity="other">Gerade verbunden · %1$d Getränke hinzugefügt</item>
+    </plurals>
+    <string name="link_remove">Trennen</string>
+    <string name="link_remove_sure">Sicher?</string>
+    <string name="link_from">von %1$s</string>
+    <string name="link_a_phone">Handy</string>
+    <string name="sign_by">von %1$s</string>
+    <string name="sign_change">Ändern</string>
+    <string name="sign_hint">Dein Name als Signatur</string>
+    <string name="sign_save">Signieren</string>
 </resources>
