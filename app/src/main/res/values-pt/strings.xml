@@ -1603,8 +1603,8 @@
     <string name="scale_r_cup">Põe a chávena vazia</string>
     <string name="scale_flow">Fluxo</string>
     <string name="scale_usual">Normalmente %1$s g</string>
-    <string name="scale_set">Balança Bluetooth (Huajun NSCALE)</string>
-    <string name="scale_set_pair">Ligar</string>
+    <string name="scale_set">Balança Bluetooth</string>
+    <string name="scale_set_pair">É compatível?</string>
     <string name="scale_set_waiting">À espera</string>
     <string name="scale_set_on">Ligada</string>
     <string name="scale_set_forget">Esquecer</string>

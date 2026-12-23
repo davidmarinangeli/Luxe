@@ -1603,8 +1603,8 @@
     <string name="scale_r_cup">Posez la tasse vide</string>
     <string name="scale_flow">Débit</string>
     <string name="scale_usual">D\'habitude %1$s g</string>
-    <string name="scale_set">Balance Bluetooth (Huajun NSCALE)</string>
-    <string name="scale_set_pair">Connecter</string>
+    <string name="scale_set">Balance Bluetooth</string>
+    <string name="scale_set_pair">Est-elle compatible ?</string>
     <string name="scale_set_waiting">En attente</string>
     <string name="scale_set_on">Connectée</string>
     <string name="scale_set_forget">Oublier</string>

@@ -64,3 +64,10 @@ Nobody has found a remote tare, a sound, a light or the battery level. `ffb3`–
 `app/.../scale/`: `ScaleLink` (radio), `ScaleHub` (what screens see), `Weigher` + `CupMeter` (readings → settled, lifted, first drip; pure,
 `WeigherTest`), `ScaleDemo` (a pretend scale, test build only). Screens: `ui/components/ScaleUi.kt`. Guide clips:
 `tools/scale-video`.
+
+Settings → App → "Is it supported?" opens `ScaleGuide` (rules `ScaleCheck`, `ScaleCheckTest`; radio `ScaleProbe`), the only way to pair a scale.
+It lists what is nearby, connects to the one tapped, subscribes to every characteristic that notifies and only listens. Frames that
+`NScale` reads are shown as a number to compare with the display; "Yes, the same" pairs it. Everything else (refused, silent, unknown
+messages, wrong number) ends on a page that says which; the last three offer a report: a new public issue on this repository filled in
+with the scale's name, its services and a few messages, never its Bluetooth address. Where there is no browser the link is a QR.
+A new kind of scale is added from such a report: write its decoder beside `NScale` and let `ScaleCheck` try it.

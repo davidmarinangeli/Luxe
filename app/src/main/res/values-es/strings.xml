@@ -1603,8 +1603,8 @@
     <string name="scale_r_cup">Pon la taza vacía</string>
     <string name="scale_flow">Flujo</string>
     <string name="scale_usual">Normalmente %1$s g</string>
-    <string name="scale_set">Báscula Bluetooth (Huajun NSCALE)</string>
-    <string name="scale_set_pair">Conectar</string>
+    <string name="scale_set">Báscula Bluetooth</string>
+    <string name="scale_set_pair">¿Es compatible?</string>
     <string name="scale_set_waiting">En espera</string>
     <string name="scale_set_on">Conectada</string>
     <string name="scale_set_forget">Olvidar</string>

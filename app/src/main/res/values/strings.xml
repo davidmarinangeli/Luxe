@@ -1603,8 +1603,8 @@
     <string name="scale_r_cup">Put the empty cup on</string>
     <string name="scale_flow">Flow</string>
     <string name="scale_usual">Usually %1$s g</string>
-    <string name="scale_set">Bluetooth scale (Huajun NSCALE)</string>
-    <string name="scale_set_pair">Connect</string>
+    <string name="scale_set">Bluetooth scale</string>
+    <string name="scale_set_pair">Is it supported?</string>
     <string name="scale_set_waiting">Waiting for it</string>
     <string name="scale_set_on">Connected</string>
     <string name="scale_set_forget">Forget</string>

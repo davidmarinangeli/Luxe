@@ -1603,8 +1603,8 @@
     <string name="scale_r_cup">Appoggia la tazza vuota</string>
     <string name="scale_flow">Flusso</string>
     <string name="scale_usual">Di solito %1$s g</string>
-    <string name="scale_set">Bilancia Bluetooth (Huajun NSCALE)</string>
-    <string name="scale_set_pair">Collega</string>
+    <string name="scale_set">Bilancia Bluetooth</string>
+    <string name="scale_set_pair">È supportata?</string>
     <string name="scale_set_waiting">In attesa</string>
     <string name="scale_set_on">Collegata</string>
     <string name="scale_set_forget">Dimentica</string>

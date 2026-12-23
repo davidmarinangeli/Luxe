@@ -1603,8 +1603,8 @@
     <string name="scale_r_cup">Leere Tasse aufstellen</string>
     <string name="scale_flow">Durchfluss</string>
     <string name="scale_usual">Meist %1$s g</string>
-    <string name="scale_set">Bluetooth-Waage (Huajun NSCALE)</string>
-    <string name="scale_set_pair">Verbinden</string>
+    <string name="scale_set">Bluetooth-Waage</string>
+    <string name="scale_set_pair">Unterstützt?</string>
     <string name="scale_set_waiting">Wartet</string>
     <string name="scale_set_on">Verbunden</string>
     <string name="scale_set_forget">Vergessen</string>

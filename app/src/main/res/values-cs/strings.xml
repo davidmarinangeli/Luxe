@@ -1608,8 +1608,8 @@
     <string name="scale_r_cup">Postav prázdný šálek</string>
     <string name="scale_flow">Průtok</string>
     <string name="scale_usual">Obvykle %1$s g</string>
-    <string name="scale_set">Bluetooth váha (Huajun NSCALE)</string>
-    <string name="scale_set_pair">Připojit</string>
+    <string name="scale_set">Bluetooth váha</string>
+    <string name="scale_set_pair">Je podporovaná?</string>
     <string name="scale_set_waiting">Čeká</string>
     <string name="scale_set_on">Připojena</string>
     <string name="scale_set_forget">Zapomenout</string>
