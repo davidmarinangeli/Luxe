@@ -1550,16 +1550,20 @@
     <string name="scan_bag">Naskenovat sáček</string>
     <string name="scan_again">Nová fotka</string>
     <string name="scan_saving">Ukládám fotku…</string>
-    <string name="scan_reading">Čtu etiketu…</string>
+    <string name="scan_reading">Čtu sáček…</string>
     <string name="scan_done">Vyplněno z etikety: před uložením zkontroluj.</string>
-    <string name="scan_no_key">Fotka uložena. S klíčem Gemini v Nastavení Luxe přečte i etiketu a vyplní tato pole.</string>
+    <string name="scan_known">Rozpoznáno podle čárového kódu: nový sáček kávy, kterou už máš.</string>
+    <string name="scan_code_found">Nalezeno podle čárového kódu v Open Food Facts: před uložením zkontroluj.</string>
+    <string name="scan_code_unknown">Kód přečten, ale Open Food Facts tuto kávu nemá: vyplň ji jednou a Luxe příští sáček pozná.</string>
+    <string name="scan_code_offline">Kód přečten, ale Open Food Facts neodpovídá: vyplň ručně.</string>
+    <string name="scan_no_key">Fotka uložena. Zkus čárový kód, nebo přidej v Nastavení klíč Gemini, aby Luxe přečetl etiketu.</string>
     <string name="scan_fail_key">Klíč Gemini není platný: fotka uložena, vyplň ručně.</string>
     <string name="scan_fail_limit">Bezplatný limit Gemini vyčerpán: fotka uložena, zkus to později.</string>
     <string name="scan_fail_busy">Gemini je přetížené: fotka uložena, zkus to za chvíli.</string>
     <string name="scan_fail_unreadable">Etiketu nejde přečíst: fotka uložena, vyplň ručně.</string>
     <string name="scan_fail_other">Gemini neodpovědělo: fotka uložena, vyplň ručně.</string>
     <string name="scan_qr_title">Vyfoť sáček</string>
-    <string name="scan_qr_body">Naskenuj tento kód telefonem a vyfoť etiketu: fotka dorazí sem.</string>
+    <string name="scan_qr_body">Naskenuj tento kód telefonem a vyfoť etiketu nebo čárový kód: fotka dorazí sem.</string>
     <string name="bean_photo">Fotka sáčku</string>
 
     <!-- Clock format & system clock (Settings → App) -->

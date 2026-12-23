@@ -99,7 +99,8 @@ import java.time.LocalDate
 /** What the right-hand editor is doing; null shows the overview. */
 private sealed interface BeanEdit {
     data object New : BeanEdit
-    data class Bag(val bean: BeanEntity) : BeanEdit
+    /** [scanned]: a barcode brought us here, so the editor says it recognised the coffee. */
+    data class Bag(val bean: BeanEntity, val scanned: Boolean = false) : BeanEdit
     data class Edit(val bean: BeanEntity) : BeanEdit
     data class Switch(val bean: BeanEntity) : BeanEdit
 }
@@ -110,11 +111,12 @@ fun BeansScreen(vm: LuxeViewModel, startIn: String? = null, onDrink: (Drink) -> 
     val active by vm.activeBean.collectAsState()
     val settings by vm.settings.collectAsState()
     val shots by vm.shots.collectAsState()
-    // [startIn] "bag", "new", "edit" or "photo" (new coffee, scanning its bag): start there (screenshot tests).
+    // [startIn] "bag", "bag_code" (a new bag known by its barcode), "new", "edit" or "photo" (new coffee, scanning its bag): start there (screenshot tests).
     var edit by remember {
         mutableStateOf<BeanEdit?>(
             when (startIn) {
                 "bag" -> active?.let { BeanEdit.Bag(it) }
+                "bag_code" -> active?.let { BeanEdit.Bag(it, scanned = true) }
                 "new", "photo" -> BeanEdit.New
                 "edit" -> active?.let { BeanEdit.Edit(it) }
                 else -> null
@@ -509,6 +511,12 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
         r.roastDate?.let { roast = it.toEpochDay().coerceAtMost(today); roastKnown = true }
         r.roastLevel?.let { level = it.key; temp = it.temp; tempFromRoast = true }
     }
+    // The barcode of a coffee already in the list: this is a new bag of it, only the roast date is left to say.
+    LaunchedEffect(scanUi?.seq, scanUi?.known) {
+        val id = scanUi?.known ?: return@LaunchedEffect
+        val own = vm.beans.value.firstOrNull { it.id == id } ?: return@LaunchedEffect
+        if (e is BeanEdit.New) onSwitch(BeanEdit.Bag(own, scanned = true))
+    }
     val photo: Any? = scanUi?.thumb ?: vm.beanPhoto(meta0.photo)
 
     val title = when (e) {
@@ -522,7 +530,7 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
 
     fun save() {
         focus.clearFocus()
-        val meta = BeanMeta(roaster, RoastLevel.of(level), origin, notes, meta0.photo).clean()
+        val meta = BeanMeta(roaster, RoastLevel.of(level), origin, notes, meta0.photo, scanUi?.ean ?: meta0.ean).clean()
         val newPhoto = scanUi?.thumb
         when (e) {
             BeanEdit.New -> vm.addBean(name, roastValue, temp, meta, newPhoto)
@@ -535,6 +543,7 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
 
     // The photo panel takes the form's place; what is typed so far stays in the states above.
     if (scanning) {
+        LaunchedEffect(e) { vm.bagIsNew = e is BeanEdit.New }
         BagPhotoPanel(vm) { scanning = false }
         return
     }
@@ -557,7 +566,7 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
                 }
                 val status = scanStatus(scanUi)
                 if (status != null) {
-                    Txt(status, size = 14.sp, color = if (scanUi?.busy == true || scanUi?.scan != null) c.acc else c.mute, lineHeight = 19.sp, maxLines = 2)
+                    Txt(status, size = 14.sp, color = if (scanUi?.busy == true || scanUi?.scan != null) c.acc else c.mute, lineHeight = 19.sp, maxLines = 3)
                 }
                 Column(
                     Modifier.weight(1f).fillMaxWidth().fadeBottom(.9f).verticalScroll(rememberScrollState()),
@@ -598,6 +607,7 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
                     H(e.bean.name, 26.sp, maxLines = 2)
                     Txt(stringResource(R.string.ed_switch_body), size = 16.sp, color = c.soft, lineHeight = 22.sp)
                 } else {
+                    if ((e as? BeanEdit.Bag)?.scanned == true) Txt(stringResource(R.string.scan_known), size = 16.sp, color = c.soft, lineHeight = 22.sp)
                     Field(stringResource(R.string.ed_roast)) {
                         RoastPicker(roast, roastKnown, today, onShift = { roast = (roast + it).coerceAtMost(today); roastKnown = true }) {
                             roastKnown = !roastKnown
@@ -664,7 +674,8 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Lab(stringResource(R.string.steps_title))
-                val steps = if (e is BeanEdit.Bag) {
+                // A new bag of a coffee that is not in the hopper (found by its barcode) is a switch of beans too.
+                val steps = if (e is BeanEdit.Bag && e.bean.active) {
                     listOf(R.string.steps_bag_1, R.string.steps_bag_2)
                 } else {
                     listOf(R.string.steps_switch_1, R.string.steps_switch_2, R.string.steps_switch_3, R.string.steps_switch_4)

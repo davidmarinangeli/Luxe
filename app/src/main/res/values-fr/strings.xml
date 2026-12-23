@@ -1545,16 +1545,20 @@
     <string name="scan_bag">Scanner le sachet</string>
     <string name="scan_again">Nouvelle photo</string>
     <string name="scan_saving">Enregistrement de la photo…</string>
-    <string name="scan_reading">Lecture de l\'étiquette…</string>
+    <string name="scan_reading">Lecture du sachet…</string>
     <string name="scan_done">Rempli d\'après l\'étiquette : vérifie avant d\'enregistrer.</string>
-    <string name="scan_no_key">Photo gardée. Avec une clé Gemini dans les Réglages, Luxe lit aussi l\'étiquette et remplit ces champs.</string>
+    <string name="scan_known">Reconnu à son code-barres : un nouveau sachet d\'un café que tu as déjà.</string>
+    <string name="scan_code_found">Trouvé par son code-barres dans Open Food Facts : vérifie avant d\'enregistrer.</string>
+    <string name="scan_code_unknown">Code lu, mais Open Food Facts n\'a pas ce café : remplis-le une fois et Luxe reconnaîtra le prochain sachet.</string>
+    <string name="scan_code_offline">Code lu, mais Open Food Facts ne répond pas : remplis à la main.</string>
+    <string name="scan_no_key">Photo gardée. Essaie le code-barres, ou ajoute une clé Gemini dans les Réglages pour lire l\'étiquette.</string>
     <string name="scan_fail_key">Clé Gemini non valide : photo gardée, remplis à la main.</string>
     <string name="scan_fail_limit">Limite gratuite de Gemini atteinte : photo gardée, réessaie plus tard.</string>
     <string name="scan_fail_busy">Gemini est occupé : photo gardée, réessaie dans un instant.</string>
     <string name="scan_fail_unreadable">Étiquette illisible : photo gardée, remplis à la main.</string>
     <string name="scan_fail_other">Gemini n\'a pas répondu : photo gardée, remplis à la main.</string>
     <string name="scan_qr_title">Photographie le sachet</string>
-    <string name="scan_qr_body">Scanne ce code avec ton téléphone et photographie l\'étiquette : la photo arrive ici.</string>
+    <string name="scan_qr_body">Scanne ce code avec ton téléphone et photographie l\'étiquette ou le code-barres : la photo arrive ici.</string>
     <string name="bean_photo">Photo du sachet</string>
 
     <!-- Clock format & system clock (Settings → App) -->
