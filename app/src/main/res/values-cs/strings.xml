@@ -176,6 +176,7 @@
     <string name="yield_label">Výtěžnost · volitelně</string>
     <string name="yield_less">Snížit výtěžnost</string>
     <string name="yield_more">Zvýšit výtěžnost</string>
+    <string name="yield_type">Zadat výtěžnost</string>
     <string name="ml">ml</string>
     <string name="g">g</string>
     <string name="yield_on_target">Odpovídá předvolbě, %1$s ml.</string>
@@ -352,6 +353,8 @@
     <string name="dose_label">Dávka</string>
     <string name="dose_less">Méně kávy</string>
     <string name="dose_more">Více kávy</string>
+    <string name="dose_type">Zadat dávku</string>
+    <string name="key_delete">Smazat</string>
     <string name="dose_ratio">%1$s g → %2$s g · 1:%3$s</string>
     <string name="step_brew_title_changed">Extrahuj na %1$s</string>
     <string name="step_brew_detail_changed">**Nová síla: %1$s** (minulý shot %2$s). Mačkej STRENGTH na kávovaru, dokud nesvítí %1$s, postav šálek pod výpust a stiskni START BREW.</string>

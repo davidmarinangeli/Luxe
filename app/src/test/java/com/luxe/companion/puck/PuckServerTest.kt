@@ -57,6 +57,17 @@ class PuckServerTest {
 
     private fun cfg(html: String) = JSONObject(html.substringAfter("window.LUXE = ").substringBefore(";</script>"))
 
+    @Test fun clipCodeIsDroppedAfterTooManyWrongOnes() {
+        val base = "http://127.0.0.1:${PuckServer.PORT}/c/"
+        val pin = server.newClipsUrl("es601")!!.substringAfterLast('/')
+        repeat(19) { assertEquals(410, get(base + "x$it").first) }
+        assertEquals(200, get(base + pin).first)
+        assertEquals(410, get(base + "x").first)
+        assertEquals(410, get(base + pin).first)
+        // A new code starts counting again.
+        assertEquals(200, get(base + server.newClipsUrl("es601")!!.substringAfterLast('/')).first)
+    }
+
     @Test fun puckPageUploadAndVerdict() {
         val url = server.newUrl("after")
         val pageUrl = local(url!!)

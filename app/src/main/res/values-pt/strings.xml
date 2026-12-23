@@ -174,6 +174,7 @@
     <string name="yield_label">Rendimento · opcional</string>
     <string name="yield_less">Diminuir rendimento</string>
     <string name="yield_more">Aumentar rendimento</string>
+    <string name="yield_type">Digitar o rendimento</string>
     <string name="ml">ml</string>
     <string name="g">g</string>
     <string name="yield_on_target">Igual ao padrão, %1$s ml.</string>
@@ -349,6 +350,8 @@
     <string name="dose_label">Dose</string>
     <string name="dose_less">Menos café</string>
     <string name="dose_more">Mais café</string>
+    <string name="dose_type">Digitar a dose</string>
+    <string name="key_delete">Apagar</string>
     <string name="dose_ratio">%1$s g → %2$s g · 1:%3$s</string>
     <string name="step_brew_title_changed">Extrair em %1$s</string>
     <string name="step_brew_detail_changed">**Nova intensidade: %1$s** (última extração %2$s). Pressione STRENGTH na máquina até acender %1$s, coloque a xícara sob o bico e pressione START BREW.</string>

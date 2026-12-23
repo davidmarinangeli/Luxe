@@ -2,10 +2,12 @@
 // reaches it (docs/linked-phones.md). Room = one dock and its phones. Pair = one short code, alive for ten minutes.
 import { DurableObject } from 'cloudflare:workers';
 
-interface Env { ROOM: DurableObjectNamespace<Room>; PAIR: DurableObjectNamespace<Pair>; SLOW: RateLimit }
+interface Env { ROOM: DurableObjectNamespace<Room>; PAIR: DurableObjectNamespace<Pair>; SLOW: RateLimit; ROOM_RATE: RateLimit }
 
 const OFFER_MS = 10 * 60_000;
 const IDLE_ROOM_MS = 400 * 86_400_000;
+/** A dock that never linked a phone (or unlinked them all) and went quiet. It opens a new room when it needs one. */
+const LONELY_ROOM_MS = 30 * 86_400_000;
 const MAX_BODY = 512 * 1024;
 const MAX_BLOB = 24 * 1024;
 const MAX_ITEMS = 3000;
@@ -45,7 +47,12 @@ export default {
       if (op === 'create' || op === 'join' || op === 'look' || op === 'claim') {
         const { success } = await env.SLOW.limit({ key: req.headers.get('CF-Connecting-IP') ?? 'local' });
         if (!success) throw new Refused(429, 'slow_down');
+      } else if (kind === 'room') {
+        // Far above what a full house needs (every device asks three times a minute, plus once per change).
+        const { success } = await env.ROOM_RATE.limit({ key: id });
+        if (!success) throw new Refused(429, 'slow_down');
       }
+      if (Number(req.headers.get('Content-Length') ?? 0) > MAX_BODY) throw new Refused(413, 'too_big');
       const text = await req.text();
       if (text.length > MAX_BODY) throw new Refused(413, 'too_big');
       let body: Body;
@@ -92,7 +99,7 @@ export class Room extends DurableObject<Env> {
       if (Date.now() - Number(me.seen) > 45_000) {
         this.sql.exec('UPDATE device SET seen = ? WHERE id = ?', Date.now(), id);
       }
-      if (Date.now() - Number(me.seen) > 86_400_000 || (await this.ctx.storage.getAlarm()) == null) await this.ctx.storage.setAlarm(Date.now() + IDLE_ROOM_MS);
+      if (Date.now() - Number(me.seen) > 86_400_000 || (await this.ctx.storage.getAlarm()) == null) await this.ctx.storage.setAlarm(Date.now() + this.keepFor());
       if (op === 'sync') return this.sync(b);
       if (op === 'invite') {
         if (!me.owner) throw new Refused(403, 'owner_only');
@@ -120,7 +127,7 @@ export class Room extends DurableObject<Env> {
       CREATE INDEX item_rev ON item (rev);
       CREATE TABLE invite (hash TEXT PRIMARY KEY, until INTEGER NOT NULL);`);
     this.sql.exec('INSERT INTO device VALUES (?, ?, ?, 1, ?, ?)', id, hash, name, Date.now(), Date.now());
-    await this.ctx.storage.setAlarm(Date.now() + IDLE_ROOM_MS);
+    await this.ctx.storage.setAlarm(Date.now() + LONELY_ROOM_MS);
     return {};
   }
 
@@ -138,6 +145,8 @@ export class Room extends DurableObject<Env> {
     return {};
   }
 
+  private keepFor() { return Number(this.sql.exec<Row>('SELECT COUNT(*) AS n FROM device').one().n) > 1 ? IDLE_ROOM_MS : LONELY_ROOM_MS; }
+
   /** Ages, not times: the devices' clocks need not agree with this one. */
   private devices() {
     const now = Date.now();
@@ -154,7 +163,8 @@ export class Room extends DurableObject<Env> {
       return { id: token(p.id), base: p.base as number, blob: blob(p.blob) };
     });
     let rev = Number(this.sql.exec<Row>('SELECT COALESCE(MAX(rev), 0) AS n FROM item').one().n);
-    let count = Number(this.sql.exec<Row>('SELECT COUNT(*) AS n FROM item').one().n);
+    // Counting reads every row, and rows read are what the free plan runs out of: only when something is sent.
+    let count = push.length ? Number(this.sql.exec<Row>('SELECT COUNT(*) AS n FROM item').one().n) : 0;
     const done: { id: string; rev: number }[] = [];
     const mine = new Set<string>();
     const stale = new Set<string>();
@@ -176,11 +186,12 @@ export class Room extends DurableObject<Env> {
     return { rev, done, items, devices: this.devices() };
   }
 
-  /** Nobody came back for over a year. */
+  /** Nobody came back for over a year (a month, with no phone linked). */
   async alarm() {
     const last = this.exists() ? Number(this.sql.exec<Row>('SELECT COALESCE(MAX(seen), 0) AS n FROM device').one().n) : 0;
-    if (Date.now() - last >= IDLE_ROOM_MS - 86_400_000) await this.ctx.storage.deleteAll();
-    else await this.ctx.storage.setAlarm(last + IDLE_ROOM_MS);
+    const keep = this.exists() ? this.keepFor() : 0;
+    if (Date.now() - last >= keep - 86_400_000) await this.ctx.storage.deleteAll();
+    else await this.ctx.storage.setAlarm(last + keep);
   }
 }
 

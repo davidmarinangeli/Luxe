@@ -163,9 +163,11 @@ export function picks(p: Profile, now = Date.now()): Pick[] {
 // ----- Backup: every key this app keeps, as one JSON file (the browser may clear storage; there is no account) -----
 // The link to a dock is this browser's own (it holds the key): never in a file, never overwritten by one.
 const LINK_OWN = /^link\.(state|items|fresh)$/;
+/** A backup file gets mailed and put in shared folders: the Gemini key stays out of it. Older files with one still restore. */
+const SECRET = 'gemini.key';
 export function backupJson(): string {
   const data: Record<string, string> = {};
-  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i)!; if (!LINK_OWN.test(k)) data[k] = localStorage.getItem(k)!; }
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i)!; if (!LINK_OWN.test(k) && k !== SECRET) data[k] = localStorage.getItem(k)!; }
   return JSON.stringify({ app: 'luxe-web', version: 1, at: new Date().toISOString(), data }, null, 1);
 }
 /** Restores a backup; returns the number of shots in it, or null when the file is not a Luxe backup. */
