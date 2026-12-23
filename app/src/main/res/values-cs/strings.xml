@@ -1052,6 +1052,7 @@
     <string name="set_cta">Kovový styl tlačítek</string>
     <string name="set_cta_ring">Tekutý prstenec</string>
     <string name="set_cta_turned">Soustružená ocel</string>
+    <string name="set_sounds">Zvuky aplikace</string>
     <string name="set_audio_sec">Rozpoznávání zvuku</string>
     <string name="set_mic_perm">Oprávnění mikrofonu</string>
     <string name="set_mic_ok">Povoleno</string>

@@ -1049,6 +1049,7 @@
     <string name="set_cta">Tasten-Metallstil</string>
     <string name="set_cta_ring">Flüssigring</string>
     <string name="set_cta_turned">Gedrehter Stahl</string>
+    <string name="set_sounds">App-Töne</string>
     <string name="set_audio_sec">Audio-Erkennung</string>
     <string name="set_mic_perm">Mikrofon-Berechtigung</string>
     <string name="set_mic_ok">Erteilt</string>

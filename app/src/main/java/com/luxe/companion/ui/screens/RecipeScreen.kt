@@ -86,6 +86,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.luxe.companion.LuxeViewModel
+import com.luxe.companion.audio.Chime
 import com.luxe.companion.R
 import com.luxe.companion.data.BrewPrefs
 import com.luxe.companion.data.machine.Basket
@@ -211,7 +212,7 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
     fun forward() {
         if (showcase) showcase = false
         if (steps[cur].froth) vm.markFrothNext()
-        if (cur == steps.lastIndex) onDone() else step = cur + 1
+        if (cur == steps.lastIndex) { vm.chime(Chime.READY); onDone() } else step = cur + 1
     }
     // The START FROTH step listens: one beep starts the frother, three end it and the guide moves on.
     val onFroth = steps.getOrNull(cur)?.froth == true
@@ -227,6 +228,7 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
             frothSeen = frothed
             if (steps.getOrNull(cur)?.froth == true) {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                if (cur != steps.lastIndex) vm.chime(Chime.STEP)
                 forward()
             }
         }

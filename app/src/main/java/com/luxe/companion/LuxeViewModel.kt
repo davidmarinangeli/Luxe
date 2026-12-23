@@ -40,6 +40,8 @@ import com.luxe.companion.data.db.PuckEntity
 import com.luxe.companion.data.db.file
 import com.luxe.companion.audio.GrindDetector
 import com.luxe.companion.audio.BeepDetector
+import com.luxe.companion.audio.Chime
+import com.luxe.companion.audio.Chimes
 import com.luxe.companion.audio.MicDetector
 import com.luxe.companion.audio.MotionLog
 import com.luxe.companion.audio.debugJson
@@ -160,6 +162,19 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch { settings.collect { MyDrinks.sync(it) } }
+    }
+
+    private val chimes = Chimes(app)
+
+    /** The sound of a moment, unless sounds are off in Settings. */
+    fun chime(c: Chime) {
+        if (AppPrefs.soundsOn(settings.value)) chimes.play(c)
+    }
+
+    /** Settings: switched on, it lets itself be heard (the setting itself lands a moment later). */
+    fun setSounds(on: Boolean) {
+        put(AppPrefs.SOUNDS, if (on) "on" else "off")
+        if (on) chimes.play(Chime.STEP)
     }
 
     /** Phones linked to this dock: drinks and inventory kept the same on all of them. */
@@ -651,6 +666,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         probe.stop()
         grindProbe.stop()
         frothProbe.stop()
+        chimes.release()
     }
 
     /* ----- the grinder's ear (brew guide, grind step) ----- */
@@ -1045,6 +1061,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         runStartedAt = if (pumpOn) at else 0L
         phase = TimerPhase.RUNNING
         probe.mark("start")
+        chime(Chime.SHOT_START)
         ticker = viewModelScope.launch {
             while (true) {
                 elapsedS = now()
@@ -1065,6 +1082,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         if (mainStartS == null && !americanoWater && pumpOn && runStartedAt > 0 && at - runStartedAt >= MAIN_MIN_MS) mainStartS = (runStartedAt - startedAt) / 1000.0
         probe.mark("stop")
         phase = TimerPhase.DONE
+        chime(Chime.SHOT_END)
         val s = setup ?: return
         val shot = ShotEntity(
             atMillis = System.currentTimeMillis(),

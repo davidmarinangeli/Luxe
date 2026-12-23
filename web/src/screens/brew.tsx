@@ -1,4 +1,5 @@
 // Brew guide (layout F on the phone) and the recipe screen ("Si riempie": the glass fills as the steps pour).
+import { chime } from '../sound';
 import { StepEar } from './ears';
 import { geminiKey } from '../puck';
 import { useEffect, useState } from 'preact/hooks';
@@ -80,6 +81,7 @@ export function Brew({ d, p, from, step = 0, go }: { d: Drink; p: Profile; from?
   const clip = brewClip(model, stepNo);
   const dial = (v: number) => {
     const c = Math.max(M.grind.finest, Math.min(scale, v));
+    if (c !== dialVal) chime('dial');
     if (editRec) set(recKey(d.id, undefined, scale), String(c)); else setMine(String(c));
   };
   const dialVal = editRec ? rec ?? mine : mine;
@@ -217,7 +219,7 @@ export function Recipe({ d, p, start, go }: { d: Drink; p: Profile; start: numbe
                 {st.froth ? <StepEar kind="froth" active onDone={() => setOpen((o) => (o === i && !last ? o + 1 : o))} /> : null}
                 {st.guide && base ? <Ghost icon="Play" label={t('rc_guide')} onClick={() => go({ name: 'brew', id: base.id, from: d.id })} /> : null}
                 <BackNext backLabel={t('rc_back')} onBack={i > 0 ? () => go2(i - 1) : undefined}
-                  next={last ? t('rc_done') : t('rc_next')} onNext={() => { if (last) { addMade(d.id); go({ name: 'home' }, true); } else go2(i + 1); }} />
+                  next={last ? t('rc_done') : t('rc_next')} onNext={() => { if (last) { chime('ready'); addMade(d.id); go({ name: 'home' }, true); } else go2(i + 1); }} />
               </li>
             ) : (
               <li class={`rstep ${i < open ? 'done' : ''}`} onClick={() => go2(i)}><NumberDisc n={i < open ? '✓' : i + 1} /><span>{st.title}</span></li>
