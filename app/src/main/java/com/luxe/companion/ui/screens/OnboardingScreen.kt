@@ -34,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -106,6 +107,15 @@ fun OnboardingScreen(vm: LuxeViewModel, onFinished: () -> Unit) {
     val savedKey = settings[GEMINI_KEY].orEmpty()
     var apiKey by rememberSaveable(savedKey) { mutableStateOf(savedKey) }
     val total = 4
+
+    // "Next" on the mic step asks for the permission and moves on once it is given; only "Skip" goes on without it.
+    var nextAskedMic by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(micGranted, nextAskedMic) {
+        if (micGranted && nextAskedMic) {
+            nextAskedMic = false
+            if (step == 2) step = 3
+        }
+    }
 
     fun finish() {
         val trimmed = apiKey.trim()
@@ -180,12 +190,14 @@ fun OnboardingScreen(vm: LuxeViewModel, onFinished: () -> Unit) {
                 0 -> Cta(stringResource(R.string.ob_next), Modifier.width(220.dp)) { step = 1 }
                 1 -> BackNext(stringResource(R.string.ob_next), onBack = { step = 0 }, onNext = { vm.syncPhotos(profile.model); step = 2 })
                 2 -> {
-                    Ghost(stringResource(R.string.ob_back), height = 48.dp, onClick = { step = 1 })
+                    Ghost(stringResource(R.string.ob_back), height = 48.dp, onClick = { nextAskedMic = false; step = 1 })
                     Spacer(Modifier.weight(1f))
                     if (!micGranted) {
-                        Ghost(stringResource(R.string.onb_mic_skip), height = 48.dp, onClick = { step = 3 })
+                        Ghost(stringResource(R.string.onb_mic_skip), height = 48.dp, onClick = { nextAskedMic = false; step = 3 })
                     }
-                    Cta(stringResource(R.string.ob_next), Modifier.width(200.dp)) { step = 3 }
+                    Cta(stringResource(R.string.ob_next), Modifier.width(200.dp)) {
+                        if (micGranted) step = 3 else { nextAskedMic = true; requestMic() }
+                    }
                 }
                 else -> {
                     Ghost(stringResource(R.string.ob_back), height = 48.dp, onClick = { step = 2 })
