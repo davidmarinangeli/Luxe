@@ -364,7 +364,7 @@ everything is still open.
   `mydrink.*` and `inv.*` only; next beans + settings, then the shot log (they use local ids: they need global ones first).
   Settings → Phones (`PhonesTab.kt`) offers a QR and a typed code; keys `link.state` (holds the secret: never export it),
   `link.items`, `link.fresh` (the amber dot), `link.sign` (signature: `by` in a shared drink, the first author stays).
-  `Linked.RELAY_URL` blank = linking hidden. Checks: `npm run check:link` in web/ (relay + dock Kotlin + browsers), `npm test`
+  Relay live since 2026-12-23 (`Linked.RELAY_URL`; published by relay.yml from main); blank = linking hidden. Checks: `npm run check:link` in web/ (relay + dock Kotlin + browsers), `npm test`
   in relay/. Renders `link_none,link_phones,link_share_first,link_share,link_home,link_menu`; web `link_*` need a build with
   `VITE_RELAY=https://…`. Not yet on real devices. Only the web app can be a linked phone, the Android app is always the dock.
 - "Buy me a coffee" (2026-12-21, owner chose A "Snow at the counter" on https://claude.ai/artifact/5js9D56b4rRxaeJHyfHUqS;
