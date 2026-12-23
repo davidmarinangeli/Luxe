@@ -2,8 +2,10 @@ package com.luxe.companion
 
 import android.Manifest
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -100,6 +102,9 @@ import com.luxe.companion.update.Updater
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/** A refusal faster than this came from the system, not from a person reading the permission dialog. */
+private const val MIC_DIALOG_MIN_MS = 400L
+
 private const val DESIGN_WIDTH_DP = 829f
 private const val DESIGN_HEIGHT_DP = 390f
 
@@ -125,6 +130,20 @@ class MainActivity : ComponentActivity() {
 
     private val micLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         micGranted = granted
+        // After two refusals Android answers "no" at once without showing its dialog, and the button would look dead:
+        // open the app's page in the phone's settings instead (onResume reads the permission again).
+        val dialogShown = SystemClock.elapsedRealtime() - micAskedAt > MIC_DIALOG_MIN_MS
+        if (!granted && !dialogShown && !shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)) {
+            runCatching {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+            }
+        }
+    }
+    private var micAskedAt = 0L
+
+    private fun requestMic() {
+        micAskedAt = SystemClock.elapsedRealtime()
+        micLauncher.launch(Manifest.permission.RECORD_AUDIO)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -198,7 +217,7 @@ class MainActivity : ComponentActivity() {
                 LocalClock24h provides use24h,
                 LocalMachineProfile provides profile,
                 LocalMicGranted provides micGranted,
-                LocalRequestMic provides { micLauncher.launch(Manifest.permission.RECORD_AUDIO) },
+                LocalRequestMic provides ::requestMic,
                 LocalCtaStyle provides ctaStyle,
             ) {
             LuxeTheme(light = settings["theme"] == "light") {
