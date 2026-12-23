@@ -174,15 +174,19 @@ internal fun MetaInput(value: String, hint: String, max: Int, modifier: Modifier
 @Composable
 internal fun scanStatus(ui: LuxeViewModel.BagScanUi?): String? = when {
     ui == null -> null
-    ui.busy && (ui.noKey || ui.thumb == null) -> stringResource(R.string.scan_saving)
+    ui.busy && ui.thumb == null -> stringResource(R.string.scan_saving)
     ui.busy -> stringResource(R.string.scan_reading)
+    ui.known != null -> stringResource(R.string.scan_known)
+    ui.code == LuxeViewModel.CodeResult.FOUND -> stringResource(R.string.scan_code_found)
+    ui.scan != null -> stringResource(R.string.scan_done)
+    ui.code == LuxeViewModel.CodeResult.UNKNOWN -> stringResource(R.string.scan_code_unknown)
+    ui.code == LuxeViewModel.CodeResult.OFFLINE -> stringResource(R.string.scan_code_offline)
     ui.noKey && ui.thumb != null -> stringResource(R.string.scan_no_key)
     ui.failure == BagScanner.Failure.KEY -> stringResource(R.string.scan_fail_key)
     ui.failure == BagScanner.Failure.LIMIT -> stringResource(R.string.scan_fail_limit)
     ui.failure == BagScanner.Failure.BUSY -> stringResource(R.string.scan_fail_busy)
     ui.failure == BagScanner.Failure.UNREADABLE -> stringResource(R.string.scan_fail_unreadable)
     ui.failure != null -> stringResource(R.string.scan_fail_other)
-    ui.scan != null -> stringResource(R.string.scan_done)
     else -> null
 }
 

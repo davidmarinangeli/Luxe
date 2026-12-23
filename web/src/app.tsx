@@ -151,7 +151,7 @@ export function App() {
       {route.name === 'import' && <ImportDrink key={route.code} p={p} code={route.code} by={route.by} go={go} />}
       {route.name === 'pair' && <Pair go={go} done={route.done} />}
       {route.name === 'mine' && <MyDrinkEditor key={`${route.id}-${route.page}`} p={p} id={route.id} page={route.page} go={go} />}
-      {route.name === 'beans' && <Beans key={`${route.edit}-${route.id}`} p={p} edit={route.edit} id={route.id} go={go} />}
+      {route.name === 'beans' && <Beans key={`${route.edit}-${route.id}`} p={p} edit={route.edit} id={route.id} scanned={route.scanned} go={go} />}
       {route.name === 'support' && <Support go={go} dark={theme !== 'light'} />}
       {shelf ? <Shelf p={p} onWake={wake} /> : null}
     </div>
