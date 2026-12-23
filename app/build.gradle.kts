@@ -85,6 +85,10 @@ android {
                 test.systemProperty("luxe.webdata", "1")
                 test.outputs.upToDateWhen { false }
             }
+            project.findProperty("relay")?.let {
+                test.systemProperty("luxe.relay", it.toString())
+                test.systemProperty("luxe.relay.dir", project.property("relayDir").toString())
+            }
             if (project.hasProperty("shots")) {
                 test.systemProperty("luxe.shots", layout.buildDirectory.dir("shots").get().asFile.path)
                 // -Pscreens=beans,care renders only those screens of AllScreensShots.

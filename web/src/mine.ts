@@ -18,6 +18,8 @@ export interface MyDrink {
   froth: string | null;
   ice: boolean; plant: boolean;
   cup: Extra[]; top: Extra[];
+  /** Who made it, when it came signed from someone else; it keeps that name when shared on. */
+  by?: string;
 }
 export type ExtraKind = { k: string; name: string; tsp: number; inCup: boolean; onTop: boolean };
 export const EXTRAS = (M as unknown as { extras: ExtraKind[] }).extras;
@@ -28,15 +30,17 @@ export type MyStep = 'CUP' | 'COLD_MILK_FIRST' | 'BASKET' | 'BREW' | 'JUG' | 'FR
 export type MyLayer = 'CUP' | 'COFFEE' | 'MILK' | 'FOAM';
 
 const PREFIX = 'mydrink.';
+/** Longest signature. */
+export const BY_MAX = 24;
 export const ID_PREFIX = 'my_';
-export const newId = () => ID_PREFIX + Date.now().toString(36);
+export const newId = (now = Date.now()) => ID_PREFIX + now.toString(36);
 export const hasMilk = (m: MyDrink) => m.milk > 0;
 
 export function encode(m: MyDrink) {
   const ex = (l: Extra[]) => l.map((e) => ({ k: e.k, t: e.t, x: e.x }));
   return JSON.stringify({
     name: m.name, ...(m.base ? { base: m.base } : {}), milk: m.milk, ...(m.froth ? { froth: m.froth.toUpperCase() } : {}),
-    ice: m.ice, plant: m.plant, cupx: ex(m.cup), topx: ex(m.top),
+    ice: m.ice, plant: m.plant, cupx: ex(m.cup), topx: ex(m.top), ...(m.by ? { by: m.by } : {}),
   });
 }
 
@@ -51,6 +55,7 @@ export function decode(id: string, json: string): MyDrink | null {
     return {
       id, name: o.name, base: o.base || null, milk: o.milk ?? 0, froth: o.froth ? String(o.froth).toLowerCase() : null,
       ice: !!o.ice, plant: !!o.plant, cup: ex(o.cupx, o.cup), top: ex(o.topx, o.finish),
+      ...(typeof o.by === 'string' && o.by.trim() ? { by: o.by.trim().slice(0, BY_MAX) } : {}),
     };
   } catch { return null; }
 }
@@ -84,8 +89,8 @@ export function clean(m: MyDrink): MyDrink {
  * stored JSON with "v":1 first. Opening it shows a preview with "Add to my drinks"; nothing is saved before that.
  */
 export const SHARE_VERSION = 1;
-export const shareCode = (m: MyDrink) => b64url(`{"v":${SHARE_VERSION},` + encode(clean(m)).slice(1));
-export const shareUrl = (m: MyDrink) => `${URL_BASE}#drink=${shareCode(m)}`;
+export const shareCode = (m: MyDrink, sign?: string) => b64url(`{"v":${SHARE_VERSION},` + encode({ ...clean(m), by: m.by || sign?.trim() || undefined }).slice(1));
+export const shareUrl = (m: MyDrink, sign?: string) => `${URL_BASE}#drink=${shareCode(m, sign)}`;
 
 /** The drink in a share payload under a fresh id, or null: broken, newer, or something the editor could not have made. */
 export function fromShareCode(code: string, id: string = newId()): MyDrink | null {

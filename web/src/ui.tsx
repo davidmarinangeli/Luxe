@@ -31,6 +31,7 @@ export const Icons = {
   Milk: { p: ['M7 3h10l-1.5 18h-7z', 'M8 9h8'], s: 2 },
   Cold: { p: ['M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9'], s: 2 },
   Book: { p: ['M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z', 'M5 17a3 3 0 0 1 3-3h10'], s: 2 },
+  Phone: { p: ['M7.5 3h9v18h-9z', 'M11 18h2'], s: 2 },
   People: { p: ['M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M3 20a6 6 0 0 1 12 0', 'M16 5.5a3 3 0 0 1 0 5.5', 'M18 14.5a5 5 0 0 1 3 4.5'], s: 2 },
   Check: { p: ['M5 12.5l4.5 4.5L19 7.5'], s: 2.4 },
   Camera: { p: ['M4 8h3l2-3h6l2 3h3v11H4z', 'M12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z'], s: 2 },
@@ -112,11 +113,11 @@ export function Tag({ children, onClick, amber, cycle }: { children: ComponentCh
   return <Tagn class={`tag ${amber ? 'amber' : ''}`} onClick={onClick}>{children}{cycle ? <span class="cyc"><Icon name="Swap" size={14} /></span> : null}</Tagn>;
 }
 
-export function Chip({ label, icon, on, onClick, count }: { label: string; icon?: IconName; on?: boolean; onClick: () => void; count?: number }) {
+export function Chip({ label, icon, on, onClick, count, news }: { label: string; icon?: IconName; on?: boolean; onClick: () => void; count?: number; news?: boolean }) {
   return (
     <button class={`chip ${on ? 'on' : ''}`} onClick={onClick}>
       {icon ? <span class="chip-ic"><Icon name={icon} size={16} /></span> : null}
-      {count != null ? <span class="count">{count}</span> : null}<span>{label}</span>
+      {count != null ? <span class="count">{count}</span> : null}<span>{label}</span>{news ? <i class="news" /> : null}
     </button>
   );
 }

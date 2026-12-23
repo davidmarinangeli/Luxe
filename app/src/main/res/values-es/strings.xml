@@ -1567,4 +1567,28 @@
     <string name="set_clock_24">24h</string>
     <string name="set_clock_system_hint">Luxe toma la hora y AM/PM del reloj del sistema del teléfono</string>
     <string name="set_clock_system">Fecha y hora</string>
+    <!-- Dock and phones kept in step, signed recipes -->
+    <string name="set_tab_phones">Teléfonos</string>
+    <string name="link_scan">Vincular un teléfono</string>
+    <string name="link_scan_body">Escanéalo con el teléfono: tus bebidas y tu despensa quedan iguales en los dos.</string>
+    <string name="link_code">O escribe el código</string>
+    <string name="link_offline">Conecta el dock al Wi-Fi para añadir un teléfono.</string>
+    <string name="link_phones">Teléfonos vinculados</string>
+    <string name="link_none">Aún no hay teléfonos</string>
+    <string name="link_none_body">Quien vive contigo puede vincular el suyo. Todos veis las mismas bebidas.</string>
+    <string name="link_private">Cifrado: solo lo leen tus dispositivos.</string>
+    <string name="link_synced_now">Al día</string>
+    <string name="link_synced">Al día hace %1$d min</string>
+    <plurals name="link_just_now">
+        <item quantity="one">Vinculado ahora · %1$d bebida añadida</item>
+        <item quantity="other">Vinculado ahora · %1$d bebidas añadidas</item>
+    </plurals>
+    <string name="link_remove">Desvincular</string>
+    <string name="link_remove_sure">¿Seguro?</string>
+    <string name="link_from">de %1$s</string>
+    <string name="link_a_phone">Teléfono</string>
+    <string name="sign_by">de %1$s</string>
+    <string name="sign_change">Cambiar</string>
+    <string name="sign_hint">Tu nombre, para firmarla</string>
+    <string name="sign_save">Firmar</string>
 </resources>
