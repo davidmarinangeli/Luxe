@@ -31,6 +31,8 @@ data class MyDrink(
     val cup: List<Extra> = emptyList(),
     /** The last touch (drizzle, cocoa, cinnamon…), in the order picked. */
     val top: List<Extra> = emptyList(),
+    /** Who made it, when it came signed from someone else; it keeps that name when shared on. */
+    val by: String? = null,
 ) {
     val hasMilk: Boolean get() = milkMl > 0
 }
@@ -161,6 +163,7 @@ object MyDrinks {
         put("plant", d.plant)
         put("cupx", extras(d.cup))
         put("topx", extras(d.top))
+        d.by?.let { put("by", it) }
     }.toString()
 
     private fun extras(l: List<Extra>) = JSONArray().apply {
@@ -190,6 +193,7 @@ object MyDrinks {
             plant = o.optBoolean("plant", false),
             cup = extras(o, "cupx", "cup"),
             top = extras(o, "topx", "finish"),
+            by = o.optString("by").trim().take(BY_MAX).ifEmpty { null },
         )
     }.getOrNull()
 
@@ -199,11 +203,13 @@ object MyDrinks {
      * reads and writes the same payload (shared test vector in MyDrinkShareTest / mine.test.ts).
      */
     const val SHARE_VERSION = 1
+    const val BY_MAX = 24
     private const val SHARE_MAX = 3000
 
-    fun shareCode(d: MyDrink): String = Guest.b64("{\"v\":$SHARE_VERSION," + encode(clean(d)).removePrefix("{"))
+    /** [sign]: the owner's name; a drink that came signed by someone else keeps theirs. */
+    fun shareCode(d: MyDrink, sign: String? = null): String = Guest.b64("{\"v\":$SHARE_VERSION," + encode(clean(d).copy(by = d.by ?: sign?.trim()?.ifEmpty { null })).removePrefix("{"))
 
-    fun shareUrl(d: MyDrink): String = Guest.URL_BASE + "#drink=" + shareCode(d)
+    fun shareUrl(d: MyDrink, sign: String? = null): String = Guest.URL_BASE + "#drink=" + shareCode(d, sign)
 
     /**
      * The drink in a share payload under a fresh [id], or null when the payload is broken, from a newer version, or

@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.luxe.companion.data.BrewPrefs
+import com.luxe.companion.data.BagCode
 import com.luxe.companion.data.BeanMeta
 import com.luxe.companion.data.BagScan
 import com.luxe.companion.gemini.BagScanner
@@ -53,6 +54,7 @@ import com.luxe.companion.puck.PuckServer
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
@@ -173,6 +175,13 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     fun setSounds(on: Boolean) {
         put(AppPrefs.SOUNDS, if (on) "on" else "off")
         if (on) chimes.play(Chime.STEP)
+    }
+
+    /** Phones linked to this dock: drinks and inventory kept the same on all of them. */
+    val link = com.luxe.companion.data.link.LinkSync(dao)
+
+    init {
+        viewModelScope.launch { settings.collect { link.changed(it) } }
     }
 
     fun saveMyDrink(d: MyDrink) {
@@ -306,10 +315,17 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** What the bean editor's "Scan bag" is doing; null when no photo has been taken in this editor. */
-    data class BagScanUi(val thumb: File? = null, val busy: Boolean = false, val scan: BagScan? = null, val failure: BagScanner.Failure? = null, val noKey: Boolean = false, val seq: Int = 0)
+    data class BagScanUi(val thumb: File? = null, val busy: Boolean = false, val scan: BagScan? = null, val failure: BagScanner.Failure? = null, val noKey: Boolean = false, val seq: Int = 0,
+        /** The barcode in the photo, what Open Food Facts made of it, and the owner's own coffee that carries it. */
+        val ean: String? = null, val code: CodeResult? = null, val known: Long? = null)
+
+    enum class CodeResult { FOUND, UNKNOWN, OFFLINE }
 
     val bagScan = kotlinx.coroutines.flow.MutableStateFlow<BagScanUi?>(null)
     private var bagJob: Job? = null
+
+    /** A new coffee is being added: only then does a barcode of the owner's mean "a new bag of that one". */
+    var bagIsNew = false
 
     /** One-time upload URL for the bag photo (the dock: its own camera is blocked in kiosk mode). Starts the server. */
     fun bagQrUrl(): String? { server.start(); return server.newUrl(BAG_STAGE) }
@@ -320,7 +336,9 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * A bag photo came in ([raw]: the camera app's file or an upload). Always kept as the thumbnail (480 px); with a
-     * Gemini key the label is read too (1600 px). Offline-first: no key = the photo only and a hint.
+     * Gemini key the label is read too (1600 px). The same photo is searched for a barcode, on the phone: a coffee of the
+     * owner's with that code is recognised at once, any other is looked up in Open Food Facts (no key needed) beside the
+     * label. Neither = the photo only and a hint.
      */
     fun scanBag(raw: File) {
         bagJob?.cancel()
@@ -334,16 +352,40 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
             val (thumb, big) = withContext(Dispatchers.IO) {
                 dir.listFiles()?.filter { it != raw }?.forEach { it.delete() }
                 val t = com.luxe.companion.puck.CameraPhoto.resize(raw, File(dir, "thumb_$stamp.jpg"), BAG_THUMB_PX, 82)
-                val b = if (key != null) com.luxe.companion.puck.CameraPhoto.resize(raw, File(dir, "scan_$stamp.jpg"), com.luxe.companion.puck.CameraPhoto.MAX_PX) else null
+                val b = com.luxe.companion.puck.CameraPhoto.resize(raw, File(dir, "scan_$stamp.jpg"), com.luxe.companion.puck.CameraPhoto.MAX_PX)
                 raw.delete()
                 t to b
             }
             if (thumb == null) { bagScan.value = BagScanUi(failure = BagScanner.Failure.UNREADABLE, noKey = key == null, seq = seq); return@launch }
-            if (key == null || big == null) { bagScan.value = BagScanUi(thumb = thumb, noKey = key == null, seq = seq); return@launch }
+            if (big == null) { bagScan.value = BagScanUi(thumb = thumb, noKey = key == null, seq = seq); return@launch }
             bagScan.value = BagScanUi(thumb = thumb, busy = true, seq = seq)
-            val out = withContext(Dispatchers.IO) { runCatching { BagScanner.scan(big, key, activeLang()) }.getOrElse { BagScanner.Outcome(null, BagScanner.Failure.ERROR) } }
+            val lang = activeLang()
+            val ean = withContext(Dispatchers.Default) { runCatching { BagCode.read(big) }.getOrNull() }
+            val known = ean?.takeIf { bagIsNew }?.let { e -> beans.value.firstOrNull { BeanMeta.of(settings.value, it.id).ean == e }?.id }
+            if (known != null) {
+                withContext(Dispatchers.IO) { big.delete() }
+                bagScan.value = BagScanUi(thumb = thumb, seq = seq, ean = ean, known = known)
+                return@launch
+            }
+            // The label and the database at the same time: neither waits for the other.
+            val label = async(Dispatchers.IO) {
+                if (key == null) null
+                else runCatching { BagScanner.scan(big, key, lang) }.getOrElse { BagScanner.Outcome(null, BagScanner.Failure.ERROR) }
+            }
+            val found = ean?.let { e -> withContext(Dispatchers.IO) { BagCode.lookup(e, lang) } }
+            // A photo of the barcode shows the back of the bag: the database's front picture makes the better badge.
+            val front = found?.product?.image?.let { url ->
+                withContext(Dispatchers.IO) {
+                    BagCode.picture(url, File(dir, "front_$stamp"))?.let { com.luxe.companion.puck.CameraPhoto.resize(it, File(dir, "front_$stamp.jpg"), BAG_THUMB_PX, 82) }
+                }
+            }
+            val out = label.await()
             withContext(Dispatchers.IO) { big.delete() }
-            bagScan.value = BagScanUi(thumb = thumb, scan = out.scan, failure = out.failure, seq = seq)
+            val scan = BagCode.merge(out?.scan, found?.product?.scan)
+            bagScan.value = BagScanUi(
+                thumb = front ?: thumb, scan = scan, failure = if (scan == null) out?.failure else null, noKey = key == null, seq = seq, ean = ean,
+                code = when { found == null -> null; found.product != null -> CodeResult.FOUND; found.reached -> CodeResult.UNKNOWN; else -> CodeResult.OFFLINE },
+            )
         }
     }
 

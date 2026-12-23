@@ -10,6 +10,7 @@ import { set, useStore } from '../store';
 import { guestActive } from '../guest';
 import { Icon, useDock, type IconName } from '../ui';
 import { have, ingName, keepMenuMode, menuDrinks, menuGroups, missing, needsText, showAll, tick, unlocks } from '../pantry';
+import { fresh } from '../linked';
 import type { Go } from '../nav';
 import { Spec, openDrink } from './home';
 
@@ -79,7 +80,7 @@ export function Menu({ p, go, chips }: { p: Profile; go: Go; chips: ComponentChi
         <div class="kind-chips" ref={chipRow}>
           {groups.filter((g) => g.items.length).map((g) => (
             <button class={`kind-chip ${g.kind === shownKind ? 'on' : ''}`} key={g.kind} onClick={() => jump(g.kind)}>
-              <span>{t(M.menuKinds[g.kind])}</span><b>{g.items.length}</b>
+              <span>{t(M.menuKinds[g.kind])}</span><b>{g.items.length}</b>{g.kind === 'mine' && g.items.some((d) => fresh()[d.id]) ? <i class="news" /> : null}
             </button>
           ))}
         </div>
@@ -87,7 +88,7 @@ export function Menu({ p, go, chips }: { p: Profile; go: Go; chips: ComponentChi
       <div ref={row} class={`menu-shelf ${edges.back ? 'back' : ''} ${edges.more ? 'more' : ''}`} onScroll={sync} onPointerDown={byHand} onWheel={byHand}>
         {groups.map((g) => (
           <Group key={g.kind} kind={g.kind} label={t(M.menuKinds[g.kind])}>
-            {g.items.map((d) => <DrinkCell key={d.id} d={d} needs={needsText(missing(d, h))} dock={dock} onClick={() => openDrink(d, go)} />)}
+            {[...g.items].sort((a, b) => Number(!fresh()[a.id]) - Number(!fresh()[b.id])).map((d) => <DrinkCell key={d.id} d={d} needs={needsText(missing(d, h))} dock={dock} onClick={() => openDrink(d, go)} />)}
             {g.kind === 'mine' ? <ActCell icon="Plus" fill title={t('my_new')} onClick={() => go({ name: 'mine' })} /> : null}
           </Group>
         ))}
@@ -112,9 +113,11 @@ function Group({ kind, label, children }: { kind?: string; label: string; childr
 }
 
 function DrinkCell({ d, needs, dock, onClick }: { d: Drink; needs: string | null; dock: boolean; onClick: () => void }) {
-  const spec = glassOf(d), name = drinkName(d), line = needs && `+ ${needs}`;
+  const from = fresh()[d.id];
+  const spec = glassOf(d), name = drinkName(d), line = from ? t('link_from', from) : needs && `+ ${needs}`;
   return (
     <button class={`glass menu-cell ${needs ? 'need' : ''}`} onClick={onClick}>
+      {from ? <i class="news" /> : null}
       <span class="menu-glass"><DrinkGlass spec={spec} scale={Math.min(.72, (dock ? 44 : 48) / spec.h)} steam={false} /></span>
       <span class="menu-text"><b class={`h ${name.length > 28 ? 'long' : ''}`}>{name}</b><span class={line && line.length > 30 ? 'long' : ''}>{line ?? <Spec d={d} />}</span></span>
     </button>

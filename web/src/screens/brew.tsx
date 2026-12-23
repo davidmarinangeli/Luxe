@@ -14,6 +14,7 @@ import { BackNext, Dial, Ghost, Icon, Lab, LinkAction, MachineDisplay, NumberDis
 import { brewClip, brewSpot, ClipButton, ClipOverlay, GuidePhoto, type ClipRef } from '../guide';
 import { basketShort, glyph, outOf, strengthsOf, type Go } from '../nav';
 import { guestActive } from '../guest';
+import { seen } from '../linked';
 import { MissingBar } from './menu';
 
 /** "**18 g**" in strings.xml → bold, as on the phone. */
@@ -156,6 +157,7 @@ const pourSteps = (d: Drink, spec: GlassSpec, n: number) => d.mine ? myPours(d.m
 const SHOWCASE_MS = 5000;
 
 export function Recipe({ d, p, start, go }: { d: Drink; p: Profile; start: number; go: Go }) {
+  useEffect(() => seen(d.id), [d.id]);
   const dbl = espressoBase(d);
   const canSingle = dbl?.id === 'espresso_double' && p.singleBasket && !d.mine;
   const [single, setSingle] = useSetting(`recipe.single.${d.id}`, 'no');

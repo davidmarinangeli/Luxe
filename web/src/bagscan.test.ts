@@ -2,11 +2,12 @@
 // the photo-only fallback without a key, and the request itself.
 import { describe, expect, it, vi } from 'vitest';
 import {
-  beanMeta, cleanMeta, guessRoast, metaKey, parseMeta, parseScan, readBag, roastTemp, saveMeta, scanBag, scanBody, scanPrompt,
+  beanMeta, cleanMeta, guessRoast, metaKey, parseMeta, parseScan, readBag, bagTools, roastTemp, saveMeta, scanBag, scanBody, scanPrompt,
   scanStatusKey, textOf,
 } from './bagscan';
 import { addBean, beans, deleteBean, get } from './store';
 
+const EAN = '8000070025035';
 const today = new Date(2026, 11, 21);
 
 describe('bean meta', () => {
@@ -30,6 +31,13 @@ describe('bean meta', () => {
     deleteBean(beans().find((b) => b.id === id)!);
     expect(get(metaKey(id))).toBeNull();
     expect(beanMeta(id)).toEqual({});
+  });
+});
+
+describe('barcode in the meta', () => {
+  it('is kept when valid, dropped when not', () => {
+    expect(parseMeta(`{"roaster":"Lavazza","ean":"${EAN}"}`)).toEqual({ roaster: 'Lavazza', ean: EAN });
+    expect(cleanMeta({ ean: '8000070025036' })).toEqual({});
   });
 });
 
@@ -118,26 +126,71 @@ describe('request', () => {
   });
 });
 
-describe('offline first', () => {
-  const shrink = async (_: Blob, max: number) => new Blob([new Uint8Array([max % 256, 1, 2])]);
+const LABEL = { name: 'A', roaster: null, origin: null, roastLevel: 'dark' as const, roastDate: null, notes: null };
+const DB = { name: 'Qualità Oro', roaster: 'Lavazza', origin: 'Honduras', roastLevel: null, roastDate: null, notes: '100% Arabica' };
 
-  it('keeps only the photo without a key and asks nobody', async () => {
-    const scan = vi.fn();
-    const r = await readBag(new Blob([]), null, scan as any, shrink);
-    expect(r.noKey).toBe(true);
-    expect(r.scan).toBeNull();
+describe('one photo, label or barcode', () => {
+  const tools = (o: Partial<typeof bagTools> = {}): typeof bagTools => ({
+    scan: vi.fn().mockResolvedValue({ scan: null, failure: 'unreadable' }),
+    shrink: async (_: Blob, max: number) => new Blob([new Uint8Array([max % 256, 1, 2])]),
+    code: vi.fn().mockResolvedValue(null),
+    lookup: vi.fn().mockResolvedValue({ product: { scan: DB, image: null }, reached: true }),
+    picture: vi.fn().mockResolvedValue(null),
+    ...o,
+  });
+
+  it('keeps only the photo without a key or a barcode, and asks nobody', async () => {
+    const tl = tools();
+    const r = await readBag(new Blob([]), null, undefined, tl);
+    expect(r).toMatchObject({ noKey: true, scan: null, ean: null });
     expect(r.thumb.startsWith('data:image/jpeg;base64,')).toBe(true);
-    expect(scan).not.toHaveBeenCalled();
+    expect(tl.scan).not.toHaveBeenCalled();
+    expect(tl.lookup).not.toHaveBeenCalled();
     expect(scanStatusKey(r)).toBe('scan_no_key');
   });
 
   it('reads the label with a key', async () => {
-    const scan = vi.fn().mockResolvedValue({ scan: { name: 'A', roaster: null, origin: null, roastLevel: 'dark', roastDate: null, notes: null }, failure: null });
-    const r = await readBag(new Blob([]), 'k', scan as any, shrink);
-    expect(scan).toHaveBeenCalledTimes(1);
+    const tl = tools({ scan: vi.fn().mockResolvedValue({ scan: LABEL, failure: null }) });
+    const r = await readBag(new Blob([]), 'k', undefined, tl);
+    expect(tl.scan).toHaveBeenCalledTimes(1);
     expect(r.scan!.roastLevel).toBe('dark');
     expect(scanStatusKey(r)).toBe('scan_done');
     expect(scanStatusKey({ ...r, scan: null, failure: 'busy' })).toBe('scan_fail_busy');
     expect(scanStatusKey({ busy: true, thumb: 'x' })).toBe('scan_reading');
+  });
+
+  it('fills from the barcode without a key, with the database picture as the badge', async () => {
+    const tl = tools({
+      code: vi.fn().mockResolvedValue(EAN),
+      lookup: vi.fn().mockResolvedValue({ product: { scan: DB, image: 'https://images.openfoodfacts.org/f.jpg' }, reached: true }),
+      picture: vi.fn().mockResolvedValue(new Blob([new Uint8Array([9])])),
+    });
+    const plain = await readBag(new Blob([]), null, undefined, tools({ code: tl.code }));
+    const r = await readBag(new Blob([]), null, undefined, tl);
+    expect(r).toMatchObject({ scan: DB, ean: EAN, code: 'found' });
+    expect(tl.picture).toHaveBeenCalledWith('https://images.openfoodfacts.org/f.jpg');
+    expect(plain.thumb.startsWith('data:image/jpeg')).toBe(true); // no picture: the owner's photo stays
+    expect(scanStatusKey(r)).toBe('scan_code_found');
+  });
+
+  it('lets the label win and the database fill the rest', async () => {
+    const r = await readBag(new Blob([]), 'k', undefined, tools({ code: vi.fn().mockResolvedValue(EAN), scan: vi.fn().mockResolvedValue({ scan: LABEL, failure: null }) }));
+    expect(r.scan).toEqual({ ...DB, name: 'A', roastLevel: 'dark' });
+  });
+
+  it('says when the code is not in the database or the database is away', async () => {
+    const at = async (reached: boolean) => readBag(new Blob([]), 'k', undefined, tools({ code: vi.fn().mockResolvedValue(EAN), lookup: vi.fn().mockResolvedValue({ product: null, reached }) }));
+    expect(scanStatusKey(await at(true))).toBe('scan_code_unknown');
+    expect(scanStatusKey(await at(false))).toBe('scan_code_offline');
+    expect((await at(true)).ean).toBe(EAN); // kept: the next bag is recognised
+  });
+
+  it('recognises a coffee of the owner and asks nobody', async () => {
+    const tl = tools({ code: vi.fn().mockResolvedValue(EAN) });
+    const r = await readBag(new Blob([]), 'k', (e) => (e === EAN ? 7 : null), tl);
+    expect(r.known).toBe(7);
+    expect(tl.lookup).not.toHaveBeenCalled();
+    expect(tl.scan).not.toHaveBeenCalled();
+    expect(scanStatusKey(r)).toBe('scan_known');
   });
 });

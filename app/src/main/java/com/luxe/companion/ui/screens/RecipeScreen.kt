@@ -156,6 +156,8 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
     val profile = LocalMachineProfile.current
     val micGranted = LocalMicGranted.current
     val settings by vm.settings.collectAsState()
+    // Came from another phone: opened now, its dot goes.
+    LaunchedEffect(recipe.id) { if (recipe.mine != null) vm.link.seen(recipe.id) }
     val bean by vm.activeBean.collectAsState()
     val usualId by vm.usualDrinkId.collectAsState()
     val community = recipe.recipe == null && recipe.kind == DrinkKind.RECIPE

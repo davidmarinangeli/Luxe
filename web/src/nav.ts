@@ -13,7 +13,7 @@ export type Route =
   | { name: 'timer'; id: string; from?: string }
   | { name: 'coach'; shot: number; details?: boolean }
   | { name: 'log' }
-  | { name: 'beans'; edit?: 'new' | 'bag' | 'edit' | 'switch'; id?: number }
+  | { name: 'beans'; edit?: 'new' | 'bag' | 'edit' | 'switch'; id?: number; scanned?: boolean }
   | { name: 'care'; topic?: 'filter' | 'clean' | 'descale' | 'menu' }
   | { name: 'inventory' }
   | { name: 'unlock' }
@@ -21,6 +21,7 @@ export type Route =
   | { name: 'puck'; shot?: number; id?: string }
   | { name: 'support' }
   | { name: 'guest' }
+  | { name: 'pair'; code: string; done?: boolean }
   | { name: 'import'; code: string };
 export type Go = (r: Route, replace?: boolean) => void;
 

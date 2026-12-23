@@ -1546,16 +1546,20 @@
     <string name="scan_bag">Escanear la bolsa</string>
     <string name="scan_again">Nueva foto</string>
     <string name="scan_saving">Guardando la foto…</string>
-    <string name="scan_reading">Leyendo la etiqueta…</string>
+    <string name="scan_reading">Leyendo la bolsa…</string>
     <string name="scan_done">Rellenado desde la etiqueta: revísalo antes de guardar.</string>
-    <string name="scan_no_key">Foto guardada. Con una clave de Gemini en Ajustes, Luxe también lee la etiqueta y rellena estos campos.</string>
+    <string name="scan_known">Reconocido por el código de barras: una bolsa nueva de un café que ya tienes.</string>
+    <string name="scan_code_found">Encontrado por el código de barras en Open Food Facts: revísalo antes de guardar.</string>
+    <string name="scan_code_unknown">Código leído, pero Open Food Facts no tiene este café: rellénalo una vez y Luxe reconocerá la próxima bolsa.</string>
+    <string name="scan_code_offline">Código leído, pero Open Food Facts no responde: rellénalo a mano.</string>
+    <string name="scan_no_key">Foto guardada. Prueba con el código de barras, o añade una clave de Gemini en Ajustes para leer la etiqueta.</string>
     <string name="scan_fail_key">Clave de Gemini no válida: foto guardada, rellénalo a mano.</string>
     <string name="scan_fail_limit">Límite gratuito de Gemini alcanzado: foto guardada, inténtalo más tarde.</string>
     <string name="scan_fail_busy">Gemini está ocupado: foto guardada, inténtalo en un momento.</string>
     <string name="scan_fail_unreadable">No se pudo leer la etiqueta: foto guardada, rellénalo a mano.</string>
     <string name="scan_fail_other">Gemini no respondió: foto guardada, rellénalo a mano.</string>
     <string name="scan_qr_title">Fotografía la bolsa</string>
-    <string name="scan_qr_body">Escanea este código con tu móvil y fotografía la etiqueta: la foto llega aquí.</string>
+    <string name="scan_qr_body">Escanea este código con tu móvil y fotografía la etiqueta o el código de barras: la foto llega aquí.</string>
     <string name="bean_photo">Foto de la bolsa</string>
 
     <!-- Clock format & system clock (Settings → App) -->
@@ -1564,4 +1568,28 @@
     <string name="set_clock_24">24h</string>
     <string name="set_clock_system_hint">Luxe toma la hora y AM/PM del reloj del sistema del teléfono</string>
     <string name="set_clock_system">Fecha y hora</string>
+    <!-- Dock and phones kept in step, signed recipes -->
+    <string name="set_tab_phones">Teléfonos</string>
+    <string name="link_scan">Vincular un teléfono</string>
+    <string name="link_scan_body">Escanéalo con el teléfono: tus bebidas y tu despensa quedan iguales en los dos.</string>
+    <string name="link_code">O escribe el código</string>
+    <string name="link_offline">Conecta el dock al Wi-Fi para añadir un teléfono.</string>
+    <string name="link_phones">Teléfonos vinculados</string>
+    <string name="link_none">Aún no hay teléfonos</string>
+    <string name="link_none_body">Quien vive contigo puede vincular el suyo. Todos veis las mismas bebidas.</string>
+    <string name="link_private">Cifrado: solo lo leen tus dispositivos.</string>
+    <string name="link_synced_now">Al día</string>
+    <string name="link_synced">Al día hace %1$d min</string>
+    <plurals name="link_just_now">
+        <item quantity="one">Vinculado ahora · %1$d bebida añadida</item>
+        <item quantity="other">Vinculado ahora · %1$d bebidas añadidas</item>
+    </plurals>
+    <string name="link_remove">Desvincular</string>
+    <string name="link_remove_sure">¿Seguro?</string>
+    <string name="link_from">de %1$s</string>
+    <string name="link_a_phone">Teléfono</string>
+    <string name="sign_by">de %1$s</string>
+    <string name="sign_change">Cambiar</string>
+    <string name="sign_hint">Tu nombre, para firmarla</string>
+    <string name="sign_save">Firmar</string>
 </resources>

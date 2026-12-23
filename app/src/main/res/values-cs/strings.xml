@@ -1551,16 +1551,20 @@
     <string name="scan_bag">Naskenovat sáček</string>
     <string name="scan_again">Nová fotka</string>
     <string name="scan_saving">Ukládám fotku…</string>
-    <string name="scan_reading">Čtu etiketu…</string>
+    <string name="scan_reading">Čtu sáček…</string>
     <string name="scan_done">Vyplněno z etikety: před uložením zkontroluj.</string>
-    <string name="scan_no_key">Fotka uložena. S klíčem Gemini v Nastavení Luxe přečte i etiketu a vyplní tato pole.</string>
+    <string name="scan_known">Rozpoznáno podle čárového kódu: nový sáček kávy, kterou už máš.</string>
+    <string name="scan_code_found">Nalezeno podle čárového kódu v Open Food Facts: před uložením zkontroluj.</string>
+    <string name="scan_code_unknown">Kód přečten, ale Open Food Facts tuto kávu nemá: vyplň ji jednou a Luxe příští sáček pozná.</string>
+    <string name="scan_code_offline">Kód přečten, ale Open Food Facts neodpovídá: vyplň ručně.</string>
+    <string name="scan_no_key">Fotka uložena. Zkus čárový kód, nebo přidej v Nastavení klíč Gemini, aby Luxe přečetl etiketu.</string>
     <string name="scan_fail_key">Klíč Gemini není platný: fotka uložena, vyplň ručně.</string>
     <string name="scan_fail_limit">Bezplatný limit Gemini vyčerpán: fotka uložena, zkus to později.</string>
     <string name="scan_fail_busy">Gemini je přetížené: fotka uložena, zkus to za chvíli.</string>
     <string name="scan_fail_unreadable">Etiketu nejde přečíst: fotka uložena, vyplň ručně.</string>
     <string name="scan_fail_other">Gemini neodpovědělo: fotka uložena, vyplň ručně.</string>
     <string name="scan_qr_title">Vyfoť sáček</string>
-    <string name="scan_qr_body">Naskenuj tento kód telefonem a vyfoť etiketu: fotka dorazí sem.</string>
+    <string name="scan_qr_body">Naskenuj tento kód telefonem a vyfoť etiketu nebo čárový kód: fotka dorazí sem.</string>
     <string name="bean_photo">Fotka sáčku</string>
 
     <!-- Clock format & system clock (Settings → App) -->
@@ -1569,4 +1573,29 @@
     <string name="set_clock_24">24h</string>
     <string name="set_clock_system_hint">Luxe přebírá čas a AM/PM ze systémových hodin telefonu</string>
     <string name="set_clock_system">Datum a čas</string>
+    <!-- Dock and phones kept in step, signed recipes -->
+    <string name="set_tab_phones">Telefony</string>
+    <string name="link_scan">Propojit telefon</string>
+    <string name="link_scan_body">Naskenuj ho telefonem: nápoje i zásoby zůstanou na obou stejné.</string>
+    <string name="link_code">Nebo napiš kód</string>
+    <string name="link_offline">Připoj dock k Wi-Fi, abys mohl přidat telefon.</string>
+    <string name="link_phones">Propojené telefony</string>
+    <string name="link_none">Zatím žádný telefon</string>
+    <string name="link_none_body">Každý doma si může propojit svůj. Všichni uvidíte stejné nápoje.</string>
+    <string name="link_private">Šifrováno: přečtou to jen tvoje zařízení.</string>
+    <string name="link_synced_now">Aktuální</string>
+    <string name="link_synced">Aktuální před %1$d min</string>
+    <plurals name="link_just_now">
+        <item quantity="one">Právě propojeno · přidán %1$d nápoj</item>
+        <item quantity="few">Právě propojeno · přidány %1$d nápoje</item>
+        <item quantity="other">Právě propojeno · přidáno %1$d nápojů</item>
+    </plurals>
+    <string name="link_remove">Odpojit</string>
+    <string name="link_remove_sure">Opravdu?</string>
+    <string name="link_from">z: %1$s</string>
+    <string name="link_a_phone">Telefon</string>
+    <string name="sign_by">od: %1$s</string>
+    <string name="sign_change">Změnit</string>
+    <string name="sign_hint">Tvoje jméno jako podpis</string>
+    <string name="sign_save">Podepsat</string>
 </resources>
