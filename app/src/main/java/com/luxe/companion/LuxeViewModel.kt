@@ -162,6 +162,13 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { settings.collect { MyDrinks.sync(it) } }
     }
 
+    /** Phones linked to this dock: drinks and inventory kept the same on all of them. */
+    val link = com.luxe.companion.data.link.LinkSync(dao)
+
+    init {
+        viewModelScope.launch { settings.collect { link.changed(it) } }
+    }
+
     fun saveMyDrink(d: MyDrink) {
         MyDrinks.upsert(d)
         put(MyDrinks.key(d.id), MyDrinks.encode(d))

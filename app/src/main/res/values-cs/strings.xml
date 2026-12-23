@@ -1572,4 +1572,29 @@
     <string name="set_clock_24">24h</string>
     <string name="set_clock_system_hint">Luxe přebírá čas a AM/PM ze systémových hodin telefonu</string>
     <string name="set_clock_system">Datum a čas</string>
+    <!-- Dock and phones kept in step, signed recipes -->
+    <string name="set_tab_phones">Telefony</string>
+    <string name="link_scan">Propojit telefon</string>
+    <string name="link_scan_body">Naskenuj ho telefonem: nápoje i zásoby zůstanou na obou stejné.</string>
+    <string name="link_code">Nebo napiš kód</string>
+    <string name="link_offline">Připoj dock k Wi-Fi, abys mohl přidat telefon.</string>
+    <string name="link_phones">Propojené telefony</string>
+    <string name="link_none">Zatím žádný telefon</string>
+    <string name="link_none_body">Každý doma si může propojit svůj. Všichni uvidíte stejné nápoje.</string>
+    <string name="link_private">Šifrováno: přečtou to jen tvoje zařízení.</string>
+    <string name="link_synced_now">Aktuální</string>
+    <string name="link_synced">Aktuální před %1$d min</string>
+    <plurals name="link_just_now">
+        <item quantity="one">Právě propojeno · přidán %1$d nápoj</item>
+        <item quantity="few">Právě propojeno · přidány %1$d nápoje</item>
+        <item quantity="other">Právě propojeno · přidáno %1$d nápojů</item>
+    </plurals>
+    <string name="link_remove">Odpojit</string>
+    <string name="link_remove_sure">Opravdu?</string>
+    <string name="link_from">z: %1$s</string>
+    <string name="link_a_phone">Telefon</string>
+    <string name="sign_by">od: %1$s</string>
+    <string name="sign_change">Změnit</string>
+    <string name="sign_hint">Tvoje jméno jako podpis</string>
+    <string name="sign_save">Podepsat</string>
 </resources>
