@@ -1545,16 +1545,20 @@
     <string name="scan_bag">Beutel scannen</string>
     <string name="scan_again">Neues Foto</string>
     <string name="scan_saving">Speichere das Foto…</string>
-    <string name="scan_reading">Lese das Etikett…</string>
+    <string name="scan_reading">Lese den Beutel…</string>
     <string name="scan_done">Vom Etikett übernommen: vor dem Speichern prüfen.</string>
-    <string name="scan_no_key">Foto behalten. Mit einem Gemini-Schlüssel in den Einstellungen liest Luxe auch das Etikett und füllt diese Felder aus.</string>
+    <string name="scan_known">Am Barcode erkannt: ein neuer Beutel eines Kaffees, den du schon hast.</string>
+    <string name="scan_code_found">Über den Barcode in Open Food Facts gefunden: vor dem Speichern prüfen.</string>
+    <string name="scan_code_unknown">Barcode gelesen, aber Open Food Facts kennt diesen Kaffee nicht: einmal ausfüllen, dann erkennt Luxe den nächsten Beutel.</string>
+    <string name="scan_code_offline">Barcode gelesen, aber Open Food Facts antwortet nicht: von Hand ausfüllen.</string>
+    <string name="scan_no_key">Foto behalten. Versuche den Barcode, oder füge in den Einstellungen einen Gemini-Schlüssel hinzu, um das Etikett zu lesen.</string>
     <string name="scan_fail_key">Gemini-Schlüssel ungültig: Foto behalten, bitte von Hand ausfüllen.</string>
     <string name="scan_fail_limit">Gratis-Limit von Gemini erreicht: Foto behalten, später erneut versuchen.</string>
     <string name="scan_fail_busy">Gemini ist ausgelastet: Foto behalten, gleich erneut versuchen.</string>
     <string name="scan_fail_unreadable">Etikett nicht lesbar: Foto behalten, bitte von Hand ausfüllen.</string>
     <string name="scan_fail_other">Gemini hat nicht geantwortet: Foto behalten, bitte von Hand ausfüllen.</string>
     <string name="scan_qr_title">Fotografiere den Beutel</string>
-    <string name="scan_qr_body">Scanne diesen Code mit deinem Handy und fotografiere das Etikett: das Foto kommt hierher.</string>
+    <string name="scan_qr_body">Scanne diesen Code mit deinem Handy und fotografiere das Etikett oder den Barcode: das Foto kommt hierher.</string>
     <string name="bean_photo">Foto des Beutels</string>
 
     <!-- Clock format & system clock (Settings → App) -->
