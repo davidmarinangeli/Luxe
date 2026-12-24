@@ -1658,8 +1658,6 @@
     <string name="sg_mail">Ask by email</string>
     <string name="sg_mail_d">It opens an email with what the scale said, ready to send. The answer comes to you, with a test version to try.</string>
     <string name="sg_mail_qr">Scan the code with your phone: it opens an email with what the scale said, ready to send.</string>
-    <string name="scale_cup_which">Which cup?</string>
-    <string name="scale_cup_more">+ New cup</string>
     <!-- Dock and phones kept in step, signed recipes -->
     <string name="set_tab_phones">Phones</string>
     <string name="link_scan">Link a phone</string>

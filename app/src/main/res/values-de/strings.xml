@@ -1658,8 +1658,6 @@
     <string name="sg_mail">Per E-Mail anfragen</string>
     <string name="sg_mail_d">Öffnet eine E-Mail mit den Nachrichten der Waage, fertig zum Senden. Die Antwort kommt zu dir, mit einer Testversion.</string>
     <string name="sg_mail_qr">Scanne den Code mit deinem Telefon: Er öffnet eine E-Mail mit den Nachrichten der Waage, fertig zum Senden.</string>
-    <string name="scale_cup_which">Welche Tasse?</string>
-    <string name="scale_cup_more">+ Neue Tasse</string>
     <!-- Dock and phones kept in step, signed recipes -->
     <string name="set_tab_phones">Handys</string>
     <string name="link_scan">Handy verbinden</string>

@@ -1658,8 +1658,6 @@
     <string name="sg_mail">Pedirla por correo</string>
     <string name="sg_mail_d">Abre un correo con lo que dijo la báscula, listo para enviar. La respuesta te llega a ti, con una versión de prueba.</string>
     <string name="sg_mail_qr">Escanea el código con tu teléfono: abre un correo con lo que dijo la báscula, listo para enviar.</string>
-    <string name="scale_cup_which">¿Qué taza?</string>
-    <string name="scale_cup_more">+ Otra taza</string>
     <!-- Dock and phones kept in step, signed recipes -->
     <string name="set_tab_phones">Teléfonos</string>
     <string name="link_scan">Vincular un teléfono</string>

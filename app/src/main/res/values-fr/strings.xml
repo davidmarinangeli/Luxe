@@ -1658,8 +1658,6 @@
     <string name="sg_mail">Demander par e-mail</string>
     <string name="sg_mail_d">Ouvre un e-mail avec les messages de la balance, prêt à envoyer. La réponse vous arrive, avec une version d\'essai.</string>
     <string name="sg_mail_qr">Scannez le code avec votre téléphone : il ouvre un e-mail avec les messages de la balance, prêt à envoyer.</string>
-    <string name="scale_cup_which">Quelle tasse ?</string>
-    <string name="scale_cup_more">+ Autre tasse</string>
     <!-- Dock and phones kept in step, signed recipes -->
     <string name="set_tab_phones">Téléphones</string>
     <string name="link_scan">Associer un téléphone</string>

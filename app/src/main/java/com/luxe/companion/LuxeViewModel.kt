@@ -136,13 +136,6 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     companion object {
         /** Bluetooth address of the paired scale; blank = none. */
         const val SCALE_ADDRESS = "scale.addr"
-        /** The empty cup, in grams, as last weighed. */
-        const val SCALE_CUP = "scale.cup"
-        /** Every empty cup weighed lately; `scale.cup.<drink>` is the one last used for that drink. */
-        const val SCALE_CUPS = "scale.cups"
-        fun cupKey(drinkId: String) = "$SCALE_CUP.$drinkId"
-        fun cups(s: Map<String, String>): List<Double> =
-            (s[SCALE_CUPS]?.takeIf { it.isNotBlank() } ?: s[SCALE_CUP].orEmpty()).split(',').mapNotNull { it.toDoubleOrNull() }
         /** Test build only: a pretend scale that plays the owner's part. */
         const val SCALE_DEMO = "scale.demo"
 
@@ -702,10 +695,6 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     /* ----- the Bluetooth scale (scale/ScaleHub.kt): nothing shows until one is paired ----- */
 
     val scale = ScaleHub(app).apply {
-        onCupWeighed = {
-            put(SCALE_CUPS, com.luxe.companion.scale.Weigher.rememberCup(cups(settings.value), it).joinToString(","))
-            pickCup(it)
-        }
         onSound = ::chime
         shotPhase = { phase.ordinal - 1 }
         onCup = { e ->
@@ -724,7 +713,6 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     /** The app is in front and a scale is paired: wait for it, for as long as it takes. */
     fun scaleListen() {
         val s = settings.value
-        if (scale.cup.cupG == null) scale.setCup(s[SCALE_CUP]?.toDoubleOrNull())
         if (s[SCALE_DEMO] == "on") { scale.pretend(true); demo.start(); return }
         s[SCALE_ADDRESS]?.takeIf { it.isNotBlank() }?.let(scale::listen)
     }
@@ -734,22 +722,9 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     fun scaleForget() {
         scaleRest()
         put(SCALE_ADDRESS, "")
-        put(SCALE_CUP, "")
-        put(SCALE_CUPS, "")
-        settings.value.keys.filter { it.startsWith("$SCALE_CUP.") }.forEach { put(it, "") }
         scale.setCup(null)
         com.luxe.companion.data.machine.Basket.entries.forEach { put(emptyKey(it), ""); put(emptyAgainKey(it), "") }
     }
-
-    /** The cup for this shot, and for the next ones of this drink. */
-    fun pickCup(grams: Double) {
-        scale.setCup(grams)
-        put(SCALE_CUP, grams.toString())
-        setup?.let { cupUsed(it.drink, grams) }
-    }
-
-    /** The full cup told which one it was. */
-    fun cupUsed(d: Drink, grams: Double) = put(cupKey(d.id), grams.toString())
 
     fun emptyWeighed(b: com.luxe.companion.data.machine.Basket, grams: Double) {
         put(emptyKey(b), com.luxe.companion.scale.Weigher.remember(empties(settings.value, b), grams).joinToString(","))
@@ -1118,7 +1093,6 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     fun startTimerFor(s: BrewSetup) {
         val r = recipeFor
         setup = if (r != null && s.recipe == null) BrewSetup(s.drink, s.grindUsed, s.grindRec, s.strength, s.brewTemp, r) else s
-        settings.value[cupKey(s.drink.id)]?.toDoubleOrNull()?.let(scale::setCup)
         resetTimer()
         usualYieldG = Coach.usualYield(shots.value, s.drink.id, s.strength.dots)
         // The seconds this cup should take: the flow band (personal, else the references) over the usual cup, else

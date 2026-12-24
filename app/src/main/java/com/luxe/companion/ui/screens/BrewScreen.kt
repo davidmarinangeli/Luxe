@@ -132,7 +132,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.layout.Spacer
 import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
-import com.luxe.companion.ui.components.CupRow
 import com.luxe.companion.ui.components.ScaleRow
 import com.luxe.companion.ui.components.Weighing
 import com.luxe.companion.scale.WeighTask
@@ -220,11 +219,10 @@ fun BrewScreen(
         step == 6 && dripsSelf -> WeighTask.Cup
         else -> null
     }
-    Weighing(hub, task, teach = asksEmpty || (step == 6 && settings[LuxeViewModel.taughtKey(WeighTask.Cup)].isNullOrEmpty())) { event, grams ->
+    Weighing(hub, task, teach = asksEmpty || (step == 6 && hub.cup.cupG == null)) { event, grams ->
         when {
             event == Weigher.Event.SETTLED && step == 1 -> drink.basket?.let { vm.emptyWeighed(it, grams) }
             event == Weigher.Event.SETTLED && step == GRIND_STEP -> { vm.weighedDose(drink, grams); drink.basket?.let { vm.emptyFits(it, true) } }
-            event == Weigher.Event.SETTLED -> vm.put(LuxeViewModel.taughtKey(WeighTask.Cup), "1")
             // Both hands are busy: taking the portafilter away is the "next".
             step < TAMP_STEP -> step++
         }
@@ -285,6 +283,8 @@ fun BrewScreen(
         }
         onDispose { if (onBrewStep) vm.stopProbe("brew") }
     }
+    // A new coffee, maybe another cup: the last step asks for the empty one again.
+    LaunchedEffect(onBrewStep) { if (!onBrewStep && vm.phase != TimerPhase.RUNNING) hub.setCup(null) }
     LaunchedEffect(onBrewStep, vm.phase) {
         if (onBrewStep && vm.phase == TimerPhase.RUNNING && vm.heard) {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -382,12 +382,7 @@ fun BrewScreen(
                 } else null,
                 ear = when (step) {
                     GRIND_STEP -> { { if (weighing && !vm.grinding) ScaleRow(hub) else GrindEar(vm) } }
-                    last -> { {
-                        if (weighing && dripsSelf && hub.cup.cupG != null) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            CupRow(hub, LuxeViewModel.cups(settings), vm::pickCup)
-                            PumpEar(vm)
-                        } else if (weighing && hub.cup.cupG == null) ScaleRow(hub) else PumpEar(vm)
-                    } }
+                    last -> { { if (weighing && hub.cup.cupG == null) ScaleRow(hub) else PumpEar(vm) } }
                     1 -> if (weighing && asksEmpty) { { ScaleRow(hub) } } else null
                     else -> null
                 },

@@ -169,8 +169,6 @@ class ScaleScreenShots {
             put(481.4, 0.0, 2, 3); settle()
             screen = "cup"; settle(); shot("11_teach_cup")
             put(0.0, 214.0, 3, 4); settle(4000); shot("12_cup_row")
-            put(214.0, 0.0, 2, 3); put(0.0, 96.0, 3, 4); settle(4000); shot("12_cups_row")
-            put(96.0, 0.0, 2, 3); rule.runOnUiThread { vm.pickCup(214.0) }; settle(); put(0.0, 214.0, 3, 4); settle(4000)
             fun run(under: Boolean) {
                 rule.runOnUiThread {
                     vm.startTimerFor(BrewSetup(single, 13, 12, Strength.TWO, BrewTemp.M))
@@ -198,6 +196,8 @@ class ScaleScreenShots {
             put(180.0, 0.0, 2, 3); settle()
             // Where it does fit, live.
             rule.runOnUiThread { vm.resetTimer() }
+            org.junit.Assert.assertNull("every shot asks for its cup", hub.cup.cupG)
+            screen = "cup"; settle(); org.junit.Assert.assertTrue("asked again", hub.teaching)
             put(0.0, 214.0, 3, 4); settle(4000)
             run(under = true)
             put(214.0, 235.4, 50, 0); settle(700); shot("13_shot_live")

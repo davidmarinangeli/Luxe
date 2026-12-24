@@ -1658,8 +1658,6 @@
     <string name="sg_mail">Chiedila per email</string>
     <string name="sg_mail_d">Apre un\'email con quello che ha detto la bilancia, pronta da mandare. La risposta arriva a te, con una versione di prova.</string>
     <string name="sg_mail_qr">Inquadra il codice con il tuo telefono: apre un\'email con quello che ha detto la bilancia, pronta da mandare.</string>
-    <string name="scale_cup_which">Quale tazza?</string>
-    <string name="scale_cup_more">+ Altra tazza</string>
     <!-- Dock and phones kept in step, signed recipes -->
     <string name="set_tab_phones">Telefoni</string>
     <string name="link_scan">Collega un telefono</string>

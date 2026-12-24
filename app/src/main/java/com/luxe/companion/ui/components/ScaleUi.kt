@@ -416,47 +416,6 @@ fun ScaleRow(hub: ScaleHub, modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * Before the shot, once a cup is known: which one goes under the spouts. Setting any empty cup on the scale picks it too,
- * and a new one joins the others.
- */
-@Composable
-fun CupRow(hub: ScaleHub, cups: List<Double>, onCup: (Double) -> Unit) {
-    val c = LocalLuxe.current
-    Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        LuxeIcon(Icons.Scale, 18.dp, c.acc)
-        Txt(stringResource(R.string.scale_cup_which), Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, maxLines = 1, minSize = 12.sp)
-        CupChips(cups, hub.cup.cupG, onCup)
-        Txt(
-            stringResource(R.string.scale_cup_more),
-            Modifier.press { hub.hidden = false; hub.teaching = true }.padding(horizontal = 6.dp, vertical = 10.dp),
-            size = 14.sp, weight = FontWeight.SemiBold, color = c.acc, maxLines = 1,
-        )
-    }
-}
-
-/** Empty cups by their weight, lightest first so none moves. [over] a picture the colours are fixed. */
-@Composable
-private fun CupChips(cups: List<Double>, picked: Double?, onCup: (Double) -> Unit, over: Boolean = false) {
-    val c = LocalLuxe.current
-    val shape = RoundedCornerShape(18.dp)
-    cups.sorted().forEach { g ->
-        val on = picked != null && abs(g - picked) < .05
-        Box(
-            Modifier.height(36.dp).clip(shape).press { onCup(g) }
-                .background(if (on) c.fill else if (over) Color(0xB3181B1F) else c.chip)
-                .border(1.dp, if (on) Color.Transparent else if (over) Color.White.copy(alpha = .28f) else c.line, shape)
-                .padding(horizontal = if (over) 9.dp else 13.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Txt(
-                "%.0f".format(LocalAppLocale.current, g) + if (over) "" else " " + stringResource(R.string.g), size = 14.sp, weight = FontWeight.Bold,
-                color = if (on) Color(0xFF1A1206) else if (over) Color.White else c.ink, maxLines = 1,
-            )
-        }
-    }
-}
-
 /** The timer's face with the cup on the scale: grams are the big number, seconds the small one. */
 @Composable
 fun CupFace(grams: Double, settled: Boolean, seconds: String, size: TextUnit = 54.sp) {
@@ -479,7 +438,7 @@ fun CupFace(grams: Double, settled: Boolean, seconds: String, size: TextUnit = 5
  * itself a little shake so it is noticed from a step away.
  */
 @Composable
-fun WeighCard(cupG: Double, cups: List<Double>, onCup: (Double) -> Unit, modifier: Modifier, onByHand: () -> Unit) {
+fun WeighCard(cupG: Double, modifier: Modifier, onByHand: () -> Unit) {
     val c = LocalLuxe.current
     val loop = rememberInfiniteTransition(label = "nudge")
     val t by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(3400, easing = LinearEasing)), label = "t")
@@ -507,12 +466,6 @@ fun WeighCard(cupG: Double, cups: List<Double>, onCup: (Double) -> Unit, modifie
                 Modifier.padding(top = 5.dp), size = 14.sp, lineHeight = 17.sp, color = Color.White.copy(alpha = .78f), maxLines = 1, minSize = 11.sp,
             )
         }
-        // Several cups: the one it takes off is lit, and a tap says it was another.
-        if (cups.size > 1) Row(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE60D0F11))))
-                .padding(start = 12.dp, top = 22.dp, end = 12.dp, bottom = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-        ) { CupChips(cups, cupG, onCup, over = true) }
         val hand = stringResource(R.string.scale_by_hand)
         Box(
             Modifier.align(Alignment.TopEnd).padding(8.dp).size(40.dp).clip(CircleShape).press(onClick = onByHand)

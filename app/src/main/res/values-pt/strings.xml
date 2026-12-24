@@ -1658,8 +1658,6 @@
     <string name="sg_mail">Pedir por email</string>
     <string name="sg_mail_d">Abre um email com o que a balança disse, pronto a enviar. A resposta chega a si, com uma versão de teste.</string>
     <string name="sg_mail_qr">Leia o código com o seu telemóvel: abre um email com o que a balança disse, pronto a enviar.</string>
-    <string name="scale_cup_which">Que chávena?</string>
-    <string name="scale_cup_more">+ Outra chávena</string>
     <!-- Dock and phones kept in step, signed recipes -->
     <string name="set_tab_phones">Celulares</string>
     <string name="link_scan">Conectar um celular</string>

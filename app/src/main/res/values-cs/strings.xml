@@ -1663,8 +1663,6 @@
     <string name="sg_mail">Požádat e-mailem</string>
     <string name="sg_mail_d">Otevře e-mail s tím, co váha poslala, připravený k odeslání. Odpověď přijde vám, i se zkušební verzí.</string>
     <string name="sg_mail_qr">Naskenujte kód telefonem: otevře e-mail s tím, co váha poslala, připravený k odeslání.</string>
-    <string name="scale_cup_which">Který šálek?</string>
-    <string name="scale_cup_more">+ Další šálek</string>
     <!-- Dock and phones kept in step, signed recipes -->
     <string name="set_tab_phones">Telefony</string>
     <string name="link_scan">Propojit telefon</string>

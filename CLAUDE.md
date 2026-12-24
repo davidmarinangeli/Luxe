@@ -398,12 +398,12 @@ everything is still open.
   Scales are a `ScaleKind` (service, notify, write, hello, reader), chosen by the service found: Huajun (`NScale`) and Timemore
   (`Timemore`, from the maker's published protocol: Dot, Basic 3 Link; bonded link, no display; never tried on a real one).
   A scale nobody knows ends in an email to `Support.MAIL` (blank = the public GitHub issue), a QR of the mailto on the dock.
-  Several cups: `scale.cups` (latest first, four, merged within 2 g), `scale.cup` the current, `scale.cup.<drink>` its last one;
-  step 6 shows `CupRow`, the card after the shot shows chips, and `WeighTask.Yield.others` lets a cup be recognised by itself.
+  The empty cup is asked for full screen before every shot, never remembered (owner, 2026-12-24: four espresso cups of different weights; a row
+  of cups to choose from was "overengineering"). `ScaleHub.newShot` and the guide's earlier steps forget it.
   No tare button: `scale.empty.<basket>` keeps the empty portafilter, asked for once per basket (owner, 2026-12-23), up to two weights:
   with the funnel and without. A dose that fits neither is never shown: "Metti / Togli l'imbuto", and doing it teaches the other weight
   (`Weigher.learned`); `scale.again.<basket>` makes step 1 ask again after one that stayed unknown. The glass / jug is the first still weight. Brew step 1 empty portafilter,
-  2 dose (lifting it after the tick goes on), 6 empty cup (`scale.cup`, kept between shots). After the shot (owner, 2026-12-22: the scale
+  2 dose (lifting it after the tick goes on), 6 empty cup (this shot only). After the shot (owner, 2026-12-22: the scale
   does not fit under the machine) `WeighCard` takes the yield card's place, shakes every 3.4 s and plays the clip until the full cup is weighed;
   its pencil opens the manual stepper. More coffee than `WeighTask.Yield.maxG` = another cup, so no number. Where a scale does fit, coffee
   landing on it (`CupMeter.pouring`) switches the timer to live grams. Recipes: `RStep.weigh` / `weighOf`. A 3D clip (`tools/scale-video`, Blender, modelled after Ninja's ES601 photos, no wordmark) explains each kind once
