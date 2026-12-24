@@ -531,7 +531,8 @@ export const WEB_STRINGS: Record<'en' | 'it' | 'de' | 'cs' | 'es' | 'pt' | 'fr' 
     cmp_clips_pick: 'Choisir les fichiers',
     cmp_clips_done: '%1$d sur %2$d sur le dock',
     cmp_clips_cmd: 'Ou depuis un terminal Mac/PC :',
-  },  sv: {
+  },
+  sv: {
     web_settings: 'Inställningar',
     web_backup: 'Säkerhetskopia',
     web_backup_body: 'Allt stannar i den här webbläsaren: inget konto, inget laddas upp. Safari kan rensa det efter 7 dagar om Luxe inte ligger på hemskärmen, så spara en säkerhetskopia.',
