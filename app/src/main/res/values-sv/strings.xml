@@ -211,7 +211,7 @@
     <string name="beans_col_single">Singel</string>
     <string name="beans_col_double">Dubbel</string>
     <string name="beans_col_quad">Fyrdubbel</string>
-    <string name="beans_cell_set">ange</string>
+    <string name="beans_cell_set">ställ in</string>
     <string name="beans_legend_machine">= maskinen</string>
     <string name="beans_settling_short">Ny påse: inkörningsshot %1$d av %2$d.</string>
     <string name="roast_unknown_list">datum ej angivet</string>
