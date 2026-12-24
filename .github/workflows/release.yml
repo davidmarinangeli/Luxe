@@ -89,7 +89,7 @@ jobs:
           printf 'github.repo=%s\ngithub.token=%s\ngemini.key=%s\n' "${{ github.repository }}" "$UPDATE_TOKEN" "$GEMINI_KEY" > local.properties
 
       - name: Build
-        run: ./gradlew --no-daemon assembleRelease -Pluxe.keystore="${{ steps.keys.outputs.keystore }}"
+        run: ./gradlew --no-daemon :app:assembleRelease -Pluxe.keystore="${{ steps.keys.outputs.keystore }}"
 
       - name: Check signature
         env:
@@ -115,6 +115,20 @@ jobs:
             echo "::error::The APK declares an install permission (above). Play Protect flags that as harmful: remove it."
             exit 1
           fi
+
+      - name: Check for keys inside the APK
+        # Anyone can unpack a public APK and read the strings in it: no API key or token may be built in.
+        run: |
+          python3 - app/build/outputs/apk/release/app-release.apk <<'PY'
+          import re, sys, zipfile
+          keys = re.compile(rb"AIza[0-9A-Za-z_-]{35}|AQ\.[0-9A-Za-z_-]{30,}|gh[pousr]_[0-9A-Za-z]{36}|github_pat_[0-9A-Za-z_]{50,}")
+          apk = zipfile.ZipFile(sys.argv[1])
+          found = [n for n in apk.namelist() if keys.search(apk.read(n))]
+          if found:
+              print(f"::error::The APK carries an API key or token (in {', '.join(found)}). Empty the GEMINI_KEY and UPDATE_TOKEN secrets. Not publishing.")
+              sys.exit(1)
+          print("No keys in the APK.")
+          PY
 
       - name: Publish
         env:

@@ -19,7 +19,9 @@
     "check:gemini": "node scripts/gemini-check.mjs",
     "check:bag": "node scripts/bag-check.mjs",
     "check:link": "node scripts/link-check.mjs",
-    "check:steps-ear": "node scripts/steps-ear-check.mjs"
+    "check:steps-ear": "node scripts/steps-ear-check.mjs",
+    "check:sound": "node scripts/sound-check.mjs",
+    "check:weight": "node scripts/weight-check.mjs"
   },
   "license": "MIT",
   "devDependencies": {

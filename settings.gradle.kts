@@ -14,3 +14,5 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Luxe"
 include(":app")
+// "Luxe Bilancia": the throwaway app that records a Bluetooth scale (docs/scale-lab.md). Not part of the release.
+include(":scalelab")

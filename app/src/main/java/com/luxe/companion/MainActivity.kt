@@ -2,8 +2,10 @@ package com.luxe.companion
 
 import android.Manifest
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -63,6 +65,7 @@ import com.luxe.companion.ui.components.CtaStyle
 import com.luxe.companion.ui.components.LocalCtaStyle
 import com.luxe.companion.ui.components.GuestRail
 import com.luxe.companion.ui.components.NavRail
+import com.luxe.companion.ui.components.ScaleStage
 import com.luxe.companion.ui.components.Section
 import com.luxe.companion.ui.components.luxeBackground
 import com.luxe.companion.ui.screens.BeansScreen
@@ -100,6 +103,9 @@ import com.luxe.companion.update.Updater
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/** A refusal faster than this came from the system, not from a person reading the permission dialog. */
+private const val MIC_DIALOG_MIN_MS = 400L
+
 private const val DESIGN_WIDTH_DP = 829f
 private const val DESIGN_HEIGHT_DP = 390f
 
@@ -125,6 +131,20 @@ class MainActivity : ComponentActivity() {
 
     private val micLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         micGranted = granted
+        // After two refusals Android answers "no" at once without showing its dialog, and the button would look dead:
+        // open the app's page in the phone's settings instead (onResume reads the permission again).
+        val dialogShown = SystemClock.elapsedRealtime() - micAskedAt > MIC_DIALOG_MIN_MS
+        if (!granted && !dialogShown && !shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)) {
+            runCatching {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+            }
+        }
+    }
+    private var micAskedAt = 0L
+
+    private fun requestMic() {
+        micAskedAt = SystemClock.elapsedRealtime()
+        micLauncher.launch(Manifest.permission.RECORD_AUDIO)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -136,6 +156,11 @@ class MainActivity : ComponentActivity() {
         hideSystemBars()
         light = DockLight(this)
         handleExtras(intent)
+        // Something put on the scale is use, like a touch, and wakes the shelf.
+        vm.scale.onMoved = {
+            lastTouch = SystemClock.elapsedRealtime()
+            if (shelf) showShelf(false)
+        }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -177,6 +202,14 @@ class MainActivity : ComponentActivity() {
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
 
+            // A paired scale is waited for as long as the app is in front, whatever screen is open.
+            val scaleAddress = settings[LuxeViewModel.SCALE_ADDRESS]
+            val scaleDemo = settings[LuxeViewModel.SCALE_DEMO]
+            androidx.lifecycle.compose.LifecycleStartEffect(scaleAddress, scaleDemo) {
+                vm.scaleListen()
+                onStopOrDispose { vm.scaleRest() }
+            }
+
             // Show first-launch onboarding only on truly fresh installs (existing dock upgrades skip it).
             val needsOnboarding = forceOnboarding || (
                 settingsReady &&
@@ -198,7 +231,7 @@ class MainActivity : ComponentActivity() {
                 LocalClock24h provides use24h,
                 LocalMachineProfile provides profile,
                 LocalMicGranted provides micGranted,
-                LocalRequestMic provides { micLauncher.launch(Manifest.permission.RECORD_AUDIO) },
+                LocalRequestMic provides ::requestMic,
                 LocalCtaStyle provides ctaStyle,
             ) {
             LuxeTheme(light = settings["theme"] == "light") {
@@ -414,6 +447,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 // Drawn over the app, so waking returns exactly to the screen that was open.
+                if (!guestOn) ScaleStage(vm.scale) { t -> vm.put(LuxeViewModel.taughtKey(t), "1") }
                 AnimatedVisibility(shelf, enter = fadeIn(tween(600)), exit = fadeOut(tween(250))) {
                     ShelfScreen(vm)
                 }

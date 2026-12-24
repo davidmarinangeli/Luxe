@@ -9,6 +9,15 @@
          The kiosk dock still self-updates silently as device owner, which needs no permission;
          other phones download updates in the browser (update/Updater.kt). -->
 
+    <!-- The kitchen scale (scale/ScaleLink.kt), asked only when pairing one in Settings. Android 11 and older want location to scan. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+
     <!-- Lets the puck screen find a camera app (Android 11+ package visibility). -->
     <queries>
         <intent>

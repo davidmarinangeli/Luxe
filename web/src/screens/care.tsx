@@ -77,12 +77,12 @@ export function Care({ p, topic, go }: { p: Profile; topic?: CareTopic; go: Go }
     [3, 'h03', get(CARE.h(3)) ?? 'ON', () => cycle(CARE.h(3), ['ON', 'OFF'], 'ON')],
     [4, 'h04', 'NO', null],
     [5, 'h05', 'NO', null],
-    // Mini menu (ES301UK / ES350UK guides): _h06 froth temperature, _h07 hardness, _h08 froth volume (Mini Plus).
+    // Minis and ES701 (ES301UK / ES350UK / ES701UK guides): _h06 froth temperature, _h07 hardness, _h08 froth volume (Mini Plus).
     // Brew temperature is the TEMP/STRENGTH button there. Froth temperature keeps its full-size key.
-    ...(p.isMini ? [
+    ...(p.hasTempButton ? [
       [6, 'h07', get(CARE.h(7)) ?? 'M', frothTemp],
       [7, 'h08', hdLabel, hardness],
-      ...(p.frothMode === 'auto' ? [[8, 'h_froth_volume', get(CARE.h(8)) ?? 'OFF', () => cycle(CARE.h(8), ['OFF', 'ON'], 'OFF')] as Row] : []),
+      ...(p.isMini && p.frothMode === 'auto' ? [[8, 'h_froth_volume', get(CARE.h(8)) ?? 'OFF', () => cycle(CARE.h(8), ['OFF', 'ON'], 'OFF')] as Row] : []),
     ] as Row[] : [
       [6, 'h06', get(tempKey()) ?? 'M', null],
       [7, 'h07', get(CARE.h(7)) ?? 'M', frothTemp],
@@ -132,7 +132,7 @@ function CareHelp({ p, topic, go }: { p: Profile; topic: CareTopic; go: Go }) {
   const menuSteps = [
     ...(p.code === 'ES301' ? [t('care_menu_1_es301'), t('care_menu_2_mini', 7)]
       : p.isMini ? [t('care_menu_1_plus'), t('care_menu_2_mini', 8)]
-        : [t('care_menu_1'), t('care_menu_2')]),
+        : [t('care_menu_1'), p.hasTempButton ? t('care_menu_2_mini', 7) : t('care_menu_2')]),
     t('care_menu_3'), t('care_menu_4'),
     ...(p.hasTempButton ? [t('care_h06_button_hint')] : []),
     ...(p.isMini && p.frothMode === 'auto' ? [t('care_froth_temp_tip')] : []),
