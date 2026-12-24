@@ -1625,7 +1625,7 @@
     <string name="scale_funnel_d">Come quando l\'hai pesato vuoto. La prossima volta Luxe lo capisce da sola.</string>
     <string name="sg_title">La tua bilancia funziona con Luxe?</string>
     <string name="sg_start">Accendila, chiudi la sua app e tienila vicina. Ci vuole un minuto.</string>
-    <string name="sg_known">Finora conosciamo la Huajun 5 kg / 0,1 g, quella con l\'app SmartApple.</string>
+    <string name="sg_known">Finora conosciamo la Huajun 5 kg / 0,1 g (app SmartApple). Dovrebbero andare anche la Timemore Dot e la Basic 3 Link.</string>
     <string name="sg_search">Cercala</string>
     <string name="sg_perm">A Luxe serve il Bluetooth per trovare la bilancia. Consentilo quando Android lo chiede.</string>
     <string name="sg_perm_loc">Per trovare i dispositivi Bluetooth, questo Android vuole il permesso di posizione. Consentilo quando lo chiede.</string>
@@ -1651,6 +1651,15 @@
     <string name="sg_report">Manda il rapporto</string>
     <string name="sg_report_d">Apre una pagina pubblica su GitHub con il nome e i messaggi della bilancia. Può bastare per aggiungerla.</string>
     <string name="sg_report_qr">Inquadra il codice con un altro telefono: apre una pagina pubblica su GitHub con il nome e i messaggi della bilancia.</string>
+    <string name="sg_sense">Il numero ha senso?</string>
+    <string name="sg_sense_d">Questa bilancia non ha un display: appoggiaci qualcosa di cui sai il peso, per esempio una confezione ancora chiusa.</string>
+    <string name="sg_sense_yes">Sì, ha senso</string>
+    <string name="sg_refused_pair">Tieni premuto il tasto di %1$s finché la luce lampeggia veloce, così dimentica l\'ultimo telefono. Poi riprova.</string>
+    <string name="sg_mail">Chiedila per email</string>
+    <string name="sg_mail_d">Apre un\'email con quello che ha detto la bilancia, pronta da mandare. La risposta arriva a te, con una versione di prova.</string>
+    <string name="sg_mail_qr">Inquadra il codice con il tuo telefono: apre un\'email con quello che ha detto la bilancia, pronta da mandare.</string>
+    <string name="scale_cup_which">Quale tazza?</string>
+    <string name="scale_cup_more">+ Altra tazza</string>
     <!-- Dock and phones kept in step, signed recipes -->
     <string name="set_tab_phones">Telefoni</string>
     <string name="link_scan">Collega un telefono</string>

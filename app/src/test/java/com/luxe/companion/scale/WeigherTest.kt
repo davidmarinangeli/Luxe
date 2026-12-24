@@ -179,4 +179,23 @@ class WeigherTest {
         assertNull(m.on(30.0, false, true, 1000))
         assertNull(m.cupG)
     }
+
+    @Test fun anotherKnownCupIsRecognised() {
+        fun weigh(gross: Double, vararg others: Double): Weigher {
+            val w = Weigher(WeighTask.Yield(214.0, 34.0, maxG = 85.0, others = others.toList()))
+            repeat(4) { w.on(gross, true) }
+            return w
+        }
+        assertEquals(34.0, weigh(248.0, 96.0).net, .01)
+        val small = weigh(130.0, 96.0)
+        assertEquals(34.0, small.net, .01)
+        assertEquals(96.0, small.cup!!, .01)
+        val big = weigh(424.0, 96.0, 390.0)
+        assertEquals(34.0, big.net, .01)
+        assertEquals(390.0, big.cup!!, .01)
+        // Far from the usual shot, or two that would fit: no guess.
+        assertTrue(weigh(180.0, 96.0).unknown)
+        assertTrue(weigh(424.0, 390.0, 380.0).unknown)
+        assertEquals(listOf(215.0, 96.0), Weigher.rememberCup(listOf(96.0, 214.0), 215.0))
+    }
 }

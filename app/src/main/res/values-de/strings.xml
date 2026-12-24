@@ -1625,7 +1625,7 @@
     <string name="scale_funnel_d">Wie beim Leerwiegen. Nächstes Mal erkennt Luxe es selbst.</string>
     <string name="sg_title">Funktioniert deine Waage mit Luxe?</string>
     <string name="sg_start">Schalte sie ein, schließ ihre eigene App und halte sie in der Nähe. Es dauert eine Minute.</string>
-    <string name="sg_known">Bisher bekannt: die Huajun 5 kg / 0,1 g, die mit der App SmartApple.</string>
+    <string name="sg_known">Bisher bekannt: die Huajun 5 kg / 0,1 g (App SmartApple). Timemore Dot und Basic 3 Link sollten auch gehen.</string>
     <string name="sg_search">Suchen</string>
     <string name="sg_perm">Luxe braucht Bluetooth, um die Waage zu finden. Erlaube es, wenn Android fragt.</string>
     <string name="sg_perm_loc">Um Bluetooth-Geräte zu finden, will dieses Android die Standortfreigabe. Erlaube sie, wenn es fragt.</string>
@@ -1651,6 +1651,15 @@
     <string name="sg_report">Bericht senden</string>
     <string name="sg_report_d">Öffnet eine öffentliche Seite auf GitHub mit Name und Nachrichten der Waage. Das kann reichen, um sie aufzunehmen.</string>
     <string name="sg_report_qr">Scanne den Code mit einem anderen Handy: Er öffnet eine öffentliche Seite auf GitHub mit Name und Nachrichten der Waage.</string>
+    <string name="sg_sense">Ergibt die Zahl Sinn?</string>
+    <string name="sg_sense_d">Diese Waage hat kein Display: Leg etwas darauf, dessen Gewicht du kennst, zum Beispiel eine ungeöffnete Packung.</string>
+    <string name="sg_sense_yes">Ja, passt</string>
+    <string name="sg_refused_pair">Halte die Taste von %1$s gedrückt, bis das Licht schnell blinkt, damit sie das letzte Telefon vergisst. Dann versuch es noch einmal.</string>
+    <string name="sg_mail">Per E-Mail anfragen</string>
+    <string name="sg_mail_d">Öffnet eine E-Mail mit den Nachrichten der Waage, fertig zum Senden. Die Antwort kommt zu dir, mit einer Testversion.</string>
+    <string name="sg_mail_qr">Scanne den Code mit deinem Telefon: Er öffnet eine E-Mail mit den Nachrichten der Waage, fertig zum Senden.</string>
+    <string name="scale_cup_which">Welche Tasse?</string>
+    <string name="scale_cup_more">+ Neue Tasse</string>
     <!-- Dock and phones kept in step, signed recipes -->
     <string name="set_tab_phones">Handys</string>
     <string name="link_scan">Handy verbinden</string>

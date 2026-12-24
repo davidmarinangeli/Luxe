@@ -1625,7 +1625,7 @@
     <string name="scale_funnel_d">Como quando o pesaste vazio. Da próxima vez a Luxe percebe sozinha.</string>
     <string name="sg_title">A tua balança funciona com a Luxe?</string>
     <string name="sg_start">Liga-a, fecha a app dela e mantém-na perto. Demora um minuto.</string>
-    <string name="sg_known">Por agora conhecemos a Huajun 5 kg / 0,1 g, a da app SmartApple.</string>
+    <string name="sg_known">Até agora conhecemos a Huajun 5 kg / 0,1 g (app SmartApple). A Timemore Dot e a Basic 3 Link também devem funcionar.</string>
     <string name="sg_search">Procurar</string>
     <string name="sg_perm">A Luxe precisa de Bluetooth para encontrar a balança. Permite quando o Android pedir.</string>
     <string name="sg_perm_loc">Para encontrar dispositivos Bluetooth, este Android quer a permissão de localização. Permite quando pedir.</string>
@@ -1651,6 +1651,15 @@
     <string name="sg_report">Enviar o relatório</string>
     <string name="sg_report_d">Abre uma página pública no GitHub com o nome e as mensagens da balança. Pode bastar para a adicionar.</string>
     <string name="sg_report_qr">Lê o código com outro telemóvel: abre uma página pública no GitHub com o nome e as mensagens da balança.</string>
+    <string name="sg_sense">O número faz sentido?</string>
+    <string name="sg_sense_d">Esta balança não tem ecrã: ponha em cima algo cujo peso conheça, por exemplo uma embalagem ainda fechada.</string>
+    <string name="sg_sense_yes">Sim, faz</string>
+    <string name="sg_refused_pair">Mantenha premido o botão de %1$s até a luz piscar depressa, para esquecer o último telemóvel. Depois tente de novo.</string>
+    <string name="sg_mail">Pedir por email</string>
+    <string name="sg_mail_d">Abre um email com o que a balança disse, pronto a enviar. A resposta chega a si, com uma versão de teste.</string>
+    <string name="sg_mail_qr">Leia o código com o seu telemóvel: abre um email com o que a balança disse, pronto a enviar.</string>
+    <string name="scale_cup_which">Que chávena?</string>
+    <string name="scale_cup_more">+ Outra chávena</string>
     <!-- Dock and phones kept in step, signed recipes -->
     <string name="set_tab_phones">Celulares</string>
     <string name="link_scan">Conectar um celular</string>

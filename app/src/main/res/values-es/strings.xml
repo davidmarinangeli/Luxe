@@ -1625,7 +1625,7 @@
     <string name="scale_funnel_d">Como cuando lo pesaste vacío. La próxima vez Luxe lo reconoce sola.</string>
     <string name="sg_title">¿Tu báscula funciona con Luxe?</string>
     <string name="sg_start">Enciéndela, cierra su propia app y tenla cerca. Es un minuto.</string>
-    <string name="sg_known">Por ahora conocemos la Huajun 5 kg / 0,1 g, la de la app SmartApple.</string>
+    <string name="sg_known">Por ahora conocemos la Huajun 5 kg / 0,1 g (app SmartApple). La Timemore Dot y la Basic 3 Link también deberían funcionar.</string>
     <string name="sg_search">Buscarla</string>
     <string name="sg_perm">Luxe necesita Bluetooth para encontrar la báscula. Permítelo cuando Android lo pida.</string>
     <string name="sg_perm_loc">Para encontrar dispositivos Bluetooth, este Android quiere el permiso de ubicación. Permítelo cuando lo pida.</string>
@@ -1651,6 +1651,15 @@
     <string name="sg_report">Enviar el informe</string>
     <string name="sg_report_d">Abre una página pública en GitHub con el nombre y los mensajes de la báscula. Puede bastar para añadirla.</string>
     <string name="sg_report_qr">Escanea el código con otro móvil: abre una página pública en GitHub con el nombre y los mensajes de la báscula.</string>
+    <string name="sg_sense">¿Tiene sentido el número?</string>
+    <string name="sg_sense_d">Esta báscula no tiene pantalla: pon encima algo cuyo peso conozcas, por ejemplo un paquete sin abrir.</string>
+    <string name="sg_sense_yes">Sí, tiene sentido</string>
+    <string name="sg_refused_pair">Mantén pulsado el botón de %1$s hasta que la luz parpadee rápido, para que olvide el último teléfono. Luego prueba otra vez.</string>
+    <string name="sg_mail">Pedirla por correo</string>
+    <string name="sg_mail_d">Abre un correo con lo que dijo la báscula, listo para enviar. La respuesta te llega a ti, con una versión de prueba.</string>
+    <string name="sg_mail_qr">Escanea el código con tu teléfono: abre un correo con lo que dijo la báscula, listo para enviar.</string>
+    <string name="scale_cup_which">¿Qué taza?</string>
+    <string name="scale_cup_more">+ Otra taza</string>
     <!-- Dock and phones kept in step, signed recipes -->
     <string name="set_tab_phones">Teléfonos</string>
     <string name="link_scan">Vincular un teléfono</string>

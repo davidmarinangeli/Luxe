@@ -1630,7 +1630,7 @@
     <string name="scale_funnel_d">Jako při vážení naprázdno. Příště to Luxe pozná sama.</string>
     <string name="sg_title">Funguje tvoje váha s Luxe?</string>
     <string name="sg_start">Zapni ji, zavři její aplikaci a měj ji blízko. Zabere to minutu.</string>
-    <string name="sg_known">Zatím známe Huajun 5 kg / 0,1 g, tu s aplikací SmartApple.</string>
+    <string name="sg_known">Zatím známe Huajun 5 kg / 0,1 g (aplikace SmartApple). Timemore Dot a Basic 3 Link by měly fungovat také.</string>
     <string name="sg_search">Najít</string>
     <string name="sg_perm">Luxe potřebuje Bluetooth, aby váhu našla. Povol ho, až se Android zeptá.</string>
     <string name="sg_perm_loc">K hledání zařízení Bluetooth chce tento Android přístup k poloze. Povol ho, až se zeptá.</string>
@@ -1656,6 +1656,15 @@
     <string name="sg_report">Poslat zprávu</string>
     <string name="sg_report_d">Otevře veřejnou stránku na GitHubu s názvem a zprávami váhy. Může to stačit k jejímu přidání.</string>
     <string name="sg_report_qr">Naskenuj kód jiným telefonem: otevře veřejnou stránku na GitHubu s názvem a zprávami váhy.</string>
+    <string name="sg_sense">Dává číslo smysl?</string>
+    <string name="sg_sense_d">Tato váha nemá displej: položte na ni něco, čeho váhu znáte, třeba neotevřený balíček.</string>
+    <string name="sg_sense_yes">Ano, dává</string>
+    <string name="sg_refused_pair">Podržte tlačítko na %1$s, dokud světlo nezačne rychle blikat, aby zapomněla poslední telefon. Pak to zkuste znovu.</string>
+    <string name="sg_mail">Požádat e-mailem</string>
+    <string name="sg_mail_d">Otevře e-mail s tím, co váha poslala, připravený k odeslání. Odpověď přijde vám, i se zkušební verzí.</string>
+    <string name="sg_mail_qr">Naskenujte kód telefonem: otevře e-mail s tím, co váha poslala, připravený k odeslání.</string>
+    <string name="scale_cup_which">Který šálek?</string>
+    <string name="scale_cup_more">+ Další šálek</string>
     <!-- Dock and phones kept in step, signed recipes -->
     <string name="set_tab_phones">Telefony</string>
     <string name="link_scan">Propojit telefon</string>

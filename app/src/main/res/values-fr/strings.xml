@@ -1625,7 +1625,7 @@
     <string name="scale_funnel_d">Comme lors de la pesée à vide. La prochaine fois, Luxe le verra seule.</string>
     <string name="sg_title">Votre balance marche-t-elle avec Luxe ?</string>
     <string name="sg_start">Allumez-la, fermez son application et gardez-la tout près. Une minute suffit.</string>
-    <string name="sg_known">Connue pour l\'instant : la Huajun 5 kg / 0,1 g, celle de l\'application SmartApple.</string>
+    <string name="sg_known">Connue pour l\'instant : la Huajun 5 kg / 0,1 g (appli SmartApple). Les Timemore Dot et Basic 3 Link devraient aussi marcher.</string>
     <string name="sg_search">La chercher</string>
     <string name="sg_perm">Luxe a besoin du Bluetooth pour trouver la balance. Autorisez-le quand Android le demande.</string>
     <string name="sg_perm_loc">Pour trouver les appareils Bluetooth, cet Android veut l\'accès à la position. Autorisez-le quand il le demande.</string>
@@ -1651,6 +1651,15 @@
     <string name="sg_report">Envoyer le rapport</string>
     <string name="sg_report_d">Ouvre une page publique sur GitHub avec le nom et les messages de la balance. Cela peut suffire pour l\'ajouter.</string>
     <string name="sg_report_qr">Scannez le code avec un autre téléphone : il ouvre une page publique sur GitHub avec le nom et les messages de la balance.</string>
+    <string name="sg_sense">Le nombre est-il plausible ?</string>
+    <string name="sg_sense_d">Cette balance n\'a pas d\'écran : posez dessus quelque chose dont vous connaissez le poids, par exemple un paquet encore fermé.</string>
+    <string name="sg_sense_yes">Oui, plausible</string>
+    <string name="sg_refused_pair">Maintenez le bouton de %1$s jusqu\'à ce que son voyant clignote vite, pour qu\'elle oublie le dernier téléphone. Puis réessayez.</string>
+    <string name="sg_mail">Demander par e-mail</string>
+    <string name="sg_mail_d">Ouvre un e-mail avec les messages de la balance, prêt à envoyer. La réponse vous arrive, avec une version d\'essai.</string>
+    <string name="sg_mail_qr">Scannez le code avec votre téléphone : il ouvre un e-mail avec les messages de la balance, prêt à envoyer.</string>
+    <string name="scale_cup_which">Quelle tasse ?</string>
+    <string name="scale_cup_more">+ Autre tasse</string>
     <!-- Dock and phones kept in step, signed recipes -->
     <string name="set_tab_phones">Téléphones</string>
     <string name="link_scan">Associer un téléphone</string>

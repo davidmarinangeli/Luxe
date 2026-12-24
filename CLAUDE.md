@@ -395,6 +395,11 @@ everything is still open.
   in front `ScaleLink` waits for it (autoConnect + scan), on any screen. `ScaleStage` in `MainActivity` sits over everything: an
   island drops when it connects, then stays as an amber LED; while something is weighed the number fills the screen (swells on
   every change, tick when still), then goes back to the step's `ScaleRow`. A screen says what it wants with `Weighing(hub, WeighTask…)`.
+  Scales are a `ScaleKind` (service, notify, write, hello, reader), chosen by the service found: Huajun (`NScale`) and Timemore
+  (`Timemore`, from the maker's published protocol: Dot, Basic 3 Link; bonded link, no display; never tried on a real one).
+  A scale nobody knows ends in an email to `Support.MAIL` (blank = the public GitHub issue), a QR of the mailto on the dock.
+  Several cups: `scale.cups` (latest first, four, merged within 2 g), `scale.cup` the current, `scale.cup.<drink>` its last one;
+  step 6 shows `CupRow`, the card after the shot shows chips, and `WeighTask.Yield.others` lets a cup be recognised by itself.
   No tare button: `scale.empty.<basket>` keeps the empty portafilter, asked for once per basket (owner, 2026-12-23), up to two weights:
   with the funnel and without. A dose that fits neither is never shown: "Metti / Togli l'imbuto", and doing it teaches the other weight
   (`Weigher.learned`); `scale.again.<basket>` makes step 1 ask again after one that stayed unknown. The glass / jug is the first still weight. Brew step 1 empty portafilter,

@@ -34,13 +34,14 @@ class ScaleCheck(private val radio: Radio) {
     var picked by mutableStateOf<Near?>(null)
         private set
     /** The last weight, null while the scale is set to another unit. */
-    var reading by mutableStateOf<NScale.Reading?>(null)
+    var reading by mutableStateOf<ScaleReading?>(null)
         private set
 
     /** The phone's Bluetooth refuses to search. */
     var deaf by mutableStateOf(false)
         private set
 
+    private val readers = mutableMapOf<ScaleKind, ScaleReader>()
     private val offers = LinkedHashSet<String>()
     private val said = LinkedHashSet<String>()
 
@@ -66,13 +67,14 @@ class ScaleCheck(private val radio: Radio) {
         val label = name?.trim().orEmpty()
         if (stage != Stage.LOOKING || label.isEmpty()) return
         val n = Near(address, label)
-        if (NScale.isScale(label)) return pick(n)
+        if (ScaleKind.named(label) != null) return pick(n)
         if (rssi >= NEAR_DBM && near.size < MAX_NEAR && near.none { it.address == address }) near += n
     }
 
     fun pick(n: Near) {
         picked = n
         reading = null
+        readers.clear()
         offers.clear()
         said.clear()
         stage = Stage.TRYING
@@ -89,8 +91,8 @@ class ScaleCheck(private val radio: Radio) {
         said.remove(line)
         said += line
         if (said.size > KEPT) said.remove(said.first())
-        if (channel != CHANNEL) return
-        reading = NScale.parse(bytes) ?: return
+        val kind = ScaleKind.entries.firstOrNull { it.channel == channel } ?: return
+        reading = readers.getOrPut(kind) { kind.reader() }.read(bytes).lastOrNull() ?: return
         stage = Stage.COMPARE
     }
 
@@ -121,19 +123,25 @@ class ScaleCheck(private val radio: Radio) {
         stage = Stage.NOT_YET
     }
 
+    private fun findings(version: String, messages: Int) = buildString {
+        append("Scale: ${picked?.name}\nResult: ${why.name.lowercase()}\nLuxe $version\n\n")
+        append("Shop link or model:\nNumber on the display while testing:\n\n")
+        append("Offers:\n").append(offers.take(MAX_OFFERS).joinToString("\n")).append("\n\nSaid:\n").append(said.toList().takeLast(messages).joinToString("\n"))
+    }
+
+    // %20 and not +, which a mail program shows as it is.
+    private fun e(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
+
     /**
      * A new issue on the project's GitHub, filled in: the name, what the scale offers and its last [messages]. Never its address.
      * It is a public page, and the owner sends it.
      */
-    fun report(version: String, messages: Int): String {
-        val body = buildString {
-            append("Scale: ${picked?.name}\nResult: ${why.name.lowercase()}\nLuxe $version\n\n")
-            append("Shop link or model:\nNumber on the display while testing:\n\n")
-            append("Offers:\n").append(offers.take(MAX_OFFERS).joinToString("\n")).append("\n\nSaid:\n").append(said.toList().takeLast(messages).joinToString("\n"))
-        }
-        fun e(s: String) = URLEncoder.encode(s, "UTF-8")
-        return "https://github.com/davidmarinangeli/Luxe/issues/new?title=${e("Bluetooth scale: ${picked?.name}")}&body=${e(body)}"
-    }
+    fun report(version: String, messages: Int): String =
+        "https://github.com/davidmarinangeli/Luxe/issues/new?title=${e("Bluetooth scale: ${picked?.name}")}&body=${e(findings(version, messages))}"
+
+    /** The same as an email to [to]: whoever sends it can be answered, and nothing is public. */
+    fun mail(to: String, version: String, messages: Int): String =
+        "mailto:$to?subject=${e("Bluetooth scale: ${picked?.name}")}&body=${e(findings(version, messages))}"
 
     companion object {
         /** Weaker than this is another room. */
@@ -141,6 +149,5 @@ class ScaleCheck(private val radio: Radio) {
         private const val MAX_NEAR = 6
         private const val KEPT = 24
         private const val MAX_OFFERS = 14
-        const val CHANNEL = "ffb0/ffb2"
     }
 }

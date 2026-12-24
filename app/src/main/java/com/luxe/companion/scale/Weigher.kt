@@ -23,9 +23,9 @@ sealed interface WeighTask {
 
     /**
      * The full cup after the shot: most scales do not fit under the spouts. More than [maxG] of coffee means it is not the cup
-     * that was weighed empty.
+     * that was weighed empty; if exactly one of the [others] known would fit, it is that one.
      */
-    data class Yield(val cupG: Double?, val usualG: Double?, val maxG: Double) : WeighTask { override val label = Label.YIELD }
+    data class Yield(val cupG: Double?, val usualG: Double?, val maxG: Double, val others: List<Double> = emptyList()) : WeighTask { override val label = Label.YIELD }
 
     /** Pour until [targetG]; the container's own weight is taken off by itself. */
     data class Fill(override val label: Label, val targetG: Double, val inJug: Boolean) : WeighTask
@@ -45,6 +45,10 @@ class Weigher(val task: WeighTask) {
 
         /** [grams] joins the empty weights known for a basket, latest first: with the funnel and without. */
         fun remember(known: List<Double>, grams: Double) = (listOf(grams) + known.filter { abs(it - grams) > 4 }).take(2)
+
+        /** The same for empty cups, latest first: two of one model may differ by a gram or two. */
+        fun rememberCup(known: List<Double>, grams: Double) = (listOf(grams) + known.filter { abs(it - grams) > 2 }).take(CUPS)
+        const val CUPS = 4
     }
 
     enum class Stage {
@@ -74,6 +78,10 @@ class Weigher(val task: WeighTask) {
 
     /** The portafilter's other empty weight, learned when the funnel went on or off with the same coffee inside. */
     var learned: Double? = null
+        private set
+
+    /** The empty cup taken off the full one. */
+    var cup: Double? = null
         private set
 
     /** The weight that did not fit, and the empty weight the current dose is counted from. */
@@ -112,7 +120,7 @@ class Weigher(val task: WeighTask) {
         }
         val value = when (task) {
             is WeighTask.Dose -> dose(gross, task)
-            is WeighTask.Yield -> less(gross, task.cupG)
+            is WeighTask.Yield -> coffee(gross, task)
             else -> gross
         }
         if (gross < 3) {
@@ -160,8 +168,16 @@ class Weigher(val task: WeighTask) {
         return gross - e
     }
 
-    /** Off comes the remembered container; a load lighter than it was tared on the scale itself. */
-    private fun less(gross: Double, container: Double?) = if (container != null && gross > container - 3) gross - container else gross
+    /** Off comes the cup in use, or the only other known one that leaves a shot like the usual; a load lighter than it was tared on the scale itself. */
+    private fun coffee(gross: Double, t: WeighTask.Yield): Double {
+        cup = t.cupG
+        val c = t.cupG ?: return gross
+        val net = gross - c
+        if (net > -3 && net <= t.maxG) return net
+        // A guess, so only a shot much like the usual one makes it.
+        t.usualG?.let { usual -> t.others.filter { gross - it in usual * .6..usual * 1.4 }.singleOrNull()?.let { cup = it; return gross - it } }
+        return if (net > -3) net else gross
+    }
 
     private fun fill(t: WeighTask.Fill, gross: Double, before: Double): Event? {
         val b = base

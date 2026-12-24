@@ -162,10 +162,11 @@ fun TimerScreen(
             phase == TimerPhase.DONE -> WeighTask.Yield(
                 hub.cup.cupG, vm.usualYieldG,
                 maxG = maxOf(60.0, 2.5 * maxOf(vm.usualYieldG ?: 0.0, setup.targetMl ?: 0.0)),
+                others = LuxeViewModel.cups(settings).filter { it != hub.cup.cupG },
             )
             else -> null
         },
-    ) { event, grams -> if (event == Weigher.Event.SETTLED && vm.phase == TimerPhase.DONE) vm.weighedYield(grams) }
+    ) { event, grams -> if (event == Weigher.Event.SETTLED && vm.phase == TimerPhase.DONE) { vm.weighedYield(grams); hub.shown?.cup?.let { vm.cupUsed(drink, it) } } }
     // Mostly it does not fit (owner, 2026-12-22): once the shot is over the card asks for the cup, until it is weighed or typed in.
     var byHand by rememberSaveable(phase) { mutableStateOf(false) }
     val askCup = weighing && phase == TimerPhase.DONE && hub.cup.cupG != null && !vm.yieldWeighed && !byHand
@@ -279,7 +280,7 @@ fun TimerScreen(
                 label = "cup",
             ) { card ->
                 when (card) {
-                    0 -> WeighCard(hub.cup.cupG ?: 0.0, Modifier.fillMaxSize()) { byHand = true }
+                    0 -> WeighCard(hub.cup.cupG ?: 0.0, LuxeViewModel.cups(settings), vm::pickCup, Modifier.fillMaxSize()) { byHand = true }
                     1 -> CupCard(vm.yieldMl, vm.shotFlow(), vm.usualYieldG, vm.doseG.takeIf { vm.doseTouched }, Modifier.fillMaxSize().press { byHand = true }, shown = true)
                     else -> YieldCard(vm, target, vm.usualYieldG, Modifier.fillMaxSize()) { typing = it }
                 }

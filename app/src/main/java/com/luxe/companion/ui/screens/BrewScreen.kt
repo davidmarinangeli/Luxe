@@ -132,6 +132,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.layout.Spacer
 import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
+import com.luxe.companion.ui.components.CupRow
 import com.luxe.companion.ui.components.ScaleRow
 import com.luxe.companion.ui.components.Weighing
 import com.luxe.companion.scale.WeighTask
@@ -381,7 +382,12 @@ fun BrewScreen(
                 } else null,
                 ear = when (step) {
                     GRIND_STEP -> { { if (weighing && !vm.grinding) ScaleRow(hub) else GrindEar(vm) } }
-                    last -> { { if (weighing && hub.cup.cupG == null) ScaleRow(hub) else PumpEar(vm) } }
+                    last -> { {
+                        if (weighing && dripsSelf && hub.cup.cupG != null) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            CupRow(hub, LuxeViewModel.cups(settings), vm::pickCup)
+                            PumpEar(vm)
+                        } else if (weighing && hub.cup.cupG == null) ScaleRow(hub) else PumpEar(vm)
+                    } }
                     1 -> if (weighing && asksEmpty) { { ScaleRow(hub) } } else null
                     else -> null
                 },

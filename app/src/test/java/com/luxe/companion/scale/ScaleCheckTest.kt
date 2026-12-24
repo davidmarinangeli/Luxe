@@ -26,12 +26,12 @@ class ScaleCheckTest {
         check.heard("BB", "NSCALE   ", -90)
         assertEquals(Stage.TRYING, check.stage)
         assertEquals(listOf("scan", "BB"), asked)
-        check.frame(ScaleCheck.CHANNEL, weight(0))
+        check.frame(ScaleKind.HUAJUN.channel, weight(0))
         assertEquals(Stage.COMPARE, check.stage)
         assertFalse("an empty scale proves nothing", check.comparable)
-        check.frame(ScaleCheck.CHANNEL, weight(2140, still = false))
+        check.frame(ScaleKind.HUAJUN.channel, weight(2140, still = false))
         assertFalse(check.comparable)
-        check.frame(ScaleCheck.CHANNEL, weight(2140))
+        check.frame(ScaleKind.HUAJUN.channel, weight(2140))
         assertTrue(check.comparable)
         assertEquals("BB", check.same(true))
         assertEquals("let go before the app connects", "close", asked.last())
@@ -60,13 +60,13 @@ class ScaleCheckTest {
 
     @Test fun anotherNameWithTheSameLanguageWorks() {
         check.look(); check.pick(ScaleCheck.Near("C", "Other brand"))
-        check.frame(ScaleCheck.CHANNEL, weight(300))
+        check.frame(ScaleKind.HUAJUN.channel, weight(300))
         assertEquals("C", check.same(true))
     }
 
     @Test fun ouncesAreNotCompared() {
         check.look(); check.pick(ScaleCheck.Near("C", "NSCALE"))
-        check.frame(ScaleCheck.CHANNEL, weight(300, unit = 0x20))
+        check.frame(ScaleKind.HUAJUN.channel, weight(300, unit = 0x20))
         assertNull(check.reading!!.grams)
         assertFalse(check.comparable)
     }
@@ -82,9 +82,12 @@ class ScaleCheckTest {
         val text = URLDecoder.decode(url.substringAfter("body="), "UTF-8")
         assertTrue(text, "Kitchen & co" in text && "fff0/fff4 0102ff" in text && "fff0/fff4 10" in text)
         assertFalse("its address stays here", "11:22" in URLDecoder.decode(url, "UTF-8"))
-        picked(); check.frame(ScaleCheck.CHANNEL, weight(300)); assertNull(check.same(false)); assertEquals(Why.WRONG, check.why)
+        val mail = check.mail("a@b.dev", "0.1.1", 20)
+        assertTrue(mail, mail.startsWith("mailto:a@b.dev?subject=") && '+' !in mail)
+        assertEquals(text, URLDecoder.decode(mail.substringAfter("body="), "UTF-8"))
+        picked(); check.frame(ScaleKind.HUAJUN.channel, weight(300)); assertNull(check.same(false)); assertEquals(Why.WRONG, check.why)
         // Numbers came through, then it fell asleep: look again rather than say no.
-        picked(); check.frame(ScaleCheck.CHANNEL, weight(300)); check.lost(); assertEquals(Stage.LOOKING, check.stage)
+        picked(); check.frame(ScaleKind.HUAJUN.channel, weight(300)); check.lost(); assertEquals(Stage.LOOKING, check.stage)
     }
 
     /** Twenty-byte messages and a long list of characteristics still make a code a phone can read. */

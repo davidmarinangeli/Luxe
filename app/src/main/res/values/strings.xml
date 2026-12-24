@@ -1625,7 +1625,7 @@
     <string name="scale_funnel_d">As when it was weighed empty. Next time Luxe tells by itself.</string>
     <string name="sg_title">Does your scale work with Luxe?</string>
     <string name="sg_start">Turn it on, close its own app and keep it close. It takes a minute.</string>
-    <string name="sg_known">Known so far: the Huajun 5 kg / 0.1 g, the one with the SmartApple app.</string>
+    <string name="sg_known">Known so far: the Huajun 5 kg / 0.1 g (SmartApple app). The Timemore Dot and Basic 3 Link should work too.</string>
     <string name="sg_search">Look for it</string>
     <string name="sg_perm">Luxe needs Bluetooth to find the scale. Allow it when Android asks.</string>
     <string name="sg_perm_loc">To find Bluetooth devices, this Android wants the location permission. Allow it when it asks.</string>
@@ -1651,6 +1651,15 @@
     <string name="sg_report">Send the report</string>
     <string name="sg_report_d">It opens a public page on GitHub with the scale\'s name and messages. It may be enough to add it.</string>
     <string name="sg_report_qr">Scan the code with another phone: it opens a public page on GitHub with the scale\'s name and messages.</string>
+    <string name="sg_sense">Does the number make sense?</string>
+    <string name="sg_sense_d">This scale has no display: put something on it whose weight you know, for example a pack still sealed.</string>
+    <string name="sg_sense_yes">Yes, it does</string>
+    <string name="sg_refused_pair">Hold the button of %1$s until its light blinks fast, so it forgets the last phone. Then try again.</string>
+    <string name="sg_mail">Ask by email</string>
+    <string name="sg_mail_d">It opens an email with what the scale said, ready to send. The answer comes to you, with a test version to try.</string>
+    <string name="sg_mail_qr">Scan the code with your phone: it opens an email with what the scale said, ready to send.</string>
+    <string name="scale_cup_which">Which cup?</string>
+    <string name="scale_cup_more">+ New cup</string>
     <!-- Dock and phones kept in step, signed recipes -->
     <string name="set_tab_phones">Phones</string>
     <string name="link_scan">Link a phone</string>
