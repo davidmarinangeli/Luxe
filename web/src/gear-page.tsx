@@ -25,6 +25,8 @@ function Gear() {
           <section class="glass card">
             <h2 class="h head">{t(title[id])}</h2>
             <p class="soft">{body(id)}</p>
+            {/* The link opens the visitor's own Amazon, which may offer a scale Luxe cannot read. */}
+            {id === 'scale' && <p class="caption">{t('web_gear_scale_abroad')}</p>}
             <div class="gear-buy">
               <a class="ghost-btn glass" href={LINKS[id]} target="_blank" rel="noopener sponsored">{t('web_gear_go')}</a>
               <span class="caption">{t('web_gear_ad')}</span>
