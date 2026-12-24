@@ -3,9 +3,10 @@
 import { t, tp, localeTag } from '../i18n';
 import { M, type Profile } from '../machine';
 import { get, set, tempKey, today, useStore } from '../store';
-import { BackNext, FreshRing, Ghost, Icon, Lab, NumberDisc, Tag, BackButton } from '../ui';
+import { BackNext, FreshRing, Ghost, Icon, Lab, LinkAction, NumberDisc, Tag, BackButton } from '../ui';
 import { roastLabel } from './beans';
 import type { Go } from '../nav';
+import { gearUrl } from '../gear';
 
 export const CARE = { FILTER: 'care.filter', CLEAN: 'care.clean', DESCALE: 'care.descale', HD: 'care.hd', h: (n: number) => `care.h0${n}` };
 export type CareTopic = 'filter' | 'clean' | 'descale' | 'menu';
@@ -151,7 +152,8 @@ function CareHelp({ p, topic, go }: { p: Profile; topic: CareTopic; go: Go }) {
       <div class="care-help-body">
         <section class="glass card help-steps">
           <Lab>{t('care_help_from', code)}</Lab>
-          <div class="title-row"><BackButton onClick={close} /><h1 class="h title">{title}</h1></div>
+          <div class="title-row"><BackButton onClick={close} /><h1 class="h title">{title}</h1>
+            {topic !== 'menu' ? <LinkAction label={t('care_buy')} onClick={() => window.open(gearUrl(p.code.toLowerCase()), '_blank', 'noopener')} /> : null}</div>
           <div class="steps-scroll">
             {steps.map((s, i) => <div class="machine-step big"><NumberDisc n={i + 1} /><span>{s}</span></div>)}
           </div>

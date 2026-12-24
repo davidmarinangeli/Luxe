@@ -471,6 +471,8 @@
     <string name="care_help">Come si fa</string>
     <string name="care_help_from">Dal manuale %1$s</string>
     <string name="care_help_ok">Ho capito</string>
+    <string name="care_buy">Cosa comprare</string>
+    <string name="care_buy_qr">Inquadralo con il telefono: la lista si apre lì.</string>
     <string name="care_done_today">Fatto oggi</string>
     <string name="care_replaced_today">Sostituito oggi</string>
     <string name="care_clean_1">Quando si accende CLEAN, o quando il caffè peggiora.</string>

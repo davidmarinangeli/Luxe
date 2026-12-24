@@ -471,6 +471,8 @@
     <string name="care_help">Anleitung</string>
     <string name="care_help_from">Aus dem %1$s-Handbuch</string>
     <string name="care_help_ok">Verstanden</string>
+    <string name="care_buy">Was kaufen?</string>
+    <string name="care_buy_qr">Mit dem Handy scannen: Die Liste öffnet sich dort.</string>
     <string name="care_done_today">Heute erledigt</string>
     <string name="care_replaced_today">Heute gewechselt</string>
     <string name="care_clean_1">Starten, wenn CLEAN leuchtet oder der Kaffee an Geschmack verliert.</string>

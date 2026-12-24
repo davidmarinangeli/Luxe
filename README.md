@@ -108,7 +108,7 @@ Here is what the app can do and when.
 
 **Linked phones.** Nothing is sent until you open Settings → Phones. From then on your own drinks, your inventory and the names of your devices are encrypted on the device and pass through a small relay on Cloudflare ([its code](relay/)). The key is only in the QR code or in the exchange behind the typed code, so the relay can't read them; it does see that devices are talking, when, and from which IP address. How it works: [docs/linked-phones.md](docs/linked-phones.md).
 
-There are no accounts, no analytics, no ads and no tracking. Your beans, shots, photos and settings live in the app's own storage on the phone. The code is all here if you want to check, and if you find a problem please [open an issue](https://github.com/davidmarinangeli/Luxe/issues).
+There are no accounts, no analytics, no ads and no tracking in the app. "What to buy" in Care opens a page on the Luxe site, where links to Amazon can be affiliate links and are marked as such. Your beans, shots, photos and settings live in the app's own storage on the phone. The code is all here if you want to check, and if you find a problem please [open an issue](https://github.com/davidmarinangeli/Luxe/issues).
 
 ## Supported machines
 

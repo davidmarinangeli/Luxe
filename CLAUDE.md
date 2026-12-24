@@ -375,6 +375,13 @@ everything is still open.
   the rest of the year. Static parts are bitmaps painted once off the main thread; motion stops under the shelf and with
   animations off. Owner's rules: copy confident, never needy; a low cup; the group drawn like the Ninja's own (two spouts, never
   bottomless). Renders `support,support_qr,support_july` (web `support,support_thanks,support_july`).
+- What to buy (2026-12-22, `web/gear.html`, `web/src/gear.ts`, `data/Gear.kt`): a page of the site, outside the app, with the water
+  filter, cleaning tablets, descaler (and the manual's vinegar) and the Huajun scale. Care's job pages link to it ("What to buy"; the
+  dock shows a QR). Amazon allows affiliate links on a public web page but not in an app that is in no app store: never put a shop
+  link in the APK. `LINKS` in `gear.ts` holds
+  the owner's four SiteStripe short links (`link.amazon/…`, tag `davidmar22-21`): since Oct 2026 Amazon sends an Italian
+  affiliate's SiteStripe link to the visitor's own store in ten countries and pays the owner there, so there is one link per
+  item and no US account. Every link says "Ad · affiliate link" and the page carries Amazon's own sentence.
 - Scale lab (2026-12-22, module `:scalelab`, `docs/scale-lab.md`): "Luxe Bilancia" (`com.luxe.scalelab`), a separate APK that
   records everything a Bluetooth scale says next to the weights read off its display and exports one text file. The scale
   (Huajun, app SmartApple by Cannyscale, Bluetooth name `NSCALE`) went to the owner's sister; her recording gave the
