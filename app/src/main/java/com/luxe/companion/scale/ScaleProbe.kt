@@ -19,7 +19,8 @@ import java.util.UUID
 
 /**
  * The radio of [ScaleCheck]: hears every Bluetooth device nearby, connects to the one picked and listens to everything it
- * sends. It only listens: nothing is written to an unknown scale but the request to be told.
+ * sends. It only listens: nothing is written to an unknown scale but the request to be told. A scale that gives a known name is
+ * paired with, or told to use grams, where its kind needs it.
  */
 @SuppressLint("MissingPermission")
 class ScaleProbe(private val context: Context) : ScaleCheck.Radio {
@@ -30,13 +31,14 @@ class ScaleProbe(private val context: Context) : ScaleCheck.Radio {
     private var gatt: BluetoothGatt? = null
     private var scanning = false
     private var failures = 0
+    private var kind: ScaleKind? = null
 
     override fun scan() {
         close()
         // A scale another app on this phone is holding advertises nothing, but its connection can be shared.
         runCatching {
             (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).getConnectedDevices(BluetoothProfile.GATT)
-                .firstOrNull { NScale.isScale(it.name.orEmpty()) }
+                .firstOrNull { ScaleKind.named(it.name) != null }
         }.getOrNull()?.let { return check.heard(it.address, it.name, 0) }
         start(0)
     }
@@ -85,7 +87,7 @@ class ScaleProbe(private val context: Context) : ScaleCheck.Radio {
 
     private fun next(g: BluetoothGatt) {
         while (true) {
-            val c = queue.removeFirstOrNull() ?: return
+            val c = queue.removeFirstOrNull() ?: return kind.let { if (it != null) sayHello(g, it) }
             val d = c.getDescriptor(CCCD) ?: continue
             g.setCharacteristicNotification(c, true)
             val value = if (c.properties and NOTIFY != 0) BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE else BluetoothGattDescriptor.ENABLE_INDICATION_VALUE
@@ -103,7 +105,7 @@ class ScaleProbe(private val context: Context) : ScaleCheck.Radio {
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, state: Int) = on(g) {
             if (state == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
                 main.removeCallbacksAndMessages(null)
-                main.postDelayed({ check.waited() }, LISTEN_MS)
+                main.postDelayed(::fail, CONNECT_MS)
                 g.discoverServices()
             } else fail()
         }
@@ -112,7 +114,11 @@ class ScaleProbe(private val context: Context) : ScaleCheck.Radio {
             val all = g.services.flatMap { it.characteristics }
             all.forEach { check.offered("${name(it)} ${it.properties.toString(16)}") }
             queue += all.filter { it.properties and (NOTIFY or BluetoothGattCharacteristic.PROPERTY_INDICATE) != 0 }
-            next(g)
+            kind = ScaleKind.named(check.picked?.name)
+            main.removeCallbacksAndMessages(null)
+            bondFirst(main, g.device, kind) {
+                if (g === gatt) { main.postDelayed({ check.waited() }, LISTEN_MS); next(g) }
+            }
         }
 
         override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) = on(g) { next(g) }

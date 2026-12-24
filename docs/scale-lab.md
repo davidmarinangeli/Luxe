@@ -71,3 +71,10 @@ It lists what is nearby, connects to the one tapped, subscribes to every charact
 messages, wrong number) ends on a page that says which; the last three offer a report: a new public issue on this repository filled in
 with the scale's name, its services and a few messages, never its Bluetooth address. Where there is no browser the link is a QR.
 A new kind of scale is added from such a report: write its decoder beside `NScale` and let `ScaleCheck` try it.
+
+## Other scales
+
+- **Timemore Black Mirror Dot (TES017) and Basic 3 Link (TES016)**: decoder in `scale/Timemore.kt`, written from the maker's own
+  document (https://github.com/TIMEMORE-COFFEE/open-scale-protocol). Not tried on a real one. The scale talks only to the phone it
+  remembers: hold its button until the light blinks fast to make it forget.
+- **AVX K-112E-B**: protocol unknown; needs what the guide in Settings collects.

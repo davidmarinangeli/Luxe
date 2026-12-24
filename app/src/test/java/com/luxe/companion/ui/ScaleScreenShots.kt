@@ -58,6 +58,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import com.luxe.companion.scale.ScaleCheck
+import com.luxe.companion.scale.ScaleKind
+import com.luxe.companion.scale.Timemore
 import java.io.File
 import java.time.LocalDate
 
@@ -124,6 +126,7 @@ class ScaleScreenShots {
                             Box(Modifier.weight(1f).fillMaxHeight().padding(start = 10.dp, top = 16.dp, end = 20.dp, bottom = 16.dp)) {
                                 key(screen) {
                                     when (screen) {
+                                        "home" -> com.luxe.companion.ui.screens.MainScreen(vm, {}, {}, {})
                                         "empty" -> BrewScreen(vm, single, {}, {}, startStep = 1)
                                         "dose" -> BrewScreen(vm, single, {}, {}, startStep = 2)
                                         "cup" -> BrewScreen(vm, single, {}, {}, startStep = 6)
@@ -143,7 +146,7 @@ class ScaleScreenShots {
         for (l in listOf(false, true)) {
             light = l
             rule.runOnUiThread { hub.pretend(false); vm.scaleForget(); vm.put("scale.taught.cup", ""); vm.put("scale.taught.glass", ""); vm.resetTimer() }
-            screen = "dose"; settle(3000)
+            screen = "home"; settle(3000)
             rule.runOnUiThread { hub.pretend(true) }
             settle(500); shot("01_island")
             settle(3500); shot("02_led")
@@ -194,6 +197,8 @@ class ScaleScreenShots {
             put(180.0, 0.0, 2, 3); settle()
             // Where it does fit, live.
             rule.runOnUiThread { vm.resetTimer() }
+            org.junit.Assert.assertNull("every shot asks for its cup", hub.cup.cupG)
+            screen = "cup"; settle(); org.junit.Assert.assertTrue("asked again", hub.teaching)
             put(0.0, 214.0, 3, 4); settle(4000)
             run(under = true)
             put(214.0, 235.4, 50, 0); settle(700); shot("13_shot_live")
@@ -247,6 +252,7 @@ class ScaleScreenShots {
         // No browser, as on the dock: the report becomes a code.
         shadowOf(ApplicationProvider.getApplicationContext<Application>()).checkActivities(true)
         rule.mainClock.autoAdvance = false
+        var mail by mutableStateOf("")
         rule.setContent {
             LuxeTheme(light) {
                 Box(Modifier.size(829.dp, 393.dp).luxeBackground(if (light) NordicLight else DarkSteel)) {
@@ -254,7 +260,7 @@ class ScaleScreenShots {
                         NavRail(Section.DRINKS, emptyMap()) {}
                         Box(Modifier.weight(1f).fillMaxHeight().padding(start = 10.dp, top = 16.dp, end = 20.dp, bottom = 16.dp)) {
                             CompositionLocalProvider(LocalAppLocale provides java.util.Locale.ITALY) {
-                                key(light) { com.luxe.companion.ui.screens.ScaleGuide(vm, check) {} }
+                                key(light) { com.luxe.companion.ui.screens.ScaleGuide(vm, check, mail) {} }
                             }
                         }
                     }
@@ -277,11 +283,20 @@ class ScaleScreenShots {
             ui { check.offered("fff0/fff1 8"); check.offered("fff0/fff4 10"); repeat(8) { i -> check.frame("fff0/fff4", ByteArray(10) { (it * i).toByte() }) }; check.waited() }
             settle(); shot("34_other$tag")
             rule.onNodeWithText(rule.activity.getString(com.luxe.companion.R.string.sg_report)).performClick(); settle(); shot("34_report$tag")
+            ui { mail = "scales@example.com"; check.look() }; settle()
+            ui { check.pick(ScaleCheck.Near("1", "Kitchen Scale")); check.offered("fff0/fff4 10"); repeat(8) { i -> check.frame("fff0/fff4", ByteArray(10) { (it * i).toByte() }) }; check.waited() }
+            settle(); shot("34_mail$tag")
+            rule.onNodeWithText(rule.activity.getString(com.luxe.companion.R.string.sg_mail)).performClick(); settle(); shot("34_mail_qr$tag")
+            ui { mail = ""; check.look() }; settle()
+            ui { check.pick(ScaleCheck.Near("1", "TIMEMORE_Dot")); check.lost() }
+            settle(); shot("35_dot_refused$tag")
+            ui { check.look(); check.pick(ScaleCheck.Near("1", "TIMEMORE_Dot")); repeat(9) { check.frame(ScaleKind.TIMEMORE.channel, Timemore.frame(1, 1, byteArrayOf(0, 0, 8, 92, 0, 0, 0, 0, 0))) } }
+            settle(); shot("37_dot$tag")
             ui { check.look(); check.pick(ScaleCheck.Near("1", "Kitchen Scale")); check.lost() }
             settle(); shot("35_refused$tag")
-            ui { check.look(); check.pick(ScaleCheck.Near("1", "NSCALE")); check.frame(ScaleCheck.CHANNEL, weight(0)) }
+            ui { check.look(); check.pick(ScaleCheck.Near("1", "NSCALE")); check.frame(ScaleKind.HUAJUN.channel, weight(0)) }
             settle(); shot("36_empty$tag")
-            ui { check.frame(ScaleCheck.CHANNEL, weight(2140)) }
+            ui { check.frame(ScaleKind.HUAJUN.channel, weight(2140)) }
             settle(); shot("37_same$tag")
             ui { check.same(true) }
             settle(); shot("38_works$tag")

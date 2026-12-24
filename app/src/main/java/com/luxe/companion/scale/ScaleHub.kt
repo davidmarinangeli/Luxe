@@ -46,8 +46,6 @@ class ScaleHub(context: Context) : ScaleLink.Listener {
     val locationMissing get() = radio.locationMissing
 
     var onCup: (CupMeter.Event) -> Unit = {}
-    /** The empty cup was weighed: worth keeping for the shots to come. */
-    var onCupWeighed: (Double) -> Unit = {}
     /** Something was put on or taken off: counts as use, like a touch. */
     var onMoved: () -> Unit = {}
     /** Connected, a weight that settled, gone. */
@@ -74,8 +72,7 @@ class ScaleHub(context: Context) : ScaleLink.Listener {
     override fun onConnected() { link = Link.ON; onSound(Chime.SCALE_ON) }
     override fun onGone() { link = Link.SEARCHING; losses++; wrongUnit = false; onSound(Chime.SCALE_OFF) }
 
-    override fun onBytes(bytes: ByteArray) {
-        val r = NScale.parse(bytes) ?: return
+    override fun onReading(r: ScaleReading) {
         wrongUnit = r.grams == null
         read(r.grams ?: return, r.still)
     }
@@ -102,12 +99,13 @@ class ScaleHub(context: Context) : ScaleLink.Listener {
         teaching = false
     }
 
-    /** The empty cup's weight, from last time or just weighed. */
+    /** The empty cup's weight, just weighed; null = to be asked for. */
     fun setCup(grams: Double?) { meter.cupG = grams; publish() }
 
     fun shotStarted() { meter.start(); publish() }
     fun shotStopped() { meter.stop() }
-    fun newShot() { meter.reset(); publish() }
+    /** Cups differ, so every shot asks for its own (owner, 2026-12-24). */
+    fun newShot() { meter.reset(null); publish() }
 
     /** One reading, from the radio or the pretend scale. */
     fun read(gross: Double, still: Boolean, t: Long = SystemClock.elapsedRealtime()) {
@@ -123,7 +121,7 @@ class ScaleHub(context: Context) : ScaleLink.Listener {
         if (gross < 3) hidden = false
         if (w.stage != Weigher.Stage.WAITING) teaching = false
         shown = Shown(w.task, w.stage, w.net, w.unknown, w.funnel, w.learned)
-        if (ev == Weigher.Event.SETTLED && w.task == WeighTask.Cup) { setCup(w.net); onCupWeighed(w.net) }
+        if (ev == Weigher.Event.SETTLED && w.task == WeighTask.Cup) setCup(w.net)
         if (ev == Weigher.Event.SETTLED && !hidden) onSound(Chime.STEADY)
         if (ev != null) onEvent(ev, w.net)
     }

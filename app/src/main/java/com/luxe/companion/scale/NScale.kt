@@ -21,13 +21,10 @@ object NScale {
     val SERVICE: UUID = UUID.fromString("0000ffb0-0000-1000-8000-00805f9b34fb")
     val NOTIFY: UUID = UUID.fromString("0000ffb2-0000-1000-8000-00805f9b34fb")
 
-    /** [grams] is null while the scale is set to another unit: ask for grams rather than convert a rounded number. */
-    data class Reading(val grams: Double?, val still: Boolean)
-
     /** The name comes padded with spaces to a fixed length. */
     fun isScale(name: String?): Boolean = name?.trim() == NAME
 
-    fun parse(b: ByteArray): Reading? {
+    fun parse(b: ByteArray): ScaleReading? {
         if (b.size != 8 || b[0] != 0xac.toByte() || b[1] != 0x05.toByte() || b[2] != 0.toByte()) return null
         val still = when (b[6]) {
             0xca.toByte() -> true
@@ -35,9 +32,9 @@ object NScale {
             else -> return null
         }
         val unit = b[5].toInt() and 0xf0
-        if (unit != 0) return Reading(null, still)
+        if (unit != 0) return ScaleReading(null, still)
         val tenths = ((b[3].toInt() and 0xff) shl 8) or (b[4].toInt() and 0xff)
         val below = b[5].toInt() and 1 != 0
-        return Reading((if (below) -tenths else tenths) / 10.0, still)
+        return ScaleReading((if (below) -tenths else tenths) / 10.0, still)
     }
 }

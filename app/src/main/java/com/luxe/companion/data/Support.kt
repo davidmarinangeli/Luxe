@@ -13,6 +13,8 @@ import android.net.Uri
  */
 object Support {
     const val URL: String = "https://ko-fi.com/davidmarinangeli"
+    /** Where people ask for their scale by email ("" = only the public report on GitHub). It is public: the owner picks it. */
+    const val MAIL: String = "luxe@marinangeli.dev"
     const val NUDGE_KEY: String = "support.nudge"
     const val MILESTONE_BALANCED: Int = 3
 
@@ -27,6 +29,10 @@ object Support {
      */
     fun shouldShowMilestone(balancedCount: Int, settings: Map<String, String>, url: String = URL): Boolean =
         isValidUrl(url) && balancedCount >= MILESTONE_BALANCED && settings[NUDGE_KEY] != "dismissed"
+
+    /** A mail ready to send, in the phone's own mail app; false when there is none. */
+    fun openMail(ctx: Context, mailto: String): Boolean =
+        runCatching { ctx.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse(mailto)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
 
     /**
      * Opens [url] in the system browser; false when there is none (the screen shows the QR then). [ctx] may be the locale-wrapped context from

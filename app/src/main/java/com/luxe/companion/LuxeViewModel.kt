@@ -136,8 +136,6 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     companion object {
         /** Bluetooth address of the paired scale; blank = none. */
         const val SCALE_ADDRESS = "scale.addr"
-        /** The empty cup, in grams, as last weighed. */
-        const val SCALE_CUP = "scale.cup"
         /** Test build only: a pretend scale that plays the owner's part. */
         const val SCALE_DEMO = "scale.demo"
 
@@ -697,7 +695,6 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     /* ----- the Bluetooth scale (scale/ScaleHub.kt): nothing shows until one is paired ----- */
 
     val scale = ScaleHub(app).apply {
-        onCupWeighed = { put(SCALE_CUP, it.toString()) }
         onSound = ::chime
         shotPhase = { phase.ordinal - 1 }
         onCup = { e ->
@@ -716,7 +713,6 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     /** The app is in front and a scale is paired: wait for it, for as long as it takes. */
     fun scaleListen() {
         val s = settings.value
-        if (scale.cup.cupG == null) scale.setCup(s[SCALE_CUP]?.toDoubleOrNull())
         if (s[SCALE_DEMO] == "on") { scale.pretend(true); demo.start(); return }
         s[SCALE_ADDRESS]?.takeIf { it.isNotBlank() }?.let(scale::listen)
     }
@@ -726,7 +722,6 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     fun scaleForget() {
         scaleRest()
         put(SCALE_ADDRESS, "")
-        put(SCALE_CUP, "")
         scale.setCup(null)
         com.luxe.companion.data.machine.Basket.entries.forEach { put(emptyKey(it), ""); put(emptyAgainKey(it), "") }
     }

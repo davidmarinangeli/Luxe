@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -64,8 +63,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -82,10 +79,8 @@ import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalLuxe
 import com.luxe.companion.ui.theme.LocalMachineProfile
 import kotlinx.coroutines.delay
-import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 /*
  * The kitchen scale on screen (owner, 2026-12-22: "it should be the only thing you really see", both hands are on
@@ -326,9 +321,17 @@ private fun Teach(task: WeighTask) {
     Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         Clip(task.clip, profile.model, 600f, 600f, playing = true, modifier = Modifier.fillMaxHeight().width(420.dp))
         Column(Modifier.weight(1f).padding(horizontal = 36.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            // It comes up by itself, so it says which moment it belongs to.
+            when (task) {
+                WeighTask.EmptyPortafilter -> R.string.scale_w_empty
+                is WeighTask.Dose -> R.string.scale_w_dose
+                WeighTask.Cup -> R.string.scale_w_cup
+                is WeighTask.Yield -> R.string.scale_w_yield
+                is WeighTask.Fill -> null
+            }?.let { Txt(stringResource(it), size = 16.sp, weight = FontWeight.SemiBold, color = c.acc, maxLines = 1, minSize = 14.sp) }
             H(stringResource(title), 32.sp, maxLines = 3, minSize = 24.sp)
             Txt(stringResource(text), size = 19.sp, lineHeight = 27.sp, color = c.soft)
-            Txt(stringResource(R.string.scale_t_skip), Modifier.padding(top = 10.dp), size = 16.sp, weight = FontWeight.SemiBold, color = c.acc)
+            Txt(stringResource(R.string.scale_t_skip), Modifier.padding(top = 10.dp), size = 16.sp, color = c.mute)
         }
     }
 }
@@ -433,45 +436,24 @@ fun CupFace(grams: Double, settled: Boolean, seconds: String, size: TextUnit = 5
     }
 }
 
-/**
- * After the shot, with nothing on the scale: the card asks for the cup. The clip shows it, and every few seconds the card gives
- * itself a little shake so it is noticed from a step away.
- */
+/** After the shot, with nothing on the scale: the card asks for the cup, and breathes like the button that comes after it until it is weighed. */
 @Composable
-fun WeighCard(cupG: Double, modifier: Modifier, onByHand: () -> Unit) {
+fun WeighCard(modifier: Modifier, onByHand: () -> Unit) {
     val c = LocalLuxe.current
-    val loop = rememberInfiniteTransition(label = "nudge")
-    val t by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(3400, easing = LinearEasing)), label = "t")
-    val halo by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(1200), RepeatMode.Reverse), label = "halo")
-    val shape = RoundedCornerShape(22.dp)
-    Box(
-        modifier.fillMaxWidth().graphicsLayer {
-            val s = if (t < .22f) sin(t / .22f * PI.toFloat()) else 0f
-            scaleX = 1f + .06f * s
-            scaleY = scaleX
-            rotationZ = 1.8f * s * sin(t / .22f * 5 * PI.toFloat())
-        }.drawBehind {
-            val grow = 7.dp.toPx() * halo
+    val halo by rememberInfiniteTransition(label = "halo").animateFloat(0f, 1f, infiniteRepeatable(tween(1200), RepeatMode.Reverse), label = "h")
+    Column(
+        modifier.fillMaxWidth().drawBehind {
+            val grow = 6.dp.toPx() * halo
             drawRoundRect(c.fillSh, Offset(-grow, -grow), Size(size.width + 2 * grow, size.height + 2 * grow), CornerRadius(22.dp.toPx() + grow))
-        }.clip(shape).border(1.5.dp, c.fill, shape),
+        }.background(c.bg1, RoundedCornerShape(22.dp)).glass(22.dp).padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 14.dp),
     ) {
-        Clip("scale_yield", LocalMachineProfile.current.model, 600f, 600f, playing = true, modifier = Modifier.fillMaxSize())
-        Column(
-            Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xE60D0F11), Color.Transparent)))
-                .padding(start = 16.dp, top = 12.dp, end = 14.dp, bottom = 14.dp),
-        ) {
-            H(stringResource(R.string.scale_after), 20.sp, Modifier.padding(end = 40.dp), color = Color.White, maxLines = 1, minSize = 15.sp)
-            Txt(
-                stringResource(R.string.scale_after_d, "%.0f".format(LocalAppLocale.current, cupG)),
-                Modifier.padding(top = 5.dp), size = 14.sp, lineHeight = 17.sp, color = Color.White.copy(alpha = .78f), maxLines = 1, minSize = 11.sp,
-            )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LuxeIcon(Icons.Scale, 18.dp, c.acc)
+            Lab(stringResource(R.string.scale_l_yield))
         }
-        val hand = stringResource(R.string.scale_by_hand)
-        Box(
-            Modifier.align(Alignment.TopEnd).padding(8.dp).size(40.dp).clip(CircleShape).press(onClick = onByHand)
-                .background(Color.White.copy(alpha = .14f)).semantics { contentDescription = hand },
-            contentAlignment = Alignment.Center,
-        ) { LuxeIcon(Icons.Edit, 17.dp, Color.White) }
+        H(stringResource(R.string.scale_after), 20.sp, Modifier.padding(top = 10.dp), maxLines = 2, minSize = 16.sp)
+        Txt(stringResource(R.string.scale_after_d), Modifier.padding(top = 6.dp).weight(1f), size = 15.sp, lineHeight = 20.sp, color = c.soft, minSize = 14.sp)
+        Ghost(stringResource(R.string.scale_by_hand), Modifier.fillMaxWidth(), height = 44.dp, icon = Icons.Edit, onClick = onByHand)
     }
 }
 

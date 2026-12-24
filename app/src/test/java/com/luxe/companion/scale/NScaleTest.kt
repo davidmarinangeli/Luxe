@@ -16,7 +16,7 @@ class NScaleTest {
     private fun bytes(l: Line) = l.text.substringAfter(' ').chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 
     @Test fun everyWeightReadOffTheDisplay() {
-        var last: NScale.Reading? = null
+        var last: ScaleReading? = null
         var grams = 0
         for (l in lines) when (l.what) {
             "NOTIFY" -> last = NScale.parse(bytes(l)).also { assertNotNull(l.text, it) }

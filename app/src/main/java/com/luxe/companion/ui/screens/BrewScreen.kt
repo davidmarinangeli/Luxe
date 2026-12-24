@@ -219,11 +219,10 @@ fun BrewScreen(
         step == 6 && dripsSelf -> WeighTask.Cup
         else -> null
     }
-    Weighing(hub, task, teach = asksEmpty || (step == 6 && settings[LuxeViewModel.taughtKey(WeighTask.Cup)].isNullOrEmpty())) { event, grams ->
+    Weighing(hub, task, teach = asksEmpty || (step == 6 && hub.cup.cupG == null)) { event, grams ->
         when {
             event == Weigher.Event.SETTLED && step == 1 -> drink.basket?.let { vm.emptyWeighed(it, grams) }
             event == Weigher.Event.SETTLED && step == GRIND_STEP -> { vm.weighedDose(drink, grams); drink.basket?.let { vm.emptyFits(it, true) } }
-            event == Weigher.Event.SETTLED -> vm.put(LuxeViewModel.taughtKey(WeighTask.Cup), "1")
             // Both hands are busy: taking the portafilter away is the "next".
             step < TAMP_STEP -> step++
         }
@@ -284,6 +283,8 @@ fun BrewScreen(
         }
         onDispose { if (onBrewStep) vm.stopProbe("brew") }
     }
+    // A new coffee, maybe another cup: the last step asks for the empty one again.
+    LaunchedEffect(onBrewStep) { if (!onBrewStep && vm.phase != TimerPhase.RUNNING) hub.setCup(null) }
     LaunchedEffect(onBrewStep, vm.phase) {
         if (onBrewStep && vm.phase == TimerPhase.RUNNING && vm.heard) {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -380,7 +381,7 @@ fun BrewScreen(
                     }
                 } else null,
                 ear = when (step) {
-                    GRIND_STEP -> { { if (weighing && !vm.grinding) ScaleRow(hub) else GrindEar(vm) } }
+                    GRIND_STEP -> { { if (weighing && !vm.grinding && empties.isNotEmpty()) ScaleRow(hub) else GrindEar(vm) } }
                     last -> { { if (weighing && hub.cup.cupG == null) ScaleRow(hub) else PumpEar(vm) } }
                     1 -> if (weighing && asksEmpty) { { ScaleRow(hub) } } else null
                     else -> null
@@ -716,9 +717,9 @@ private fun StepText(
             start = 16.dp,
             top = if (controls != null) 12.dp else 14.dp,
             end = 18.dp,
-            bottom = if (controls != null) 14.dp else 18.dp,
+            bottom = if (controls != null || display != null) 14.dp else 18.dp,
         ),
-        verticalArrangement = Arrangement.spacedBy(if (controls != null) 8.dp else 12.dp),
+        verticalArrangement = Arrangement.spacedBy(if (display != null) 6.dp else if (controls != null) 8.dp else 12.dp),
     ) {
         Row(
             Modifier.padding(end = endPad),
@@ -743,7 +744,7 @@ private fun StepText(
             Txt(
                 markBold(d), Modifier.fillMaxWidth(),
                 size = if (controls != null) 15.sp else 18.sp,
-                lineHeight = if (controls != null) 1.3.em else 1.38.em,
+                lineHeight = if (controls != null || display != null) 1.25.em else 1.38.em,
                 color = c.soft,
                 minSize = if (controls != null) 12.sp else 14.sp,
             )

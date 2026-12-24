@@ -58,6 +58,7 @@ import com.luxe.companion.scale.ScaleCheck
 import com.luxe.companion.scale.ScaleCheck.Stage
 import com.luxe.companion.scale.ScaleCheck.Why
 import com.luxe.companion.scale.ScaleLink
+import com.luxe.companion.scale.Timemore
 import com.luxe.companion.ui.components.Clip
 import com.luxe.companion.ui.components.Cta
 import com.luxe.companion.ui.components.Ghost
@@ -83,7 +84,7 @@ private const val PATIENCE_MS = 12_000L
  * question and its answers. It ends with the scale paired, or with a report that may get it supported.
  */
 @Composable
-internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, onDone: () -> Unit) {
+internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, mail: String = Support.MAIL, onDone: () -> Unit) {
     val c = LocalLuxe.current
     val ctx = LocalContext.current
     BackHandler(onBack = onDone)
@@ -106,8 +107,10 @@ internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, on
     // A report opens in the browser; the dock has none, so another phone reads it from a code.
     var code by remember { mutableStateOf(false) }
     LaunchedEffect(check.stage) { code = false }
+    fun ask(messages: Int) = check.run { if (mail.isEmpty()) report(BuildConfig.VERSION_NAME, messages) else mail(mail, BuildConfig.VERSION_NAME, messages) }
     fun send() {
-        if (Kiosk.isOwner(ctx) || !Support.openInBrowser(ctx, check.report(BuildConfig.VERSION_NAME, 20))) code = true
+        val sent = !Kiosk.isOwner(ctx) && if (mail.isEmpty()) Support.openInBrowser(ctx, ask(20)) else Support.openMail(ctx, ask(20))
+        if (!sent) code = true
     }
 
     val name = check.picked?.name.orEmpty()
@@ -117,7 +120,7 @@ internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, on
             when {
                 check.stage == Stage.COMPARE -> LiveNumber(check)
                 check.stage == Stage.WORKS -> OkMark(132.dp)
-                code -> QrCode(check.report(BuildConfig.VERSION_NAME, 6), 270.dp)
+                code -> QrCode(ask(6), 270.dp)
                 else -> Clip(
                     "scale_cup", LocalMachineProfile.current.model, 600f, 600f, playing = check.stage != Stage.NOT_YET,
                     modifier = Modifier.fillMaxSize(), dim = if (check.stage == Stage.NOT_YET) .55f else 0f,
@@ -189,12 +192,20 @@ internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, on
                         }
                         Stage.COMPARE -> {
                             val unit = check.reading?.grams == null
-                            Words(stringResource(R.string.sg_same), stringResource(if (unit) R.string.scale_unit else R.string.sg_same_d), unit)
-                            Spacer(Modifier.weight(1f))
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Ghost(stringResource(R.string.sg_no), Modifier.width(120.dp), height = 56.dp, enabled = check.comparable) { check.same(false) }
-                                Cta(stringResource(R.string.sg_yes), Modifier.weight(1f), enabled = check.comparable) {
-                                    check.same(true)?.let { vm.put(LuxeViewModel.SCALE_ADDRESS, it) }
+                            // A scale with no display of its own can only be asked for a number that makes sense.
+                            val blind = Timemore.hasNoDisplay(name)
+                            // 0 on both sides proves nothing: no question, and no buttons, until something is on it (owner, 2026-12-24).
+                            if (unit || !check.loaded) Words(
+                                stringResource(R.string.sg_put),
+                                stringResource(if (unit) R.string.scale_unit else if (blind) R.string.sg_put_known else R.string.sg_put_d), unit,
+                            ) else {
+                                Words(stringResource(if (blind) R.string.sg_sense else R.string.sg_same), stringResource(if (blind) R.string.sg_sense_d else R.string.sg_same_d))
+                                Spacer(Modifier.weight(1f))
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Ghost(stringResource(R.string.sg_no), Modifier.width(120.dp), height = 56.dp) { check.same(false) }
+                                    Cta(stringResource(if (blind) R.string.sg_sense_yes else R.string.sg_yes), Modifier.weight(1f)) {
+                                        check.same(true)?.let { vm.put(LuxeViewModel.SCALE_ADDRESS, it) }
+                                    }
                                 }
                             }
                         }
@@ -209,7 +220,7 @@ internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, on
                                 stringResource(if (busy) R.string.sg_refused else R.string.sg_not),
                                 stringResource(
                                     when (check.why) {
-                                        Why.REFUSED -> R.string.sg_refused_d
+                                        Why.REFUSED -> if (Timemore.isScale(name)) R.string.sg_refused_pair else R.string.sg_refused_d
                                         Why.SILENT -> R.string.sg_silent_d
                                         Why.OTHER -> R.string.sg_other_d
                                         Why.WRONG -> R.string.sg_wrong_d
@@ -218,7 +229,7 @@ internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, on
                                 ),
                             )
                             if (!busy) Txt(
-                                stringResource(if (code) R.string.sg_report_qr else R.string.sg_report_d),
+                                stringResource(if (mail.isEmpty()) { if (code) R.string.sg_report_qr else R.string.sg_report_d } else if (code) R.string.sg_mail_qr else R.string.sg_mail_d),
                                 Modifier.padding(top = 14.dp), size = 15.sp, lineHeight = 21.sp, color = if (code) c.acc else c.mute,
                             )
                             Spacer(Modifier.weight(1f))
@@ -226,7 +237,7 @@ internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, on
                                 if (busy || code) Cta(stringResource(if (busy) R.string.gem_retry else R.string.rc_done), Modifier.weight(1f)) { if (busy) search() else onDone() }
                                 else {
                                     LinkAction(stringResource(R.string.gem_retry), arrow = false) { search() }
-                                    Cta(stringResource(R.string.sg_report), Modifier.weight(1f)) { send() }
+                                    Cta(stringResource(if (mail.isEmpty()) R.string.sg_report else R.string.sg_mail), Modifier.weight(1f)) { send() }
                                 }
                             }
                         }

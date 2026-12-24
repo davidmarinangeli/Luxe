@@ -206,7 +206,7 @@ class Weigher(val task: WeighTask) {
  * mostly it does not, and the cup weighed empty is taken off afterwards ([WeighTask.Yield]).
  */
 class CupMeter {
-    /** The empty cup, from the last [WeighTask.Cup]: kept from one shot to the next. */
+    /** The empty cup, from the last [WeighTask.Cup]: for this shot only. */
     var cupG: Double? = null
     /** Something stood on the scale when the shot began: the cup, or anything left there. */
     var under = false

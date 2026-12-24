@@ -31,7 +31,7 @@ class ScaleLink(private val context: Context, private val listener: Listener) {
     interface Listener {
         fun onConnected()
         fun onGone()
-        fun onBytes(bytes: ByteArray)
+        fun onReading(r: ScaleReading)
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -40,6 +40,8 @@ class ScaleLink(private val context: Context, private val listener: Listener) {
     private var scanning = false
     private var address: String? = null
     private var up = false
+    private var kind: ScaleKind? = null
+    private var reader: ScaleReader? = null
 
     val bluetoothOn get() = runCatching { adapter?.isEnabled == true }.getOrDefault(false)
 
@@ -118,6 +120,15 @@ class ScaleLink(private val context: Context, private val listener: Listener) {
         connect(r.device.address, auto = false)
     }
 
+    private fun subscribe(g: BluetoothGatt, k: ScaleKind) {
+        val c = g.getService(k.service)?.getCharacteristic(k.notify)
+        val d = c?.getDescriptor(CCCD) ?: return
+        g.setCharacteristicNotification(c, true)
+        val value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+        @Suppress("DEPRECATION")
+        if (Build.VERSION.SDK_INT >= 33) g.writeDescriptor(d, value) else { d.value = value; g.writeDescriptor(d) }
+    }
+
     private val callback = object : BluetoothGattCallback() {
         private fun on(g: BluetoothGatt, block: () -> Unit) { main.post { if (g === gatt) block() } }
 
@@ -135,21 +146,19 @@ class ScaleLink(private val context: Context, private val listener: Listener) {
         }
 
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) = on(g) {
-            val c = g.getService(NScale.SERVICE)?.getCharacteristic(NScale.NOTIFY)
-            val d = c?.getDescriptor(CCCD)
-            if (c == null || d == null) { drop(); main.postDelayed(::await, 5000); return@on }
-            g.setCharacteristicNotification(c, true)
-            val value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-            @Suppress("DEPRECATION")
-            if (Build.VERSION.SDK_INT >= 33) g.writeDescriptor(d, value) else { d.value = value; g.writeDescriptor(d) }
+            val k = ScaleKind.entries.firstOrNull { g.getService(it.service)?.getCharacteristic(it.notify)?.getDescriptor(CCCD) != null }
+            if (k == null) { drop(); main.postDelayed(::await, 5000); return@on }
+            kind = k
+            reader = k.reader()
+            bondFirst(main, g.device, k) { if (g === gatt) subscribe(g, k) }
         }
 
         override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) = on(g) {
-            if (status == BluetoothGatt.GATT_SUCCESS) { up = true; listener.onConnected() }
+            if (status == BluetoothGatt.GATT_SUCCESS) { up = true; kind?.let { sayHello(g, it) }; listener.onConnected() }
         }
 
         override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray) =
-            on(g) { if (up) listener.onBytes(value) }
+            on(g) { if (up) reader?.read(value)?.forEach(listener::onReading) }
 
         @Deprecated("Android 12 and older")
         override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic) {
@@ -165,4 +174,29 @@ class ScaleLink(private val context: Context, private val listener: Listener) {
         val PERMISSIONS: Array<String> = if (Build.VERSION.SDK_INT >= 31) arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
         else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
     }
+}
+
+/** Pairs with a scale that asks for it, then goes on ([then]); also after [BOND_MS], as some phones pair by themselves later. */
+@SuppressLint("MissingPermission")
+internal fun bondFirst(main: Handler, device: BluetoothDevice, kind: ScaleKind?, then: () -> Unit) {
+    if (kind?.bonds != true || device.bondState == BluetoothDevice.BOND_BONDED) return then()
+    runCatching { device.createBond() }
+    var waited = 0L
+    fun look() {
+        waited += 300
+        if (device.bondState == BluetoothDevice.BOND_BONDED || waited >= BOND_MS) then() else main.postDelayed(::look, 300)
+    }
+    main.postDelayed(::look, 300)
+}
+
+private const val BOND_MS = 15_000L
+
+/** What a scale wants to hear once it is listened to ("weigh in grams"). */
+@SuppressLint("MissingPermission")
+internal fun sayHello(g: BluetoothGatt, k: ScaleKind) {
+    val c = k.write?.let { g.getService(k.service)?.getCharacteristic(it) } ?: return
+    val hello = k.hello ?: return
+    val type = BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
+    @Suppress("DEPRECATION")
+    if (Build.VERSION.SDK_INT >= 33) g.writeCharacteristic(c, hello, type) else { c.writeType = type; c.value = hello; g.writeCharacteristic(c) }
 }
