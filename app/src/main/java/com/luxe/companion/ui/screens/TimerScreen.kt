@@ -280,7 +280,7 @@ fun TimerScreen(
                 label = "cup",
             ) { card ->
                 when (card) {
-                    0 -> WeighCard(hub.cup.cupG ?: 0.0, Modifier.fillMaxSize()) { byHand = true }
+                    0 -> WeighCard(Modifier.fillMaxSize()) { byHand = true }
                     1 -> CupCard(vm.yieldMl, vm.shotFlow(), vm.usualYieldG, vm.doseG.takeIf { vm.doseTouched }, Modifier.fillMaxSize().press { byHand = true }, shown = true)
                     else -> YieldCard(vm, target, vm.usualYieldG, Modifier.fillMaxSize()) { typing = it }
                 }

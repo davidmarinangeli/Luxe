@@ -126,6 +126,7 @@ class ScaleScreenShots {
                             Box(Modifier.weight(1f).fillMaxHeight().padding(start = 10.dp, top = 16.dp, end = 20.dp, bottom = 16.dp)) {
                                 key(screen) {
                                     when (screen) {
+                                        "home" -> com.luxe.companion.ui.screens.MainScreen(vm, {}, {}, {})
                                         "empty" -> BrewScreen(vm, single, {}, {}, startStep = 1)
                                         "dose" -> BrewScreen(vm, single, {}, {}, startStep = 2)
                                         "cup" -> BrewScreen(vm, single, {}, {}, startStep = 6)
@@ -145,7 +146,7 @@ class ScaleScreenShots {
         for (l in listOf(false, true)) {
             light = l
             rule.runOnUiThread { hub.pretend(false); vm.scaleForget(); vm.put("scale.taught.cup", ""); vm.put("scale.taught.glass", ""); vm.resetTimer() }
-            screen = "dose"; settle(3000)
+            screen = "home"; settle(3000)
             rule.runOnUiThread { hub.pretend(true) }
             settle(500); shot("01_island")
             settle(3500); shot("02_led")

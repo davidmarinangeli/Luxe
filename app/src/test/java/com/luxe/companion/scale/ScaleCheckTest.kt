@@ -28,7 +28,7 @@ class ScaleCheckTest {
         assertEquals(listOf("scan", "BB"), asked)
         check.frame(ScaleKind.HUAJUN.channel, weight(0))
         assertEquals(Stage.COMPARE, check.stage)
-        assertFalse("an empty scale proves nothing", check.comparable)
+        assertFalse("an empty scale proves nothing", check.comparable || check.loaded)
         check.frame(ScaleKind.HUAJUN.channel, weight(2140, still = false))
         assertFalse(check.comparable)
         check.frame(ScaleKind.HUAJUN.channel, weight(2140))

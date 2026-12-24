@@ -1602,7 +1602,7 @@
     <string name="scale_lost">Scale disconnected</string>
     <string name="scale_unit">Set the scale to grams (UNIT)</string>
     <string name="scale_r_empty">Put the empty portafilter on</string>
-    <string name="scale_r_dose">Put the full portafilter on</string>
+    <string name="scale_r_dose">Ground? Weigh the portafilter</string>
     <string name="scale_r_jug">Put the empty jug on</string>
     <string name="scale_r_glass">Put the glass on</string>
     <string name="scale_r_cup">Put the empty cup on</string>
@@ -1616,9 +1616,16 @@
     <string name="scale_set_bt">Turn Bluetooth on</string>
     <string name="scale_set_loc">Turn location on: this Android needs it to find the scale</string>
     <string name="scale_set_demo">Pretend scale (test build)</string>
-    <string name="scale_after">Weigh the cup</string>
-    <string name="scale_after_d">I take off the empty cup: %1$s g</string>
+    <string name="scale_after">Put the full cup on the scale</string>
+    <string name="scale_after_d">You\'ll see just the coffee.</string>
     <string name="scale_by_hand">Type the grams</string>
+    <string name="sg_put">Put something on the scale</string>
+    <string name="sg_put_d">A cup will do. Then we compare the two numbers.</string>
+    <string name="sg_put_known">Something whose weight you know, for example a pack still sealed.</string>
+    <string name="scale_w_empty">Before grinding · first time only</string>
+    <string name="scale_w_dose">After grinding</string>
+    <string name="scale_w_cup">Last step · before the shot</string>
+    <string name="scale_w_yield">After the shot</string>
     <string name="scale_unknown_cup">This does not look like the same cup. Weigh it empty before the next shot.</string>
     <string name="scale_funnel_on">Put the funnel on</string>
     <string name="scale_funnel_off">Take the funnel off</string>
@@ -1637,7 +1644,7 @@
     <string name="sg_trying">Trying %1$s</string>
     <string name="sg_trying_d">Put something on it in the meantime.</string>
     <string name="sg_same">Is it the same number?</string>
-    <string name="sg_same_d">Put something on the scale and compare with its display.</string>
+    <string name="sg_same_d">Compare it with the scale\'s display.</string>
     <string name="sg_yes">Yes, the same</string>
     <string name="sg_no">No</string>
     <string name="sg_works">It works</string>
@@ -1652,7 +1659,7 @@
     <string name="sg_report_d">It opens a public page on GitHub with the scale\'s name and messages. It may be enough to add it.</string>
     <string name="sg_report_qr">Scan the code with another phone: it opens a public page on GitHub with the scale\'s name and messages.</string>
     <string name="sg_sense">Does the number make sense?</string>
-    <string name="sg_sense_d">This scale has no display: put something on it whose weight you know, for example a pack still sealed.</string>
+    <string name="sg_sense_d">This scale has no display, so only you can tell.</string>
     <string name="sg_sense_yes">Yes, it does</string>
     <string name="sg_refused_pair">Hold the button of %1$s until its light blinks fast, so it forgets the last phone. Then try again.</string>
     <string name="sg_mail">Ask by email</string>

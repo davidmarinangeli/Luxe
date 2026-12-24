@@ -1602,7 +1602,7 @@
     <string name="scale_lost">Balança desligada</string>
     <string name="scale_unit">Põe a balança em gramas (UNIT)</string>
     <string name="scale_r_empty">Põe o porta-filtro vazio</string>
-    <string name="scale_r_dose">Põe o porta-filtro cheio</string>
+    <string name="scale_r_dose">Moído? Pesa o porta-filtro</string>
     <string name="scale_r_jug">Põe o jarro vazio</string>
     <string name="scale_r_glass">Põe o copo</string>
     <string name="scale_r_cup">Põe a chávena vazia</string>
@@ -1616,9 +1616,16 @@
     <string name="scale_set_bt">Ativa o Bluetooth</string>
     <string name="scale_set_loc">Ativa a localização: este Android precisa dela para encontrar a balança</string>
     <string name="scale_set_demo">Balança simulada (versão de teste)</string>
-    <string name="scale_after">Pesa a chávena</string>
-    <string name="scale_after_d">Eu desconto a chávena vazia: %1$s g</string>
+    <string name="scale_after">Põe a chávena cheia na balança</string>
+    <string name="scale_after_d">Vais ver só o peso do café.</string>
     <string name="scale_by_hand">Escrever os gramas</string>
+    <string name="sg_put">Põe algo na balança</string>
+    <string name="sg_put_d">Uma chávena serve. Depois comparamos os dois números.</string>
+    <string name="sg_put_known">Algo cujo peso conheças, por exemplo uma embalagem ainda fechada.</string>
+    <string name="scale_w_empty">Antes de moer · só na primeira vez</string>
+    <string name="scale_w_dose">Depois de moer</string>
+    <string name="scale_w_cup">Último passo · antes do shot</string>
+    <string name="scale_w_yield">Depois do shot</string>
     <string name="scale_unknown_cup">Não parece a mesma chávena. Pesa-a vazia antes do próximo shot.</string>
     <string name="scale_funnel_on">Põe o funil</string>
     <string name="scale_funnel_off">Tira o funil</string>
@@ -1637,7 +1644,7 @@
     <string name="sg_trying">A experimentar %1$s</string>
     <string name="sg_trying_d">Entretanto, põe algo em cima.</string>
     <string name="sg_same">É o mesmo número?</string>
-    <string name="sg_same_d">Põe algo na balança e compara com o ecrã dela.</string>
+    <string name="sg_same_d">Compara-o com o ecrã da balança.</string>
     <string name="sg_yes">Sim, é igual</string>
     <string name="sg_no">Não</string>
     <string name="sg_works">Funciona</string>
@@ -1652,7 +1659,7 @@
     <string name="sg_report_d">Abre uma página pública no GitHub com o nome e as mensagens da balança. Pode bastar para a adicionar.</string>
     <string name="sg_report_qr">Lê o código com outro telemóvel: abre uma página pública no GitHub com o nome e as mensagens da balança.</string>
     <string name="sg_sense">O número faz sentido?</string>
-    <string name="sg_sense_d">Esta balança não tem ecrã: ponha em cima algo cujo peso conheça, por exemplo uma embalagem ainda fechada.</string>
+    <string name="sg_sense_d">Esta balança não tem ecrã: só tu podes dizer.</string>
     <string name="sg_sense_yes">Sim, faz</string>
     <string name="sg_refused_pair">Mantenha premido o botão de %1$s até a luz piscar depressa, para esquecer o último telemóvel. Depois tente de novo.</string>
     <string name="sg_mail">Pedir por email</string>

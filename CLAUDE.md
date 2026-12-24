@@ -404,8 +404,9 @@ everything is still open.
   with the funnel and without. A dose that fits neither is never shown: "Metti / Togli l'imbuto", and doing it teaches the other weight
   (`Weigher.learned`); `scale.again.<basket>` makes step 1 ask again after one that stayed unknown. The glass / jug is the first still weight. Brew step 1 empty portafilter,
   2 dose (lifting it after the tick goes on), 6 empty cup (this shot only). After the shot (owner, 2026-12-22: the scale
-  does not fit under the machine) `WeighCard` takes the yield card's place, shakes every 3.4 s and plays the clip until the full cup is weighed;
-  its pencil opens the manual stepper. More coffee than `WeighTask.Yield.maxG` = another cup, so no number. Where a scale does fit, coffee
+  does not fit under the machine) `WeighCard` (a plain glass card with the app's breathing amber halo; owner, 2026-12-24: the shaking clip was "not in the design system")
+  takes the yield card's place until the full cup is weighed; "Scrivi i grammi" opens the manual stepper. A full-screen request says which moment it
+  belongs to (`scale_w_*`). While pairing, 0 g is never compared: first "put something on", without buttons. More coffee than `WeighTask.Yield.maxG` = another cup, so no number. Where a scale does fit, coffee
   landing on it (`CupMeter.pouring`) switches the timer to live grams. Recipes: `RStep.weigh` / `weighOf`. A 3D clip (`tools/scale-video`, Blender, modelled after Ninja's ES601 photos, no wordmark) explains each kind once
   (`scale.taught.*`), a tap on the row shows it again. Never for guests. `-Ptwin` has a pretend scale in Settings (`scale.demo`).
   Checks `WeigherTest`, `ScaleCheckTest`, renders `ScaleScreenShots`. First real test

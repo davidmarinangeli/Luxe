@@ -194,12 +194,18 @@ internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, ma
                             val unit = check.reading?.grams == null
                             // A scale with no display of its own can only be asked for a number that makes sense.
                             val blind = Timemore.hasNoDisplay(name)
-                            Words(stringResource(if (blind) R.string.sg_sense else R.string.sg_same), stringResource(if (unit) R.string.scale_unit else if (blind) R.string.sg_sense_d else R.string.sg_same_d), unit)
-                            Spacer(Modifier.weight(1f))
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Ghost(stringResource(R.string.sg_no), Modifier.width(120.dp), height = 56.dp, enabled = check.comparable) { check.same(false) }
-                                Cta(stringResource(if (blind) R.string.sg_sense_yes else R.string.sg_yes), Modifier.weight(1f), enabled = check.comparable) {
-                                    check.same(true)?.let { vm.put(LuxeViewModel.SCALE_ADDRESS, it) }
+                            // 0 on both sides proves nothing: no question, and no buttons, until something is on it (owner, 2026-12-24).
+                            if (unit || !check.loaded) Words(
+                                stringResource(R.string.sg_put),
+                                stringResource(if (unit) R.string.scale_unit else if (blind) R.string.sg_put_known else R.string.sg_put_d), unit,
+                            ) else {
+                                Words(stringResource(if (blind) R.string.sg_sense else R.string.sg_same), stringResource(if (blind) R.string.sg_sense_d else R.string.sg_same_d))
+                                Spacer(Modifier.weight(1f))
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Ghost(stringResource(R.string.sg_no), Modifier.width(120.dp), height = 56.dp) { check.same(false) }
+                                    Cta(stringResource(if (blind) R.string.sg_sense_yes else R.string.sg_yes), Modifier.weight(1f)) {
+                                        check.same(true)?.let { vm.put(LuxeViewModel.SCALE_ADDRESS, it) }
+                                    }
                                 }
                             }
                         }

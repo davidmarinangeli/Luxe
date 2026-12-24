@@ -1602,7 +1602,7 @@
     <string name="scale_lost">Bilancia scollegata</string>
     <string name="scale_unit">Imposta la bilancia in grammi (UNIT)</string>
     <string name="scale_r_empty">Appoggia il portafiltro vuoto</string>
-    <string name="scale_r_dose">Appoggia il portafiltro pieno</string>
+    <string name="scale_r_dose">Macinato? Pesa il portafiltro</string>
     <string name="scale_r_jug">Appoggia la lattiera vuota</string>
     <string name="scale_r_glass">Appoggia il bicchiere</string>
     <string name="scale_r_cup">Appoggia la tazza vuota</string>
@@ -1616,9 +1616,16 @@
     <string name="scale_set_bt">Attiva il Bluetooth</string>
     <string name="scale_set_loc">Attiva la posizione: su questo Android serve per trovare la bilancia</string>
     <string name="scale_set_demo">Bilancia finta (versione di prova)</string>
-    <string name="scale_after">Pesa la tazza</string>
-    <string name="scale_after_d">Tolgo io la tazza vuota: %1$s g</string>
-    <string name="scale_by_hand">Scrivi i grammi a mano</string>
+    <string name="scale_after">Metti la tazza piena sulla bilancia</string>
+    <string name="scale_after_d">Vedrai solo il peso del caffè.</string>
+    <string name="scale_by_hand">Scrivi i grammi</string>
+    <string name="sg_put">Appoggia qualcosa sulla bilancia</string>
+    <string name="sg_put_d">Va bene una tazza. Poi confrontiamo i due numeri.</string>
+    <string name="sg_put_known">Qualcosa di cui sai il peso, per esempio una confezione ancora chiusa.</string>
+    <string name="scale_w_empty">Prima di macinare · solo la prima volta</string>
+    <string name="scale_w_dose">Dopo la macinatura</string>
+    <string name="scale_w_cup">Ultimo passo · prima dello shot</string>
+    <string name="scale_w_yield">Dopo lo shot</string>
     <string name="scale_unknown_cup">Non sembra la tazza di prima. Pesala vuota prima del prossimo shot.</string>
     <string name="scale_funnel_on">Metti l\'imbuto</string>
     <string name="scale_funnel_off">Togli l\'imbuto</string>
@@ -1637,7 +1644,7 @@
     <string name="sg_trying">Provo con %1$s</string>
     <string name="sg_trying_d">Intanto appoggiaci sopra qualcosa.</string>
     <string name="sg_same">È lo stesso numero?</string>
-    <string name="sg_same_d">Appoggia qualcosa sulla bilancia e confronta con il suo display.</string>
+    <string name="sg_same_d">Confrontalo con il display della bilancia.</string>
     <string name="sg_yes">Sì, è uguale</string>
     <string name="sg_no">No</string>
     <string name="sg_works">Funziona</string>
@@ -1652,7 +1659,7 @@
     <string name="sg_report_d">Apre una pagina pubblica su GitHub con il nome e i messaggi della bilancia. Può bastare per aggiungerla.</string>
     <string name="sg_report_qr">Inquadra il codice con un altro telefono: apre una pagina pubblica su GitHub con il nome e i messaggi della bilancia.</string>
     <string name="sg_sense">Il numero ha senso?</string>
-    <string name="sg_sense_d">Questa bilancia non ha un display: appoggiaci qualcosa di cui sai il peso, per esempio una confezione ancora chiusa.</string>
+    <string name="sg_sense_d">Questa bilancia non ha un display: puoi dirlo solo tu.</string>
     <string name="sg_sense_yes">Sì, ha senso</string>
     <string name="sg_refused_pair">Tieni premuto il tasto di %1$s finché la luce lampeggia veloce, così dimentica l\'ultimo telefono. Poi riprova.</string>
     <string name="sg_mail">Chiedila per email</string>

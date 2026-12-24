@@ -104,6 +104,9 @@ class ScaleCheck(private val radio: Radio) {
     /** Connected for long enough and still no weight. */
     fun waited() { if (stage == Stage.TRYING) no(if (said.isEmpty()) Why.SILENT else Why.OTHER) }
 
+    /** Something is on it, maybe still settling: only now is there a number to ask about. */
+    val loaded get() = (reading?.grams ?: 0.0) >= 3
+
     /** There is something on it and it stands still: the moment to compare. */
     val comparable get() = reading?.let { it.still && (it.grams ?: 0.0) >= 3 } == true
 

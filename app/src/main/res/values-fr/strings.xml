@@ -1602,7 +1602,7 @@
     <string name="scale_lost">Balance déconnectée</string>
     <string name="scale_unit">Réglez la balance en grammes (UNIT)</string>
     <string name="scale_r_empty">Posez le porte-filtre vide</string>
-    <string name="scale_r_dose">Posez le porte-filtre plein</string>
+    <string name="scale_r_dose">Moulu ? Pesez le porte-filtre</string>
     <string name="scale_r_jug">Posez le pichet vide</string>
     <string name="scale_r_glass">Posez le verre</string>
     <string name="scale_r_cup">Posez la tasse vide</string>
@@ -1616,9 +1616,16 @@
     <string name="scale_set_bt">Activez le Bluetooth</string>
     <string name="scale_set_loc">Activez la position : cet Android en a besoin pour trouver la balance</string>
     <string name="scale_set_demo">Balance simulée (version de test)</string>
-    <string name="scale_after">Pesez la tasse</string>
-    <string name="scale_after_d">Je retire la tasse vide : %1$s g</string>
+    <string name="scale_after">Posez la tasse pleine sur la balance</string>
+    <string name="scale_after_d">Vous verrez seulement le café.</string>
     <string name="scale_by_hand">Saisir les grammes</string>
+    <string name="sg_put">Posez quelque chose sur la balance</string>
+    <string name="sg_put_d">Une tasse suffit. Ensuite, on compare les deux nombres.</string>
+    <string name="sg_put_known">Quelque chose dont vous connaissez le poids, par exemple un paquet encore fermé.</string>
+    <string name="scale_w_empty">Avant la mouture · la première fois</string>
+    <string name="scale_w_dose">Après la mouture</string>
+    <string name="scale_w_cup">Dernière étape · avant le shot</string>
+    <string name="scale_w_yield">Après le shot</string>
     <string name="scale_unknown_cup">Ce n\'est pas la même tasse, semble-t-il. Pesez-la vide avant la prochaine extraction.</string>
     <string name="scale_funnel_on">Mettez l\'entonnoir</string>
     <string name="scale_funnel_off">Retirez l\'entonnoir</string>
@@ -1637,7 +1644,7 @@
     <string name="sg_trying">Essai de %1$s</string>
     <string name="sg_trying_d">En attendant, posez quelque chose dessus.</string>
     <string name="sg_same">Est-ce le même nombre ?</string>
-    <string name="sg_same_d">Posez quelque chose sur la balance et comparez avec son écran.</string>
+    <string name="sg_same_d">Comparez-le avec l\'écran de la balance.</string>
     <string name="sg_yes">Oui, le même</string>
     <string name="sg_no">Non</string>
     <string name="sg_works">Elle fonctionne</string>
@@ -1652,7 +1659,7 @@
     <string name="sg_report_d">Ouvre une page publique sur GitHub avec le nom et les messages de la balance. Cela peut suffire pour l\'ajouter.</string>
     <string name="sg_report_qr">Scannez le code avec un autre téléphone : il ouvre une page publique sur GitHub avec le nom et les messages de la balance.</string>
     <string name="sg_sense">Le nombre est-il plausible ?</string>
-    <string name="sg_sense_d">Cette balance n\'a pas d\'écran : posez dessus quelque chose dont vous connaissez le poids, par exemple un paquet encore fermé.</string>
+    <string name="sg_sense_d">Cette balance n\'a pas d\'écran : à vous de juger.</string>
     <string name="sg_sense_yes">Oui, plausible</string>
     <string name="sg_refused_pair">Maintenez le bouton de %1$s jusqu\'à ce que son voyant clignote vite, pour qu\'elle oublie le dernier téléphone. Puis réessayez.</string>
     <string name="sg_mail">Demander par e-mail</string>

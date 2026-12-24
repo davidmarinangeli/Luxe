@@ -381,7 +381,7 @@ fun BrewScreen(
                     }
                 } else null,
                 ear = when (step) {
-                    GRIND_STEP -> { { if (weighing && !vm.grinding) ScaleRow(hub) else GrindEar(vm) } }
+                    GRIND_STEP -> { { if (weighing && !vm.grinding && empties.isNotEmpty()) ScaleRow(hub) else GrindEar(vm) } }
                     last -> { { if (weighing && hub.cup.cupG == null) ScaleRow(hub) else PumpEar(vm) } }
                     1 -> if (weighing && asksEmpty) { { ScaleRow(hub) } } else null
                     else -> null
@@ -717,9 +717,9 @@ private fun StepText(
             start = 16.dp,
             top = if (controls != null) 12.dp else 14.dp,
             end = 18.dp,
-            bottom = if (controls != null) 14.dp else 18.dp,
+            bottom = if (controls != null || display != null) 14.dp else 18.dp,
         ),
-        verticalArrangement = Arrangement.spacedBy(if (controls != null) 8.dp else 12.dp),
+        verticalArrangement = Arrangement.spacedBy(if (display != null) 6.dp else if (controls != null) 8.dp else 12.dp),
     ) {
         Row(
             Modifier.padding(end = endPad),
@@ -744,7 +744,7 @@ private fun StepText(
             Txt(
                 markBold(d), Modifier.fillMaxWidth(),
                 size = if (controls != null) 15.sp else 18.sp,
-                lineHeight = if (controls != null) 1.3.em else 1.38.em,
+                lineHeight = if (controls != null || display != null) 1.25.em else 1.38.em,
                 color = c.soft,
                 minSize = if (controls != null) 12.sp else 14.sp,
             )
