@@ -89,7 +89,7 @@ jobs:
           printf 'github.repo=%s\ngithub.token=%s\ngemini.key=%s\n' "${{ github.repository }}" "$UPDATE_TOKEN" "$GEMINI_KEY" > local.properties
 
       - name: Build
-        run: ./gradlew --no-daemon assembleRelease -Pluxe.keystore="${{ steps.keys.outputs.keystore }}"
+        run: ./gradlew --no-daemon :app:assembleRelease -Pluxe.keystore="${{ steps.keys.outputs.keystore }}"
 
       - name: Check signature
         env:

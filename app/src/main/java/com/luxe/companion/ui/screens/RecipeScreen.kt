@@ -102,6 +102,11 @@ import com.luxe.companion.ui.components.BackNext
 import com.luxe.companion.ui.components.DrinkGlass
 import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
+import com.luxe.companion.ui.components.ScaleRow
+import com.luxe.companion.ui.components.Weighing
+import com.luxe.companion.ui.components.density
+import com.luxe.companion.scale.WeighTask
+import com.luxe.companion.scale.Weigher
 import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.Lab
 import com.luxe.companion.ui.components.Layer
@@ -126,7 +131,37 @@ import kotlin.math.roundToInt
 private class RStep(
     val title: String, val detail: String, val guide: Boolean = false, val froth: Boolean = false,
     val video: RecipeClip? = if (froth) RecipeClip.FROTH else null,
+    /** What this step pours, for the scale. */
+    val weigh: WeighTask.Fill? = null,
 )
+
+private fun milkG(ml: Int, inJug: Boolean) = WeighTask.Fill(WeighTask.Label.MILK, ml * WeighTask.Label.MILK.density(), inJug)
+
+/** The filter guide's "grind" step (0-based). */
+private const val FILTER_GRIND = 3
+
+/**
+ * What step [i] (0-based) weighs: what the step itself says, else the recipes' single-ingredient amounts, from their
+ * own texts. Spoonfuls and mixed glasses are left alone.
+ */
+internal fun weighOf(d: Drink, i: Int, own: WeighTask.Fill?, single: Boolean): WeighTask.Fill? {
+    if (own != null) return own
+    val milk = d.community?.milkMl?.let { if (single) it / 2 else it }
+    fun fill(l: WeighTask.Label, g: Double) = WeighTask.Fill(l, g, inJug = false)
+    return when (d.id to i) {
+        "cr_cortado" to 4, "cr_marocchino" to 5, "cr_honey_cinnamon" to 5, "cr_caramel_macchiato" to 5, "cr_cookie_butter" to 5,
+        "cr_cinnamon_dolce" to 5, "cr_flat_white_cafe" to 4, "cr_spanish_latte" to 3, "cr_oatmeal_cookie" to 3, "cr_brown_sugar" to 3,
+        "cr_pistachio_latte" to 3, "cr_iced_mocha" to 3, "cr_dirty_matcha" to 1,
+        -> milk?.let { milkG(it, inJug = false) }
+        "recipe_cold_brew_foam" to 2, "cr_salted_caramel_cold" to 3, "cr_pumpkin_cream" to 3, "cr_vanilla_sweet_cold_brew" to 3, "cr_cheesecake_foam" to 3,
+        -> WeighTask.Fill(WeighTask.Label.CREAM, 90 * WeighTask.Label.CREAM.density(), inJug = true)
+        "recipe_hot_cocoa" to 1 -> milkG(150, inJug = true)
+        "cr_espresso_tonic" to 0 -> fill(WeighTask.Label.TONIC, if (single) 100.0 else 150.0)
+        "cr_affogato" to 0 -> fill(WeighTask.Label.GELATO, 90.0)
+        "cr_cookie_butter" to 0, "cr_pistachio_latte" to 0 -> fill(WeighTask.Label.SPREAD, 15.0)
+        else -> null
+    }
+}
 
 /** Optional local step clip name and aspect ratio (`assets/clips/<model>/<name>.mp4`). */
 private enum class RecipeClip(val clipName: String, val w: Float, val h: Float) {
@@ -233,7 +268,30 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
             }
         }
     }
-    val fills = spec.layers.indices.map { i -> if (showcase) 1f else if (draining) 0f else if (pours[i] <= cur) 1f else 0f }
+    // With a scale connected, a step that asks for an amount is weighed; lifting it off moves on.
+    val hub = vm.scale
+    val weighing = hub.on && !com.luxe.companion.data.Guest.isOn(settings) && !showcase
+    val filterBasket = if (recipe.kind == DrinkKind.FILTER) (if (profile.hasLuxeBasket || !profile.isMini) Basket.LUXE else Basket.DOUBLE) else null
+    // As they were when the step opened: weighing changes them, and must not start over.
+    val empties = remember(cur) { filterBasket?.let { LuxeViewModel.empties(settings, it) }.orEmpty() }
+    val asksEmpty = remember(cur) { filterBasket != null && LuxeViewModel.asksEmpty(settings, filterBasket) }
+    val task: WeighTask? = when {
+        !weighing -> null
+        filterBasket != null && cur == 0 -> WeighTask.EmptyPortafilter.takeIf { asksEmpty }
+        filterBasket != null && cur == FILTER_GRIND -> WeighTask.Dose(empties, null)
+        else -> weighOf(recipe, cur, steps[cur].weigh, single)
+    }
+    val pouring = (task as? WeighTask.Fill)?.takeIf { !it.inJug }
+    Weighing(hub, task, teach = task != null && settings[LuxeViewModel.taughtKey(task)].isNullOrEmpty() && (task is WeighTask.Fill || cur == 0)) { event, grams ->
+        if (event == Weigher.Event.SETTLED) {
+            if (task != null) vm.put(LuxeViewModel.taughtKey(task), "1")
+            if (task == WeighTask.EmptyPortafilter) vm.emptyWeighed(filterBasket!!, grams)
+            if (task is WeighTask.Dose) { vm.put("filter.dose.${recipe.id}", grams.toString()); vm.emptyFits(filterBasket!!, true) }
+        } else if (cur < steps.lastIndex) forward()
+    }
+    val oddDose = hub.shown?.let { it.unknown && it.task is WeighTask.Dose } == true
+    LaunchedEffect(oddDose) { if (oddDose && filterBasket != null) vm.emptyFits(filterBasket, false) }
+    val fills = spec.layers.indices.map { i -> if (showcase) 1f else if (draining) 0f else if (pouring != null && pours[i] == cur) ((hub.shown?.net ?: 0.0) / pouring.targetG).toFloat().coerceIn(0f, 1f) else if (pours[i] <= cur) 1f else 0f }
     val glowAt = if (showcase || draining) -1 else pours.indices.lastOrNull { pours[it] == cur } ?: -1
 
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -365,7 +423,7 @@ fun RecipeScreen(vm: LuxeViewModel, recipe: Drink, onGuide: (Drink) -> Unit, onD
                                 onBack = if (cur > 0) { { step = cur - 1 } } else null,
                                 onGuide = { base?.let { vm.recipeFor = recipe; onGuide(it) } },
                                 onNext = ::forward,
-                                ear = if (s.froth) { { FrothEar(vm) } } else null,
+                                ear = if (s.froth) { { FrothEar(vm) } } else if (task != null) { { ScaleRow(hub) } } else null,
                             )
                             else -> UpcomingStep(i + 1, s.title) { if (showcase) showcase = false; step = i }
                         }
@@ -522,9 +580,9 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
 
     /** Fill the jug between its MIN and MAX lines (65–235 ml standard, 65–355 ml Pro XL). */
     @Composable fun jugStep(m: Int): RStep = when {
-        m < jugMin -> RStep(stringResource(R.string.rs_jug_min), stringResource(R.string.rs_jug_min_detail, m, jugMin))
-        m > jugMax -> RStep(stringResource(R.string.rs_jug_max), stringResource(if (profile.isMini) R.string.rs_jug_max_detail_mini else R.string.rs_jug_max_detail, m, jugMax))
-        else -> RStep(stringResource(R.string.rs_jug, m), stringResource(if (profile.isMini) R.string.gs_froth_jug_detail_mini else R.string.rs_jug_detail))
+        m < jugMin -> RStep(stringResource(R.string.rs_jug_min), stringResource(R.string.rs_jug_min_detail, m, jugMin), weigh = milkG(jugMin, true))
+        m > jugMax -> RStep(stringResource(R.string.rs_jug_max), stringResource(if (profile.isMini) R.string.rs_jug_max_detail_mini else R.string.rs_jug_max_detail, m, jugMax), weigh = milkG(jugMax, true))
+        else -> RStep(stringResource(R.string.rs_jug, m), stringResource(if (profile.isMini) R.string.gs_froth_jug_detail_mini else R.string.rs_jug_detail), weigh = milkG(m, true))
     }
 
     @Composable fun manualStretchRes(f: Froth): Pair<Int, Int> = when (f) {
@@ -557,6 +615,7 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
     @Composable fun pourStep(m: Int) = RStep(
         stringResource(R.string.rs_pour),
         if (m < MachineFacts.JUG_MIN_ML) stringResource(R.string.rs_pour_part, m) else stringResource(R.string.rs_pour_detail),
+        weigh = milkG(m, false),
     )
 
     d.mine?.let { m ->
@@ -568,7 +627,7 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
                     (m.cup.map { extraText(it) } + listOfNotNull(if (m.ice) stringResource(R.string.my_s_ice) else null))
                         .joinToString(" + ").replaceFirstChar { it.uppercase() } + ".",
                 )
-                MyStep.COLD_MILK_FIRST, MyStep.COLD_MILK -> RStep(stringResource(R.string.my_s_cold_milk, milkMl), stringResource(R.string.my_s_cold_milk_detail))
+                MyStep.COLD_MILK_FIRST, MyStep.COLD_MILK -> RStep(stringResource(R.string.my_s_cold_milk, milkMl), stringResource(R.string.my_s_cold_milk_detail), weigh = milkG(milkMl, false))
                 MyStep.BASKET -> RStep(
                     stringResource(R.string.rs_basket, stringResource(base!!.basket!!.nameRes).lowercase()),
                     stringResource(R.string.my_s_basket_detail, baseName),
@@ -592,7 +651,7 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
         "recipe_flat_white", "recipe_cappuccino", "recipe_latte" -> buildList {
             add(basketStep()); add(brewStep()); add(jugStep(milk!!)); add(frothStep(d.froth!!))
             val partial = milk < MachineFacts.JUG_MIN_ML
-            add(RStep(stringResource(R.string.rs_pour), if (partial) stringResource(R.string.rs_pour_part, milk) else stringResource(R.string.rs_pour_detail)))
+            add(RStep(stringResource(R.string.rs_pour), if (partial) stringResource(R.string.rs_pour_part, milk) else stringResource(R.string.rs_pour_detail), weigh = milkG(milk, false)))
         }
         "recipe_cafe_au_lait" -> listOf(
             filterBasketStep(),

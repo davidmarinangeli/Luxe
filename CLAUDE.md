@@ -375,10 +375,34 @@ everything is still open.
   the rest of the year. Static parts are bitmaps painted once off the main thread; motion stops under the shelf and with
   animations off. Owner's rules: copy confident, never needy; a low cup; the group drawn like the Ninja's own (two spouts, never
   bottomless). Renders `support,support_qr,support_july` (web `support,support_thanks,support_july`).
+- Scale lab (2026-12-22, module `:scalelab`, `docs/scale-lab.md`): "Luxe Bilancia" (`com.luxe.scalelab`), a separate APK that
+  records everything a Bluetooth scale says next to the weights read off its display and exports one text file. The scale
+  (Huajun, app SmartApple by Cannyscale, Bluetooth name `NSCALE`) went to the owner's sister; her recording gave the
+  protocol (`scale/NScale.kt`, `NScaleTest`). Never published as a GitHub release
+  (the dock updates from `releases/latest`); release.yml builds `:app:` only.
+- Scale in Luxe (2026-12-22, owner chose A "live numbers" + "the number must be the only thing you see"; `scale/`, `ui/components/ScaleUi.kt`,
+  protocol and functions in `docs/scale-lab.md`): one row in Settings → App opens "Does your scale work with Luxe?"
+  (`ScaleGuide`, rules `ScaleCheck`, radio `ScaleProbe`; owner, 2026-12-23: wanted before the release): it finds the scale, listens, has one number
+  compared with its display and only then pairs it (`scale.addr`). Any scale that speaks `NScale` passes, whatever its name; an unknown one ends
+  in a filled-in public GitHub issue (never its address; a QR where there is no browser). Until paired nothing shows. While the app is
+  in front `ScaleLink` waits for it (autoConnect + scan), on any screen. `ScaleStage` in `MainActivity` sits over everything: an
+  island drops when it connects, then stays as an amber LED; while something is weighed the number fills the screen (swells on
+  every change, tick when still), then goes back to the step's `ScaleRow`. A screen says what it wants with `Weighing(hub, WeighTask…)`.
+  No tare button: `scale.empty.<basket>` keeps the empty portafilter, asked for once per basket (owner, 2026-12-23), up to two weights:
+  with the funnel and without. A dose that fits neither is never shown: "Metti / Togli l'imbuto", and doing it teaches the other weight
+  (`Weigher.learned`); `scale.again.<basket>` makes step 1 ask again after one that stayed unknown. The glass / jug is the first still weight. Brew step 1 empty portafilter,
+  2 dose (lifting it after the tick goes on), 6 empty cup (`scale.cup`, kept between shots). After the shot (owner, 2026-12-22: the scale
+  does not fit under the machine) `WeighCard` takes the yield card's place, shakes every 3.4 s and plays the clip until the full cup is weighed;
+  its pencil opens the manual stepper. More coffee than `WeighTask.Yield.maxG` = another cup, so no number. Where a scale does fit, coffee
+  landing on it (`CupMeter.pouring`) switches the timer to live grams. Recipes: `RStep.weigh` / `weighOf`. A 3D clip (`tools/scale-video`, Blender, modelled after Ninja's ES601 photos, no wordmark) explains each kind once
+  (`scale.taught.*`), a tap on the row shows it again. Never for guests. `-Ptwin` has a pretend scale in Settings (`scale.demo`).
+  Checks `WeigherTest`, `ScaleCheckTest`, renders `ScaleScreenShots`. First real test
+  2026-12-23 (owner's phone, the Huajun): found, weight exact; the phone's Bluetooth had to be restarted once before the search ran, so the guide
+  retries a refused scan, shares a scale another app holds and says when Bluetooth is stuck. Not yet tried at the machine; not on the web.
 - Sounds (2026-12-22, owner chose the family "Acciaio" on https://claude.ai/artifact/HSSX8Qd6LHqJqoshuD2P9n; `audio/Chimes.kt`, web
   `sound.ts`): `vm.chime(Chime.X)`; on by default, setting `sound.on`, "Suoni dell'app" in Settings → App e audio, media volume. Wired:
   DIAL (each click of the grind crown), STEP (guide moved on by the grinder's or frother's ear, never on a tap), SHOT_START, SHOT_END,
-  READY (last step of a recipe or guide). SCALE_ON, STEADY, SCALE_OFF are ready for the Bluetooth scale. Synthesised by
+  READY (last step of a recipe or guide). SCALE_ON, STEADY (once per settled weight), SCALE_OFF: the Bluetooth scale (`ScaleHub.onSound`). Synthesised by
   `tools/sounds/chimes.py` (four families kept there), encoded by `build.sh`. They play while the mic listens, so a new sound must
   pass `tools/sounds/mic-check.ts` (nothing under 200 Hz, no held 4065 Hz tone, no steady treble). Checked with simulated machine noise
   only, not on the machine. Web check: `npm run check:sound`.

@@ -132,6 +132,10 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.layout.Spacer
 import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
+import com.luxe.companion.ui.components.ScaleRow
+import com.luxe.companion.ui.components.Weighing
+import com.luxe.companion.scale.WeighTask
+import com.luxe.companion.scale.Weigher
 import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.Lab
 import com.luxe.companion.ui.components.Txt
@@ -201,6 +205,33 @@ fun BrewScreen(
         if (onGrindStep && micGranted) vm.startGrindEar()
         onDispose { if (onGrindStep) vm.stopGrindEar() }
     }
+    // The scale, if one is connected: the empty portafilter at the start (the first time only), the dose after grinding, the cup before the shot.
+    val hub = vm.scale
+    val weighing = hub.on && !com.luxe.companion.data.Guest.isOn(settings) && drink.basket != null
+    // As they were when the step opened: weighing changes them, and must not start over.
+    val empties = remember(step) { drink.basket?.let { LuxeViewModel.empties(settings, it) }.orEmpty() }
+    val asksEmpty = remember(step) { step == 1 && drink.basket != null && LuxeViewModel.asksEmpty(settings, drink.basket) }
+    val dripsSelf = drink.kind == DrinkKind.ESPRESSO || drink.kind == DrinkKind.AMERICANO
+    val task = when {
+        !weighing -> null
+        step == 1 -> WeighTask.EmptyPortafilter.takeIf { asksEmpty }
+        step == GRIND_STEP -> WeighTask.Dose(empties, drink.doseG)
+        step == 6 && dripsSelf -> WeighTask.Cup
+        else -> null
+    }
+    Weighing(hub, task, teach = asksEmpty || (step == 6 && settings[LuxeViewModel.taughtKey(WeighTask.Cup)].isNullOrEmpty())) { event, grams ->
+        when {
+            event == Weigher.Event.SETTLED && step == 1 -> drink.basket?.let { vm.emptyWeighed(it, grams) }
+            event == Weigher.Event.SETTLED && step == GRIND_STEP -> { vm.weighedDose(drink, grams); drink.basket?.let { vm.emptyFits(it, true) } }
+            event == Weigher.Event.SETTLED -> vm.put(LuxeViewModel.taughtKey(WeighTask.Cup), "1")
+            // Both hands are busy: taking the portafilter away is the "next".
+            step < TAMP_STEP -> step++
+        }
+    }
+
+    val oddDose = hub.shown?.let { it.unknown && it.task is WeighTask.Dose } == true
+    LaunchedEffect(oddDose) { if (oddDose) drink.basket?.let { vm.emptyFits(it, false) } }
+
     val heard = vm.grindsHeard
     var seen by remember { mutableIntStateOf(heard) }
     LaunchedEffect(heard) {
@@ -209,7 +240,8 @@ fun BrewScreen(
             if (step == GRIND_STEP) {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 vm.chime(Chime.STEP)
-                step = TAMP_STEP
+                // With a scale the dose comes first: it asks for the portafilter, and lifting it off moves on.
+                if (weighing && !vm.doseWeighed(drink)) hub.teaching = true else step = TAMP_STEP
             }
         }
     }
@@ -348,8 +380,9 @@ fun BrewScreen(
                     }
                 } else null,
                 ear = when (step) {
-                    GRIND_STEP -> { { GrindEar(vm) } }
-                    last -> { { PumpEar(vm) } }
+                    GRIND_STEP -> { { if (weighing && !vm.grinding) ScaleRow(hub) else GrindEar(vm) } }
+                    last -> { { if (weighing && hub.cup.cupG == null) ScaleRow(hub) else PumpEar(vm) } }
+                    1 -> if (weighing && asksEmpty) { { ScaleRow(hub) } } else null
                     else -> null
                 },
                 actions = {

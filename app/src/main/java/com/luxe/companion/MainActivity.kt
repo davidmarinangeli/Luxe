@@ -65,6 +65,7 @@ import com.luxe.companion.ui.components.CtaStyle
 import com.luxe.companion.ui.components.LocalCtaStyle
 import com.luxe.companion.ui.components.GuestRail
 import com.luxe.companion.ui.components.NavRail
+import com.luxe.companion.ui.components.ScaleStage
 import com.luxe.companion.ui.components.Section
 import com.luxe.companion.ui.components.luxeBackground
 import com.luxe.companion.ui.screens.BeansScreen
@@ -155,6 +156,11 @@ class MainActivity : ComponentActivity() {
         hideSystemBars()
         light = DockLight(this)
         handleExtras(intent)
+        // Something put on the scale is use, like a touch, and wakes the shelf.
+        vm.scale.onMoved = {
+            lastTouch = SystemClock.elapsedRealtime()
+            if (shelf) showShelf(false)
+        }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -194,6 +200,14 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(keepOn) {
                 if (keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+
+            // A paired scale is waited for as long as the app is in front, whatever screen is open.
+            val scaleAddress = settings[LuxeViewModel.SCALE_ADDRESS]
+            val scaleDemo = settings[LuxeViewModel.SCALE_DEMO]
+            androidx.lifecycle.compose.LifecycleStartEffect(scaleAddress, scaleDemo) {
+                vm.scaleListen()
+                onStopOrDispose { vm.scaleRest() }
             }
 
             // Show first-launch onboarding only on truly fresh installs (existing dock upgrades skip it).
@@ -433,6 +447,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 // Drawn over the app, so waking returns exactly to the screen that was open.
+                if (!guestOn) ScaleStage(vm.scale) { t -> vm.put(LuxeViewModel.taughtKey(t), "1") }
                 AnimatedVisibility(shelf, enter = fadeIn(tween(600)), exit = fadeOut(tween(250))) {
                     ShelfScreen(vm)
                 }

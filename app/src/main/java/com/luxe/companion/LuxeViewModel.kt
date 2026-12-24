@@ -62,6 +62,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.luxe.companion.scale.CupMeter
+import com.luxe.companion.scale.ScaleDemo
+import com.luxe.companion.scale.ScaleHub
+import com.luxe.companion.scale.WeighTask
 
 /** What the brew guide hands to the timer. */
 /** A beep and the noise's end within this time are one grind ending, not two. */
@@ -129,6 +133,35 @@ fun pumpRun(ms: Long, pulses: Int, americano: Boolean, waterDone: Boolean): Pump
 }
 
 class LuxeViewModel(app: Application) : AndroidViewModel(app) {
+    companion object {
+        /** Bluetooth address of the paired scale; blank = none. */
+        const val SCALE_ADDRESS = "scale.addr"
+        /** The empty cup, in grams, as last weighed. */
+        const val SCALE_CUP = "scale.cup"
+        /** Test build only: a pretend scale that plays the owner's part. */
+        const val SCALE_DEMO = "scale.demo"
+
+        /** Weight of the portafilter with this basket in it, empty: one or two numbers, with the funnel and without. */
+        fun emptyKey(b: com.luxe.companion.data.machine.Basket) = "scale.empty.${b.name.lowercase()}"
+
+        /** "1": the last dose in this basket fitted no known empty weight, so the guide asks for it again. */
+        fun emptyAgainKey(b: com.luxe.companion.data.machine.Basket) = "scale.again.${b.name.lowercase()}"
+
+        fun empties(s: Map<String, String>, b: com.luxe.companion.data.machine.Basket): List<Double> =
+            s[emptyKey(b)].orEmpty().split(',').mapNotNull { it.toDoubleOrNull() }
+
+        /** The empty portafilter is weighed once per basket, not at every coffee. */
+        fun asksEmpty(s: Map<String, String>, b: com.luxe.companion.data.machine.Basket) = empties(s, b).isEmpty() || s[emptyAgainKey(b)] == "1"
+
+        /** The clip for this kind of weighing was seen through once. */
+        fun taughtKey(t: WeighTask) = "scale.taught." + when (t) {
+            WeighTask.EmptyPortafilter -> "empty"
+            is WeighTask.Dose -> "dose"
+            is WeighTask.Fill -> if (t.inJug) "jug" else "glass"
+            else -> "cup"
+        }
+    }
+
     private val dao = LuxeDatabase.get(app).dao()
 
     val settings: StateFlow<Map<String, String>> = dao.settings()
@@ -661,7 +694,86 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         "coffee ${it.name}" + (if (it.roastEpochDay >= 0) ", ${java.time.LocalDate.now().toEpochDay() - it.roastEpochDay} days since roast" else "")
     }
 
+    /* ----- the Bluetooth scale (scale/ScaleHub.kt): nothing shows until one is paired ----- */
+
+    val scale = ScaleHub(app).apply {
+        onCupWeighed = { put(SCALE_CUP, it.toString()) }
+        onSound = ::chime
+        shotPhase = { phase.ordinal - 1 }
+        onCup = { e ->
+            when (e) {
+                // On an americano the first drops are the water's.
+                CupMeter.Event.FIRST_DRIP -> if (setup?.drink?.kind == DrinkKind.ESPRESSO) markFirstDrip()
+                CupMeter.Event.SETTLED -> if (phase == TimerPhase.DONE) weighedYield(cup.net)
+            }
+        }
+    }
+    private val demo = ScaleDemo(scale, viewModelScope)
+
+    /** "Does your scale work with Luxe?": finds, tries and pairs one. */
+    val scaleCheck = com.luxe.companion.scale.ScaleProbe(app).let { radio -> com.luxe.companion.scale.ScaleCheck(radio).also { radio.check = it } }
+
+    /** The app is in front and a scale is paired: wait for it, for as long as it takes. */
+    fun scaleListen() {
+        val s = settings.value
+        if (scale.cup.cupG == null) scale.setCup(s[SCALE_CUP]?.toDoubleOrNull())
+        if (s[SCALE_DEMO] == "on") { scale.pretend(true); demo.start(); return }
+        s[SCALE_ADDRESS]?.takeIf { it.isNotBlank() }?.let(scale::listen)
+    }
+
+    fun scaleRest() { demo.stop(); scale.close() }
+
+    fun scaleForget() {
+        scaleRest()
+        put(SCALE_ADDRESS, "")
+        put(SCALE_CUP, "")
+        scale.setCup(null)
+        com.luxe.companion.data.machine.Basket.entries.forEach { put(emptyKey(it), ""); put(emptyAgainKey(it), "") }
+    }
+
+    fun emptyWeighed(b: com.luxe.companion.data.machine.Basket, grams: Double) {
+        put(emptyKey(b), com.luxe.companion.scale.Weigher.remember(empties(settings.value, b), grams).joinToString(","))
+        put(emptyAgainKey(b), "")
+    }
+
+    /** The dose in this basket could be told ([known]) or not; a funnel put on or taken off meanwhile teaches the other weight. */
+    fun emptyFits(b: com.luxe.companion.data.machine.Basket, known: Boolean) {
+        if (!known) return put(emptyAgainKey(b), "1")
+        val other = scale.shown?.learned
+        if (other != null) {
+            val e = empties(settings.value, b)
+            if (e.size == 1) put(emptyKey(b), (e + other).joinToString(","))
+        }
+        if (settings.value[emptyAgainKey(b)] == "1") put(emptyAgainKey(b), "")
+    }
+
+    /** Weighed on the grind step, before the timer knows the shot: kept for the next shot of that drink. */
+    private var pendingDose: Triple<String, Double, Long>? = null
+
+    private fun doseFor(d: Drink?) = pendingDose?.takeIf { it.first == d?.id && SystemClock.elapsedRealtime() - it.third < 20 * 60_000L }?.second
+
+    fun doseWeighed(d: Drink) = doseFor(d) != null
+
+    fun weighedDose(d: Drink, grams: Double) {
+        pendingDose = Triple(d.id, Math.round(grams * 10) / 10.0, SystemClock.elapsedRealtime())
+    }
+
+    /** The shot's own yield, as the scale read it. */
+    var yieldWeighed by mutableStateOf(false)
+        private set
+
+    fun weighedYield(grams: Double) {
+        yieldMl = Math.round(grams * 10) / 10.0
+        yieldWeighed = true
+        touchYield()
+    }
+
+    /** Grams a second over the main run of the finished shot, as the coach counts it. */
+    fun shotFlow(): Double? = mainStartS?.let { elapsedS - it }?.takeIf { it > 3 && yieldWeighed }?.let { yieldMl / it }
+
     override fun onCleared() {
+        scaleRest()
+        scaleCheck.leave()
         server.stop()
         probe.stop()
         grindProbe.stop()
@@ -997,6 +1109,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         yieldMl = usualYieldG?.let { Math.round(it * 2) / 2.0 } ?: s.targetMl ?: 0.0
         // The dose starts at the last one weighed for this drink, else the machine's nominal dose.
         doseG = shots.value.filter { it.drinkId == s.drink.id && it.doseG != null }.maxByOrNull { it.atMillis }?.doseG ?: s.drink.doseG ?: 0.0
+        doseFor(s.drink)?.let { doseG = it }
     }
 
     /** Main-run range of the owner's balanced shots of this coffee and drink; null until there are two. */
@@ -1061,6 +1174,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun startShot(at: Long = SystemClock.elapsedRealtime()) {
         resetTimer()
+        scale.shotStarted()
         startedAt = at
         // A pump already running when Avvia is tapped counts from now.
         runStartedAt = if (pumpOn) at else 0L
@@ -1087,6 +1201,8 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         if (mainStartS == null && !americanoWater && pumpOn && runStartedAt > 0 && at - runStartedAt >= MAIN_MIN_MS) mainStartS = (runStartedAt - startedAt) / 1000.0
         probe.mark("stop")
         phase = TimerPhase.DONE
+        scale.shotStopped()
+        pendingDose = null
         chime(Chime.SHOT_END)
         val s = setup ?: return
         val shot = ShotEntity(
@@ -1115,6 +1231,8 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resetTimer() {
         ticker?.cancel()
+        if (phase == TimerPhase.DONE) scale.newShot()
+        yieldWeighed = false
         phase = TimerPhase.READY
         elapsedS = 0.0
         firstDripS = null
@@ -1126,7 +1244,9 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         waterDone = false
         americanoWater = false
         yieldTouched = false
-        doseTouched = false
+        val weighed = doseFor(setup?.drink)
+        doseTouched = weighed != null
+        if (weighed != null) doseG = weighed
     }
 
     fun nudgeYield(delta: Double) = enterYield(yieldMl + delta)
