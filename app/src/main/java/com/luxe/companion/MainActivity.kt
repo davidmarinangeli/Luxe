@@ -395,7 +395,6 @@ class MainActivity : ComponentActivity() {
                         composable("settings") {
                             SettingsScreen(
                                 vm,
-                                onBack = { nav.popBackStack() },
                                 onRerunOnboarding = { forceOnboarding = true },
                                 onSupport = ::supportRoute,
                             )

@@ -1,5 +1,8 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.LocalPortrait
+import com.luxe.companion.ui.components.Sides
+import com.luxe.companion.ui.components.tall
 import android.graphics.BitmapFactory
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.RepeatMode
@@ -155,6 +158,7 @@ fun PuckScreen(vm: LuxeViewModel, afterShot: Boolean, forShot: Long? = null, onC
     // Without Gemini the check has nothing to say (photo quality alone is no verdict): it is switched off and the
     // snackbar says why and takes the key. An existing verdict still shows.
     val off = !hasKey && capture
+    val portrait = LocalPortrait.current
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         /* ----- header: back + title; the no-key snackbar on the right ----- */
@@ -163,22 +167,23 @@ fun PuckScreen(vm: LuxeViewModel, afterShot: Boolean, forShot: Long? = null, onC
                 BackButton(onContinue)
                 H(stringResource(if (afterShot) R.string.pk_after_brew else R.string.pk_before_brew), 24.sp, maxLines = 1, minSize = 18.sp)
             }
-            androidx.compose.animation.AnimatedVisibility(
+            if (!portrait) androidx.compose.animation.AnimatedVisibility(
                 !hasKey, Modifier.align(Alignment.CenterEnd),
                 enter = fadeIn(tween(300)) + androidx.compose.animation.slideInVertically { -it }, exit = fadeOut(tween(150)),
             ) { NoKeyBar(Modifier.width(470.dp)) { vm.put(GEMINI_KEY, it.trim()) } }
         }
 
+        if (portrait && !hasKey) NoKeyBar(Modifier.fillMaxWidth()) { vm.put(GEMINI_KEY, it.trim()) }
+
         /* ----- two cards of the same height: how the photo gets here | what is happening + the action ----- */
-        Row(
-            Modifier.weight(1f).fillMaxWidth().graphicsLayer { alpha = if (off) .45f else 1f },
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Box(Modifier.width(300.dp).fillMaxHeight()) {
+        val photo: @Composable (Modifier) -> Unit = { box ->
+            Box(if (portrait) box.height(300.dp) else box) {
                 if (capture) QrCard(if (off) null else url, off) else PhotoCard(cur!!)
             }
-            Column(Modifier.weight(1f).fillMaxHeight().glass(24.dp).padding(start = 22.dp, end = 14.dp, top = 18.dp, bottom = 14.dp)) {
-                Column(Modifier.weight(1f).fillMaxWidth().padding(end = 8.dp)) {
+        }
+        val news: @Composable (Modifier) -> Unit = { box ->
+            Column(box.glass(24.dp).padding(start = 22.dp, end = 14.dp, top = 18.dp, bottom = 14.dp)) {
+                Column(tall().fillMaxWidth().padding(end = 8.dp)) {
                     when {
                         incoming != null -> Status(
                             stringResource(if (incoming == "preparing") R.string.pk_preparing else R.string.pk_receiving), null, busy = true,
@@ -199,6 +204,10 @@ fun PuckScreen(vm: LuxeViewModel, afterShot: Boolean, forShot: Long? = null, onC
                     }
                 }
             }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth().graphicsLayer { alpha = if (off) .45f else 1f }) {
+            // On the phone itself its own camera comes first, the QR for another phone after it.
+            if (portrait && capture) Sides(left = news, right = photo) else Sides(leftWidth = 300.dp, left = photo, right = news)
         }
     }
 }
@@ -271,13 +280,13 @@ internal fun QrCard(url: String?, off: Boolean = false) {
 internal fun androidx.compose.foundation.layout.ColumnScope.Status(title: String, hint: String?, busy: Boolean) {
     val c = LocalLuxe.current
     Column(
-        Modifier.weight(1f).fillMaxWidth(),
+        tall().fillMaxWidth().padding(vertical = if (LocalPortrait.current) 18.dp else 0.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
         Box(Modifier.size(64.dp).clip(CircleShape).background(c.chip), contentAlignment = Alignment.Center) { LuxeIcon(Icons.Camera, 28.dp, c.soft) }
-        H(title, 24.sp, maxLines = 2, minSize = 18.sp)
-        if (hint != null) Txt(hint, size = 16.sp, color = c.soft, lineHeight = 22.sp, maxLines = 2, align = androidx.compose.ui.text.style.TextAlign.Center)
+        H(title, 24.sp, maxLines = 2, minSize = 18.sp, align = androidx.compose.ui.text.style.TextAlign.Center)
+        if (hint != null) Txt(hint, size = 16.sp, color = c.soft, lineHeight = 22.sp, maxLines = if (LocalPortrait.current) 5 else 2, align = androidx.compose.ui.text.style.TextAlign.Center)
         if (busy) Dots()
     }
 }
@@ -287,7 +296,7 @@ internal fun androidx.compose.foundation.layout.ColumnScope.Status(title: String
 private fun androidx.compose.foundation.layout.ColumnScope.Verdict(p: PuckEntity, hasKey: Boolean) {
     val c = LocalLuxe.current
     Lab(stringResource(R.string.pk_verdict))
-    Column(Modifier.weight(1f).padding(top = 6.dp).verticalScroll(rememberScrollState())) {
+    Column(if (LocalPortrait.current) Modifier.padding(top = 6.dp) else Modifier.weight(1f).padding(top = 6.dp).verticalScroll(rememberScrollState())) {
         H(p.verdict.orEmpty(), 22.sp, Modifier.padding(bottom = 6.dp), maxLines = 3, minSize = 16.sp)
         p.checks.orEmpty().lines().filter { it.isNotBlank() }.take(5).forEach { Check(it) }
     }

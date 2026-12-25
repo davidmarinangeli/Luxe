@@ -1,5 +1,8 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.LocalPortrait
+import com.luxe.companion.ui.components.Sides
+import com.luxe.companion.ui.components.tall
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.activity.compose.BackHandler
@@ -239,10 +242,12 @@ internal fun BagPhotoPanel(vm: LuxeViewModel, onClose: () -> Unit) {
             BackButton(onClose)
             H(stringResource(R.string.scan_bag), 24.sp, maxLines = 1, minSize = 18.sp)
         }
-        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Box(Modifier.width(300.dp).fillMaxHeight()) { QrCard(url) }
-            Column(Modifier.weight(1f).fillMaxHeight().glass(24.dp).padding(start = 22.dp, end = 14.dp, top = 18.dp, bottom = 14.dp)) {
-                Column(Modifier.weight(1f).fillMaxWidth().padding(end = 8.dp)) {
+        val portrait = LocalPortrait.current
+        // On the phone itself its own camera comes first, the QR for another phone after it.
+        val code: @Composable (Modifier) -> Unit = { box -> Box(if (portrait) box.height(300.dp) else box) { QrCard(url) } }
+        val here: @Composable (Modifier) -> Unit = { box ->
+            Column(box.glass(24.dp).padding(start = 22.dp, end = 14.dp, top = 18.dp, bottom = 14.dp)) {
+                Column(tall().fillMaxWidth().padding(end = 8.dp)) {
                     if (incoming != null) Status(stringResource(R.string.pk_receiving), null, busy = true)
                     else Status(stringResource(R.string.scan_qr_title), stringResource(R.string.scan_qr_body), busy = url != null)
                 }
@@ -258,6 +263,9 @@ internal fun BagPhotoPanel(vm: LuxeViewModel, onClose: () -> Unit) {
                     }
                 }
             }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (portrait) Sides(left = here, right = code) else Sides(leftWidth = 300.dp, left = code, right = here)
         }
     }
 }

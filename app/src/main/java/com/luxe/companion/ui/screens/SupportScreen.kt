@@ -92,6 +92,7 @@ import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.glass
 import com.luxe.companion.ui.components.isSnowSeason
 import com.luxe.companion.ui.components.press
+import com.luxe.companion.ui.components.LocalPortrait
 import com.luxe.companion.ui.theme.DarkSteel
 import com.luxe.companion.ui.theme.LocalLuxe
 import kotlin.math.PI
@@ -254,13 +255,12 @@ fun SupportScreen(
 
         // On snow the button keeps its dark core in both themes.
         val cutout = WindowInsets.displayCutout.asPaddingValues().calculateStartPadding(LayoutDirection.Ltr)
+        val portrait = LocalPortrait.current
         val left = maxOf(64.dp, cutout + 24.dp)
-        Box(Modifier.offset(maxOf(20.dp, cutout + 8.dp), 20.dp)) { BackButton(onBack) }
+        Box(Modifier.offset(maxOf(20.dp, cutout + 8.dp), if (portrait) 44.dp else 20.dp)) { BackButton(onBack) }
         Box(
-            Modifier
-                .padding(start = left)
-                .size(minOf(w * .47f, 430.dp), (place.horizon - h.value * .09f).dp)
-                .padding(top = 72.dp)
+            (if (portrait) Modifier.offset(24.dp, place.wordsTop.dp).size(w - 48.dp, 190.dp)
+            else Modifier.padding(start = left).size(minOf(w * .47f, 430.dp), (place.horizon - h.value * .09f).dp).padding(top = 72.dp))
                 .onGloballyPositioned { words = rectOf(it) },
         ) {
             AnimatedContent(
@@ -278,7 +278,8 @@ fun SupportScreen(
                 }
             }
         }
-        Column(Modifier.offset(left, (place.horizon - 10).dp).width(300.dp)) {
+        val act = if (portrait) h.value - 130f else place.horizon - 10
+        Column(Modifier.offset(if (portrait) 24.dp else left, act.dp).width(if (portrait) w - 48.dp else 300.dp)) {
             CompositionLocalProvider(LocalLuxe provides if (snow) DarkSteel else c) {
                 Cta(
                     stringResource(
@@ -291,7 +292,7 @@ fun SupportScreen(
                     Modifier.fillMaxWidth().onGloballyPositioned {
                         // Inside the column: its own place plus the column's.
                         val at = rectOf(it)
-                        button = at.apply { offset(left.value, place.horizon - 10) }
+                        button = at.apply { offset(if (portrait) 24f else left.value, act) }
                     },
                 ) {
                     scene?.shake()

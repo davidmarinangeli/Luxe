@@ -1,5 +1,6 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.LocalPortrait
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -83,6 +84,7 @@ fun ShelfScreen(vm: LuxeViewModel) {
     val dy by animateFloatAsState(((minute * 104729 % 19) - 9).toFloat(), tween(4000), label = "dy")
 
     val at = LocalDateTime.ofInstant(Instant.ofEpochMilli(now), ZoneId.systemDefault())
+    val portrait = LocalPortrait.current
 
     Box(
         Modifier
@@ -97,19 +99,19 @@ fun ShelfScreen(vm: LuxeViewModel) {
                     translationX = dx.dp.toPx()
                     translationY = dy.dp.toPx()
                 }
-                .padding(start = 84.dp, top = 30.dp, end = 44.dp, bottom = 30.dp),
+                .padding(start = if (portrait) 28.dp else 84.dp, top = if (portrait) 64.dp else 30.dp, end = if (portrait) 28.dp else 44.dp, bottom = if (portrait) 48.dp else 30.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Lab(stringResource(R.string.shelf_label))
                 Lab(at.format(dateFmt))
             }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val words: @Composable (Modifier) -> Unit = { m ->
+                Column(m, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     val (clockDigits, clockPeriod) = formatClockParts(at, locale, use24h)
                     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         H(
-                            clockDigits, 128.sp, tabular = true, maxLines = 1,
+                            clockDigits, if (portrait) 96.sp else 128.sp, tabular = true, maxLines = 1,
                             letterSpacing = (-0.05).em,
                         )
                         if (clockPeriod != null) {
@@ -161,11 +163,15 @@ fun ShelfScreen(vm: LuxeViewModel) {
                         size = 15.sp, color = c.mute, maxLines = 1, minSize = 13.sp,
                     )
                 }
+            }
+            val wake: @Composable () -> Unit = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     CtaKnob(76.dp, Icons.Cup, turning = false)
                     Txt(stringResource(R.string.shelf_wake), size = 14.sp, color = c.mute, weight = FontWeight.Medium)
                 }
             }
+            if (portrait) { words(Modifier.fillMaxWidth()); Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { wake() } }
+            else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) { words(Modifier.weight(1f)); wake() }
         }
     }
 }

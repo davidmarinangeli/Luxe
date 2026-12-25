@@ -34,9 +34,13 @@ fun isSnowSeason(day: LocalDate = LocalDate.now()): Boolean =
 
 /** Where the cup stands on a [w] × [h] dp screen, all in dp. The words end above [horizon], the button starts on it. */
 class CupPlace(w: Float, h: Float, snow: Boolean) {
-    val cupH = min(h * .275f, w * .135f)
-    val x = w * .745f
-    val y = h * .87f
+    private val upright = h > w
+
+    /** Upright the words are under the cup; this is their top. */
+    val wordsTop = if (upright) h - 340f else 0f
+    val cupH = if (upright) min(wordsTop * .259f, w * .37f) else min(h * .275f, w * .135f)
+    val x = if (upright) w / 2 else w * .745f
+    val y = if (upright) wordsTop * .8525f else h * .87f
 
     /** Where the coffee leaves the two spouts. */
     val spoutY = y - cupH * 1.42f

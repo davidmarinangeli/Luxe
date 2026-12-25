@@ -1,5 +1,6 @@
 package com.luxe.companion.ui.components
 
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -273,13 +274,13 @@ private fun BigWeight(s: ScaleHub.Shown) {
             Txt(stringResource(s.task.label.res()), size = 24.sp, weight = FontWeight.SemiBold, color = c.soft, maxLines = 1)
             // The funnel is on where it was off, or the other way round: what to do is the big thing, there is no number yet.
             if (unknown && s.funnel != 0) Box(Modifier.height(190.dp).padding(horizontal = 40.dp), contentAlignment = Alignment.Center) {
-                H(stringResource(if (s.funnel > 0) R.string.scale_funnel_on else R.string.scale_funnel_off), 72.sp, maxLines = 1, minSize = 40.sp)
+                H(stringResource(if (s.funnel > 0) R.string.scale_funnel_on else R.string.scale_funnel_off), 72.sp, maxLines = if (LocalPortrait.current) 2 else 1, minSize = 32.sp)
             } else Row(
                 Modifier.graphicsLayer { scaleX = swell.value; scaleY = swell.value },
                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom,
             ) {
-                H(if (unknown) "—" else shownNumber(s.task, s.net), 168.sp, color = if (ok) c.acc else c.ink, tabular = true, letterSpacing = (-.045).em, maxLines = 1)
-                Txt(unitOf(s.task), Modifier.padding(bottom = 34.dp), size = 40.sp, weight = FontWeight.SemiBold, color = c.mute)
+                H(if (unknown) "—" else shownNumber(s.task, s.net), if (LocalPortrait.current) 116.sp else 168.sp, color = if (ok) c.acc else c.ink, tabular = true, letterSpacing = (-.045).em, maxLines = 1)
+                Txt(unitOf(s.task), Modifier.padding(bottom = if (LocalPortrait.current) 22.dp else 34.dp), size = 40.sp, weight = FontWeight.SemiBold, color = c.mute)
             }
             // One slot under the number: the way to the target, then the tick.
             Box(Modifier.height(72.dp), contentAlignment = Alignment.Center) {
@@ -298,7 +299,7 @@ private fun BigWeight(s: ScaleHub.Shown) {
                     Modifier.padding(horizontal = 40.dp), size = 20.sp, color = c.soft, maxLines = 2, minSize = 16.sp,
                 )
                 else if (target != null) Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ScaleBar((s.net / target).toFloat().coerceIn(0f, 1.2f), Modifier.width(380.dp), 14.dp)
+                    ScaleBar((s.net / target).toFloat().coerceIn(0f, 1.2f), Modifier.width(if (LocalPortrait.current) 230.dp else 380.dp), 14.dp)
                     H("${shownTarget(s.task)} ${unitOf(s.task)}", 26.sp, color = c.soft, maxLines = 1)
                 }
             }
@@ -318,9 +319,9 @@ private fun Teach(task: WeighTask) {
         is WeighTask.Yield -> R.string.scale_t_yield to R.string.scale_t_yield_d
         WeighTask.Cup -> R.string.scale_t_cup to R.string.scale_t_cup_d
     }
-    Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-        Clip(task.clip, profile.model, 600f, 600f, playing = true, modifier = Modifier.fillMaxHeight().width(420.dp))
-        Column(Modifier.weight(1f).padding(horizontal = 36.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val content: @Composable (Modifier, Modifier) -> Unit = { clip, words ->
+        Clip(task.clip, profile.model, 600f, 600f, playing = true, modifier = clip)
+        Column(words, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             // It comes up by itself, so it says which moment it belongs to.
             when (task) {
                 WeighTask.EmptyPortafilter -> R.string.scale_w_empty
@@ -334,6 +335,8 @@ private fun Teach(task: WeighTask) {
             Txt(stringResource(R.string.scale_t_skip), Modifier.padding(top = 10.dp), size = 16.sp, color = c.mute)
         }
     }
+    if (LocalPortrait.current) Column(Modifier.fillMaxSize()) { content(Modifier.fillMaxWidth().aspectRatio(1f), Modifier.weight(1f).padding(horizontal = 24.dp, vertical = 20.dp)) }
+    else Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) { content(Modifier.fillMaxHeight().width(420.dp), Modifier.weight(1f).padding(horizontal = 36.dp)) }
 }
 
 /**

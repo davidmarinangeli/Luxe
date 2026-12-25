@@ -482,3 +482,13 @@ fun Sides(leftWidth: Dp? = null, share: Float = .5f, gap: Dp = 14.dp, left: @Com
         left((if (leftWidth != null) Modifier.width(leftWidth) else Modifier.weight(share)).fillMaxHeight()); right(Modifier.weight(if (leftWidth != null) 1f else 1f - share).fillMaxHeight())
     }
 }
+
+/** A picture and its words, both in view: side by side on the dock, the picture on top upright. */
+@Composable
+fun Paged(leftWidth: Dp, topHeight: Dp, gap: Dp = 16.dp, picture: @Composable (Modifier) -> Unit, words: @Composable (Modifier) -> Unit) {
+    if (LocalPortrait.current) Column(Modifier.fillMaxSize().padding(bottom = LocalMenuPad.current), verticalArrangement = Arrangement.spacedBy(gap)) {
+        picture(Modifier.fillMaxWidth().height(topHeight)); words(Modifier.fillMaxWidth().weight(1f))
+    } else Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+        picture(Modifier.width(leftWidth).fillMaxHeight()); words(Modifier.weight(1f).fillMaxHeight())
+    }
+}
