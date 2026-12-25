@@ -66,6 +66,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.luxe.companion.GEMINI_KEY
@@ -100,7 +101,7 @@ import kotlin.math.sin
  * Runs in landscape with zero clutter; switches language and machine profile live.
  */
 @Composable
-fun OnboardingScreen(vm: LuxeViewModel, onFinished: () -> Unit) {
+fun OnboardingScreen(vm: LuxeViewModel, startStep: Int = 0, onFinished: () -> Unit) {
     val c = LocalLuxe.current
     val settings by vm.settings.collectAsState()
     val profile = LocalMachineProfile.current
@@ -108,7 +109,7 @@ fun OnboardingScreen(vm: LuxeViewModel, onFinished: () -> Unit) {
     val requestMic = LocalRequestMic.current
 
     val portrait = LocalPortrait.current
-    var step by rememberSaveable { mutableIntStateOf(0) }
+    var step by rememberSaveable { mutableIntStateOf(startStep) }
     val savedKey = settings[GEMINI_KEY].orEmpty()
     var apiKey by rememberSaveable(savedKey) { mutableStateOf(savedKey) }
     val total = 4
@@ -138,7 +139,7 @@ fun OnboardingScreen(vm: LuxeViewModel, onFinished: () -> Unit) {
         /* ----- top bar: brand + step progress ----- */
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Lab(stringResource(R.string.onb_eyebrow) + " · " + stringResource(R.string.onb_step_of, step + 1, total), color = c.acc)
+                Lab(if (step == 0) stringResource(R.string.onb_eyebrow) else stringResource(R.string.onb_step_of, step + 1, total), color = c.acc)
             }
             // Ninja's photos for the guides start downloading once the machine is picked.
             if (step >= 2 && !portrait) {
@@ -317,8 +318,8 @@ private fun StepMachine(
                     },
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    H(stringResource(R.string.onb_machine_title), 24.sp, maxLines = if (portrait) 2 else 1)
-                    Txt(stringResource(R.string.onb_machine_sub), size = 13.sp, color = c.soft, maxLines = if (portrait) 2 else 1)
+                    H(stringResource(R.string.onb_machine_title), 24.sp, maxLines = if (portrait) 2 else 1, minSize = if (portrait) TextUnit.Unspecified else 17.sp)
+                    Txt(stringResource(R.string.onb_machine_sub), size = 13.sp, color = c.soft, maxLines = 2, minSize = 11.sp)
                 }
             }
             if (!portrait) { Spacer(Modifier.width(12.dp)); family(Modifier.width(260.dp)) }

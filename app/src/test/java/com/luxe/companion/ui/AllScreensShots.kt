@@ -273,6 +273,7 @@ abstract class AllScreensShots {
                                     "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail" -> CoachScreen(vm, shotId - 1, {}, {}, onPuck = {})
                                     "coach_bitter", "coach_bitter_differ" -> CoachScreen(vm, shotId - 3, {}, {}, onPuck = {})
                                     "coach_details" -> CoachScreen(vm, shotId - 3, {}, {}, startDetails = true, onPuck = {})
+                                    "onb_0", "onb_1", "onb_2", "onb_3", "onb_4" -> com.luxe.companion.ui.screens.OnboardingScreen(vm, base.last().digitToInt()) {}
                                     "care" -> CareScreen(vm)
                                     "care_filter" -> CareScreen(vm, startHelp = "filter")
                                     "care_buy" -> CareScreen(vm, startHelp = "clean", startBuy = true)
@@ -319,7 +320,7 @@ abstract class AllScreensShots {
             "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name",
             "beans", "beans_bag", "beans_new", "beans_edit", "beans_scan", "beans_nokey", "beans_code", "beans_code_unknown", "beans_known", "beans_photo", "beans_photo_dock",
             "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details",
-            "care", "care_buy", "care_filter", "care_clean", "care_menu", "settings_0", "settings_1", "settings_2", "settings_3", "settings_5",
+            "onb_0", "onb_1", "onb_2", "onb_3", "care", "care_buy", "care_filter", "care_clean", "care_menu", "settings_0", "settings_1", "settings_2", "settings_3", "settings_5",
             "puck", "puck_cam", "puck_after", "puck_receiving", "puck_nokey", "setup", "setup_first", "shelf", "support", "support_qr", "support_july",
             "guest_home", "guest_pin", "guest_brew", "guest_recipe", "link_none", "link_phones", "link_share_first", "link_share", "link_home", "link_menu",
         ) + MINI + NEW_RECIPES

@@ -455,7 +455,7 @@ fun Ghost(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) LuxeIcon(icon, 18.dp, c.soft)
-        Txt(label, size = 15.sp, weight = FontWeight.SemiBold, color = c.ink, maxLines = 1, minSize = 13.sp)
+        Txt(label, size = 15.sp, weight = FontWeight.SemiBold, color = c.ink, maxLines = 1, minSize = 11.sp)
     }
 }
 

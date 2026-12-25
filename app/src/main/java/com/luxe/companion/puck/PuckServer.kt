@@ -61,9 +61,20 @@ class PuckServer(
 
     val running: Boolean get() = socket?.isClosed == false
 
+    /** The port can still be held for a moment by the server just stopped (one screen closing as the next opens). */
+    private fun bind(): ServerSocket? {
+        repeat(5) { n ->
+            val s = ServerSocket()
+            runCatching { s.reuseAddress = true; s.bind(java.net.InetSocketAddress(PORT)); return s }
+            runCatching { s.close() }
+            if (n < 4) Thread.sleep(20)
+        }
+        return null
+    }
+
     fun start() {
         if (running) return
-        val s = runCatching { ServerSocket(PORT) }.getOrNull() ?: return
+        val s = bind() ?: return
         socket = s
         thread(name = "puck-server", isDaemon = true) {
             while (!s.isClosed) {

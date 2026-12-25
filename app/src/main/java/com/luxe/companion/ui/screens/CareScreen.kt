@@ -138,7 +138,7 @@ fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}, startHelp: String? =
                 H(stringResource(R.string.care_title), 26.sp, maxLines = 1)
                 Txt(
                     stringResource(R.string.care_lights), Modifier.weight(1f),
-                    size = 14.sp, color = c.mute, lineHeight = 18.sp, maxLines = 2, minSize = 12.sp,
+                    size = 14.sp, color = c.mute, lineHeight = 1.25.em, maxLines = 3, minSize = 10.sp,
                 )
                 setup()
             }
@@ -196,7 +196,7 @@ fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}, startHelp: String? =
                 profile.isMini -> R.string.care_menu_hint_plus
                 else -> R.string.care_menu_hint
             }
-            Txt(stringResource(menuHint), Modifier.padding(top = 2.dp), size = 14.sp, color = c.soft, lineHeight = 18.sp, maxLines = 2, minSize = 12.sp)
+            Txt(stringResource(menuHint), Modifier.padding(top = 2.dp), size = 14.sp, color = c.soft, lineHeight = 18.sp, maxLines = 3, minSize = 11.sp)
             Column(tall().padding(top = 6.dp)) {
                 fun cycle(key: String, options: List<String>, default: String) {
                     val cur = s[key] ?: default
@@ -267,14 +267,14 @@ private fun ColumnScope.CareCard(
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (LocalPortrait.current) {
-                H(title, 18.sp, maxLines = 1, minSize = 15.sp)
+                H(title, 18.sp, maxLines = 1, minSize = 12.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { status() }
             } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                H(title, 18.sp, Modifier.weight(1f, fill = false), maxLines = 1, minSize = 15.sp)
+                H(title, 18.sp, Modifier.weight(1f, fill = false), maxLines = 1, minSize = 12.sp)
                 status()
             }
             // Shrinks a little rather than lose the second line when the card is short.
-            Txt(how, tall(fill = false), size = 14.sp, color = c.soft, lineHeight = 1.25.em, maxLines = if (LocalPortrait.current) 5 else 2, minSize = if (LocalPortrait.current) TextUnit.Unspecified else 12.sp)
+            Txt(how, tall(fill = false), size = 14.sp, color = c.soft, lineHeight = 1.25.em, maxLines = if (LocalPortrait.current) 5 else 2, minSize = if (LocalPortrait.current) TextUnit.Unspecified else 10.5.sp)
         }
         RoundIcon(Icons.Help, stringResource(R.string.care_help), size = 48.dp, tint = c.acc, onClick = onHelp)
         DoneCheck(done, doneLabel, onDone)
@@ -315,7 +315,8 @@ private fun ColumnScope.LoggedCard(vm: LuxeViewModel, s: Map<String, String>, ke
             doneToday -> Tag(stringResource(R.string.ed_today), stringResource(R.string.care_st_done), valueColor = c.acc, height = 28.dp)
             else -> {
                 val ago = (today - last).toInt()
-                Tag(pluralStringResource(R.plurals.ed_days_ago, ago, ago), stringResource(R.string.care_st_done), height = 28.dp)
+                // On the dock the title sits on the same line and needs the room: "12 days ago" says it.
+                Tag(pluralStringResource(R.plurals.ed_days_ago, ago, ago), if (LocalPortrait.current) stringResource(R.string.care_st_done) else null, height = 28.dp)
             }
         }
     }
@@ -454,7 +455,7 @@ private fun ColumnScope.MenuRow(n: Int, label: Int, value: String, last: Boolean
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Txt("_h0$n", size = 14.sp, weight = FontWeight.SemiBold, color = c.mute, maxLines = 1)
-        Txt(stringResource(label), Modifier.weight(1f), size = 14.sp, color = c.ink, maxLines = 1, minSize = 12.sp)
+        Txt(stringResource(label), Modifier.weight(1f), size = 14.sp, color = c.ink, maxLines = 1, minSize = 10.5.sp)
         H(value, 16.sp, color = if (onClick != null) c.ink else c.mute, maxLines = 1)
     }
 }
@@ -497,7 +498,7 @@ private fun UpdateRow(s: Map<String, String>) {
     val words: @Composable (Modifier) -> Unit = { m ->
         Column(m, verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Txt(stringResource(R.string.upd_title, BuildConfig.VERSION_NAME), size = 14.sp, weight = FontWeight.Bold, maxLines = 1)
-            Txt(line, size = 14.sp, color = if (warn) c.acc else c.mute, maxLines = if (portrait) 3 else 1, minSize = if (portrait) TextUnit.Unspecified else 11.sp)
+            Txt(line, size = if (portrait) 14.sp else 12.sp, color = if (warn) c.acc else c.mute, maxLines = if (portrait) 3 else 2, minSize = if (portrait) TextUnit.Unspecified else 11.sp)
         }
     }
     val action: @Composable () -> Unit = {

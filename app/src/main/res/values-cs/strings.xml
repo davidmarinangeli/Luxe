@@ -4,9 +4,6 @@
 
     <!-- Navigace -->
     <string name="nav_drinks">Nápoje</string>
-    <string name="nav_beans">Zrnková káva</string>
-    <string name="nav_log">Deník shotů</string>
-    <string name="nav_care">Péče a údržba</string>
     <string name="nav_settings">Nastavení</string>
 
     <!-- Domů -->
@@ -19,22 +16,9 @@
     <string name="cat_cold">Ledové</string>
     <string name="cat_recipes">Recepty</string>
     <string name="bean_none">Žádná káva</string>
-    <string name="bean_none_sub">Přidej zrnka</string>
-    <string name="bean_day">Den %1$d z %2$d · praženo %3$s</string>
-    <string name="bean_day_short">%1$s · den %2$d</string>
     <string name="usual">Tvoje stálice</string>
-    <string name="usual_start">Otevřít průvodce: %1$s</string>
-    <string name="dose_and_output">dávka %1$s g · %2$s ml v šálku</string>
-    <string name="output_only">%1$s ml v šálku</string>
     <string name="grind">Mletí</string>
     <string name="strength">Síla</string>
-    <string name="tile_dose_output">%1$s g · %2$s ml</string>
-    <string name="tile_basket_output">%1$s · %2$s ml</string>
-    <string name="tile_filter">Luxe košík · S až XL</string>
-    <string name="tile_filter_ice">Luxe košík · přes led</string>
-    <string name="tile_hot_water">%1$d ml · nastavitelná teplota</string>
-    <string name="tile_froth">Konvička s metličkou</string>
-    <string name="tile_recipe">Recept · %1$s</string>
 
     <!-- Košíky -->
     <string name="basket_single">Single košík</string>
@@ -77,7 +61,6 @@
     <string name="step_basket_title">%1$s v kolébce</string>
     <string name="step_basket_detail">Nasaď páku i dávkovací trychtýř. Kávovar košík rozpozná a sám se vytáruje.</string>
     <string name="step_grind_title">Mel na %1$d</string>
-    <string name="step_grind_detail_short">Nastav boční volič a stiskni START GRIND.</string>
     <string name="step_grind_detail">Otoč boční volič na %1$d a stiskni START GRIND.</string>
     <string name="step_tamp_title">Utampuj</string>
     <string name="step_tamp_detail">Trychtýř nech nasazený, opři páku o rovnou plochu a stlač tamper až na doraz trychtýře.</string>
@@ -91,30 +74,15 @@
     <string name="menu_cold_pressed">cold-pressed</string>
     <string name="brew_video_label">Jak na to</string>
     <string name="brew_video_show">Zobrazit videoklip</string>
-    <string name="brew_video_back">Klepnutím zpět na text</string>
     <string name="step_brew_title">Extrakce</string>
     <string name="step_brew_detail">Postav šálek pod výpust, nastav STRENGTH na %1$s a stiskni START BREW: stopky se spustí samy.</string>
     <string name="step_brew_listening">Poslouchám čerpadlo</string>
     <string name="step_puck_photo">Foto puku · volitelné</string>
-    <string name="dial_label">Otoč voličem</string>
-    <string name="dial_rec">doporučeno</string>
-    <string name="row_basket">Košík</string>
-    <string name="row_dose">Dávka</string>
-    <string name="row_output">V šálku</string>
-    <string name="row_temp">Teplota</string>
     <string name="value_g">%1$s g</string>
     <string name="value_ml">%1$s ml</string>
-    <string name="value_unknown">neuvedeno</string>
-    <string name="value_na">pevná</string>
     <string name="step_grind_detail_own">Otoč volič na tvoje %1$d (ignoruj %2$d na displeji) a stiskni START GRIND.</string>
     <string name="grind_ear_listening">Poslouchám mlýnek</string>
     <string name="grind_ear_on">Melu… %1$s s</string>
-    <string name="step_next">Klepni pro další krok →</string>
-    <string name="dial_mine">tvoje</string>
-    <string name="seg_mine">Tvoje</string>
-    <string name="seg_machine">Kávovar</string>
-    <string name="hint_rec_editing">Nastav podle RECOMMENDED na displeji kávovaru.</string>
-    <string name="hint_rec_unknown">Klepni na „doporučeno“ a zapiš návrh kávovaru.</string>
     <string name="hint_same">Shoduje se s doporučením kávovaru.</string>
     <plurals name="hint_coarser_than">
         <item quantity="one">O %1$d krok hruběji, než doporučuje kávovar.</item>
@@ -126,50 +94,18 @@
         <item quantity="few">O %1$d kroky jemněji, než doporučuje kávovar.</item>
         <item quantity="other">O %1$d kroků jemněji, než doporučuje kávovar.</item>
     </plurals>
-    <string name="tap_to_change">klepni pro změnu</string>
-    <string name="temp_for_coffee">_h06 · platí pro tuto kávu</string>
-    <string name="temp_for_bean">_h06 · pro %1$s</string>
     <string name="phases">Fáze shotu</string>
-    <string name="phase_drip">První kapka</string>
-    <string name="phase_flow">Průtok</string>
-    <string name="phase_pre">Preinfuze</string>
-    <string name="phase_main">Extrakce</string>
-    <string name="phase_total">Celkem</string>
     <string name="yield_explain">Kávovar automaticky nadávkuje %1$s ml. Zvážení je volitelné pro kontrolu konzistence.</string>
     <string name="yield_explain_usual">Předvolba je %1$s ml; tvůj kus tu obvykle nateče %2$s g.</string>
     <string name="yield_how">Vytáruj váhu s prázdným šálkem a zvaž espresso v gramech.</string>
     <string name="yield_measured">Zváženo</string>
-    <string name="start_timer">Připraveno k extrakci</string>
 
     <!-- Stopky -->
-    <string name="now_brewing">Extrahuji</string>
-    <string name="row_target">Cíl</string>
     <string name="mark_drip">První kapka</string>
-    <string name="community_window">Komunitní okno: extrakce %1$d–%2$d s.</string>
-    <string name="community_note"> Manuál cílový čas neuvádí.</string>
-    <string name="community_under"> Tento shot byl kratší.</string>
-    <string name="community_inside"> Tento shot je v okně.</string>
-    <string name="community_over"> Tento shot byl delší.</string>
-    <string name="no_time_target">Manuál pro tento nápoj neuvádí cílový čas.</string>
     <string name="seconds">Sekundy</string>
-    <string name="seconds_main">Extrakce · s</string>
-    <string name="seconds_pre">Preinfuze · s</string>
-    <string name="timer_ready">Stiskni START BREW: spustí se podle čerpadla</string>
-    <string name="timer_now_machine">Stiskni na kávovaru</string>
-    <string name="timer_press">START\nBREW</string>
-    <string name="timer_press_sub">Spustí se automaticky po náběhu čerpadla</string>
-    <string name="timer_ready_manual">Klepni na Start, až stiskneš START BREW</string>
-    <string name="timer_pre">Preinfuze: čerpadlo se samo rozběhne dál</string>
     <string name="timer_water">Americano: nejdřív voda, stopky se pak vynulují na espresso</string>
-    <string name="timer_main">Zastaví se automaticky s čerpadlem</string>
-    <string name="timer_heard_stop">Zastaveno podle čerpadla</string>
     <string name="timer_manual_start">Spustit ručně</string>
-    <string name="pump_listening">Poslouchám</string>
     <string name="pump_on">Čerpadlo běží</string>
-    <string name="timer_wait_drip">Klepni na První kapka, až káva začne téct</string>
-    <string name="timer_wait_stop">Klepni na Stop, až doteče</string>
-    <string name="timer_stopped">Shot hotový</string>
-    <string name="timer_drip_at">První kapka v %1$s s</string>
     <string name="timer_start">Start</string>
     <string name="timer_stop">Stop</string>
     <string name="timer_new">Nový shot</string>
@@ -189,18 +125,11 @@
 
     <!-- Připravuje se -->
     <string name="soon">Již brzy</string>
-    <string name="soon_body">Tato sekce ještě není hotová.</string>
-    <string name="soon_puck">Kontrola puku</string>
-    <string name="soon_coach">Chuťový kouč</string>
-    <string name="back_to_drinks">Zpět na nápoje</string>
 
     <!-- Zrnková káva -->
     <string name="roast_unknown_short">datum pražení neznámé</string>
-    <string name="roast_unknown_body">Na sáčku není uvedeno datum pražení.</string>
     <string name="beans_current">Aktivní káva</string>
     <string name="beans_ring_of">/ %1$d d</string>
-    <string name="beans_fresh">Praženo %1$s. Sledujeme čerstvost do %2$d dnů od pražení (manuál uvádí %3$d).</string>
-    <string name="beans_stale">Praženo %1$s: po tvém okně %2$d dnů (manuál: %3$d). Počítej s menší cremou.</string>
     <string name="beans_temp">Teplota · _h06</string>
     <string name="beans_temp_hint">Tmavé pražení LO nebo M, světlé M nebo HI.</string>
     <string name="beans_roasted">Praženo dne</string>
@@ -219,7 +148,6 @@
     <string name="beans_settling_short">Nový sáček: kalibrační shot %1$d z %2$d.</string>
     <string name="roast_unknown_list">datum nenastaveno</string>
     <string name="beans_new_bag">Nový sáček</string>
-    <string name="beans_add">Přidej svou kávu</string>
     <string name="beans_add_other">Další káva</string>
     <string name="beans_empty_body">Přidej zrnka, která máš v zásobníku: teplota extrakce a nastavení mletí zůstanou uložené přímo u nich.</string>
     <string name="beans_list">Tvoje kávy</string>
@@ -227,10 +155,6 @@
     <string name="beans_in_use_day">aktivní · den %1$d</string>
     <string name="beans_day">den %1$d</string>
     <string name="beans_grind">Mletí</string>
-    <string name="beans_machine">kávovar %1$d</string>
-    <string name="beans_machine_unknown">kávovar ?</string>
-    <string name="beans_grind_unset">zatím nenastaveno</string>
-    <string name="beans_settling">Nový sáček: %1$d z %2$d kalibračních shotů. Barista Assist ještě může doporučení doladit.</string>
     <string name="ed_new">Nová káva</string>
     <string name="ed_bag">Nový sáček · %1$s</string>
     <string name="ed_edit">Upravit kávu</string>
@@ -283,17 +207,10 @@
     <string name="log_milk">Mléko</string>
     <string name="log_bean">Tato káva</string>
     <string name="log_trend">Trend</string>
-    <string name="log_when">Kdy</string>
-    <string name="log_drink">Nápoj</string>
-    <string name="log_grind">Mletí</string>
-    <string name="log_time">Čas</string>
-    <string name="log_yield">Výtěžnost</string>
-    <string name="log_taste">Chuť</string>
     <string name="log_empty">Zatím žádné zapsané shoty. Změř shot z libovolného průvodce a objeví se tady.</string>
     <string name="log_empty_filter">Tomuto filtru neodpovídají žádné shoty.</string>
     <string name="log_today">Dnes %1$s</string>
     <string name="log_yesterday">Včera %1$s</string>
-    <string name="log_rate">ohodnotit</string>
     <string name="log_for_recipe">%1$s · %2$s</string>
     <string name="taste_sour">Kyselé</string>
     <string name="taste_balanced">Vyvážené</string>
@@ -315,7 +232,6 @@
     <string name="coach_feel_balanced">sladké, kulaté, jemné</string>
     <string name="coach_feel_bitter">suché, svíravé, doznívající</string>
     <string name="coach_change">Změnit</string>
-    <string name="coach_summary">Shrnutí shotu</string>
     <string name="coach_tile_time">Extrakce</string>
     <string name="coach_tile_total">Celkem</string>
     <string name="coach_tile_yield">V šálku</string>
@@ -327,16 +243,12 @@
     <string name="coach_tile_strength">Síla · teplota</string>
     <string name="coach_ask">Jak chutnalo?</string>
     <string name="coach_pick">Vyber chuť: navrhnu jednu konkrétní změnu po druhé, přesně v pořadí z manuálu.</string>
-    <string name="coach_chip_grind">Mletí %1$d, dop. %2$d</string>
-    <string name="coach_chip_grind_only">Mletí %1$d</string>
     <string name="coach_src_manual">Další shot · krok z manuálu</string>
     <string name="coach_src_community">Další shot · tip komunity</string>
     <string name="coach_head_grind">Mletí na %1$d, %2$s</string>
     <string name="coach_head_strength">STRENGTH na %1$s</string>
     <string name="coach_head_temp">Teplota na %1$s</string>
     <string name="coach_set_this">nastav</string>
-    <string name="coach_chip_main">Extrakce %1$s s</string>
-    <string name="coach_chip_main_est">Extrakce ~%1$s s</string>
     <string name="coach_time">Extrakce %1$s s, %2$s</string>
     <string name="coach_time_est">Extrakce asi %1$s s, %2$s</string>
     <string name="coach_time_low">pod 25–30 s</string>
@@ -363,7 +275,6 @@
     <string name="coach_time_high_ref">pomalejší než referenční průtok (%1$s–%2$s s pro tento šálek)</string>
     <string name="coach_flow">%1$s g/s</string>
     <string name="coach_repeat_head">Nejdřív zopakuj bez změny</string>
-    <string name="coach_repeat_body">Průtok říká opak než chuť: obvykle jde o přípravu puku (distribuce, tampování) nebo chuť zkreslenou mlékem, ne o nastavení. Zopakuj stejný shot, dej si záležet na puku a ochutnej ho samotný.</string>
     <string name="coach_repeat_next">Stále %1$s při stejném průtoku? Pak postupně úpravy z manuálu.</string>
     <string name="coach_repeat_1">stejné nastavení</string>
     <string name="coach_repeat_2">srovnej a utampuj</string>
@@ -410,12 +321,6 @@
     <string name="coach_ratio_1">4:1 · delší</string>
     <string name="coach_ratio_2">2.5:1</string>
     <string name="coach_ratio_3">2:1 · kratší</string>
-    <string name="coach_temp_lo">nízká</string>
-    <string name="coach_temp_m">střední</string>
-    <string name="coach_temp_hi">vysoká</string>
-    <string name="coach_opt_grind">mletí</string>
-    <string name="coach_opt_strength">síla</string>
-    <string name="coach_opt_temp">teplota</string>
     <string name="coach_now">nyní</string>
     <string name="coach_save">Uložit do deníku</string>
     <string name="coach_delete">Smazat shot</string>
@@ -460,13 +365,10 @@
     <string name="care_filter_on">Vložen %1$s. Měň každé 2 měsíce podle kolečka na filtru.</string>
     <string name="care_filter_none">Měň každé 2 měsíce. Po vložení nového filtru klepni na Vyměněno.</string>
     <string name="care_filter_late">Vložen %1$s: uběhly 2 měsíce — je čas na výměnu.</string>
-    <string name="care_replaced">Vyměněno</string>
     <string name="care_clean">Čisticí cyklus</string>
     <string name="care_clean_how">Když svítí CLEAN: čisticí disk + 1 tableta do double košíku, plná nádržka. ~6 min.</string>
     <string name="care_descale">Odvápnění</string>
     <string name="care_descale_how">Když svítí DESCALE: nádoba 550 ml+, pak proplach M+ Classic a PURGE. ~90 min.</string>
-    <string name="care_log_clean">Hotovo</string>
-    <string name="care_undo">Zpět</string>
     <string name="care_menu">Skryté menu</string>
     <string name="care_menu_hint">Podrž SIZE na 3 s na kávovaru. Klepnutím na řádek si tady zapíšeš své nastavení.</string>
     <string name="froth_ear_listening">Poslouchám napěňovač</string>
@@ -515,13 +417,9 @@
     <string name="h06">Teplota extrakce</string>
     <string name="h07">Teplota pěny</string>
     <string name="h08">Tvrdost vody</string>
-    <string name="h04_note">YES jen při změně zrn</string>
-    <string name="h06_note">pro aktivní kávu</string>
 
     <!-- Recepty -->
     <string name="cat_community">Komunita</string>
-    <string name="tile_community">Komunita · %1$s</string>
-    <string name="tile_community_plain">Komunitní recept</string>
     <string name="drink_cr_matcha_cloud">Matcha cloud</string>
     <string name="drink_cr_matcha_hot">Teplé matcha latte</string>
     <string name="drink_cr_matcha_iced">Ledové matcha latte</string>
@@ -561,23 +459,11 @@
     <string name="rc_l_tea">čaj</string>
     <string name="rc_source_card">Z knihy receptů</string>
     <string name="rc_source_community">Komunita · není z manuálu</string>
-    <string name="rc_step_of">Krok %1$d z %2$d</string>
     <string name="rc_double">Double · recept</string>
     <string name="rc_single">Single</string>
-    <string name="rc_usually_single">Obvykle máš nasazený Single košík</string>
     <string name="rc_back">Zpět</string>
-    <string name="rc_next">Další krok</string>
     <string name="rc_done">Hotovo</string>
-    <string name="rc_showcase">Hotový nápoj · vyprázdní se za %1$d s</string>
-    <string name="rc_tag_step">%1$d · %2$s</string>
-    <string name="rc_tag_now">%1$d · %2$s, teď</string>
-    <string name="rc_guide">Průvodce &amp; stopky</string>
-    <string name="rc_chip_in">%1$s g kávy</string>
-    <string name="rc_chip_out">%1$s ml výstup</string>
     <string name="rc_chip_milk">%1$s ml mléka</string>
-    <string name="rc_jug_lines">Konvička %1$d–%2$d ml</string>
-    <string name="rc_layer_espresso">%1$s</string>
-    <string name="rc_layer_milk">%1$d ml mléka</string>
 
     <string name="rs_basket">Vlož %1$s</string>
     <string name="rs_basket_detail_esp">Tento recept používá %1$s: %2$s g kávy, %3$s ml do šálku.</string>
@@ -725,33 +611,17 @@
     <string name="pk_receiving">Přijímám fotku…</string>
     <string name="pk_preparing">Připravuji fotku…</string>
     <string name="pk_retake">Vyfotit znovu</string>
-    <string name="pk_before">Před</string>
-    <string name="pk_after">Po</string>
     <string name="pk_before_brew">Před extrakcí</string>
     <string name="pk_after_brew">Po extrakci</string>
     <string name="pk_received">Přijato %1$s</string>
-    <string name="pk_scan_again">Po skončení shotu naskenuj QR znovu</string>
-    <string name="pk_scan_first">Naskenuj QR před extrakcí</string>
     <string name="pk_verdict">Verdikt</string>
-    <string name="pk_add_after">Přidat fotku po</string>
-    <string name="pk_see_after">Zobrazit po</string>
-    <string name="pk_see_before">Zobrazit před</string>
     <string name="pk_analysing">Analyzuji…</string>
-    <string name="pk_none">Zatím bez fotky</string>
     <string name="pk_rules">Komunitní heuristiky &amp; Gemini: manuál pravidla pro puk neuvádí.</string>
-    <string name="pk_rules_nokey">Jen kontrola kvality fotky. Pro AI hodnocení puku přidej bezplatný klíč Gemini.</string>
-    <string name="pk_key_set">Gemini aktivní · změnit klíč</string>
-    <string name="pk_key_none">Přidat klíč Gemini</string>
     <string name="pk_key_hint">Vlož API klíč</string>
     <string name="pk_key_save">Uložit</string>
-    <string name="pk_continue">Pokračovat k extrakci</string>
-    <string name="pk_back_timer">Zpět na stopky</string>
-    <string name="pk_context">%1$s · %2$s g · mletí %3$d</string>
 
     <!-- Průvodce filtrem / pěněním / horkou vodou (manuál) -->
-    <string name="rc_source_manual">Z manuálu</string>
     <string name="gs_filter_size">Zvol styl &amp; velikost</string>
-    <string name="gs_filter_size_detail">Vyber %1$s a pak SIZE od S (175 ml) po XL (530 ml). Povolené velikosti pro tento styl sleduj na displeji kávovaru.</string>
     <string name="gs_filter_strength_detail">STRENGTH: • jemná (méně kávy), •• standardní, ••• výrazná (více kávy).</string>
     <string name="gs_filter_strength">Zvol sílu</string>
     <string name="gs_filter_grind">Mel</string>
@@ -765,7 +635,6 @@
     <string name="gs_filter_brew_detail_temp">Srovnej oranžové tečky, otoč k šipce zámku a stiskni START BREW. Teplota _h06: %1$s.</string>
     <string name="gs_dose">Naměřená dávka</string>
     <string name="gs_dose_unknown">— g</string>
-    <string name="gs_dose_note">Manuál dávky pro filtr neuvádí: zvaž svou a zapiš ji tady.</string>
     <string name="gs_froth_jug">Studené mléko do konvičky</string>
     <string name="gs_froth_jug_detail">S nasazenou metličkou nalij mezi MIN a MAX. Použij studené plnotučné nebo barista rostlinné mléko do suché konvičky pokojové teploty (kokosové pěnu neudrží).</string>
     <string name="gs_froth_type">Nastav MILK TYPE</string>
@@ -789,7 +658,6 @@
     <string name="ob_finish">Dokončit</string>
     <string name="ob_add_bean">Přidej svá zrnka</string>
     <string name="ob_home_first">První nastavení kávovaru</string>
-    <string name="ob_home_help">Průvodce prvním spuštěním</string>
 
     <string name="ob_intro_t">Nastav svůj Ninja Luxe</string>
     <string name="ob_intro_b">Jednorázové nastavení, ~15 minut, přesně podle manuálu. Připrav si proužek na tvrdost vody, vodní filtr a hrnek aspoň 415 ml.</string>
@@ -876,13 +744,6 @@
     <string name="ob_timer_done">%1$s · hotovo</string>
 
     <!-- Vetrina UI -->
-    <string name="home_prepare">Připravit</string>
-    <string name="home_welcome">Vítej</string>
-    <string name="home_setup_body">13 kroků podle manuálu, od vybalení až po první espresso.</string>
-    <string name="home_setup_go">Začít</string>
-    <string name="tag_grind">Mletí</string>
-    <string name="tag_strength">Síla</string>
-    <string name="tag_temp">Teplota</string>
     <string name="bean_day_of">den %1$d / %2$d</string>
     <string name="spec_arrow">"%1$s g → "</string>
     <string name="spec_ml">%1$s ml</string>
@@ -912,55 +773,21 @@
     <string name="log_to_rate">Ohodnotit</string>
     <string name="log_total">celkem</string>
     <string name="step_short_basket">Košík</string>
-    <string name="step_short_grind">Mletí %1$d</string>
     <string name="step_short_tamp">Tamp</string>
     <string name="step_short_lock">Zámek</string>
     <string name="step_short_select">Displej</string>
     <string name="step_short_brew">Extrakce</string>
     <string name="brew_temp_tag">teplota</string>
-    <string name="brew_step_of">Krok %1$d z %2$d</string>
-    <string name="brew_next">Další</string>
-    <string name="brew_then">Pak</string>
     <string name="brew_back">Zpět</string>
-    <string name="brew_temp_sub">_h06 · pro tuto kávu</string>
-    <string name="timer_now">Teď</string>
-    <string name="timer_ready_note">Stiskni START BREW na kávovaru. Stopky se spustí samy podle zvuku čerpadla, nebo klepni na „Spustit ručně“.</string>
-    <string name="timer_after_shot">Po extrakci</string>
     <string name="timer_window">Komunitní okno %1$d–%2$d s</string>
-    <string name="timer_window_in">v okně</string>
-    <string name="timer_window_under">kratší</string>
-    <string name="timer_window_over">delší</string>
-    <string name="seconds_est">Extrakce · s</string>
-    <string name="timer_total_est">odhad</string>
-    <string name="brew_ratio">poměr %1$s:1</string>
-    <string name="rc_tag_basket">Košík</string>
     <string name="rc_tag_jug">Konvička</string>
-    <string name="rc_jug_range">%1$d–%2$d ml</string>
-    <string name="rc_basket_dose">%1$s · %2$s g</string>
     <string name="rc_l_foam">pěna</string>
-    <string name="rc_l_milk">mléko</string>
-    <string name="rc_l_milk_ml">"%1$d ml "</string>
-    <string name="rc_l_coffee">káva</string>
-    <string name="rc_l_ice">led</string>
-    <string name="rc_l_matcha">matcha</string>
-    <string name="rc_l_cocoa">kakao</string>
-    <string name="rc_l_syrup">sirup</string>
-    <string name="rc_l_water">voda</string>
-    <string name="rc_jug_max">MAX %1$d ml</string>
-    <string name="rc_jug_min">MIN %1$d ml</string>
-    <string name="brew_lcd_current">aktuální · tvoje</string>
-    <string name="brew_lcd_rec">doporučeno</string>
-    <string name="brew_lcd_size">hrubost mletí</string>
     <string name="brew_video_close">Klepnutím zavřeš</string>
     <string name="coach_save_apply">Uložit &amp; použít</string>
     <string name="coach_applies">Příští %1$s začne s: %2$s.</string>
     <string name="coach_applies_strength">síla %1$s</string>
     <string name="coach_applies_temp">teplota %1$s</string>
     <string name="coach_applies_grind">mletí %1$d</string>
-    <string name="timer_back_recipe">Zpět: %1$s</string>
-    <string name="rc_video_stop">Klip Ninja · klepnutím pozastavíš</string>
-    <string name="rc_video_short">Klip Ninja</string>
-    <string name="rc_video_play">Pozastaveno · klepnutím pokračuj</string>
 
     <!-- Gemini analýza shotu (kouč) -->
     <string name="gem_reading">Gemini čte shot…</string>
@@ -968,8 +795,6 @@
     <string name="gem_differs">Gemini navrhuje jinou změnu</string>
     <string name="gem_failed">Gemini nedostupné: %1$s</string>
     <string name="gem_retry">Zkusit znovu</string>
-    <string name="gem_way_manual">Kouč</string>
-    <string name="gem_way_gemini">Gemini</string>
     <string name="gem_lever_grind">mletí</string>
     <string name="gem_lever_strength">síla</string>
     <string name="gem_lever_temp">teplota</string>
@@ -1015,7 +840,7 @@
     <string name="onb_step_of">Krok %1$d z %2$d</string>
     <string name="onb_eyebrow">Vítej v Luxe</string>
     <string name="onb_lang_title">Vyber jazyk</string>
-    <string name="onb_lang_body">Kdykoli změníš v Nastavení. Luxe je navržený na šířku jako stálý pomocník na linku vedle tvého Ninja Luxe Café.</string>
+    <string name="onb_lang_body">Kdykoli změníš v Nastavení.</string>
     <string name="onb_lang_en">English</string>
     <string name="onb_lang_it">Italiano</string>
     <string name="onb_lang_de">Deutsch</string>
@@ -1024,7 +849,6 @@
     <string name="onb_lang_pt">Português</string>
     <string name="onb_lang_fr">Français</string>
     <string name="onb_machine_title">Který Ninja Luxe Café máš?</string>
-    <string name="onb_machine_body">Přizpůsobíme nápoje, košíky, tampování, rysky konvičky i frekvenci čerpadla (50 Hz EU/UK nebo 60 Hz US/CA) přesně tvému stroji.</string>
     <string name="onb_region_label">Region &amp; elektrická síť</string>
     <string name="onb_single_basket">Mám také Single košík</string>
     <string name="onb_mic_title">Stopky bez dotyku podle zvuku</string>
@@ -1051,9 +875,6 @@
     <string name="set_units_auto">Auto</string>
     <string name="set_lang">Jazyk</string>
     <string name="set_lang_sys">Podle systému</string>
-    <string name="set_theme">Vzhled</string>
-    <string name="set_theme_dark">Tmavý</string>
-    <string name="set_theme_light">Světlý</string>
     <string name="set_sounds">Zvuky aplikace</string>
     <string name="set_audio_sec">Rozpoznávání zvuku</string>
     <string name="set_mic_perm">Oprávnění mikrofonu</string>
@@ -1115,38 +936,22 @@
     <string name="my_s_basket_detail">Pro %1$s.</string>
     <string name="my_s_finish">Dokonči</string>
     <string name="my_new">Nový nápoj</string>
-    <string name="my_empty_title">Tady žijí tvoje vlastní nápoje</string>
-    <string name="my_empty_body">Slož si nápoj vrstvu po vrstvě: káva, mléko, co přijde na dno a co navrch. Luxe z toho udělá postup, podle kterého ho doma připraví kdokoli.</string>
-    <string name="my_empty_cta">Vytvořit první nápoj</string>
     <string name="my_spec_americano">americano</string>
     <string name="my_coffee_none">Bez kávy</string>
     <string name="my_coffee_espresso">Espresso</string>
     <string name="my_coffee_americano">Americano</string>
     <string name="my_coffee_cold_pressed">Cold-pressed</string>
-    <string name="my_eyebrow_new">Nový nápoj</string>
     <string name="my_eyebrow_edit">Tvůj recept</string>
     <string name="my_name_placeholder">Tvůj nápoj</string>
     <string name="my_glass_empty">Vyber kávu nebo mléko</string>
-    <string name="my_f_name">Název</string>
-    <string name="my_f_coffee">Káva</string>
-    <string name="my_f_milk">Mléko</string>
-    <string name="my_f_ice">Led</string>
-    <string name="my_f_cup">Nejdřív do šálku</string>
-    <string name="my_f_finish">Na závěr</string>
     <string name="my_name_hint">Nedělní flat white</string>
     <string name="my_milk_none">Žádné</string>
     <string name="my_milk_cold">Studené mléko</string>
     <string name="my_less_milk">Méně mléka</string>
     <string name="my_more_milk">Více mléka</string>
     <string name="my_milk_cold_note">Nalévá se studené, bez pěnění.</string>
-    <string name="my_milk_jug_note">Konvička napění %1$d až %2$d ml.</string>
-    <string name="my_ice_no">Bez ledu</string>
-    <string name="my_ice_yes">Přes led</string>
-    <string name="my_cup_hint">1 lžička vanilkového sirupu</string>
-    <string name="my_finish_hint">Špetka skořice navrch</string>
     <string name="my_delete">Smazat</string>
     <string name="my_delete_sure">Klepni znovu pro smazání</string>
-    <string name="my_why_name">Pro uložení zadej název</string>
     <string name="my_why_parts">Vyber kávu nebo mléko</string>
     <string name="my_cancel">Zrušit</string>
     <string name="my_save">Uložit nápoj</string>
@@ -1193,7 +998,6 @@
     <string name="my_s_froth_dairy">Nastav MILK TYPE na mléčné, sklop trysku do konvičky a stiskni START FROTH.</string>
     <string name="my_s_froth_plant">Nastav MILK TYPE na rostlinné, sklop trysku do konvičky a stiskni START FROTH.</string>
     <string name="my_cold_first">nalité před kávou</string>
-    <string name="my_nothing_yet">Zatím nic</string>
     <string name="my_name_to_save">Pro uložení pojmenuj</string>
     <plurals name="my_x_tsp">
         <item quantity="one">%1$d lžička · %2$s</item>
@@ -1255,7 +1059,6 @@
     <string name="src_community">Komunita</string>
     <string name="src_cafe">Kavárenské</string>
     <string name="src_ninja">Web Ninja</string>
-    <string name="mk_all">Vše</string>
     <string name="mk_mine">Tvoje</string>
     <string name="mk_hot_milk">Teplé mléko</string>
     <string name="mk_iced">Ledové</string>
@@ -1264,7 +1067,6 @@
     <string name="mk_no_coffee">Bez kávy</string>
     <string name="menu_home">Menu</string>
     <string name="menu_inventory">Moje zásoby</string>
-    <string name="inv_count">Zaškrtnuto položek: %1$d</string>
     <string name="inv_edit">Upravit zásoby</string>
     <string name="unlock_title">Stačí jedna položka</string>
     <string name="unlock_sub">Seřazeno podle počtu nových nápojů</string>
@@ -1301,13 +1103,6 @@
     <string name="gem_use_coach">Použít návrh kouče</string>
     <string name="gem_section">Pohled Gemini</string>
     <string name="coach_m_flow_calm">%1$s g/s. Chutnalo vyváženě, takže se počítá do tvého pásma.</string>
-    <string name="usual_head">Tvoje stálice · posledních 30 dnů</string>
-    <string name="usual_try">K vyzkoušení</string>
-    <string name="usual_count">%1$d×</string>
-    <string name="usual_meta_today">%1$d× · dnes %2$s</string>
-    <string name="usual_meta_yesterday">%1$d× · včera</string>
-    <string name="usual_meta_days">%1$d× · před %2$d dny</string>
-    <string name="explore">Objevuj</string>
     <string name="menu_count_chip">Menu · %1$d</string>
 
     <!-- Ninja Luxe Café Mini (ES301) & Mini Plus (ES351/ES352) -->

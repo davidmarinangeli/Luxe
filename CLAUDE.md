@@ -39,6 +39,16 @@ everything is still open.
 
 ## Code map
 
+**The redesign (2026-12-25, `docs/redesign.md`) comes before anything below that describes a screen's look.** On the phone app:
+- `ui/components/Look.kt`: `AppFrame` (menu pill, `LocalMenuPad`, `LocalTopPad`), `MenuPill`, `Framed`, `Paged`, `SatinButton`, the grounds. A `Cta` is
+  satin on black pages and black on light ones; there is no light/dark switch and no button-style setting. The app turns with the phone
+  (`LocalPortrait`); a device-owner dock stays in landscape.
+- `StartScreen.kt` is the first screen, `GuideScreen.kt` + `GuideSteps.kt` the one guide for drinks, recipes, own drinks and froth, with the
+  shot and the yield card inside it. `BrewParts.kt`, `RecipeSteps.kt`, `WeighParts.kt` hold what is left of the old BrewScreen, RecipeScreen and
+  TimerScreen: notes below about those three describe rules and data that still hold, not the layout. The log is Beans → Shots.
+- Pictures of every screen: `./gradlew testDebugUnitTest -Pshots -Pscreens=start,g_<drink>_<step>,care,onb_1 -Plang=de --tests '*DockShots*' --tests
+  '*PhoneShots*'` → `app/build/shots/{dock,phone}_<screen>.png`. Look at both, and at German and French: they are the longest.
+
 - `app/src/main/java/com/luxe/companion/data/machine/MachineFacts.kt`: every machine
   value (drinks, doses, outputs, ratios, grind 1–25, _h06). `CommunityAdvice.kt` holds the
   community 25–30 s window, kept separate on purpose.
@@ -490,8 +500,8 @@ everything is still open.
   agrees, else the coach's short reason), Gemini's other idea in one amber line with "Use it", then "Details" + Cta.
   `Details` holds the 4 tiles, puck, delete, the coach's full reading, notes, next hint and Gemini's whole reading
   (causes, tip, retry). Renders `coach_bitter`, `coach_bitter_differ`, `coach_details`.
-- **New look and one guide, web** (owner approved the prototype 2026-12-25; decisions in `docs/redesign.md`). The web has it; the phone app follows, so until then
-  the notes above on rail, light/dark switch, "Anello liquido", brew guide, recipe screen and timer describe **Android only**. Web:
+- **New look and one guide, web** (owner approved the prototype 2026-12-25; decisions in `docs/redesign.md`). Web and phone app both have it, so
+  the notes above on rail, light/dark switch, "Anello liquido" and on how the brew guide, recipe screen and timer look are history. Web:
   `src/look.css` (satin material, menu pill, first screen, guide; after `styles.css`), `screens/start.tsx` (usual big, recents: a tap moves one into the big spot,
   then Start), `screens/menubar.tsx` (Drinks, Beans, Care, Settings; stands on the dock, lies on a phone and shrinks to its signs on scroll),
   `screens/guide.tsx` + `guidesteps.ts` (one line of steps for the whole drink, basket to taste; replaces brew, recipe and timer), `shot.ts` (the live shot),

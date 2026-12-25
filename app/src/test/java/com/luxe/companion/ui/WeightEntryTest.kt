@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -111,7 +113,8 @@ class WeightEntryTest {
         tapOn(R.string.yield_type)
         tap("8")
         shoot("weight_pad_2")
-        tapOn(R.string.rc_back)
+        // The guide has a way back of its own: the keypad's is the last one drawn.
+        rule.onAllNodesWithContentDescription(app.getString(R.string.rc_back)).onLast().performClick(); settle()
         assertEquals(was, vm.yieldMl, 0.0)
     }
 

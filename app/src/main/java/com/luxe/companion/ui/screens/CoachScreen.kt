@@ -263,7 +263,7 @@ private fun Verdict(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(Modifier.rise(t, 0), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Txt(label, Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, color = c.soft, lineHeight = 18.sp, maxLines = 2)
+                Txt(label, Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, color = c.soft, lineHeight = 18.sp, maxLines = 2, minSize = 11.sp)
                 taste?.let { ShotTaste(it) }
                 LinkAction(stringResource(R.string.coach_change), arrow = false, onClick = onChange)
             }
