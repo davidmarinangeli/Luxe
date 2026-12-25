@@ -16,7 +16,6 @@ import android.provider.Settings
 import android.util.LruCache
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -111,7 +110,7 @@ val Out = CubicBezierEasing(.23f, 1f, .32f, 1f)
 val Amber = Color(0xFFFFB14A)
 val Ground = Color(0xFF0F1012)
 val Pressed = Color(0xFF17191B)
-private val SatinInk = Color(0xFF131618)
+internal val SatinInk = Color(0xFF131618)
 private val Due = Color(0xFFD9480F)
 
 /** Animations switched off in the phone's settings. */
@@ -149,7 +148,7 @@ private fun light(cx: Float, cy: Float, rx: Float, ry: Float, vararg stops: Pair
 }
 
 private val SatinSheet = light(.12f, -.4f, 1.3f, 2.6f, 0f to Color(0xFFECEEEF), .62f to Color(0xFFCFD2D4), 1f to Color(0xFFC5C9CB))
-private val SatinButton = light(.18f, -.9f, 1.2f, 3f, 0f to Color.White, .58f to Color(0xFFDFE2E3), 1f to Color(0xFFD2D6D8))
+internal val SatinButton = light(.18f, -.9f, 1.2f, 3f, 0f to Color.White, .58f to Color(0xFFDFE2E3), 1f to Color(0xFFD2D6D8))
 private val SatinPaper = light(.1f, -.1f, 1.2f, .9f, 0f to Color(0xFFF3F4F5), .6f to Color(0xFFDCDFE1), 1f to Color(0xFFD0D4D6))
 private val PaleSheet = Brush.verticalGradient(listOf(Color(0xFFFAFBFB), Color(0xFFF1F3F4)))
 
@@ -160,7 +159,7 @@ private fun rememberGrain(): Brush? {
     return remember(img) { ShaderBrush(ImageShader(img, TileMode.Repeated, TileMode.Repeated)) }
 }
 
-private fun Modifier.satin(fill: Brush, shape: Shape, lift: Dp): Modifier = composed {
+internal fun Modifier.satin(fill: Brush, shape: Shape, lift: Dp): Modifier = composed {
     val grain = rememberGrain()
     shadow(lift, shape, clip = false).clip(shape).background(fill).drawBehind { grain?.let { drawRect(it, alpha = .10f) } }
 }
@@ -318,13 +317,15 @@ private fun noCoffee(d: Drink) = d.kind == DrinkKind.FROTH || d.id == "hot_water
 @Composable
 private fun Framed(name: String, up: Float, modifier: Modifier, content: @Composable BoxScope.(w: Dp, h: Dp) -> Unit) {
     val portrait = LocalPortrait.current
-    BoxWithConstraints(modifier.clipToBounds().background(Color(0xFF111111))) {
+    BoxWithConstraints(modifier.clipToBounds().background(Ground)) {
         val h = if (portrait) maxWidth * 16f / 9f else max(maxHeight.value, (maxWidth.value + 86f) * .474f).dp
         val w = if (portrait) maxWidth else h * 829f / 393f
         val x = if (portrait) 0.dp else maxWidth - w + maxWidth * .13f
         val y = if (portrait) -maxWidth * up else maxHeight - h
         Box(Modifier.absoluteOffset(x, y).requiredSizeTopLeft(w, h)) {
             rememberArt("${name}_${if (portrait) "p" else "l"}.jpg")?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
+            // Upright the window may be taller than the picture: it runs out into the ground instead of ending on a line.
+            if (portrait) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.8f to Color.Transparent, .98f to Ground)))
             content(w, h)
         }
     }
@@ -443,13 +444,13 @@ fun AppFrame(satin: Boolean, bleed: Boolean, cutout: PaddingValues, under: Boole
     val left = if (portrait) 0.dp else if (menu != null) max(PILL_LEFT.value, start.value + PILL_W.value + 4f).dp else start
     val edges = when {
         // [under]: the page scrolls on under the lying menu and leaves the room itself; else it ends above it.
-        portrait -> if (bleed) PaddingValues(top = top, bottom = if (menu != null && !under) PILL_BELOW else 0.dp)
+        portrait -> if (bleed) PaddingValues(bottom = if (menu != null && !under) PILL_BELOW else 0.dp)
         else PaddingValues(start = 16.dp, top = top + 14.dp, end = 16.dp)
         bleed -> PaddingValues(start = left)
         else -> PaddingValues(start = max(34f, left.value + if (menu != null) 14f else 8f).dp, top = 16.dp, end = max(18f, end.value + 8f).dp, bottom = 16.dp)
     }
     Box(Modifier.fillMaxSize().then(if (satin) Modifier.satinPage() else Modifier.background(Ground))) {
-        CompositionLocalProvider(LocalMenuPad provides if (portrait && menu != null) PILL_BELOW + 8.dp else 16.dp) {
+        CompositionLocalProvider(LocalMenuPad provides if (portrait && menu != null) PILL_BELOW + 8.dp else 16.dp, LocalTopPad provides if (portrait && bleed) top else 0.dp) {
             Box(Modifier.fillMaxSize().padding(edges)) { content() }
         }
         if (menu != null) Box(
@@ -462,6 +463,9 @@ fun AppFrame(satin: Boolean, bleed: Boolean, cutout: PaddingValues, under: Boole
 private val PILL_W = 74.dp
 private val PILL_LEFT = 88.dp
 private val PILL_BELOW = 80.dp
+
+/** Upright, what a page whose picture runs up behind the camera must keep free at the top. */
+val LocalTopPad = androidx.compose.runtime.compositionLocalOf { 0.dp }
 
 /* ---------- One page, two shapes ---------- */
 

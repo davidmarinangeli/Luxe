@@ -66,7 +66,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -418,23 +417,6 @@ fun ScaleRow(hub: ScaleHub, modifier: Modifier = Modifier) {
         if (s.net > 0.0) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             H(shownNumber(s.task, s.net), 20.sp, color = c.acc, tabular = true, maxLines = 1)
             Txt((shownTarget(s.task)?.let { "/ $it " } ?: "") + unitOf(s.task), Modifier.padding(bottom = 2.dp), size = 14.sp, color = c.mute, maxLines = 1)
-        }
-    }
-}
-
-/** The timer's face with the cup on the scale: grams are the big number, seconds the small one. */
-@Composable
-fun CupFace(grams: Double, settled: Boolean, seconds: String, size: TextUnit = 54.sp) {
-    val c = LocalLuxe.current
-    val swell = rememberSwell(grams, settled)
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Lab(stringResource(R.string.scale_l_yield))
-        Row(Modifier.graphicsLayer { scaleX = swell.value; scaleY = swell.value }, verticalAlignment = Alignment.Bottom) {
-            H("%.1f".format(LocalAppLocale.current, grams), size, color = if (settled) c.acc else c.ink, tabular = true, letterSpacing = (-.04).em, maxLines = 1)
-            Txt(stringResource(R.string.g), Modifier.padding(start = 3.dp, bottom = 10.dp), size = 18.sp, color = c.mute)
-        }
-        Box(Modifier.height(30.dp), contentAlignment = Alignment.Center) {
-            if (settled) OkMark(28.dp) else H(seconds, 22.sp, color = c.soft, tabular = true, maxLines = 1)
         }
     }
 }

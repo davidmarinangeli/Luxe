@@ -7,10 +7,8 @@ import android.graphics.Color
 import android.graphics.Paint
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -18,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import com.luxe.companion.BrewSetup
 import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.GemState
 import com.luxe.companion.gemini.Cause
@@ -32,15 +29,15 @@ import com.luxe.companion.data.db.LuxeDatabase
 import com.luxe.companion.data.db.PuckEntity
 import com.luxe.companion.data.db.SettingEntity
 import com.luxe.companion.data.db.ShotEntity
-import com.luxe.companion.data.machine.BrewTemp
 import com.luxe.companion.data.machine.MachineFacts
-import com.luxe.companion.data.machine.Strength
-import com.luxe.companion.ui.components.GuestRail
-import com.luxe.companion.ui.components.NavRail
-import com.luxe.companion.ui.components.Section
-import com.luxe.companion.ui.components.luxeBackground
+import com.luxe.companion.data.machine.Category
+import com.luxe.companion.ui.components.AppFrame
+import com.luxe.companion.ui.components.LocalPortrait
+import com.luxe.companion.ui.components.MenuPill
+import com.luxe.companion.ui.components.Place
 import com.luxe.companion.ui.screens.BeansScreen
-import com.luxe.companion.ui.screens.BrewScreen
+import com.luxe.companion.ui.screens.GuideScreen
+import com.luxe.companion.ui.screens.StartScreen
 import com.luxe.companion.ui.screens.CareScreen
 import com.luxe.companion.ui.screens.CoachScreen
 import com.luxe.companion.ui.screens.LogScreen
@@ -48,18 +45,15 @@ import com.luxe.companion.ui.screens.MainScreen
 import com.luxe.companion.ui.screens.MyDrinkScreen
 import com.luxe.companion.ui.screens.MyPage
 import com.luxe.companion.ui.screens.PuckScreen
-import com.luxe.companion.ui.screens.RecipeScreen
 import com.luxe.companion.ui.screens.SetupScreen
 import com.luxe.companion.ui.screens.ShelfScreen
-import com.luxe.companion.ui.screens.TimerScreen
-import com.luxe.companion.ui.theme.DarkSteel
 import com.luxe.companion.ui.theme.LuxeTheme
-import com.luxe.companion.ui.theme.NordicLight
 import kotlinx.coroutines.runBlocking
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeUp
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -70,29 +64,43 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.LocalDate
 
-/** The community recipes added on 2026-12-11 and 2026-12-21, rendered at their third step (the glass part filled). */
+/** The community recipes added on 2026-12-11 and 2026-12-21, at the third step of their guide. */
 private val NEW_RECIPES = listOf(
     "cr_cortado", "cr_marocchino", "cr_mocha", "cr_honey_cinnamon", "cr_caramel_macchiato", "cr_affogato", "cr_shakerato",
     "cr_freddo_cappuccino", "cr_spanish_latte", "cr_oatmeal_cookie", "cr_espresso_tonic", "cr_dirty_chai", "cr_london_fog",
     "cr_cookie_butter", "cr_white_mocha", "cr_pistachio_latte", "cr_dirty_matcha", "cr_proffee", "cr_espresso_martini",
     "cr_maple_latte", "cr_cheesecake_foam", "cr_vietnamese_iced", "cr_salted_caramel_cold", "cr_pumpkin_cream",
     "cr_vanilla_sweet_cold_brew", "cr_lavender_oat", "cr_cinnamon_dolce", "cr_iced_mocha", "cr_flat_white_cafe", "cr_irish_cream",
-).map { "rc_$it" }
+).map { "g_${it}_2" }
 
 /**
- * Every screen inside the app's chrome (rail + paddings) with a lived-in database: two beans, a week of
- * shots, a puck. For design reviews. Only with -Pshots → app/build/shots/all_<screen>_<theme>.png.
+ * Every screen in the app's frame (ground, margins, floating menu) with a lived-in database: two beans, a week of
+ * shots, a puck. Only with -Pshots → app/build/shots/{dock,phone}_<screen>.png.
+ * "g_<drink>_<n>" is the guide of a drink at step n (from 0); "m301eu_…" the same screen on another machine.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [29], qualifiers = "w829dp-h393dp-land-xhdpi")
-class AllScreensShots {
+class DockShots : AllScreensShots() {
+    @Test fun dock() = everyScreen(portrait = false)
+}
+
+/** The same screens on an upright phone (a class of its own, so both run at once). */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [29], qualifiers = "w393dp-h852dp-port-xhdpi")
+class PhoneShots : AllScreensShots() {
+    @Test fun phone() = everyScreen(portrait = true)
+}
+
+abstract class AllScreensShots {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val out = System.getProperty("luxe.shots")?.let { File(it) }
 
-    @Test fun everyScreen() {
+    protected fun everyScreen(portrait: Boolean) {
         assumeTrue(out != null)
+        System.getProperty("luxe.lang")?.let { org.robolectric.RuntimeEnvironment.setQualifiers("+$it") }
         out!!.mkdirs()
         val app = ApplicationProvider.getApplicationContext<Application>()
         val photo = File(app.filesDir, "puck_all.jpg")
@@ -156,12 +164,11 @@ class AllScreensShots {
         }
         val vm = LuxeViewModel(app)
         val single = MachineFacts.drink("espresso_single")!!
-        var screen by mutableStateOf("main")
-        var light by mutableStateOf(false)
+        var screen by mutableStateOf("start")
         rule.mainClock.autoAdvance = false
         rule.setContent {
             // Other models: "m301eu_care" is the care screen on an ES301 set to EU/UK (m351us_, m352eu_, m701eu_ …).
-            val mini = Regex("^m(301|351|352|701)(eu|us)_").find(screen)
+            val mini = Regex("^m(301|351|352|501|701)(eu|us)_").find(screen)
             val base = if (mini != null) screen.substring(mini.value.length) else screen
             // Mic granted, as on a set-up dock: no "Enable microphone" prompts in the renders.
             androidx.compose.runtime.CompositionLocalProvider(
@@ -169,46 +176,55 @@ class AllScreensShots {
                 com.luxe.companion.ui.theme.LocalMachineProfile provides com.luxe.companion.data.machine.MachineProfile(
                     when {
                         mini != null -> com.luxe.companion.data.machine.MachineModel.of("es" + mini.groupValues[1])
-                        screen.endsWith("_es701") -> com.luxe.companion.data.machine.MachineModel.ES701
-                        screen.endsWith("_es501") -> com.luxe.companion.data.machine.MachineModel.ES501
                         else -> com.luxe.companion.data.machine.MachineModel.ES601
                     },
                     if (mini?.groupValues?.get(2) == "us") com.luxe.companion.data.machine.MachineRegion.US_CA else com.luxe.companion.data.machine.MachineRegion.EU_UK,
                 ),
             ) {
-            LuxeTheme(light) {
-                val c = if (light) NordicLight else DarkSteel
-                Box(Modifier.size(829.dp, 393.dp).luxeBackground(c)) {
+            val place = when {
+                base == "log" || base.startsWith("beans") || base.startsWith("coach") -> Place.BEANS
+                base.startsWith("care") -> Place.CARE
+                base.startsWith("settings") || base == "link_none" || base == "link_phones" -> Place.SETTINGS
+                else -> Place.DRINKS
+            }
+            val satin = place != Place.DRINKS
+            val guide = base.startsWith("g_") || base.startsWith("timer") || base == "guest_brew" || base == "guest_recipe"
+            val bare = base.startsWith("guest_") || base.startsWith("support")
+            val labels = mapOf(
+                Place.DRINKS to com.luxe.companion.R.string.nav_drinks, Place.BEANS to com.luxe.companion.R.string.tab_beans,
+                Place.CARE to com.luxe.companion.R.string.tab_care, Place.SETTINGS to com.luxe.companion.R.string.nav_settings,
+            ).mapValues { androidx.compose.ui.res.stringResource(it.value) }
+            androidx.compose.runtime.CompositionLocalProvider(LocalPortrait provides portrait) {
+            LuxeTheme(satin) {
                     if (screen == "shelf") ShelfScreen(vm)
-                    else if (screen.startsWith("support")) androidx.compose.runtime.key(screen) {
-                        com.luxe.companion.ui.screens.SupportScreen({}, startQr = screen == "support_qr", snow = screen != "support_july")
-                    }
-                    else Row {
-                        val section = when (base) {
-                            "beans", "beans_bag", "beans_new", "beans_edit", "beans_scan", "beans_nokey", "beans_code", "beans_code_unknown", "beans_known", "beans_photo", "beans_photo_dock" -> Section.BEANS
-                            "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details" -> Section.LOG
-                            "care", "care_buy", "care_filter", "care_clean", "care_menu", "link_none", "link_phones" -> Section.CARE
-                            else -> Section.DRINKS
-                        }
-                        val editor = screen in MY_EDITOR || screen == "guest_home" || screen == "guest_pin"
-                        if (screen.startsWith("guest_") && !editor) GuestRail({}, {})
-                        else if (!editor) NavRail(section, emptyMap()) {}
-                        Box(Modifier.weight(1f).fillMaxHeight().padding(start = if (editor) 34.dp else 10.dp, top = 16.dp, end = 20.dp, bottom = 16.dp)) {
+                    else AppFrame(
+                        satin, bleed = guide || base == "start" || base.startsWith("support"),
+                        cutout = if (portrait) PaddingValues(top = 28.dp) else PaddingValues(start = if (base.startsWith("support")) 0.dp else 40.dp), under = !guide,
+                        menu = if (bare) null else ({ MenuPill(place, labels, setOf(Place.CARE), small = base == "start_scrolled") {} }),
+                    ) {
+                        Box(Modifier.fillMaxSize()) {
                             androidx.compose.runtime.key(screen) {
-                                when (base) {
-                                    "link_none", "link_phones" -> com.luxe.companion.ui.screens.SettingsScreen(vm, {}, {}, startTab = 4)
+                                if (base.startsWith("g_")) {
+                                    val id = base.removePrefix("g_").substringBeforeLast('_')
+                                    val d = when (id) { "mine" -> com.luxe.companion.data.machine.MyDrinks.toDrink(MY_LATTE); "iced" -> com.luxe.companion.data.machine.MyDrinks.toDrink(MY_ICED); else -> MachineFacts.drink(id)!! }
+                                    GuideScreen(vm, d, {}, startStep = base.substringAfterLast('_').toInt())
+                                } else when (base) {
+                                    "support", "support_qr", "support_july" -> com.luxe.companion.ui.screens.SupportScreen({}, startQr = screen == "support_qr", snow = screen != "support_july")
+                                    "start", "start_scrolled" -> StartScreen(vm, {}, {}, {}, {}, {})
+                                    "timer", "timer_done" -> GuideScreen(vm, single, {}, startStep = 5)
+                                    "link_none", "link_phones" -> com.luxe.companion.ui.screens.SettingsScreen(vm, {}, startTab = 4)
+                                    "settings_0", "settings_1", "settings_2", "settings_3", "settings_5" -> com.luxe.companion.ui.screens.SettingsScreen(vm, {}, startTab = base.last().digitToInt())
                                     "link_share", "link_share_first" -> Box {
                                         MyDrinkScreen(vm, null, {}, {}, {}, start = MY_LATTE)
                                         com.luxe.companion.ui.screens.ShareDrinkSheet(MY_LATTE, if (screen == "link_share_first") null else "David") {}
                                     }
-                                    "link_home" -> MainScreen(vm, {}, {}, {})
-                                    "link_menu" -> MainScreen(vm, {}, {}, {}, startMenu = true)
-                                    "main", "main_es701" -> MainScreen(vm, {}, {}, {})
+                                    "link_home" -> StartScreen(vm, {}, {}, {}, {}, {})
+                                    "link_menu" -> MainScreen(vm, {}, {}, startCategory = null, {}, {}, {})
                                     "guest_home" -> com.luxe.companion.ui.screens.GuestScreen(vm) {}
                                     "guest_pin" -> com.luxe.companion.ui.screens.GuestScreen(vm, startPin = true) {}
-                                    "guest_brew" -> BrewScreen(vm, single, {}, {})
-                                    "guest_recipe" -> RecipeScreen(vm, MachineFacts.drink("recipe_cappuccino")!!, {}, {}, startStep = 1)
-                                    "home_iced" -> MainScreen(vm, {}, {}, {}, startCategory = com.luxe.companion.data.machine.Category.COLD)
+                                    "guest_brew" -> GuideScreen(vm, single, {}, startStep = 1)
+                                    "guest_recipe" -> GuideScreen(vm, MachineFacts.drink("recipe_cappuccino")!!, {}, startStep = 6)
+                                    "find_cold" -> MainScreen(vm, {}, {}, startCategory = Category.COLD, {}, {}, {})
                                     "mine_new" -> MyDrinkScreen(vm, null, {}, {}, {})
                                     "mine_edit" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_LATTE)
                                     "mine_coffee" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_LATTE, startPage = MyPage.COFFEE)
@@ -218,25 +234,6 @@ class AllScreensShots {
                                     "mine_top_cream" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_ICED.copy(top = listOf(com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.WHIPPED_CREAM), com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.CARAMEL_DRIZZLE))), startPage = MyPage.TOP)
                                     "mine_milk_cold" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_LATTE.copy(froth = null, top = listOf(com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.CHOCOLATE_SHAVINGS))), startPage = MyPage.MILK)
                                     "mine_name" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_ICED.copy(name = ""), startPage = MyPage.NAME)
-                                    "mine_recipe" -> RecipeScreen(vm, com.luxe.companion.data.machine.MyDrinks.toDrink(MY_LATTE), {}, {}, onEdit = {})
-                                    "mine_recipe_froth" -> RecipeScreen(vm, com.luxe.companion.data.machine.MyDrinks.toDrink(MY_LATTE), {}, {}, startStep = 4, onEdit = {})
-                                    "mine_iced" -> RecipeScreen(vm, com.luxe.companion.data.machine.MyDrinks.toDrink(MY_ICED), {}, {}, startStep = 1, onEdit = {})
-                                    "brew" -> BrewScreen(vm, single, {}, {})
-                                    "brew_grind" -> BrewScreen(vm, single, {}, {}, startStep = 2)
-                                    "brew_grind_video" -> BrewScreen(vm, single, {}, {}, startStep = 2, startPlaying = true)
-                                    "brew_tamp_video" -> BrewScreen(vm, single, {}, {}, startStep = 3, startPlaying = true)
-                                    "brew_select" -> BrewScreen(vm, single, {}, {}, startStep = 5)
-                                    // Ninja's photos in place of a clip (copied in from LUXE_PHOTOS when set).
-                                    "brew_basket_photo", "brew_basket_photo_es701" -> BrewScreen(vm, single, {}, {}, startStep = 1)
-                                    "brew_grind_photo", "brew_grind_photo_es701" -> BrewScreen(vm, single, {}, {}, startStep = 2, startPlaying = true)
-                                    "brew_tamp_photo", "brew_tamp_photo_es701" -> BrewScreen(vm, single, {}, {}, startStep = 3)
-                                    "brew_lock_photo", "brew_lock_photo_es701", "brew_lock_photo_es501" -> BrewScreen(vm, single, {}, {}, startStep = 4)
-                                    "brew_select_photo", "brew_select_photo_es701", "brew_select_photo_es501" -> BrewScreen(vm, single, {}, {}, startStep = 5)
-                                    "brew_pour_photo" -> BrewScreen(vm, single, {}, {}, startStep = 6)
-                                    "brew_pour" -> BrewScreen(vm, single, {}, {}, startStep = 6)
-                                    "timer", "timer_done" -> vm.setup?.let { TimerScreen(vm, it, {}, {}) }
-                                    "brew_recipe" -> BrewScreen(vm, MachineFacts.drink("espresso_double")!!, {}, {}, startStep = 2, onRecipe = {})
-                                    "timer_recipe" -> vm.setup?.let { TimerScreen(vm, it, {}, {}, onRecipe = {}) }
                                     "beans" -> BeansScreen(vm) {}
                                     "beans_bag" -> BeansScreen(vm, startIn = "bag") {}
                                     "beans_new" -> BeansScreen(vm, startIn = "new") {}
@@ -281,19 +278,9 @@ class AllScreensShots {
                                     "care_buy" -> CareScreen(vm, startHelp = "clean", startBuy = true)
                                     "care_clean" -> CareScreen(vm, startHelp = "clean")
                                     "care_menu" -> CareScreen(vm, startHelp = "menu")
-                                    "recipe" -> RecipeScreen(vm, MachineFacts.drink("recipe_flat_white")!!, {}, {})
-                                    "menu", "menu_all", "menu_end" -> MainScreen(vm, {}, {}, {}, startMenu = true)
+                                    "menu", "menu_all", "menu_end" -> MainScreen(vm, {}, {}, startCategory = null, {}, {}, {})
                                     "unlock" -> com.luxe.companion.ui.screens.UnlockScreen(vm, {}) {}
                                     "inventory" -> com.luxe.companion.ui.screens.InventoryScreen(vm, {}) {}
-                                    in NEW_RECIPES -> RecipeScreen(vm, MachineFacts.drink(screen.removePrefix("rc_"))!!, {}, {}, startStep = 2)
-                                    "community" -> RecipeScreen(vm, MachineFacts.drink("cr_matcha_cloud")!!, {}, {})
-                                    "aulait" -> RecipeScreen(vm, MachineFacts.drink("recipe_cafe_au_lait")!!, {}, {})
-                                    "aulait_fill" -> RecipeScreen(vm, MachineFacts.drink("recipe_cafe_au_lait")!!, {}, {}, startStep = 1)
-                                    "brownsugar_fill" -> RecipeScreen(vm, MachineFacts.drink("cr_brown_sugar")!!, {}, {}, startStep = 2)
-                                    "filter" -> RecipeScreen(vm, MachineFacts.drink("filter_classic")!!, {}, {})
-                                    "froth" -> RecipeScreen(vm, MachineFacts.drink("froth_thin")!!, {}, {})
-                                    "froth_go" -> RecipeScreen(vm, MachineFacts.drink("froth_thin")!!, {}, {}, startStep = 2)
-                                    "recipe_froth" -> RecipeScreen(vm, MachineFacts.drink("recipe_cappuccino")!!, {}, {}, startStep = 3)
                                     "puck", "puck_cam", "puck_after", "puck_receiving", "puck_nokey" -> {
                                         // puck: the dock (no camera here); the others as on a phone with a camera and Wi-Fi.
                                         val phone = screen != "puck"
@@ -315,7 +302,7 @@ class AllScreensShots {
         }
         fun settle() {
             androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
-            repeat(25) { Thread.sleep(60); rule.mainClock.advanceTimeByFrame() }
+            repeat(if (screen.startsWith("support")) 60 else 12) { Thread.sleep(50); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); rule.mainClock.advanceTimeByFrame() }
             rule.mainClock.advanceTimeBy(2500)
         }
         fun shoot(name: String) {
@@ -323,22 +310,22 @@ class AllScreensShots {
             val view = rule.activity.window.decorView
             val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
             rule.runOnUiThread { view.draw(Canvas(bmp)) }
-            File(out, "all_${name}_${if (light) "light" else "dark"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            File(out, "${if (portrait) "phone" else "dock"}_$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        val screens = listOf("main", "main_es701", "home_iced", "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name", "mine_recipe", "mine_recipe_froth", "mine_iced", "brew", "brew_basket_photo", "brew_basket_photo_es701", "brew_grind", "brew_grind_photo", "brew_grind_photo_es701", "brew_tamp_photo", "brew_tamp_photo_es701", "brew_grind_video", "brew_tamp_video", "brew_select", "brew_lock_photo", "brew_lock_photo_es701", "brew_lock_photo_es501", "brew_select_photo", "brew_select_photo_es701", "brew_select_photo_es501", "brew_pour_photo", "brew_pour", "timer", "timer_done", "beans", "beans_bag", "beans_new", "beans_edit", "beans_scan", "beans_nokey", "beans_code", "beans_code_unknown", "beans_known", "beans_photo", "beans_photo_dock", "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details", "care", "care_buy", "care_filter", "care_clean", "care_menu", "recipe", "community", "menu", "menu_all", "menu_end", "unlock", "inventory", "aulait", "aulait_fill", "brownsugar_fill", "filter", "froth", "froth_go", "recipe_froth", "puck", "puck_cam", "puck_after", "puck_receiving", "puck_nokey", "brew_recipe", "timer_recipe", "setup", "setup_first", "shelf", "support", "support_qr", "support_july", "guest_home", "guest_pin", "guest_brew", "guest_recipe", "link_none", "link_phones", "link_share_first", "link_share", "link_home", "link_menu")
+        val screens = listOf(
+            "start", "start_scrolled", "find_cold", "menu", "menu_all", "menu_end", "unlock", "inventory",
+            "g_espresso_single_0", "g_espresso_single_1", "g_espresso_single_2", "g_espresso_single_3", "g_espresso_single_4", "g_espresso_single_5", "timer", "timer_done", "g_espresso_single_6",
+            "g_recipe_cappuccino_1", "g_recipe_cappuccino_7", "g_recipe_cappuccino_9", "g_mine_0", "g_iced_1", "g_filter_classic_1", "g_froth_thin_1", "g_americano_double_4",
+            "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name",
+            "beans", "beans_bag", "beans_new", "beans_edit", "beans_scan", "beans_nokey", "beans_code", "beans_code_unknown", "beans_known", "beans_photo", "beans_photo_dock",
+            "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details",
+            "care", "care_buy", "care_filter", "care_clean", "care_menu", "settings_0", "settings_1", "settings_2", "settings_3", "settings_5",
+            "puck", "puck_cam", "puck_after", "puck_receiving", "puck_nokey", "setup", "setup_first", "shelf", "support", "support_qr", "support_july",
+            "guest_home", "guest_pin", "guest_brew", "guest_recipe", "link_none", "link_phones", "link_share_first", "link_share", "link_home", "link_menu",
+        ) + MINI + NEW_RECIPES
         val only = System.getProperty("luxe.screens")?.split(",")?.map { it.trim() }
-        for (l in listOf(false, true)) {
-            light = l
             for (s in screens) {
-                if (s == "timer") rule.runOnUiThread { vm.startTimerFor(BrewSetup(single, 13, 12, Strength.TWO, BrewTemp.M)) }
-                if (s == "timer_done") rule.runOnUiThread { fakeDone(vm) }
-                // Inside a recipe: the cappuccino's espresso, its guide (from grinding) and its timer.
-                if (s == "brew_recipe") rule.runOnUiThread { vm.recipeFor = MachineFacts.drink("recipe_cappuccino") }
-                if (s == "timer_recipe") rule.runOnUiThread {
-                    vm.startTimerFor(BrewSetup(MachineFacts.drink("espresso_double")!!, 12, 12, Strength.TWO, BrewTemp.M))
-                    fakeDone(vm)
-                }
-                if (s == "setup") rule.runOnUiThread { vm.recipeFor = null }
+                if (s == "timer") rule.runOnUiThread { vm.resetTimer() }
                 // Gemini's reading of the coach's shot, in its four states (no network here).
                 val reading = ShotReading(
                     agrees = true, reading = "Balanced at 13. Time is in the window and yield is your usual, so change nothing.",
@@ -396,11 +383,21 @@ class AllScreensShots {
                 screen = s
                 if (s == "menu_end") {
                     settle()
-                    rule.onAllNodes(hasScrollToIndexAction()).onLast().performTouchInput { repeat(4) { swipeLeft() } }
+                    rule.onAllNodes(hasScrollToIndexAction()).onLast().performTouchInput { repeat(4) { if (portrait) swipeUp() else swipeLeft() } }
+                }
+                // The guide takes a shot for its own once it sees it running.
+                if (s.startsWith("timer")) {
+                    settle()
+                    rule.runOnUiThread { fakeRunning(vm) }
+                    if (s != "timer") { settle(); rule.runOnUiThread { fakeDone(vm) } }
                 }
                 shoot(s)
             }
-        }
+    }
+
+    private fun fakeRunning(vm: LuxeViewModel) {
+        LuxeViewModel::class.java.getDeclaredMethod("setElapsedS", Double::class.javaPrimitiveType!!).apply { isAccessible = true }.invoke(vm, 22.4)
+        LuxeViewModel::class.java.getDeclaredMethod("setPhase", TimerPhase::class.java).apply { isAccessible = true }.invoke(vm, TimerPhase.RUNNING)
     }
 
     /** A finished 34 s shot without running the ticker (setters are private). */
@@ -421,13 +418,11 @@ private val MY_LATTE = com.luxe.companion.data.machine.MyDrink(
 
 /** The Ninja Luxe Café Mini screens that differ from the full-size ones, per model and region. */
 private val MINI = listOf(
-    "m301eu_main", "m301eu_care", "m301eu_care_menu", "m301eu_filter", "m301eu_froth", "m301eu_froth_go", "m301eu_recipe_froth", "m301eu_brew_grind", "m301eu_beans",
-    "m701eu_care", "m701eu_care_menu", "m701eu_beans", "m701eu_froth_go",
-    "m301us_filter", "m352eu_main", "m352eu_care", "m352eu_care_menu", "m352eu_froth_go", "m352eu_recipe", "m352eu_filter", "m351us_care",
+    "m301eu_start", "m301eu_care", "m301eu_care_menu", "m301eu_g_filter_classic_1", "m301eu_g_froth_thin_1", "m301eu_g_froth_thin_3", "m301eu_g_espresso_double_1", "m301eu_beans",
+    "m701eu_start", "m701eu_care", "m701eu_care_menu", "m701eu_beans", "m701eu_g_espresso_single_5", "m501eu_g_espresso_double_4",
+    "m301us_g_filter_classic_1", "m352eu_start", "m352eu_care", "m352eu_g_froth_thin_2", "m352eu_g_espresso_single_0", "m351us_care",
 )
 
-/** The drink editor's screens: no rail, as in the app. */
-private val MY_EDITOR = setOf("link_share", "link_share_first", "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name")
 private val MY_ICED = com.luxe.companion.data.machine.MyDrink(
     "my_b", "Iced caramel latte", "espresso_double", 160, null, ice = true,
     cup = listOf(com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.CARAMEL_SAUCE, 2)), top = listOf(com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.CARAMEL_DRIZZLE), com.luxe.companion.data.machine.Extra(com.luxe.companion.data.machine.ExtraKind.OTHER, text = "a few sea salt flakes")),

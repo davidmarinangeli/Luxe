@@ -13,7 +13,6 @@ import com.luxe.companion.data.machine.FrothMode
 import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.data.machine.MachineProfile
 import com.luxe.companion.data.machine.MyDrinks
-import com.luxe.companion.data.machine.Strength
 import com.luxe.companion.ui.components.glassOf
 import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalMachineProfile

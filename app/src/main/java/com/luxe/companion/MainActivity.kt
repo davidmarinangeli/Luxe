@@ -16,23 +16,18 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -40,7 +35,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
@@ -48,7 +42,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -69,8 +62,6 @@ import com.luxe.companion.data.machine.Category
 import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.kiosk.DockLight
 import com.luxe.companion.kiosk.Kiosk
-import com.luxe.companion.ui.components.CtaStyle
-import com.luxe.companion.ui.components.LocalCtaStyle
 import com.luxe.companion.ui.components.AppFrame
 import com.luxe.companion.ui.components.LocalPortrait
 import com.luxe.companion.ui.components.MenuPill
@@ -212,7 +203,6 @@ class MainActivity : ComponentActivity() {
             val appLocale = remember(langCode) { appLocaleFor(langCode).also { numberLocale = it } }
             val locCtx = remember(langCode, portrait) { localizedContext(this@MainActivity, langCode) }
             val profile = remember(settings) { AppPrefs.profile(settings) }
-            val ctaStyle = if (settings[AppPrefs.CTA_STYLE] == "turned") CtaStyle.Turned else CtaStyle.Ring
             val use24h = AppPrefs.use24HourClock(settings, system24h)
 
             // Sync keep-screen-on preference live.
@@ -252,7 +242,6 @@ class MainActivity : ComponentActivity() {
                 LocalMachineProfile provides profile,
                 LocalMicGranted provides micGranted,
                 LocalRequestMic provides ::requestMic,
-                LocalCtaStyle provides ctaStyle,
                 LocalPortrait provides portrait,
             ) {
                 val nav = rememberNavController()
@@ -276,8 +265,8 @@ class MainActivity : ComponentActivity() {
 
                 val labels = mapOf(
                     Place.DRINKS to stringResource(R.string.nav_drinks),
-                    Place.BEANS to stringResource(R.string.nav_beans),
-                    Place.CARE to stringResource(R.string.nav_care),
+                    Place.BEANS to stringResource(R.string.tab_beans),
+                    Place.CARE to stringResource(R.string.tab_care),
                     Place.SETTINGS to stringResource(R.string.nav_settings),
                 )
                 fun home() {
@@ -336,7 +325,7 @@ class MainActivity : ComponentActivity() {
                     }
                 })
                 Box(Modifier.fillMaxSize()) {
-                AppFrame(satin, bleed, WindowInsets.displayCutout.asPaddingValues(), under = route != "guide/{id}", menu = pill) {
+                AppFrame(satin, bleed, WindowInsets.displayCutout.asPaddingValues().let { if (route == "support") PaddingValues(top = it.calculateTopPadding()) else it }, under = route != "guide/{id}", menu = pill) {
                     NavHost(
                         navController = nav,
                         startDestination = "main",

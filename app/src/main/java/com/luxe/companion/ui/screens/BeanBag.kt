@@ -7,6 +7,7 @@ import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -246,14 +246,14 @@ internal fun BagPhotoPanel(vm: LuxeViewModel, onClose: () -> Unit) {
         // On the phone itself its own camera comes first, the QR for another phone after it.
         val code: @Composable (Modifier) -> Unit = { box -> Box(if (portrait) box.height(300.dp) else box) { QrCard(url) } }
         val here: @Composable (Modifier) -> Unit = { box ->
-            Column(box.glass(24.dp).padding(start = 22.dp, end = 14.dp, top = 18.dp, bottom = 14.dp)) {
-                Column(tall().fillMaxWidth().padding(end = 8.dp)) {
+            Column(box.glass(24.dp).padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 16.dp)) {
+                Column(tall().fillMaxWidth()) {
                     if (incoming != null) Status(stringResource(R.string.pk_receiving), null, busy = true)
                     else Status(stringResource(R.string.scan_qr_title), stringResource(R.string.scan_qr_body), busy = url != null)
                 }
                 if (camera && incoming == null) {
-                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.End) {
-                        Cta(stringResource(R.string.pk_this_phone), Modifier.width(300.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.Center) {
+                        Cta(stringResource(R.string.pk_this_phone), Modifier.widthIn(max = 300.dp).fillMaxWidth()) {
                             runCatching {
                                 val (f, uri) = CameraPhoto.target(ctx)
                                 camFile = f.path

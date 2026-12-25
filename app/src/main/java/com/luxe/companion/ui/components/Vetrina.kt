@@ -12,6 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,7 +46,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -88,16 +88,6 @@ import kotlinx.coroutines.delay
  * glass with its real layers, chips carry an icon, the one amber action ends in the machine's steel knob.
  * Type scale shared by every screen: sentences never under 14 sp.
  */
-object TypeScale {
-    val display = 40.sp
-    val title = 26.sp
-    val head = 20.sp
-    val step = 18.sp
-    val body = 16.sp
-    val cap = 14.sp
-    val eye = 12.sp
-}
-
 /* ---------- Drink glass ---------- */
 
 object Liquid {
@@ -727,22 +717,6 @@ fun NumberDisc(n: String, size: Dp = 38.dp, done: Boolean = false) {
     }
 }
 
-/** Progress dots: the current step is a short amber bar. */
-@Composable
-fun ProgressDots(count: Int, current: Int, modifier: Modifier = Modifier) {
-    val c = LocalLuxe.current
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        for (i in 0 until count) {
-            Box(
-                Modifier
-                    .size(if (i == current) 22.dp else 6.dp, 6.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(if (i == current) c.fill else if (i < current) c.acc.copy(alpha = .45f) else c.track),
-            )
-        }
-    }
-}
-
 /** Glass segmented control: 38 dp segments, the selected one inverted; [fill] = equal shares of the width. */
 @Composable
 fun Segmented(options: List<String>, selected: Int, modifier: Modifier = Modifier, fill: Boolean = false, onSelect: (Int) -> Unit) {
@@ -757,10 +731,10 @@ fun Segmented(options: List<String>, selected: Int, modifier: Modifier = Modifie
                     .height(38.dp)
                     .clip(RoundedCornerShape(19.dp))
                     .background(if (on) c.inv else Color.Transparent)
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = if (fill) 8.dp else 16.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Txt(label, size = 14.sp, weight = if (on) FontWeight.Bold else FontWeight.SemiBold, color = if (on) c.onInv else c.soft, maxLines = 1)
+                Txt(label, size = 14.sp, weight = if (on) FontWeight.Bold else FontWeight.SemiBold, color = if (on) c.onInv else c.soft, maxLines = 1, minSize = 11.sp)
             }
         }
     }
@@ -822,12 +796,6 @@ fun CardHead(eyebrow: String, modifier: Modifier = Modifier, trailing: @Composab
     }
 }
 
-/** Builds "label **value**" with the value bold in ink. */
-@Composable
-fun boldParts(vararg parts: Pair<String, Boolean>, bold: Color = LocalLuxe.current.ink): AnnotatedString = buildAnnotatedString {
-    parts.forEach { (t, b) -> if (b) withStyle(SpanStyle(color = bold, fontWeight = FontWeight.Bold)) { append(t) } else append(t) }
-}
-
 /** Marks every **…** span of a sentence bold in ink (amounts inside instructions). */
 @Composable
 fun markBold(text: String, bold: Color = LocalLuxe.current.ink): AnnotatedString = buildAnnotatedString {
@@ -863,11 +831,13 @@ fun fitOneLine(texts: List<String>, widthPx: Int, max: TextUnit, min: TextUnit, 
     }
 }
 
-/** Fixed-height slot so a row of cards keeps the same layout whatever the text. */
+/** A name in at most two lines, sized so that no word is ever broken in the middle. */
 @Composable
-fun Slot(height: Dp, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier.fillMaxWidth().height(height), contentAlignment = Alignment.TopStart) { content() }
-}
+fun NameH(text: String, size: TextUnit, minSize: TextUnit, modifier: Modifier = Modifier, color: Color = LocalLuxe.current.ink) =
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val fit = fitOneLine(text.split(' '), constraints.maxWidth, size, minSize) ?: minSize
+        H(text, fit, color = color, maxLines = 2, minSize = minSize, align = TextAlign.Center)
+    }
 
 @Composable
 fun Gap(w: Dp = 0.dp, h: Dp = 0.dp) = Spacer(Modifier.width(w).height(h))

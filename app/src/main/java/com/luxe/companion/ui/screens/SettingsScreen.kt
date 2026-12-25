@@ -5,12 +5,13 @@ import com.luxe.companion.ui.components.LocalMenuPad
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -88,6 +89,7 @@ fun SettingsScreen(vm: LuxeViewModel, onRerunOnboarding: () -> Unit, onSupport: 
     val settings by vm.settings.collectAsState()
     var tab by rememberSaveable { mutableIntStateOf(startTab) }
 
+    val tabs = rememberScrollState()
     // A page of its own over the tabs.
     var scaleGuide by rememberSaveable { mutableStateOf(false) }
     if (scaleGuide) return ScaleGuide(vm) { scaleGuide = false }
@@ -103,12 +105,16 @@ fun SettingsScreen(vm: LuxeViewModel, onRerunOnboarding: () -> Unit, onSupport: 
             if (!LocalPortrait.current) H(stringResource(R.string.set_title), 26.sp, maxLines = 1)
             // Five tabs: words only, and they scroll where a language runs longer.
             Row(
-                Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                Modifier.weight(1f).horizontalScroll(tabs),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 (listOf(R.string.set_tab_machine, R.string.set_tab_app, R.string.set_tab_ai, R.string.set_tab_guest) +
                     (if (vm.link.available || startTab == 4) listOf(R.string.set_tab_phones) else emptyList()))
-                    .forEachIndexed { i, res -> Pill(stringResource(res), on = tab == i) { tab = i } }
+                    .forEachIndexed { i, res ->
+                        val into = remember { BringIntoViewRequester() }
+                        if (tab == i) LaunchedEffect(Unit) { into.bringIntoView() }
+                        Pill(stringResource(res), on = tab == i, modifier = Modifier.bringIntoViewRequester(into)) { tab = i }
+                    }
             }
         }
 
@@ -182,7 +188,7 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
                 Column(
                     Modifier
                         .then(box)
-                        .height(if (portrait) 96.dp else 114.dp)
+                        .height(if (portrait) 112.dp else 128.dp)
                         .glass(shape)
                         .then(if (on) Modifier.border(2.dp, c.acc, shape) else Modifier)
                         .press { pickModel(m) }
@@ -198,7 +204,7 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
                         }
                     }
                     H(stringResource(m.shortRes), 18.sp, color = if (on) c.acc else c.ink, maxLines = 1)
-                    Txt(stringResource(m.summaryRes), size = 12.sp, color = c.soft, lineHeight = 16.sp, maxLines = 2)
+                    Txt(stringResource(m.summaryRes), size = 12.sp, color = c.soft, lineHeight = 16.sp, maxLines = 3)
                 }
             }
         }
@@ -325,16 +331,6 @@ private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: ()
                 listOf(stringResource(R.string.set_lang_sys), "EN", "IT", "DE", "CS", "ES", "PT", "FR"),
                 langIdx,
             ) { vm.put(AppPrefs.LANG, langCodes[it]) }
-        }
-
-        val turned = s[AppPrefs.CTA_STYLE] == "turned"
-        SettingRow(stringResource(R.string.set_cta)) {
-            Segmented(
-                listOf(stringResource(R.string.set_cta_ring), stringResource(R.string.set_cta_turned)),
-                if (turned) 1 else 0,
-                Modifier.width(280.dp),
-                fill = true,
-            ) { vm.put(AppPrefs.CTA_STYLE, if (it == 1) "turned" else "ring") }
         }
 
         val clockIdx = when (s[AppPrefs.CLOCK]) { "12" -> 1; "24" -> 2; else -> 0 }
@@ -600,7 +596,7 @@ private fun GuestTab(vm: LuxeViewModel, s: Map<String, String>) {
 
         /* ----- the exit PIN ----- */
         SettingRow(stringResource(R.string.guest_pin)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 Txt(
                     pinMsg?.let { stringResource(it) } ?: stringResource(R.string.guest_pin_hint),
                     size = 13.sp, color = if (pinMsg == R.string.guest_pin_bad) c.acc else c.mute, maxLines = 1,
@@ -736,7 +732,7 @@ private fun SettingRow(label: String, short: Boolean = false, control: @Composab
     // Upright a choice of several goes under its name; a switch stays beside it.
     if (LocalPortrait.current && !short) Column(Modifier.fillMaxWidth().glass(16.dp).padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Txt(label, size = 15.sp, weight = FontWeight.Medium)
-        Row(Modifier.horizontalScroll(rememberScrollState())) { control() }
+        control()
     } else Row(
         Modifier.fillMaxWidth().glass(16.dp).padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,

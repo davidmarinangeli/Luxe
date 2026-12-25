@@ -1051,9 +1051,6 @@
     <string name="set_theme">Tema</string>
     <string name="set_theme_dark">Oscuro</string>
     <string name="set_theme_light">Claro</string>
-    <string name="set_cta">Estilo metálico de botones</string>
-    <string name="set_cta_ring">Aro líquido</string>
-    <string name="set_cta_turned">Acero torneado</string>
     <string name="set_sounds">Sonidos de la app</string>
     <string name="set_audio_sec">Detección de audio</string>
     <string name="set_mic_perm">Permiso de micrófono</string>

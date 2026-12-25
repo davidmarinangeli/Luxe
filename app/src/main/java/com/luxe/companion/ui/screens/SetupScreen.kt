@@ -2,15 +2,10 @@ package com.luxe.companion.ui.screens
 
 import com.luxe.companion.ui.components.LocalPortrait
 import com.luxe.companion.ui.components.Paged
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.platform.LocalContext
-import com.luxe.companion.data.machine.MachineModel
 import com.luxe.companion.data.machine.MachineProfile
 import com.luxe.companion.ui.components.Clip
 import com.luxe.companion.ui.components.ClipAssets
@@ -40,7 +35,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height

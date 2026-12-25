@@ -66,7 +66,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -79,7 +78,6 @@ import com.luxe.companion.data.BrewPrefs
 import com.luxe.companion.data.Coach
 import com.luxe.companion.data.Guest
 import com.luxe.companion.data.Taste
-import com.luxe.companion.data.machine.AppPrefs
 import com.luxe.companion.data.machine.Basket
 import com.luxe.companion.data.machine.CommunityAdvice
 import com.luxe.companion.data.machine.Drink
@@ -103,6 +101,7 @@ import com.luxe.companion.ui.components.IconSpec
 import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.LcdDigits
 import com.luxe.companion.ui.components.LocalPortrait
+import com.luxe.companion.ui.components.LocalTopPad
 import com.luxe.companion.ui.components.LuxeIcon
 import com.luxe.companion.ui.components.Out
 import com.luxe.companion.ui.components.RoundButton
@@ -120,7 +119,6 @@ import com.luxe.companion.ui.components.rememberCalm
 import com.luxe.companion.ui.components.rememberPhoto
 import com.luxe.companion.ui.theme.LocalMachineProfile
 import com.luxe.companion.ui.theme.LocalMicGranted
-import kotlinx.coroutines.delay
 import kotlin.math.floor
 
 /** Ninja's own clips, when the owner put them on the phone: filed by the shot's six steps. */
@@ -387,14 +385,14 @@ fun GuideScreen(
             header()
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 Box(Modifier.fillMaxWidth()) {
-                    picture(Modifier.fillMaxWidth().height(330.dp).fadeDown())
-                    Column(Modifier.padding(top = 190.dp, start = 20.dp, end = 20.dp)) { words() }
+                    picture(Modifier.fillMaxWidth().height(270.dp).fadeDown())
+                    Column(Modifier.padding(top = 116.dp, start = 20.dp, end = 20.dp)) { words() }
                 }
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) { extra() }
             }
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { foot() }
         } else {
-            picture(Modifier.fillMaxWidth().padding(top = 20.dp).height(maxOf(398.dp, screen * .6f)).fadeDown())
+            picture(Modifier.fillMaxWidth().padding(top = LocalTopPad.current + 20.dp).height(maxOf(398.dp, screen * .6f)).fadeDown())
             Column(Modifier.fillMaxSize()) {
                 header()
                 Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) { extra() }
@@ -525,7 +523,7 @@ private fun Crumbs(d: Drink, steps: List<GStep>, i: Int, running: Boolean, taste
     }
     val bar = Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF1B1E21), Color(0xFF101214))))
         .drawBehind { drawRect(Color.White.copy(alpha = .13f), Offset(0f, size.height), Size(size.width, 1.dp.toPx())) }
-    if (portrait) Column(bar.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 9.dp)) { Box(Modifier.offset(x = (-6).dp)) { close() }; names(Modifier.fillMaxWidth()) }
+    if (portrait) Column(bar.padding(start = 12.dp, end = 12.dp, top = LocalTopPad.current + 8.dp, bottom = 9.dp)) { Box(Modifier.offset(x = (-6).dp)) { close() }; names(Modifier.fillMaxWidth()) }
     else Row(bar.height(54.dp).padding(start = 12.dp, end = 20.dp), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) { close(); names(Modifier.weight(1f)) }
 }
 
@@ -763,7 +761,7 @@ private fun WeighBox(vm: LuxeViewModel, setup: BrewSetup?, live: Boolean, weighi
         when (card) {
             0 -> com.luxe.companion.ui.components.WeighCard(box.height(230.dp)) { byHand = true }
             1 -> com.luxe.companion.ui.components.CupCard(vm.yieldMl, vm.shotFlow(), vm.usualYieldG, vm.doseG.takeIf { vm.doseTouched }, box.height(170.dp).press { byHand = true }, shown = true)
-            else -> YieldCard(vm, setup?.targetMl, vm.usualYieldG, box.height(250.dp)) { onType(it) }
+            else -> YieldCard(vm, setup?.targetMl, vm.usualYieldG, box.height(if (vm.yieldTouched) 250.dp else 196.dp)) { onType(it) }
         }
     }
 }

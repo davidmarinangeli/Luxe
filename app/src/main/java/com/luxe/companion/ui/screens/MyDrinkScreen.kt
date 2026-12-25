@@ -1,6 +1,7 @@
 package com.luxe.companion.ui.screens
 
 import com.luxe.companion.ui.components.LocalPortrait
+import com.luxe.companion.ui.components.NameH
 import com.luxe.companion.ui.components.LocalMenuPad
 import com.luxe.companion.ui.components.Sides
 import com.luxe.companion.ui.components.Push
@@ -535,9 +536,9 @@ private fun RowScope.ExtraTile(k: ExtraKind, e: Extra?, onToggle: () -> Unit, on
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)) {
             H(name, 17.sp, Modifier.press(onClick = onToggle).padding(horizontal = 8.dp), maxLines = 1, minSize = 12.sp)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                RoundButton("−", stringResource(R.string.my_less_x, name), size = 38.dp) { onAmount((e.tsp - 1).coerceAtLeast(1)) }
-                H(pluralStringResource(R.plurals.my_tsp, e.tsp, e.tsp), 16.sp, Modifier.width(46.dp), maxLines = 1, minSize = 11.sp, align = TextAlign.Center)
-                RoundButton("+", stringResource(R.string.my_more_x, name), size = 38.dp) { onAmount((e.tsp + 1).coerceAtMost(12)) }
+                RoundButton("−", stringResource(R.string.my_less_x, name), size = 34.dp) { onAmount((e.tsp - 1).coerceAtLeast(1)) }
+                H(pluralStringResource(R.plurals.my_tsp, e.tsp, e.tsp), 16.sp, Modifier.width(40.dp), maxLines = 1, minSize = 11.sp, align = TextAlign.Center)
+                RoundButton("+", stringResource(R.string.my_more_x, name), size = 34.dp) { onAmount((e.tsp + 1).coerceAtMost(12)) }
             }
         }
     }
@@ -635,7 +636,7 @@ private fun RowScope.Choice(label: String, sub: String?, on: Boolean, labelSize:
     val c = LocalLuxe.current
     TileBox(on, Modifier.weight(1f).press(onClick = onClick)) {
         Column(Modifier.padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            H(label, labelSize, maxLines = 2, minSize = 11.sp, align = TextAlign.Center)
+            NameH(label, labelSize, 11.sp)
             if (sub != null) Txt(sub, size = 13.sp, color = c.mute, maxLines = 1, minSize = 10.sp, align = TextAlign.Center)
         }
     }

@@ -20,11 +20,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
 import com.luxe.companion.TimerPhase
-import com.luxe.companion.BrewSetup
-import com.luxe.companion.data.machine.BrewTemp
 import com.luxe.companion.data.machine.MachineFacts
-import com.luxe.companion.data.machine.Strength
-import com.luxe.companion.ui.screens.TimerScreen
+import com.luxe.companion.ui.screens.GuideScreen
 import com.luxe.companion.ui.theme.LocalLuxe
 import com.luxe.companion.ui.theme.LuxeTheme
 import org.junit.Assert.assertEquals
@@ -46,24 +43,29 @@ class WeightEntryTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val vm by lazy { LuxeViewModel(app) }
 
-    private fun open(light: Boolean = false) {
+    private fun open() {
         // The timer's breathing ring never idles.
         rule.mainClock.autoAdvance = false
         rule.runOnUiThread {
-            vm.startTimerFor(BrewSetup(MachineFacts.drink("espresso_single")!!, 13, 12, Strength.TWO, BrewTemp.M))
-            LuxeViewModel::class.java.getDeclaredMethod("setPhase", TimerPhase::class.java).apply { isAccessible = true }.invoke(vm, TimerPhase.DONE)
+            vm.resetTimer()
         }
         rule.setContent {
-            LuxeTheme(light) {
-                // As wide as beside the rail.
-                Box(Modifier.size(829.dp, 393.dp).background(LocalLuxe.current.bg0).padding(start = 92.dp, top = 14.dp, end = 16.dp, bottom = 14.dp)) {
-                    vm.setup?.let { TimerScreen(vm, it, {}, {}) }
+            LuxeTheme(false) {
+                // As wide as beside the menu, at the step that brews.
+                Box(Modifier.size(829.dp, 393.dp).background(LocalLuxe.current.bg0).padding(start = 92.dp)) {
+                    GuideScreen(vm, MachineFacts.drink("espresso_single")!!, {}, startStep = 5)
                 }
             }
         }
         settle()
+        // The guide takes a shot for its own once it sees it running.
+        phase(TimerPhase.RUNNING); settle(); phase(TimerPhase.DONE); settle()
         rule.onNodeWithText(app.getString(R.string.yield_measured)).performClick()
         settle()
+    }
+
+    private fun phase(p: TimerPhase) = rule.runOnUiThread {
+        LuxeViewModel::class.java.getDeclaredMethod("setPhase", TimerPhase::class.java).apply { isAccessible = true }.invoke(vm, p)
     }
 
     private fun settle() {
@@ -103,12 +105,12 @@ class WeightEntryTest {
     }
 
     @Test fun `back leaves the weight as it was`() {
-        open(light = true)
-        shoot("weight_card_light")
+        open()
+        shoot("weight_card_2")
         val was = vm.yieldMl
         tapOn(R.string.yield_type)
         tap("8")
-        shoot("weight_pad_light")
+        shoot("weight_pad_2")
         tapOn(R.string.rc_back)
         assertEquals(was, vm.yieldMl, 0.0)
     }

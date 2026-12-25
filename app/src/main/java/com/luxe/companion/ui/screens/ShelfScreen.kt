@@ -39,11 +39,8 @@ import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.Lab
-import com.luxe.companion.ui.components.LuxeIcon
 import com.luxe.companion.ui.components.Txt
-import com.luxe.companion.ui.components.core
 import com.luxe.companion.ui.components.luxeBackground
-import com.luxe.companion.ui.components.steel
 import com.luxe.companion.ui.components.CtaKnob
 import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalClock24h
@@ -57,7 +54,6 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Composable
 fun ShelfScreen(vm: LuxeViewModel) {
@@ -166,7 +162,7 @@ fun ShelfScreen(vm: LuxeViewModel) {
             }
             val wake: @Composable () -> Unit = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    CtaKnob(76.dp, Icons.Cup, turning = false)
+                    CtaKnob(76.dp, Icons.Cup)
                     Txt(stringResource(R.string.shelf_wake), size = 14.sp, color = c.mute, weight = FontWeight.Medium)
                 }
             }

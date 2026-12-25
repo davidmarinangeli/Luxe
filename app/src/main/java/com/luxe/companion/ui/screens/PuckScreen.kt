@@ -4,6 +4,7 @@ import com.luxe.companion.ui.components.LocalPortrait
 import com.luxe.companion.ui.components.Sides
 import com.luxe.companion.ui.components.tall
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -14,14 +15,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,8 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
@@ -59,7 +56,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.luxe.companion.BuildConfig
 import com.luxe.companion.GEMINI_KEY
 import com.luxe.companion.geminiKey
 import com.luxe.companion.LuxeViewModel
@@ -83,7 +79,6 @@ import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Lab
 import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.glass
-import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.components.steel
 import com.luxe.companion.ui.theme.DmSans
 import com.luxe.companion.ui.theme.LocalAppLocale
@@ -93,7 +88,6 @@ import com.luxe.companion.ui.theme.formatClockTime
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import com.luxe.companion.ui.components.BangDisc
-import com.luxe.companion.ui.components.Pill
 import com.luxe.companion.ui.components.LuxeIcon
 import com.luxe.companion.ui.components.Icons
 import kotlinx.coroutines.Dispatchers
@@ -182,8 +176,8 @@ fun PuckScreen(vm: LuxeViewModel, afterShot: Boolean, forShot: Long? = null, onC
             }
         }
         val news: @Composable (Modifier) -> Unit = { box ->
-            Column(box.glass(24.dp).padding(start = 22.dp, end = 14.dp, top = 18.dp, bottom = 14.dp)) {
-                Column(tall().fillMaxWidth().padding(end = 8.dp)) {
+            Column(box.glass(24.dp).padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 16.dp)) {
+                Column(tall().fillMaxWidth()) {
                     when {
                         incoming != null -> Status(
                             stringResource(if (incoming == "preparing") R.string.pk_preparing else R.string.pk_receiving), null, busy = true,
@@ -198,9 +192,9 @@ fun PuckScreen(vm: LuxeViewModel, afterShot: Boolean, forShot: Long? = null, onC
                 }
                 // The one action sits inside the card, bottom right.
                 if ((camera && incoming == null) || !capture) {
-                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
+                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, if (capture) Alignment.CenterHorizontally else Alignment.End)) {
                         if (!capture) Ghost(stringResource(R.string.pk_retake), icon = Icons.Camera, enabled = hasKey) { retake = true }
-                        if (camera && capture && incoming == null) Cta(stringResource(R.string.pk_this_phone), Modifier.width(300.dp), enabled = hasKey, onClick = takePhoto)
+                        if (camera && capture && incoming == null) Cta(stringResource(R.string.pk_this_phone), Modifier.widthIn(max = 300.dp).fillMaxWidth(), enabled = hasKey, onClick = takePhoto)
                     }
                 }
             }
@@ -286,7 +280,7 @@ internal fun androidx.compose.foundation.layout.ColumnScope.Status(title: String
     ) {
         Box(Modifier.size(64.dp).clip(CircleShape).background(c.chip), contentAlignment = Alignment.Center) { LuxeIcon(Icons.Camera, 28.dp, c.soft) }
         H(title, 24.sp, maxLines = 2, minSize = 18.sp, align = androidx.compose.ui.text.style.TextAlign.Center)
-        if (hint != null) Txt(hint, size = 16.sp, color = c.soft, lineHeight = 22.sp, maxLines = if (LocalPortrait.current) 5 else 2, align = androidx.compose.ui.text.style.TextAlign.Center)
+        if (hint != null) Txt(hint, size = 16.sp, color = c.soft, lineHeight = 22.sp, maxLines = if (LocalPortrait.current) 5 else 4, minSize = 14.sp, align = androidx.compose.ui.text.style.TextAlign.Center)
         if (busy) Dots()
     }
 }

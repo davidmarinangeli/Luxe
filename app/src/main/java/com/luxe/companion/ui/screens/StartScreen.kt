@@ -39,7 +39,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.luxe.companion.LuxeViewModel
@@ -58,7 +57,9 @@ import com.luxe.companion.ui.components.GlassPill
 import com.luxe.companion.ui.components.Ground
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Icons
+import com.luxe.companion.ui.components.LocalMenuPad
 import com.luxe.companion.ui.components.LocalPortrait
+import com.luxe.companion.ui.components.LocalTopPad
 import com.luxe.companion.ui.components.LuxeIcon
 import com.luxe.companion.ui.components.NewsDot
 import com.luxe.companion.ui.components.Stage
@@ -84,7 +85,7 @@ private val Soft = Color(0xFFB9BDC1)
 @Composable
 fun StartScreen(
     vm: LuxeViewModel, onStart: (Drink) -> Unit, onFind: (Category?) -> Unit, onBeans: () -> Unit, onNewDrink: () -> Unit, onSetup: () -> Unit,
-    menuPad: Dp = 0.dp, now: Long = System.currentTimeMillis(),
+    now: Long = System.currentTimeMillis(),
 ) {
     val portrait = LocalPortrait.current
     val settings by vm.settings.collectAsState()
@@ -160,9 +161,9 @@ fun StartScreen(
     val high = LocalConfiguration.current.screenHeightDp.dp
     Column(Modifier.fillMaxSize().background(Ground).verticalScroll(rememberScrollState())) {
         Box {
-            key(d.id) { Stage(d, Modifier.fillMaxWidth().height(maxOf(560.dp, high * .82f))) }
-            Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Ground.copy(alpha = .72f), .22f to Color.Transparent, .48f to Color.Transparent, .82f to Ground, 1f to Ground)))
-            Column(Modifier.padding(top = 14.dp)) {
+            key(d.id) { Stage(d, Modifier.fillMaxWidth().height(high)) }
+            Box(Modifier.fillMaxWidth().height(high).background(Brush.verticalGradient(0f to Ground.copy(alpha = .72f), .2f to Color.Transparent, .4f to Color.Transparent, .68f to Ground, 1f to Ground)))
+            Column(Modifier.padding(top = LocalTopPad.current + 14.dp)) {
                 Column(Modifier.padding(horizontal = 20.dp)) { hello(); Spacer(Modifier.height(252.dp)); drink() }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { picks() }
                 H(stringResource(R.string.h2_find), 20.sp, Modifier.padding(start = 20.dp, top = 16.dp, bottom = 12.dp), color = Color.White)
@@ -174,7 +175,7 @@ fun StartScreen(
                         }
                     }
                 }
-                Spacer(Modifier.height(24.dp + menuPad))
+                Spacer(Modifier.height(16.dp + LocalMenuPad.current))
             }
         }
     }
@@ -199,7 +200,7 @@ private fun PickTile(d: Drink, name: String, on: Boolean, onClick: () -> Unit) {
             val spec = glassOf(d)
             DrinkGlass(spec, minOf(.8f, 60f / spec.h), steam = false, pour = false, glow = false)
             Box(Modifier.padding(top = 6.dp).height(33.dp), contentAlignment = Alignment.Center) {
-                Txt(name, size = 13.5.sp, lineHeight = 16.sp, weight = FontWeight.SemiBold, color = if (on) Color.White else Color(0xFFDFE1E3), align = TextAlign.Center, maxLines = 2, minSize = 11.sp)
+                Txt(name, size = 13.5.sp, lineHeight = 16.sp, weight = FontWeight.SemiBold, color = if (on) Color.White else Color(0xFFDFE1E3), align = TextAlign.Center, maxLines = if (' ' in name) 2 else 1, minSize = 11.sp)
             }
         }
     }

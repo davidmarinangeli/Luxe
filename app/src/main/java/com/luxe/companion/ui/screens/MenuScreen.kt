@@ -2,6 +2,7 @@ package com.luxe.companion.ui.screens
 
 import com.luxe.companion.ui.components.LocalPortrait
 import com.luxe.companion.ui.components.LocalMenuPad
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.lazy.LazyRow
@@ -38,10 +39,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -475,7 +472,7 @@ fun InventoryScreen(vm: LuxeViewModel, onBack: () -> Unit, onBeans: () -> Unit) 
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     H(stringResource(R.string.inv_title), 26.sp, maxLines = 1)
-                    Txt(stringResource(R.string.inv_sub), size = 14.sp, color = c.mute, maxLines = 1, minSize = 12.sp)
+                    Txt(stringResource(R.string.inv_sub), size = 14.sp, lineHeight = 17.sp, color = c.mute, maxLines = 2, minSize = 12.sp)
                 }
                 if (!portrait) coffee(Modifier.width(300.dp))
             }
@@ -535,7 +532,7 @@ private fun TickChip(label: String, note: String?, on: Boolean, onTap: () -> Uni
             contentAlignment = Alignment.Center,
         ) { if (on) LuxeIcon(Icons.Check, 16.dp, c.onFill) }
         Column {
-            Txt(label, size = 15.sp, weight = FontWeight.SemiBold, color = if (on) c.onInv else c.soft, maxLines = 1)
+            Txt(label, size = 15.sp, weight = FontWeight.SemiBold, color = if (on) c.onInv else c.soft, maxLines = 1, minSize = 12.sp)
             if (note != null) Txt(note, size = 12.sp, color = if (on) c.onInv.copy(alpha = .7f) else c.mute, maxLines = 1)
         }
     }
@@ -550,7 +547,7 @@ private fun NoteEditor(title: String, start: String, onSave: (String) -> Unit, o
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.width(460.dp).press { }.glass(26.dp).background(c.bg0.copy(alpha = .6f)).padding(20.dp),
+            Modifier.padding(horizontal = 16.dp).widthIn(max = 460.dp).press { }.glass(26.dp).background(c.bg0.copy(alpha = .6f)).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             H(title, 22.sp, maxLines = 1)

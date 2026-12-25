@@ -5,6 +5,7 @@ import com.luxe.companion.ui.components.Sides
 import com.luxe.companion.ui.components.BeansSeg
 import com.luxe.companion.ui.components.LocalPortrait
 import com.luxe.companion.ui.components.LocalMenuPad
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -658,10 +659,10 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
             if (portrait) {
                 saveIt(Modifier.fillMaxWidth()); cancel(Modifier.fillMaxWidth())
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { delete() }
-            } else Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 delete()
-                Spacer(Modifier.weight(1f))
-                cancel(Modifier.width(130.dp)); saveIt(Modifier.width(220.dp))
+                Spacer(Modifier.weight(.01f))
+                cancel(Modifier); saveIt(Modifier.widthIn(min = 96.dp, max = 220.dp).weight(1.6f, fill = false))
             }
         }
     }
@@ -767,12 +768,8 @@ private fun RoastPicker(roast: Long, known: Boolean, today: Long, onShift: (Long
             )
         }
         RoundButton("+", stringResource(R.string.ed_day_fwd), repeat = true) { onShift(1) }
-        if (!LocalPortrait.current) {
-            Spacer(Modifier.width(4.dp))
-            Pill(stringResource(R.string.ed_roast_none), on = !known, icon = if (known) null else Icons.Check, onClick = onToggleUnknown)
-        }
     }
-    if (LocalPortrait.current) Pill(stringResource(R.string.ed_roast_none), modifier = Modifier.padding(top = 8.dp), on = !known, icon = if (known) null else Icons.Check, onClick = onToggleUnknown)
+    Pill(stringResource(R.string.ed_roast_none), modifier = Modifier.padding(top = 8.dp), on = !known, icon = if (known) null else Icons.Check, onClick = onToggleUnknown)
 }
 
 @Composable

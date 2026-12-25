@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import com.luxe.companion.data.machine.CommunityAdvice
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.sin
@@ -40,7 +39,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,8 +47,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -115,7 +111,6 @@ import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.Lab
 import com.luxe.companion.ui.components.LuxeIcon
 import com.luxe.companion.ui.components.Txt
-import com.luxe.companion.ui.components.core
 import com.luxe.companion.ui.components.glass
 import com.luxe.companion.ui.components.press
 import androidx.compose.ui.semantics.contentDescription
@@ -126,7 +121,6 @@ import com.luxe.companion.ui.theme.LocalLuxe
 import com.luxe.companion.ui.theme.LocalMachineProfile
 import com.luxe.companion.ui.components.Gap
 import com.luxe.companion.ui.components.fadeBottom
-import java.util.Locale
 import kotlin.math.roundToInt
 
 /** Rate a shot and get one next step (manual first, community tip apart). */
@@ -287,8 +281,8 @@ private fun Verdict(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Lab(stringResource(R.string.coach_next), Modifier.weight(1f), color = c.mute, maxLines = 1)
-                GemBadge(gem)
+                Lab(stringResource(R.string.coach_next), color = c.mute, maxLines = 1)
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { GemBadge(gem) }
             }
             val scroll = rememberScrollState()
             Column(
@@ -567,13 +561,6 @@ private fun nextSettings(a: CoachAdvice, shot: ShotEntity): List<Pair<String, St
         CoachStep.TEMP -> listOfNotNull(a.tempTo?.let { BrewPrefs.tempKey(scope) to it.name })
         else -> emptyList()
     }
-}
-
-@Composable
-private fun nextLabel(a: CoachAdvice): String = when (a.step) {
-    CoachStep.STRENGTH -> stringResource(R.string.coach_applies_strength, a.strengthTo?.glyph ?: "")
-    CoachStep.TEMP -> stringResource(R.string.coach_applies_temp, a.tempTo?.label ?: "")
-    else -> stringResource(R.string.coach_applies_grind, a.grindTo ?: 0)
 }
 
 @Composable
@@ -926,12 +913,6 @@ private fun strengthRatio(s: Strength) = when (s) {
     Strength.ONE -> R.string.coach_ratio_1
     Strength.TWO -> R.string.coach_ratio_2
     Strength.THREE -> R.string.coach_ratio_3
-}
-
-private fun tempWord(t: BrewTemp) = when (t) {
-    BrewTemp.LO -> R.string.coach_temp_lo
-    BrewTemp.M -> R.string.coach_temp_m
-    BrewTemp.HI -> R.string.coach_temp_hi
 }
 
 /** The machine's options for one lever: the current one ringed ("adesso"), the one to set filled. [all] shows every tile as set. */

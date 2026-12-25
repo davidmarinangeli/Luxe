@@ -66,7 +66,6 @@ import com.luxe.companion.R
 import com.luxe.companion.data.BrewPrefs
 import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
-import com.luxe.companion.ui.components.IconSpec
 import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.components.Lab
