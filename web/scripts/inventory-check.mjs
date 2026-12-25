@@ -33,7 +33,7 @@ for (const [size, viewport] of Object.entries(sizes)) {
   const dead = [];
   for (let i = 0; i < n; i++) {
     const chip = chips.nth(i);
-    await chip.scrollIntoViewIfNeeded();
+    await chip.evaluate((el) => el.scrollIntoView({ block: 'center' })); // clear of the menu, which floats over the bottom
     const b = await chip.boundingBox();
     await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
     await page.waitForTimeout(20);

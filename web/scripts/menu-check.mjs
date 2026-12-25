@@ -56,7 +56,7 @@ for (const [size, viewport] of Object.entries(sizes)) {
   check(`${size}: a kind chip jumps to its group`, await page.locator('.kind-chip.on').textContent() === await last.textContent(), await page.locator('.kind-chip.on').textContent());
   if (out) await page.screenshot({ path: `${out}/${size}_jump.png` });
 
-  await page.evaluate(() => scrollTo(0, 0));
+  await page.evaluate(() => document.querySelector('.scr').scrollTo(0, 0));
   await page.locator('.menu-switch button').first().tap();
   await page.waitForTimeout(300);
   check(`${size}: My inventory dims nothing`, await page.locator('.menu-cell.need').count() === 0, await page.locator('.menu-cell').count());

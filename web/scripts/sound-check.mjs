@@ -37,19 +37,16 @@ const played = async (page) => {
 
 for (const on of ['on', 'off']) {
   const want = (s) => (on === 'on' ? s : '');
-  let p = await open({ name: 'brew', id: 'espresso_single', step: 1 }, on);
-  const b = await p.locator('.dial-wrap').boundingBox();
-  const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
-  await p.mouse.move(cx, cy - 60); await p.mouse.down();
-  await p.mouse.move(cx + 60 * Math.sin(0.26), cy - 60 * Math.cos(0.26)); await p.mouse.up();
-  check(`${on}: one click of the crown`, await played(p), want('dial'));
-  p = await open({ name: 'timer', id: 'espresso_single' }, on);
+  let p = await open({ name: 'guide', id: 'espresso_single', step: 1 }, on);
+  await p.locator('.gw .rb').last().click();
+  check(`${on}: one step of the grind`, await played(p), want('dial'));
+  p = await open({ name: 'guide', id: 'espresso_single', step: 5 }, on);
   await p.getByText('Start', { exact: true }).click();
   check(`${on}: shot starts`, await played(p), want('shot_start'));
   await p.getByText('Stop', { exact: true }).click();
   check(`${on}: shot ends`, await played(p), want('shot_end'));
-  p = await open({ name: 'recipe', id: 'recipe_latte', step: 1 }, on);
-  for (let i = 0; i < 12 && await p.locator('.recipe').count(); i++) await p.locator('.rsteps .cta-ring').click();
+  p = await open({ name: 'guide', id: 'cr_matcha_hot', step: 0 }, on);
+  for (let i = 0; i < 12 && await p.locator('.guide2').count(); i++) await p.locator('.g2-foot .steel-btn').click();
   check(`${on}: recipe done`, await played(p), want('ready'));
 }
 await browser.close();

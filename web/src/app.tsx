@@ -1,17 +1,15 @@
 import { SOUNDS, chime } from './sound';
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { LANGS, t, currentLang, setLang, type Lang } from './i18n';
 import { DOCK_KEEP_ON, DOCK_SHELF, DOCK_SHELF_MIN, SHELF_MINUTES, createIdleController, createWakeLock, shelfTimeoutMs } from './dock';
 import { M, drinkById, profileOf } from './machine';
 import { backupJson, restoreJson, useSetting } from './store';
-import { BackButton, Cta, Ghost, Icon, Lab, TabBar } from './ui';
+import { BackButton, Cta, Ghost, Icon, Lab } from './ui';
 import { CLOCK_KEY, type Go, type Route } from './nav';
 import { Home } from './screens/home';
-import { Brew, Recipe } from './screens/brew';
-import { Timer } from './screens/timer';
 import { PuckCheck } from './screens/puck';
 import { ios, standalone, useInstall } from './install';
-import { InstallChip } from './screens/install';
 import { GEMINI_KEY } from './puck';
 import { AI_SHOT, testKey } from './shotreader';
 import { prefetchPhotos } from './guide';
@@ -24,23 +22,32 @@ import { ImportDrink, MyDrinkEditor } from './screens/mydrink';
 import { drinkInHash } from './mine';
 import { pairInHash } from './linked';
 import { LinkCard, Pair } from './screens/link';
-import { Guide } from './screens/guide2';
-import { Nav } from './screens/nav2';
+import { Guide } from './screens/guide';
+import { Nav } from './screens/menubar';
+import { prefetchArt } from './screens/stage';
 import { Shelf } from './screens/shelf';
-import { GiftBeanButton, Support, supportUrl } from './screens/support';
+import { Support, supportUrl } from './screens/support';
 import { GuestCard, GuestHome } from './screens/guest';
 import { GUEST_ON, IDLE_MS, guestActive, visitingHost } from './guest';
 import { set } from './store';
 
+/** The satin pages: your things. Everything about a drink stays on black glass, where the machine is. */
+const LIGHT: Route['name'][] = ['beans', 'log', 'coach', 'care', 'setup', 'pair'];
+/** Links and history entries from before the one guide. */
+const known = (r: Route): Route => (r.name === 'brew' || r.name === 'recipe' || r.name === 'timer' ? { name: 'guide', id: r.id } : r);
+
 export function App() {
   const [model, setModel] = useSetting('machine.model', '');
   const [region, setRegion] = useSetting('machine.region', navigator.language.endsWith('US') ? 'us' : 'eu');
-  const [theme, setTheme] = useSetting('theme', matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
   const [lang, setL] = useState<Lang>(currentLang());
   const [shelfOn] = useSetting(DOCK_SHELF, 'off');
   const [shelfMin] = useSetting(DOCK_SHELF_MIN, '10');
   const [keepOn] = useSetting(DOCK_KEEP_ON, 'off');
   const [shelf, setShelf] = useState(false);
+  // A shot is running: no standby clock, no way back to the guests' menu.
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  busyRef.current = busy;
   const idleRef = useRef<ReturnType<typeof createIdleController> | null>(null);
   const wakeRef = useRef<ReturnType<typeof createWakeLock> | null>(null);
   // A route in the hash (`#{"name":"brew",...}`) opens that screen directly: screenshots, and later shared links.
@@ -50,7 +57,7 @@ export function App() {
     if (pair) return { name: 'pair', code: pair };
     const shared = drinkInHash(location.hash);
     if (shared) return { name: 'import', code: shared };
-    try { if (location.hash.length > 1) return JSON.parse(decodeURIComponent(location.hash.slice(1))) as Route; } catch { /* ignore */ }
+    try { if (location.hash.length > 1) return known(JSON.parse(decodeURIComponent(location.hash.slice(1))) as Route); } catch { /* ignore */ }
     return model ? { name: 'home' } : { name: 'setup' };
   });
   useEffect(() => {
@@ -61,26 +68,27 @@ export function App() {
     return () => { idle.dispose(); wl.dispose(); };
   }, []);
   useEffect(() => {
-    const suppress = shelf || route.name === 'timer' || route.name === 'setup';
+    const suppress = shelf || busy || route.name === 'setup';
     idleRef.current?.configure({ enabled: shelfOn === 'on', suppressed: suppress, timeoutMs: shelfTimeoutMs(shelfMin) });
-  }, [shelfOn, shelfMin, shelf, route.name]);
+  }, [shelfOn, shelfMin, shelf, busy, route.name]);
   useEffect(() => {
-    wakeRef.current?.setEnabled(keepOn === 'on' || shelf);
-  }, [keepOn, shelf]);
+    wakeRef.current?.setEnabled(keepOn === 'on' || shelf || route.name === 'guide');
+  }, [keepOn, shelf, route.name]);
   const wake = () => { setShelf(false); idleRef.current?.poke(); };
-  const go: Go = (r, replace) => {
+  const go: Go = (to, replace) => {
+    const r = known(to);
     setRoute(r);
     if (replace) history.replaceState(r, ''); else history.pushState(r, '');
     document.querySelector('.scr')?.scrollTo(0, 0);
   };
   useEffect(() => {
     // A host's menu keeps its link, so a reload opens it again.
-    history.replaceState(route, '');
-    const onPop = (e: PopStateEvent) => setRoute(e.state ?? { name: 'home' });
+    history.replaceState(route, '', visitingHost() ? location.pathname + location.hash : location.pathname);
+    const onPop = (e: PopStateEvent) => setRoute(e.state ? known(e.state) : { name: 'home' });
     addEventListener('popstate', onPop);
     return () => removeEventListener('popstate', onPop);
   }, []);
-  useEffect(() => { document.documentElement.className = ['beans', 'log', 'care', 'setup', 'coach'].includes(route.name) ? 'light steelpage' : 'dark'; }, [route.name]);
+  useEffect(() => { document.documentElement.className = LIGHT.includes(route.name) ? 'light steelpage' : 'dark'; }, [route.name]);
   // Guest / Airbnb mode: only the guest home and the guides; back to the guest home after 2 min without a touch.
   const guest = guestActive();
   useEffect(() => {
@@ -89,48 +97,24 @@ export function App() {
     const touch = () => { last = Date.now(); };
     const evs = ['pointerdown', 'keydown', 'touchstart', 'wheel'];
     evs.forEach((e) => addEventListener(e, touch, { passive: true }));
-    const timer = setInterval(() => { if (Date.now() - last >= IDLE_MS && history.state?.name !== 'guest') { last = Date.now(); go({ name: 'guest' }, true); } }, 5000);
+    const timer = setInterval(() => { if (Date.now() - last >= IDLE_MS && !busyRef.current && history.state?.name !== 'guest') { last = Date.now(); go({ name: 'guest' }, true); } }, 5000);
     return () => { evs.forEach((e) => removeEventListener(e, touch)); clearInterval(timer); };
   }, [guest]);
   const switchLang = (l: Lang) => { setLang(l); setL(l); };
   // Ninja's photos for this machine, fetched as soon as it is picked so the guide never waits (the phone's onboarding).
-  useEffect(() => { if (model) prefetchPhotos(model); }, [model]);
+  useEffect(() => { if (model) { prefetchPhotos(model); prefetchArt(); } }, [model]);
   const p = profileOf(model || 'es601', region);
-  const code = p.code;
-  const top = (
-    <div class="top-actions">
-      <InstallChip where="top" />
-      <GiftBeanButton onClick={() => go({ name: 'support' })} />
-      {shelfOn === 'on' ? (
-        <button class="round-ic glass" onClick={() => setShelf(true)} aria-label={t('shelf_label')}>
-          <Icon name="Clock" size={18} />
-        </button>
-      ) : null}
-      <button class="round-ic glass" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="theme">
-        <Icon name={theme === 'dark' ? 'Drop' : 'Cup'} size={18} />
-      </button>
-      <button class="chip" onClick={() => go({ name: 'setup' })}>{code}</button>
-    </div>
-  );
-  if (guest) {
-    const ok = route.name === 'brew' || route.name === 'recipe' || route.name === 'timer';
-    const gd = ok && 'id' in route && typeof route.id === 'string' ? drinkById(route.id) : undefined;
-    return (
-      <div class="app guest-app" key={lang}>
-        {route.name === 'brew' && gd && <Brew key={gd.id} d={gd} p={p} from={route.from} step={route.step} go={go} />}
-        {route.name === 'recipe' && gd && <Recipe key={gd.id} d={gd} p={p} start={route.step ?? 0} go={go} />}
-        {route.name === 'timer' && gd && <Timer d={gd} p={p} from={route.from} go={go} mainsHz={p.mainsHz} />}
-        {!gd ? <GuestHome p={p} go={go} /> : null}
-        {shelf ? <Shelf p={p} onWake={wake} /> : null}
-      </div>
-    );
-  }
-  const showTabs = true;
   const d = 'id' in route && typeof route.id === 'string' ? drinkById(route.id) : undefined;
+  const guide = route.name === 'guide' && d ? <Guide key={`${d.id}-${route.shot ?? ''}`} d={d} p={p} start={route.step} shotId={route.shot} go={go} onBusy={setBusy} /> : null;
+  const box = (cls: string, children: ComponentChildren) => (
+    <div class="box"><div class="scr"><div class={`app ${cls}`} key={lang}>{children}</div></div>{shelf ? <Shelf p={p} onWake={wake} /> : null}</div>
+  );
+  if (guest) return box('guest-app', guide ?? <GuestHome p={p} go={go} />);
 
-  return (
-    <div class={`app ${showTabs ? 'with-tabs' : ''}`} key={lang}>
+  return box(model ? '' : 'bare', (
+    <>
       {model ? <Nav route={route} go={go} /> : null}
+      {guide}
       {route.name === 'setup' && (
         <Setup model={model} region={region} lang={lang} onLang={switchLang} onRegion={setRegion}
           onPick={(m) => { const first = !model; setModel(m); if (first) go({ name: 'home' }, true); }}
@@ -140,28 +124,22 @@ export function App() {
           onGuest={() => go({ name: 'guest' }, true)}
           wakeSupported={wakeRef.current?.supported ?? (typeof navigator !== 'undefined' && 'wakeLock' in navigator)} />
       )}
-      {route.name === 'home' && <Home p={p} cat={route.cat} go={go} top={top} />}
-      {route.name === 'brew' && d && <Brew key={d.id} d={d} p={p} from={route.from} step={route.step} go={go} />}
-      {route.name === 'recipe' && d && <Recipe key={d.id} d={d} p={p} start={route.step ?? 0} go={go} />}
-      {route.name === 'guide' && d && <Guide key={d.id} d={d} p={p} start={route.step} go={go} />}
+      {route.name === 'home' && <Home p={p} cat={route.cat} go={go} />}
       {route.name === 'puck' && <PuckCheck key={`${route.shot}-${route.id}`} p={p} shot={route.shot} id={route.id} go={go} />}
       {route.name === 'coach' && <Coach key={route.shot} id={route.shot} startDetails={route.details} go={go} />}
       {route.name === 'log' && <Log p={p} go={go} />}
       {route.name === 'care' && <Care key={route.topic} p={p} topic={route.topic} go={go} />}
       {route.name === 'inventory' && <Inventory go={go} />}
       {route.name === 'unlock' && <Unlock p={p} go={go} />}
+      {route.name === 'beans' && <Beans key={`${route.edit}-${route.id}`} p={p} edit={route.edit} id={route.id} scanned={route.scanned} go={go} />}
       {route.name === 'import' && <ImportDrink key={route.code} p={p} code={route.code} go={go} />}
       {route.name === 'pair' && <Pair key={route.code} code={route.code} go={go} done={route.done} ready={!!model} />}
       {route.name === 'mine' && <MyDrinkEditor key={`${route.id}-${route.page}`} p={p} id={route.id} page={route.page} go={go} />}
-      {route.name === 'beans' && <Beans key={`${route.edit}-${route.id}`} p={p} edit={route.edit} id={route.id} scanned={route.scanned} go={go} />}
-      {route.name === 'support' && <Support go={go} dark={theme !== 'light'} />}
-      {shelf ? <Shelf p={p} onWake={wake} /> : null}
-    </div>
-  );
+      {route.name === 'support' && <Support go={go} dark />}
+    </>
+  ));
 }
 
-
-/** First run: the machine. Later (the machine chip on Home): language, machine, region, dock, audio, AI, backup, install. */
 function Setup(props: {
   model: string; region: string; lang: Lang; onLang: (l: Lang) => void; onRegion: (r: string) => void;
   onPick: (m: string) => void; onDone?: () => void; onOpenClock: () => void; onSupport: () => void; onGuest: () => void; wakeSupported: boolean; go: Go;

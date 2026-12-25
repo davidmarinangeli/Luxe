@@ -123,108 +123,6 @@ export const NumberDisc = ({ n, open }: { n: number | string; open?: boolean }) 
 
 export function Lab({ children }: { children: ComponentChildren }) { return <div class="lab">{children}</div>; }
 
-/** The rail of the phone, as a bottom bar on a portrait screen. */
-export function TabBar({ tab, onTab, labels }: { tab: string; onTab: (t: string) => void; labels: Record<string, string> }) {
-  const items = ([['drinks', 'Cup'], ['beans', 'Bean'], ['log', 'Log'], ['care', 'Drop']] as [string, IconName][]).filter(([k]) => k in labels);
-  return (
-    <nav class="tabbar glass">
-      {items.map(([k, ic]) => (
-        <button class={`tab ${tab === k ? 'on' : ''}`} onClick={() => onTab(k)} aria-label={labels[k]}>
-          <Icon name={ic} size={24} /><span>{labels[k]}</span>
-        </button>
-      ))}
-    </nav>
-  );
-}
-
-/** StepColumn of the brew guide, laid flat: one bar per step, the open one amber and breathing, its short name under it. */
-export function StepRail({ short, current, onPick }: { short: string[]; current: number; onPick: (i: number) => void }) {
-  return (
-    <div class="steprail">
-      {short.map((s, i) => (
-        <button class={`sr ${i < current ? 'done' : ''} ${i === current ? 'on' : ''}`} onClick={() => onPick(i)}>
-          <i /><span>{s}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** The machine's grind display: "current · yours" lit, "recommended" dimmed; tap a value to set it with the crown. */
-export function MachineDisplay({ mine, rec, labels, editRec, onPick }: { mine: number; rec: number | null; labels: { size: string; cur: string; rec: string }; editRec?: boolean; onPick?: (rec: boolean) => void }) {
-  return (
-    <div class="lcd">
-      <div class="lcd-size">{labels.size}</div>
-      <div class="lcd-row">
-        <button class={`lcd-cell on ${!editRec ? 'sel' : ''}`} onClick={() => onPick?.(false)}><span class="seg7"><LcdDigits text={String(mine).padStart(2, ' ')} height={44} /></span><span class="cap">{labels.cur}</span></button>
-        <button class={`lcd-cell ${editRec ? 'sel' : ''}`} onClick={() => onPick?.(true)}><span class="seg7"><LcdDigits text={rec == null ? '--' : String(rec).padStart(2, ' ')} height={44} dim /></span><span class="cap">{labels.rec}</span></button>
-      </div>
-    </div>
-  );
-}
-
-/**
- * The grind crown (GrindDial): steel bezel, a face with one tick per click (the machine's RECOMMENDED in amber, 1 and
- * every 5th longer), a ridged steel knob with its pointer that follows the finger and springs to the click, and a cap
- * with the value. Drag around it like the machine's side dial; one haptic tick per click where the phone allows.
- */
-export function Dial({ value, min, max, onChange, sub, rec, mine, accent }: {
-  value: number; min: number; max: number; onChange: (v: number) => void; sub: string;
-  /** The machine's RECOMMENDED (amber tick) and "my grind" (marked while the crown sets the machine value). */
-  rec?: number | null; mine?: number; accent?: boolean;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const step = 270 / Math.max(1, max - min);
-  const dragDeg = Math.max(step, 9);
-  const ang = (v: number) => -135 + (v - min) * step;
-  const drag = useRef<{ last: number; turned: number; from: number } | null>(null);
-  const [free, setFree] = useState<number | null>(null); // the knob's angle under the finger
-  const angleAt = (e: PointerEvent) => {
-    const r = ref.current!.getBoundingClientRect();
-    return (Math.atan2(e.clientX - (r.left + r.width / 2), -(e.clientY - (r.top + r.height / 2))) * 180) / Math.PI;
-  };
-  const onDown = (e: PointerEvent) => {
-    (e.currentTarget as Element).setPointerCapture(e.pointerId);
-    drag.current = { last: angleAt(e), turned: 0, from: value };
-    setFree(ang(value));
-  };
-  const onMove = (e: PointerEvent) => {
-    const g = drag.current;
-    if (!g) return;
-    const a = angleAt(e);
-    let d = a - g.last;
-    if (d > 180) d -= 360; if (d < -180) d += 360;
-    g.last = a;
-    g.turned += d;
-    const raw = Math.max(min, Math.min(max, g.from + g.turned / dragDeg));
-    setFree(ang(raw));
-    const v = Math.round(raw);
-    if (v !== value) { onChange(v); navigator.vibrate?.(6); }
-  };
-  const end = () => { drag.current = null; setFree(null); };
-  const c = 107, top = c - 17;
-  const dense = max - min > 25;
-  return (
-    <div class={`dial-wrap ${free != null ? 'turning' : ''}`} ref={ref} onPointerDown={onDown as any} onPointerMove={onMove as any} onPointerUp={end} onPointerCancel={end}>
-      <svg viewBox="0 0 214 214" class="dial-face" aria-hidden="true">
-        <defs><radialGradient id="dl-face" cx="50%" cy="28%" r="88%"><stop offset="0" class="face-a" /><stop offset=".72" class="face-b" /><stop offset="1" class="face-b" /></radialGradient></defs>
-        <circle cx={c} cy={c} r={c - 10} fill="url(#dl-face)" />
-        <circle cx={c} cy={c} r={c - 11} class="tr-face-edge" />
-        {Array.from({ length: max - min + 1 }, (_, i) => i + min).map((v) => {
-          const isRec = v === rec, isMine = !!accent && v === mine;
-          const major = dense ? (v === 1 || v % 10 === 0) : (v === 1 || v % 5 === 0);
-          const mid = dense && !major && v % 5 === 0;
-          const h = isRec || isMine ? 14 : major ? 9 : mid ? 6.5 : dense ? 4 : 5;
-          return <line x1={c} x2={c} y1={c - top} y2={c - top + h} transform={`rotate(${ang(v)} ${c} ${c})`}
-            class={`dl-tick ${isRec ? 'rec' : isMine ? 'mine' : major ? 'major' : mid ? 'mid' : dense ? 'dim' : ''}`} />;
-        })}
-      </svg>
-      <div class="dial-knob steel" style={{ transform: `rotate(${free ?? ang(value)}deg)` }}><i class="mark" /></div>
-      <div class="dial-cap"><span class="h dial-n">{value}</span><span class={`dial-sub ${accent ? 'acc' : ''}`}>{sub}</span></div>
-    </div>
-  );
-}
-
 /** A value on its scale, the band it is judged against, the value as a dot (amber when off): Bar in CoachScreen. */
 export function Bar({ v, off, low, high, from, to }: { v: number; off: boolean; low: number; high: number; from: number; to: number }) {
   const x = (d: number) => `${Math.max(0, Math.min(1, (d - from) / (to - from))) * 100}%`;
@@ -337,8 +235,8 @@ export function RoundButton({ label, sign, onClick, repeat }: { label: string; s
 }
 
 /**
- * EarRow (Vetrina.kt): what the microphone is listening for, a dot that pulses until it hears it (then amber words),
- * and a live level meter read every 100 ms.
+ * EarRow (Vetrina.kt): the sign that the microphone is listening, and for what: four amber bars that follow the sound
+ * (read every 100 ms), beside the words.
  */
 export function EarRow({ text, heard, level }: { text: string; heard: boolean; level: () => number }) {
   const [v, setV] = useState(0);
@@ -346,11 +244,11 @@ export function EarRow({ text, heard, level }: { text: string; heard: boolean; l
     const id = setInterval(() => setV(level()), 100);
     return () => clearInterval(id);
   }, [level]);
+  const wave = Date.now() / 260;
   return (
     <div class={`ear-row ${heard ? 'heard' : ''}`} role="status">
-      <span class="ear-dot" aria-hidden="true" />
+      <span class="ear-bars" aria-hidden="true">{[0, 1, 2, 3].map((i) => <i style={{ transform: `scaleY(${Math.min(1, .22 + .1 * (1 + Math.sin(wave + i * 1.7)) + v * (i % 2 ? .75 : .55)).toFixed(2)})` }} />)}</span>
       <span class="ear-text">{text}</span>
-      <span class="ear-meter" aria-hidden="true"><i style={{ width: `${Math.round(v * 100)}%` }} /></span>
     </div>
   );
 }

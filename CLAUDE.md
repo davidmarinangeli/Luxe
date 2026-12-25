@@ -490,6 +490,14 @@ everything is still open.
   agrees, else the coach's short reason), Gemini's other idea in one amber line with "Use it", then "Details" + Cta.
   `Details` holds the 4 tiles, puck, delete, the coach's full reading, notes, next hint and Gemini's whole reading
   (causes, tip, retry). Renders `coach_bitter`, `coach_bitter_differ`, `coach_details`.
+- **New look and one guide, web** (owner approved the prototype 2026-12-25; decisions in `docs/redesign.md`). The web has it; the phone app follows, so until then
+  the notes above on rail, light/dark switch, "Anello liquido", brew guide, recipe screen and timer describe **Android only**. Web:
+  `src/look.css` (satin material, menu pill, first screen, guide; after `styles.css`), `screens/start.tsx` (usual big, recents: a tap moves one into the big spot,
+  then Start), `screens/menubar.tsx` (Drinks, Beans, Care, Settings; stands on the dock, lies on a phone and shrinks to its signs on scroll),
+  `screens/guide.tsx` + `guidesteps.ts` (one line of steps for the whole drink, basket to taste; replaces brew, recipe and timer), `shot.ts` (the live shot),
+  `screens/stage.tsx` (our 3D pictures in `public/art`, ES601 panel; another model gets Ninja's own photo of itself for the controls).
+  No theme setting: black glass where the machine is, light satin for beans, log, coach, care, settings (`LIGHT` in `app.tsx`). Old `brew|recipe|timer` links open the guide.
+  Page scroll is `.scr`, not the window. Renders `npm run shots` (`SHOTS_SIZES=small,phone,tablet,desk,dock,iphone`).
 
 ## Read first
 

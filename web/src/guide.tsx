@@ -71,11 +71,6 @@ export function ClipOverlay({ clip, onClose }: { clip: ClipRef; onClose: () => v
   );
 }
 
-/** The "?" in a step card's corner that opens the step's clip. */
-export function ClipButton({ onClick }: { onClick: () => void }) {
-  return <button class="clip-btn glass" onClick={onClick} aria-label={t('brew_video_show')}><Icon name="Help" size={20} /></button>;
-}
-
 /**
  * Ninja's photo of the owner's machine, zoomed on the control the step is about (GuidePhotoView): the view drifts
  * slowly toward the control, the amber ring draws itself and then pulses, the label rises in, and the motion hint

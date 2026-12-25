@@ -1,19 +1,21 @@
-// The menu, always there: a brushed-steel strip like the machine's body, four places engraved in it, a black-glass
-// window with an amber light where you are. Left rail on the dock (two above the notch, two below), bottom bar on a phone.
+// The menu, always there: a satin pill floating over the page, a black-glass window with an amber sign where you are.
+// It stands at the left on the dock (two above the notch, two below) and lies at the bottom on a phone, where it shrinks
+// to its signs while you scroll down.
 import { useEffect, useState } from 'preact/hooks';
 import { t } from '../i18n';
 import { get, today, useStore } from '../store';
 import { Icon, type IconName } from '../ui';
+import { hasFresh } from '../linked';
 import type { Go, Route } from '../nav';
 
 /** The water filter is the only job with a date: two months after it went in. */
 export const careDue = () => { const f = Number(get('care.filter')); return !!f && today() - f >= 58; };
 
 const PLACES: { k: string; ic: IconName; label: string; route: Route; of: string[] }[] = [
-  { k: 'drinks', ic: 'Cup', label: 'Drinks', route: { name: 'home' }, of: ['home', 'guide', 'mine', 'import', 'unlock', 'inventory'] },
-  { k: 'beans', ic: 'Bean', label: 'Beans', route: { name: 'beans' }, of: ['beans', 'log', 'coach', 'puck'] },
-  { k: 'care', ic: 'Drop', label: 'Care', route: { name: 'care' }, of: ['care'] },
-  { k: 'settings', ic: 'Dial', label: 'Settings', route: { name: 'setup' }, of: ['setup', 'support', 'pair'] },
+  { k: 'drinks', ic: 'Cup', label: 'nav_drinks', route: { name: 'home' }, of: ['home', 'guide', 'mine', 'import', 'unlock', 'inventory'] },
+  { k: 'beans', ic: 'Bean', label: 'tab_beans', route: { name: 'beans' }, of: ['beans', 'log', 'coach', 'puck'] },
+  { k: 'care', ic: 'Drop', label: 'tab_care', route: { name: 'care' }, of: ['care'] },
+  { k: 'settings', ic: 'Dial', label: 'nav_settings', route: { name: 'setup' }, of: ['setup', 'support', 'pair'] },
 ];
 
 /** Down shrinks the pill, up (or the top of the page) brings the words back. Small wobbles do nothing. */
@@ -38,19 +40,20 @@ function useSmall(key: string) {
 
 export function Nav({ route, go }: { route: Route; go: Go }) {
   useStore();
+  // The puck before the shot is a step of the guide; the one after belongs to the shot, so to the beans.
+  const place = route.name === 'puck' && route.shot == null ? 'guide' : route.name;
   const small = useSmall(JSON.stringify(route));
   return (
-    <nav class={`nav2 ${small ? 'small' : ''}`} aria-label="Menu">
+    <nav class={`nav2 ${small ? 'small' : ''}`} aria-label={t('tab_menu')}>
       {PLACES.map((p) => {
-        const on = p.of.includes(route.name);
+        const on = p.of.includes(place);
         return (
-          <button class={on ? 'on' : ''} aria-label={p.label} aria-current={on ? 'page' : undefined} onClick={() => go(p.route, true)}>
-            <span class="n-ic"><Icon name={p.ic} size={23} />{p.k === 'care' && careDue() ? <i class="due" /> : null}</span>
-            <span>{p.label}</span>
+          <button class={on ? 'on' : ''} aria-label={t(p.label)} aria-current={on ? 'page' : undefined} onClick={() => go(p.route, true)}>
+            <span class="n-ic"><Icon name={p.ic} size={23} />{(p.k === 'care' && careDue()) || (p.k === 'drinks' && hasFresh()) ? <i class="due" /> : null}</span>
+            <span>{t(p.label)}</span>
           </button>
         );
       })}
     </nav>
   );
 }
-void t;

@@ -1,18 +1,16 @@
-// Home "Counter" (MainScreen on the phone): greeting, your usual five, Explore; a category opens as a chip bar + tiles.
-import { InstallChip } from './install';
+// The drinks: the first screen (start.tsx), and behind "Find another drink" a chip bar of kinds over their tiles.
 import { t, num } from '../i18n';
 import { M, drinksIn, type Drink, type Profile, drinkName } from '../machine';
 import { baseMilk } from '../steps';
 import { DrinkGlass, glassOf } from '../glass';
-import { get, picks, useStore, type Pick } from '../store';
+import { get, useStore } from '../store';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { BackButton, Chip, Icon, Lab, useDock, type IconName } from '../ui';
+import { BackButton, Chip, useDock, type IconName } from '../ui';
 import { have, menuDrinks, missing, showAll } from '../pantry';
 import { hasFresh } from '../linked';
-import { Home2 } from './home2';
+import { Start } from './start';
 import { Menu } from './menu';
-import { basketShort, daysAgo, glyph, greeting, hm, outOf, type Go } from '../nav';
-import { BeanChip } from './beans';
+import { basketShort, glyph, outOf, type Go } from '../nav';
 
 /** "9 g → 22.5 ml", "108 ml · •••", "double · 150 ml milk": reflects saved strength & output ml. */
 export function Spec({ d }: { d: Drink }) {
@@ -45,48 +43,18 @@ export function DrinkTile({ d, onClick, meta, i = 0, hero, scale }: { d: Drink; 
   );
 }
 
-function usualMeta(p: Pick) {
-  if (p.suggested || p.last == null) return t('usual_try');
-  const n = daysAgo(p.last);
-  return n === 0 ? t('usual_meta_today', p.count, hm(p.last)) : n === 1 ? t('usual_meta_yesterday', p.count) : t('usual_meta_days', p.count, n);
-}
-
-/** Explore row: the machine's own drinks by kind, then the Menu of composed drinks (recipes + community). */
+/** The kinds: the machine's own drinks by kind, then the Menu of composed drinks (recipes + community). */
 const EXPLORE: [string, IconName][] = [['espresso', 'Espresso'], ['cold', 'Cold'], ['coffee', 'Filter'], ['milk', 'Milk']];
 
 export function openDrink(d: Drink, go: Go) {
   go({ name: 'guide', id: d.id });
 }
 
-export function Home({ p, cat, go, top }: { p: Profile; cat?: string; go: Go; top: preact.ComponentChildren }) {
+export function Home({ p, cat, go }: { p: Profile; cat?: string; go: Go }) {
   useStore();
   const h = have();
   const menu = menuDrinks(p).filter((d) => showAll() || !missing(d, h).length);
-  if (!cat) return <Home2 p={p} go={go} />;
-  if (!cat) {
-    const usual = picks(p);
-    return (
-      <main class="page home">
-        <header class="top">
-          <h1 class="h title">{greeting()}</h1>
-          <BeanChip go={go} />
-          {top}
-        </header>
-        <InstallChip where="bar" />
-        <Lab>{t('usual_head')}</Lab>
-        <div class="usual">
-          {usual.map((u, i) => <DrinkTile d={u.drink} i={i} hero={i === 0} meta={usualMeta(u)} onClick={() => openDrink(u.drink, go)} />)}
-        </div>
-        <Lab>{t('explore')}</Lab>
-        <div class="explore">
-          {EXPLORE.filter(([c]) => drinksIn(c, p).length).map(([c, ic]) => (
-            <button class="glass explore-chip" onClick={() => go({ name: 'home', cat: c })}><Icon name={ic} size={20} /><span>{t(M.categories[c])}</span></button>
-          ))}
-          <button class="glass explore-chip" onClick={() => go({ name: 'home', cat: 'menu' })}><Icon name="Book" size={20} /><span>{t('menu_count_chip', menu.length)}</span>{hasFresh() ? <i class="news" /> : null}</button>
-        </div>
-      </main>
-    );
-  }
+  if (!cat) return <Start p={p} go={go} />;
   // Back to Home sits apart from the chips, top left like every other screen (David: it was lost among them).
   const chips = (
     <div class="cat-head">

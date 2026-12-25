@@ -23,22 +23,6 @@ export type BeanEditKind = 'new' | 'bag' | 'edit' | 'switch';
 export const roastLabel = (epochDay: number) =>
   new Date(epochDay * 86_400_000).toLocaleDateString(localeTag(), { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
-/** The coffee in use on Home (BeanChip): ring, name, "day N / 90"; opens Beans. */
-export function BeanChip({ go }: { go: Go }) {
-  useStore();
-  const b = activeBean();
-  const day = b ? beanDay(b) : null;
-  return (
-    <button class="glass bean-chip" onClick={() => go({ name: 'beans' })}>
-      <FreshRing fraction={day == null ? 0 : day / BEAN_OK_DAYS} size={32} stale={day != null && day > BEAN_OK_DAYS} />
-      <span class="bean-chip-text">
-        <b>{b?.name ?? t('bean_none')}</b>
-        <span class="caption">{!b ? t('bean_none_sub') : day == null ? t('roast_unknown_short') : t('bean_day_of', day, BEAN_OK_DAYS)}</span>
-      </span>
-    </button>
-  );
-}
-
 export function Beans({ p, edit, id, scanned, go }: { p: Profile; edit?: BeanEditKind; id?: number; scanned?: boolean; go: Go }) {
   useStore();
   const list = beans();
@@ -176,7 +160,7 @@ function GrindGrid({ p, bean, go }: { p: Profile; bean: Bean | null; go: Go }) {
               const mine = get(mineKey(d.id, sc, p.grindMax)), rec = get(recKey(d.id, sc, p.grindMax));
               const isSet = mine != null || rec != null;
               return (
-                <button class={`gg-cell ${isSet ? 'set' : ''}`} onClick={() => go({ name: 'brew', id: d.id })}>
+                <button class={`gg-cell ${isSet ? 'set' : ''}`} onClick={() => go({ name: 'guide', id: d.id })}>
                   {!isSet ? <><b class="h dim">—</b><span class="amber-text">{t('beans_cell_set')}</span></> : (
                     <><b class={`h ${mine == null ? 'soft' : ''}`}>{mine ?? rec}</b><span class="mach"><Icon name="Dial" size={13} />{rec ?? '?'}</span></>
                   )}

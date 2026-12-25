@@ -7,7 +7,7 @@ import './styles.css';
 
 const q = new URLSearchParams(location.search);
 setSessionLang(parseLang(q.get('lang')) ?? currentLang());
-document.documentElement.className = localStorage.getItem('theme') ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+document.documentElement.className = 'light';
 document.title = `Luxe · ${t('care_buy')}`;
 
 const asked = q.get('m') ?? localStorage.getItem('machine.model') ?? '';
