@@ -648,6 +648,26 @@ Firmware, stock and patched boot images in `/Volumes/ExtremeSSD/daisy-root/`.
 - Holder shape and measurements for the top-of-machine position; heat at that spot.
 - How much of the community layer to show by default.
 
+## Agent skills
+
+Six of [Matt Pocock's skills](https://github.com/mattpocock/skills) are in `.claude/skills/` (source, version and licence:
+`THIRD_PARTY.md` there). Where a skill and this section differ, this section wins. If the Skill tool does not know one of
+them (a session started outside this folder), read its `SKILL.md` and follow it; the same goes for the skills it calls.
+
+- **`grill-with-docs`**: before a new feature or a redesign, and whenever the owner says "grill me" about Luxe. It needs
+  both `grilling` and `domain-modeling`: load both. Put a picture next to every question about looks, never text alone.
+  Look facts up yourself instead of sending a sub-agent. Terms go to `GLOSSARY.md`, hard-to-reverse decisions to
+  `docs/adr/` (both made when first needed); every other decision goes to the project's memory, or it is lost.
+- **`prototype`**: for "what should this look like" and "does this logic feel right". Start with one rough screen, in the
+  real app (web build or `-Pshots` render), and get a yes before drawing more; several variants only when the owner wants
+  to choose. Prototypes never reach main.
+- **`improve-codebase-architecture`** (uses `codebase-design`): only when the owner asks, and not before the redesign's
+  direction is settled, or it cleans up screens about to be replaced. It fixes the code, not the number of features. Much
+  logic exists twice, in Kotlin and in `web/`: a change to one side changes both. Give the report as a private artifact
+  with everything inline, not as a file in `/tmp` with CDN scripts: the owner cannot open that from a cloud session.
+- Read `GLOSSARY.md` and `docs/adr/`, once they exist, before naming things or reopening a decision.
+- The repo is public: nothing private and no Ninja photo in a glossary, a decision record or a prototype branch.
+
 ## Working notes for Claude
 
 - Reddit is blocked in every web tool available to Claude here. The owner fetches
