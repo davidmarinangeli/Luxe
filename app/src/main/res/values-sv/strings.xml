@@ -259,8 +259,8 @@
     <string name="steps_switch_4">Häll i de nya bönorna.</string>
     <string name="steps_bag_1">Häll den nya påsen i bönbehållaren.</string>
     <string name="steps_bag_2">Ange här rostdatumet som står på påsen.</string>
-    <string name="steps_settle_h04">De första 2–3 shotsen låter Barista Assist ställa in sig. Valfritt: _h04 → YES återställer den till fabriksinställningen.</string>
-    <string name="steps_settle_short">De första 2–3 shotsen låter Barista Assist ställa in sin rekommendation.</string>
+    <string name="steps_settle_h04">Barista Assist behöver 2–3 shots för att ställa in sig. Valfritt: _h04 → YES återställer den till fabriksinställningen.</string>
+    <string name="steps_settle_short">Barista Assist behöver 2–3 shots för att ställa in sin rekommendation.</string>
 
     <!-- Shelf mode -->
     <string name="shelf_label">Luxe · viloläge</string>
