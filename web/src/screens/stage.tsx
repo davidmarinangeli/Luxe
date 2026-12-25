@@ -13,11 +13,11 @@ export function Stage({ d, fills, glowAt, stream, children }: { d: Drink; fills?
   const coffee = stream ?? !fills;
   void hasMilk;
   return (
-    <div class={`stage ${o}`}>
+    <div class={`stage ${o} ${!fills && spec.layers.length > 2 ? 'brief' : ''}`}>
       <div class="stage-in">
         <img src={art(`stage_${o}.jpg`)} alt="" />
         {coffee && d.kind !== 'froth' && !/matcha_(cloud|hot|iced)|cocoa|london/.test(d.id) ? <><i class="stream a" /><i class="stream b" /></> : null}
-        <span class="stage-cup" style={{ '--gw': spec.w, '--gh': spec.h } as any}><DrinkGlass spec={spec} scale={1} fills={fills} glowAt={glowAt} /></span>
+        <span class="stage-cup" style={{ '--gw': spec.w, '--gh': spec.h } as any}><DrinkGlass spec={spec} scale={1} fills={fills} glowAt={glowAt} live /></span>
         {children}
       </div>
     </div>

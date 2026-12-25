@@ -40,8 +40,6 @@
 .stage.p .stream { top: 51.4%; height: 22%; width: 1.4%; } .stage.p .a { left: 44.4%; } .stage.p .b { left: 54.4%; }
 @keyframes fall { 0% { transform: scaleY(0); } 26% { transform: none; opacity: 1; } 74% { transform: none; opacity: 1; } 100% { transform: scaleX(.2); opacity: 0; } }
 .guide2 .stream { animation: fallon .3s var(--out) both; } @keyframes fallon { from { transform: scaleY(0); } }
-.ga-rise { animation: garise 1.25s .12s var(--inout) both; } @keyframes garise { from { transform: translateY(70%); } }
-.ga-top { animation: gatop 1.25s .12s var(--inout) both; } @keyframes gatop { from { transform: translateY(60%); opacity: 0; } 40% { opacity: 1; } }
 .ga-later path { fill: rgba(255,255,255,.05); stroke: rgba(255,255,255,.28); stroke-width: .5; }
 .ga-next path { fill: var(--amber); stroke: var(--amber); stroke-width: .6; animation: ganext 1.8s ease-in-out infinite alternate; } @keyframes ganext { from { fill-opacity: .10; } to { fill-opacity: .42; } }
 .glass-svg .steam path { stroke: #fff; stroke-width: 2.2; filter: blur(1.6px); }
@@ -159,3 +157,5 @@ html.steelpage { --ink: #15191c; --soft: #2f363b; --mute: #4b5359; --acc: #7a420
 .touch.type, .touch.go { width: 62px; height: 62px; margin: -31px 0 0 -31px; animation-delay: .5s; }
 .guide2.dock .touch.type { left: 66.1%; top: 53.4%; } .guide2.dock .touch.go { left: 75.2%; top: 51.4%; }
 .guide2.hand .touch.type { left: 47%; top: 57%; } .guide2.hand .touch.go { left: 65%; top: 56%; }
+
+.stage.brief .stream { animation-duration: .95s; }

@@ -1,5 +1,6 @@
 // The drink drawn from its layers: a clear glass seen slightly from above. The same GlassSpec feeds it for the
 // machine's drinks, every recipe and the owner's custom drinks, so a new drink has its picture as soon as it is saved.
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { GlassSpec, Topping } from './glass';
 
 const hex = (c: string): [number, number, number] => {
@@ -9,6 +10,34 @@ const hex = (c: string): [number, number, number] => {
 const mix = (a: string, b: string, k: number) => { const [p, q] = [hex(a), hex(b)]; return `rgb(${p.map((v, i) => Math.round(v + (q[i] - v) * k)).join(',')})`; };
 const lum = (c: string) => { const [r, g, b] = hex(c); return (r * .3 + g * .59 + b * .11) / 255; };
 let uid = 0;
+
+/** The layers pour in one after the other: the first fills from the floor of the glass, then the next on top of it. */
+function usePour(target: number[], animate: boolean): number[] {
+  const cur = useRef(animate && !calm() ? target.map(() => 0) : target);
+  const goal = useRef(target); goal.current = target;
+  const [, tick] = useState(0);
+  const key = target.map((t) => t.toFixed(3)).join();
+  useEffect(() => {
+    if (!animate || calm()) { cur.current = target; tick((n) => n + 1); return; }
+    const wait = cur.current.every((x) => !x) ? 300 : 0; // the stream has to reach the glass first
+    let raf = 0, last = performance.now() + wait;
+    const step = (now: number) => {
+      if (now < last) { raf = requestAnimationFrame(step); return; }
+      const dt = Math.min(.05, (now - last) / 1000); last = now;
+      const g = goal.current, c = g.map((_, i) => cur.current[i] ?? 0);
+      const left = g.reduce((a, t, i) => a + Math.abs(t - c[i]), 0);
+      let q = Math.max(.35, left * 3) * dt;
+      for (let i = c.length - 1; i >= 0 && q > 0; i--) if (c[i] > g[i]) { const d = Math.min(q, c[i] - g[i]); c[i] -= d; q -= d; }
+      for (let i = 0; i < c.length && q > 0; i++) if (c[i] < g[i]) { const d = Math.min(q, g[i] - c[i]); c[i] += d; q -= d; }
+      cur.current = c; tick((n) => n + 1);
+      if (c.some((x, i) => Math.abs(x - g[i]) > .001)) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [key, animate]);
+  return target.map((_, i) => cur.current[i] ?? 0);
+}
+const calm = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rnd = (i: number, k = .618034, o = .13) => (o + i * k) % 1;
 
 /** Half-width of the inside at height t (0 bottom … 1 rim), as a share of the rim's half-width. */
@@ -19,8 +48,9 @@ const SHAPE: Record<string, (t: number) => number> = {
   tumbler: (t) => .84 + .16 * t,
 };
 
-export function GlassArt({ spec, scale = 1, fills, glowAt = -1, pour = true, steam }: { spec: GlassSpec; scale?: number; fills?: number[]; glowAt?: number; pour?: boolean; steam?: boolean }) {
-  const id = `ga${uid++}`;
+export function GlassArt({ spec, scale = 1, fills, glowAt = -1, live = false, steam }: { spec: GlassSpec; scale?: number; fills?: number[]; glowAt?: number; pour?: boolean; live?: boolean; steam?: boolean }) {
+  const [id] = useState(() => `ga${uid++}`);
+  const q = usePour(spec.layers.map((_, i) => (fills ? Math.max(0, Math.min(1, fills[i])) : 1)), live);
   const { w, h } = spec;
   const cx = w / 2, R = w / 2, k = .13, wall = Math.max(1.5, w * .035), base = spec.vessel === 'cup' ? h * .09 : h * .075;
   const shape = SHAPE[spec.vessel];
@@ -35,7 +65,7 @@ export function GlassArt({ spec, scale = 1, fills, glowAt = -1, pour = true, ste
   const outer = side(R, h, 0), inner = side(R - wall, h - base, 0);
   const rAt = (y: number) => { const t = Math.max(0, Math.min(1, (h - base - y) / (h - base))); return (R - wall) * shape(t); };
   const room = h - base;
-  const on = spec.layers.map((ly, i) => ly.f * (fills ? Math.max(0, Math.min(1, fills[i])) : 1));
+  const on = spec.layers.map((ly, i) => ly.f * q[i]);
   const total = on.reduce((a, b) => a + b, 0);
   const surf = h - base - total * room * 1.06;
   // One gradient over the whole drink, its stops softened where two layers meet, so they run into each other.
@@ -52,13 +82,13 @@ export function GlassArt({ spec, scale = 1, fills, glowAt = -1, pour = true, ste
   const topL = vis[vis.length - 1]?.l;
   const top = topL ? (topL.color.startsWith('#') ? topL.color : mix(topL.color, '#93a4ad', .25)) : '#000';
   const foam = topL && lum(top) > .8, hasCoffee = spec.layers.some((l) => lum(l.color) < .35);
-  const rs = rAt(surf), ry = rs * k * 1.15;
+  const rs = rAt(surf), ry = rs * k * (1 + .15 * Math.min(1, total * 3));
   const ice = vis.some((x) => x.l.ice);
   const handle = spec.vessel === 'mug' || (spec.vessel === 'cup' && w > 50);
   const pad = 26, outW = handle ? w * 1.34 : w;
   const pendingTop = h - base - spec.layers.reduce((a, l) => a + l.f, 0) * room * 1.06;
-  const full = !fills || fills.every((f) => f >= 1);
-  const hot = (steam ?? spec.hot) && total > .05;
+  const full = q.every((f) => f > .985);
+  const hot = (steam ?? spec.hot) && (fills ? total > .05 : full);
   let py = surf;
   return (
     <svg class="glass-svg ga" width={outW * scale} height={(h + pad * 1.6) * scale} viewBox={`0 ${-pad} ${outW} ${h + pad * 1.6}`} aria-hidden="true">
@@ -84,7 +114,7 @@ export function GlassArt({ spec, scale = 1, fills, glowAt = -1, pour = true, ste
       <g clip-path={`url(#${id}i)`}>
         {total > .001 ? (
           <g clip-path={`url(#${id}l)`}>
-            <g class={pour && !fills ? 'ga-rise' : ''}>
+            <g>
               <rect x={-2} y={surf - ry} width={w + 4} height={h - base - surf + ry * 2 + 6} fill={`url(#${id}d)`} class="ga-drink" />
               {ice ? Array.from({ length: Math.min(5, 2 + Math.floor((h - base - surf) / 12)) }, (_, i) => {
                 const s = w * .27, x = cx + (rnd(i, .618, .2) - .5) * w * .52, y = surf + s * .55 + (i * s * .66);
@@ -96,14 +126,14 @@ export function GlassArt({ spec, scale = 1, fills, glowAt = -1, pour = true, ste
           </g>
         ) : null}
         {fills ? spec.layers.map((ly, i) => {
-          const f = ly.f * (1 - Math.max(0, Math.min(1, fills[i])));
+          const f = ly.f * (1 - q[i]);
           if (f * room < 2) return null;
           const y1 = py - f * room * 1.06, r = rAt(y1), yb = py; py = y1;
           return <g class={i === glowAt ? 'ga-next' : 'ga-later'}><path d={`M${cx - rAt(yb)} ${yb} L${cx - r} ${y1} A${r} ${r * k} 0 0 0 ${cx + r} ${y1} L${cx + rAt(yb)} ${yb} A${rAt(yb)} ${rAt(yb) * k} 0 0 1 ${cx - rAt(yb)} ${yb} Z`} /></g>;
         }) : null}
       </g>
       {total > .001 ? (
-        <g class={pour && !fills ? 'ga-top' : ''}>
+        <g>
           <ellipse cx={cx} cy={surf} rx={rs - .2} ry={ry} fill={`url(#${id}t)`} />
           <ellipse cx={cx} cy={surf} rx={rs - .5} ry={ry - .25} fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".55" />
           {ice ? [-.36, .22].map((o, i) => <Cube x={cx + o * w * .8} y={surf - w * .015} s={w * .24} a={i ? 16 : -20} out />) : null}
