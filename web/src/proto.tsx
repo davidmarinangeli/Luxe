@@ -14,8 +14,9 @@ const small = () => Math.min(innerWidth, innerHeight) < 560;
 const q = new URLSearchParams(location.search).get('f');
 const MATS = [['old', 'Before'], ['satin', 'Satin'], ['real', '3D steel'], ['edge', 'Edge'], ['none', 'No metal']] as const;
 function Mats() {
-  const [m, setM] = useState<string>(new URLSearchParams(location.search).get('m') ?? 'real');
+  const [m, setM] = useState<string>(new URLSearchParams(location.search).get('m') ?? 'satin');
   document.documentElement.dataset.mat = m;
+  if (!new URLSearchParams(location.search).has('m')) return null;
   return <div class="mats">{MATS.map(([k, n]) => <button aria-pressed={m === k} onClick={() => setM(k)}>{n}</button>)}</div>;
 }
 function Frame() {
@@ -24,7 +25,7 @@ function Frame() {
   useEffect(() => {
     if (as === 'full') return;
     const [w, h] = as === 'dock' ? [829, 393] : [360, 640];
-    const fit = () => setK(Math.min((innerWidth - 60) / w, (innerHeight - 160) / h, 1.9));
+    const fit = () => setK(Math.min((innerWidth - 60) / w, (innerHeight - 110) / h, 1.9));
     fit(); addEventListener('resize', fit); return () => removeEventListener('resize', fit);
   }, [as]);
   if (as === 'full') return <div class="fullwrap"><Mats /><div class="box"><div class="scr"><App /></div></div></div>;
