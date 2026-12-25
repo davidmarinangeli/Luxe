@@ -24,6 +24,8 @@ import { ImportDrink, MyDrinkEditor } from './screens/mydrink';
 import { drinkInHash } from './mine';
 import { pairInHash } from './linked';
 import { LinkCard, Pair } from './screens/link';
+import { Guide } from './screens/guide2';
+import { Nav } from './screens/nav2';
 import { Shelf } from './screens/shelf';
 import { GiftBeanButton, Support, supportUrl } from './screens/support';
 import { GuestCard, GuestHome } from './screens/guest';
@@ -69,16 +71,16 @@ export function App() {
   const go: Go = (r, replace) => {
     setRoute(r);
     if (replace) history.replaceState(r, ''); else history.pushState(r, '');
-    window.scrollTo(0, 0);
+    document.querySelector('.scr')?.scrollTo(0, 0);
   };
   useEffect(() => {
     // A host's menu keeps its link, so a reload opens it again.
-    history.replaceState(route, '', visitingHost() ? location.pathname + location.hash : location.pathname);
+    history.replaceState(route, '');
     const onPop = (e: PopStateEvent) => setRoute(e.state ?? { name: 'home' });
     addEventListener('popstate', onPop);
     return () => removeEventListener('popstate', onPop);
   }, []);
-  useEffect(() => { document.documentElement.className = theme; }, [theme]);
+  useEffect(() => { document.documentElement.className = ['beans', 'log', 'care', 'setup', 'coach'].includes(route.name) ? 'light steelpage' : 'dark'; }, [route.name]);
   // Guest / Airbnb mode: only the guest home and the guides; back to the guest home after 2 min without a touch.
   const guest = guestActive();
   useEffect(() => {
@@ -123,13 +125,12 @@ export function App() {
       </div>
     );
   }
-  const tab = route.name === 'log' || route.name === 'coach' || (route.name === 'puck' && route.shot != null) ? 'log' : route.name === 'beans' ? 'beans' : route.name === 'care' ? 'care' : 'drinks';
-  const showTabs = route.name === 'home' || route.name === 'log' || (route.name === 'beans' && !route.edit) || (route.name === 'care' && !route.topic);
+  const showTabs = true;
   const d = 'id' in route && typeof route.id === 'string' ? drinkById(route.id) : undefined;
 
   return (
     <div class={`app ${showTabs ? 'with-tabs' : ''}`} key={lang}>
-      {route.name !== 'setup' && route.name !== 'support' && route.name !== 'pair' ? <TabBar tab={tab} onTab={(k) => go(k === 'log' || k === 'beans' || k === 'care' ? { name: k } : { name: 'home' }, true)} labels={{ drinks: t('nav_drinks'), beans: t('nav_beans'), log: t('nav_log'), care: t('nav_care') }} /> : null}
+      {model ? <Nav route={route} go={go} /> : null}
       {route.name === 'setup' && (
         <Setup model={model} region={region} lang={lang} onLang={switchLang} onRegion={setRegion}
           onPick={(m) => { const first = !model; setModel(m); if (first) go({ name: 'home' }, true); }}
@@ -142,7 +143,7 @@ export function App() {
       {route.name === 'home' && <Home p={p} cat={route.cat} go={go} top={top} />}
       {route.name === 'brew' && d && <Brew key={d.id} d={d} p={p} from={route.from} step={route.step} go={go} />}
       {route.name === 'recipe' && d && <Recipe key={d.id} d={d} p={p} start={route.step ?? 0} go={go} />}
-      {route.name === 'timer' && d && <Timer d={d} p={p} from={route.from} go={go} mainsHz={p.mainsHz} />}
+      {route.name === 'guide' && d && <Guide key={d.id} d={d} p={p} start={route.step} go={go} />}
       {route.name === 'puck' && <PuckCheck key={`${route.shot}-${route.id}`} p={p} shot={route.shot} id={route.id} go={go} />}
       {route.name === 'coach' && <Coach key={route.shot} id={route.shot} startDetails={route.details} go={go} />}
       {route.name === 'log' && <Log p={p} go={go} />}

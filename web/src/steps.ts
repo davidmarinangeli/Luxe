@@ -3,7 +3,7 @@ import { t, num } from './i18n';
 import { drinkById, type Drink, type Profile, M, drinkName, codes } from './machine';
 import { cap, extraText, steps as mySteps } from './mine';
 
-export interface Step { title: string; detail: string; guide?: boolean; froth?: boolean; grind?: boolean; tamp?: boolean }
+export interface Step { title: string; detail: string; guide?: boolean; froth?: boolean; grind?: boolean; tamp?: boolean; basket?: boolean; jug?: boolean; pour?: boolean }
 
 const nameOf = (d: Drink) => drinkName(d);
 const frothName = (f: string) => t(M.froths[f]);
@@ -43,13 +43,13 @@ export function recipeSteps(d: Drink, base: Drink | undefined, milk: number | un
   const baseName = base ? nameOf(base).toLowerCase() : '';
   const basketStep = (): Step => ({
     title: t('rs_basket', t(M.baskets[base!.basket!].name).toLowerCase()),
-    detail: t('rs_basket_detail_esp', baseName, num(base!.doseG ?? 0), num(Object.values(base!.outputMl ?? {})[0] ?? 0)),
+    detail: t('rs_basket_detail_esp', baseName, num(base!.doseG ?? 0), num(Object.values(base!.outputMl ?? {})[0] ?? 0)), basket: true,
   });
   const brewStep = (): Step => ({ title: t('rs_brew', baseName), detail: grind != null ? t('rs_brew_detail', String(grind)) : t('rs_brew_detail_nogrind'), guide: true });
-  const jugStep = (m: number): Step =>
+  const jugStep = (m: number): Step => ({ ...(
     m < p.jugMinMl ? { title: t('rs_jug_min'), detail: t('rs_jug_min_detail', m, p.jugMinMl) }
       : m > p.jugMaxMl ? { title: t('rs_jug_max'), detail: t(p.isMini ? 'rs_jug_max_detail_mini' : 'rs_jug_max_detail', m, p.jugMaxMl) }
-        : { title: t('rs_jug', m), detail: t(p.isMini ? 'gs_froth_jug_detail_mini' : 'rs_jug_detail') };
+        : { title: t('rs_jug', m), detail: t(p.isMini ? 'gs_froth_jug_detail_mini' : 'rs_jug_detail') }), jug: true });
   /** Filter coffee's basket: the Luxe basket on full-size models; on the Minis the double (and Luxe for 10–12 oz in the US). */
   const filterBasketStep = (): Step => (!p.isMini ? s('rs_filter_basket', 'rs_filter_basket_detail')
     : p.luxeBasket ? s('rs_filter_basket_size', 'rs_filter_basket_detail_mini_us')
@@ -77,7 +77,7 @@ export function recipeSteps(d: Drink, base: Drink | undefined, milk: number | un
       switch (k) {
         case 'CUP': return { title: t('my_s_cup'), detail: cap([...m.cup.map(extraText), ...(m.ice ? [t('my_s_ice')] : [])].join(' + ')) + '.' };
         case 'COLD_MILK_FIRST': case 'COLD_MILK': return { title: t('my_s_cold_milk', m.milk), detail: t('my_s_cold_milk_detail') };
-        case 'BASKET': return { title: t('rs_basket', t(M.baskets[base!.basket!].name).toLowerCase()), detail: t('my_s_basket_detail', baseName) };
+        case 'BASKET': return { title: t('rs_basket', t(M.baskets[base!.basket!].name).toLowerCase()), detail: t('my_s_basket_detail', baseName), basket: true };
         case 'BREW': return brewStep();
         case 'JUG': return jugStep(m.milk);
         case 'FROTH': return p.frothMode === 'manual' ? frothStep(m.froth!)

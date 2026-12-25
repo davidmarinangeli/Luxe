@@ -1,7 +1,7 @@
 // Home "Counter" (MainScreen on the phone): greeting, your usual five, Explore; a category opens as a chip bar + tiles.
 import { InstallChip } from './install';
 import { t, num } from '../i18n';
-import { M, drinksIn, hasBrewGuide, type Drink, type Profile, drinkName } from '../machine';
+import { M, drinksIn, type Drink, type Profile, drinkName } from '../machine';
 import { baseMilk } from '../steps';
 import { DrinkGlass, glassOf } from '../glass';
 import { get, picks, useStore, type Pick } from '../store';
@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { BackButton, Chip, Icon, Lab, useDock, type IconName } from '../ui';
 import { have, menuDrinks, missing, showAll } from '../pantry';
 import { hasFresh } from '../linked';
+import { Home2 } from './home2';
 import { Menu } from './menu';
 import { basketShort, daysAgo, glyph, greeting, hm, outOf, type Go } from '../nav';
 import { BeanChip } from './beans';
@@ -54,13 +55,14 @@ function usualMeta(p: Pick) {
 const EXPLORE: [string, IconName][] = [['espresso', 'Espresso'], ['cold', 'Cold'], ['coffee', 'Filter'], ['milk', 'Milk']];
 
 export function openDrink(d: Drink, go: Go) {
-  go(hasBrewGuide(d) ? { name: 'brew', id: d.id } : { name: 'recipe', id: d.id });
+  go({ name: 'guide', id: d.id });
 }
 
 export function Home({ p, cat, go, top }: { p: Profile; cat?: string; go: Go; top: preact.ComponentChildren }) {
   useStore();
   const h = have();
   const menu = menuDrinks(p).filter((d) => showAll() || !missing(d, h).length);
+  if (!cat) return <Home2 p={p} go={go} />;
   if (!cat) {
     const usual = picks(p);
     return (

@@ -1,3 +1,4 @@
+import { BeansSeg } from './beansseg';
 // Coffee beans (BeansScreen on the phone): the coffee in the hopper with its freshness and _h06, its grind per drink
 // and basket, the other coffees; an editor for a new coffee, a new bag, an edit, or a switch back to an older coffee.
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -50,7 +51,7 @@ export function Beans({ p, edit, id, scanned, go }: { p: Profile; edit?: BeanEdi
   }
   const open = (k: BeanEditKind, b?: Bean) => go({ name: 'beans', edit: k, id: b?.id });
   return (
-    <main class="page beans">
+    <><BeansSeg on="beans" go={go} /><main class="page beans">
       <div class="beans-top">
         <CurrentBean p={p} bean={active} onEdit={() => open(active ? 'edit' : 'new', active ?? undefined)} />
         <GrindGrid p={p} bean={active} go={go} />
@@ -64,7 +65,7 @@ export function Beans({ p, edit, id, scanned, go }: { p: Profile; edit?: BeanEdi
           </button>
         </div>
       </section>
-    </main>
+    </main></>
   );
 }
 

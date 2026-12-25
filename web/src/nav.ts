@@ -10,6 +10,7 @@ export type Route =
   | { name: 'home'; cat?: string }
   | { name: 'brew'; id: string; from?: string; step?: number }
   | { name: 'recipe'; id: string; step?: number }
+  | { name: 'guide'; id: string; step?: number; phase?: string }
   | { name: 'timer'; id: string; from?: string }
   | { name: 'coach'; shot: number; details?: boolean }
   | { name: 'log' }

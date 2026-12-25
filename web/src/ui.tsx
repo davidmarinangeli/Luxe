@@ -7,13 +7,10 @@ import { createHoldRepeat } from './repeat';
 /** True on the dock's landscape layout (the same media query as styles.css), live as the window turns. */
 const DOCK = '(min-width: 640px) and (orientation: landscape)';
 export function useDock(): boolean {
-  const [on, setOn] = useState(() => matchMedia(DOCK).matches);
-  useEffect(() => {
-    const m = matchMedia(DOCK);
-    const f = () => setOn(m.matches);
-    m.addEventListener('change', f);
-    return () => m.removeEventListener('change', f);
-  }, []);
+  const box = () => document.querySelector('.box') as HTMLElement | null;
+  const is = () => { const b = box(); const w = b?.clientWidth ?? innerWidth, h = b?.clientHeight ?? innerHeight; return w >= 640 && w >= h; };
+  const [on, setOn] = useState(is);
+  useEffect(() => { const b = box(); setOn(is()); if (!b) return; const ro = new ResizeObserver(() => setOn(is())); ro.observe(b); return () => ro.disconnect(); }, []);
   return on;
 }
 
