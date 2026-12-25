@@ -16,7 +16,7 @@
     <string name="cat_espresso">Espresso</string>
     <string name="cat_coffee">Filter &amp; vatten</string>
     <string name="cat_milk">Mjölk</string>
-    <string name="cat_cold">Iskallt</string>
+    <string name="cat_cold">Kallt</string>
     <string name="cat_recipes">Recept</string>
     <string name="bean_none">Inget kaffe valt</string>
     <string name="bean_none_sub">Lägg till dina bönor</string>
@@ -171,16 +171,16 @@
     <string name="timer_start">Start</string>
     <string name="timer_stop">Stopp</string>
     <string name="timer_new">Ny shot</string>
-    <string name="yield_label">Utbyte · valfritt</string>
-    <string name="yield_less">Minska utbytet</string>
-    <string name="yield_more">Öka utbytet</string>
+    <string name="yield_label">I koppen · valfritt</string>
+    <string name="yield_less">Mindre i koppen</string>
+    <string name="yield_more">Mer i koppen</string>
     <string name="ml">ml</string>
     <string name="g">g</string>
     <string name="yield_on_target">Stämmer med förinställningen, %1$s ml.</string>
     <string name="yield_diff">%1$s g mot förinställda %2$s ml</string>
     <string name="yield_on_usual">Precis som vanligt, %1$s g.</string>
     <string name="yield_diff_usual">%1$s g mot ditt vanliga %2$s g</string>
-    <string name="yield_no_target">Manualen anger inget utbyte för den här styrkan.</string>
+    <string name="yield_no_target">Manualen anger ingen mängd i koppen för den här styrkan.</string>
     <string name="check_puck">Kontrollera pucken</string>
     <string name="rate_taste">Betygsätt smaken</string>
 
@@ -213,7 +213,7 @@
     <string name="beans_col_quad">Fyrdubbel</string>
     <string name="beans_cell_set">ställ in</string>
     <string name="beans_legend_machine">= maskinen</string>
-    <string name="beans_settling_short">Ny påse: inkörningsshot %1$d av %2$d.</string>
+    <string name="beans_settling_short">Ny påse: shot %1$d av %2$d medan maskinen ställer in sig.</string>
     <string name="roast_unknown_list">datum ej angivet</string>
     <string name="beans_new_bag">Ny påse</string>
     <string name="beans_add">Lägg till ditt kaffe</string>
@@ -227,7 +227,7 @@
     <string name="beans_machine">maskinen %1$d</string>
     <string name="beans_machine_unknown">maskinen ?</string>
     <string name="beans_grind_unset">inte angivet än</string>
-    <string name="beans_settling">Ny påse: %1$d av %2$d inkörningsshots. Barista Assist kan fortfarande justera sin rekommendation.</string>
+    <string name="beans_settling">Ny påse: shot %1$d av %2$d medan maskinen ställer in sig. Barista Assist kan fortfarande justera sin rekommendation.</string>
     <string name="ed_new">Nytt kaffe</string>
     <string name="ed_bag">Ny påse · %1$s</string>
     <string name="ed_edit">Redigera kaffe</string>
@@ -283,7 +283,7 @@
     <string name="log_drink">Dryck</string>
     <string name="log_grind">Malning</string>
     <string name="log_time">Tid</string>
-    <string name="log_yield">Utbyte</string>
+    <string name="log_yield">I koppen</string>
     <string name="log_taste">Smak</string>
     <string name="log_empty">Inga shots loggade än. Ta tid på en shot från valfri bryggguide så dyker den upp här.</string>
     <string name="log_empty_filter">Inga shots matchar filtret.</string>
@@ -309,7 +309,7 @@
     <string name="coach_ask_short">Hur smakade den?</string>
     <string name="coach_feel_sour">skarp, syrlig, frisk</string>
     <string name="coach_feel_balanced">söt, rund, mjuk</string>
-    <string name="coach_feel_bitter">torr, sträv, dröjande</string>
+    <string name="coach_feel_bitter">torr, sträv, lång eftersmak</string>
     <string name="coach_change">Ändra</string>
     <string name="coach_summary">Sammanfattning av shoten</string>
     <string name="coach_tile_time">Extraktion</string>
@@ -325,7 +325,7 @@
     <string name="coach_pick">Välj smaken: jag föreslår en konkret ändring i taget, i manualens ordning.</string>
     <string name="coach_chip_grind">Malning %1$d, rek. %2$d</string>
     <string name="coach_chip_grind_only">Malning %1$d</string>
-    <string name="coach_src_manual">Nästa shot · manualens reglage</string>
+    <string name="coach_src_manual">Nästa shot · enligt manualen</string>
     <string name="coach_src_community">Nästa shot · tips från communityn</string>
     <string name="coach_head_grind">Mal på %1$d, %2$s</string>
     <string name="coach_head_strength">STRENGTH till %1$s</string>
@@ -358,7 +358,7 @@
     <string name="coach_flow">%1$s g/s</string>
     <string name="coach_repeat_head">Upprepa innan du ändrar</string>
     <string name="coach_repeat_body">Flödet säger motsatsen till smaken: det beror oftast på förberedelsen (fördelning, tampning) eller på att mjölken ändrat smaken, inte på inställningarna. Gör samma shot igen, var noga med pucken och smaka den ren.</string>
-    <string name="coach_repeat_next">Fortfarande %1$s med samma flöde? Då manualens reglage, ett i taget.</string>
+    <string name="coach_repeat_next">Fortfarande %1$s med samma flöde? Prova då manualens inställningar, en i taget.</string>
     <string name="coach_repeat_1">samma inställningar</string>
     <string name="coach_repeat_2">jämna till och tampa</string>
     <string name="coach_repeat_3">smaka den ren</string>
@@ -373,13 +373,13 @@
     <string name="coach_why_time_taste">Smak och extraktionstid är överens: ett klick på malningen räcker.</string>
     <string name="coach_why_bitter_shorter">Ett kortare förhållande skär bort den sträva bittra eftersmaken.</string>
     <string name="coach_why_sour_longer">Lite mer vatten extraherar mer och minskar syrligheten.</string>
-    <string name="coach_why_sour_too_much">Utbytet i koppen är redan högt — mer vatten skulle bara späda ut. Höj temperaturen i stället.</string>
-    <string name="coach_why_tried">Malning %1$d var %2$s, så behåll malningen på %3$d och ändra det här reglaget i stället.</string>
+    <string name="coach_why_sour_too_much">Det är redan mycket i koppen — mer vatten skulle bara späda ut. Höj temperaturen i stället.</string>
+    <string name="coach_why_tried">Malning %1$d var %2$s, så behåll malningen på %3$d och ändra den här inställningen i stället.</string>
     <string name="coach_why_temp_up">Varmare vatten extraherar mer och mildrar syrligheten.</string>
     <string name="coach_why_temp_down">Svalare vatten extraherar mindre bitterhet.</string>
     <string name="coach_why_levers_done">Styrka och temperatur är redan testade — prova ett klick på malningen härnäst.</string>
-    <string name="coach_next_strength">Fortfarande %1$s efter det? Nästa reglage är styrkan (STRENGTH).</string>
-    <string name="coach_next_temp">Fortfarande %1$s efter det? Nästa reglage är bryggtemperaturen (_h06).</string>
+    <string name="coach_next_strength">Fortfarande %1$s efter det? Ändra då styrkan (STRENGTH).</string>
+    <string name="coach_next_temp">Fortfarande %1$s efter det? Ändra då bryggtemperaturen (_h06).</string>
     <string name="coach_next_grind">Fortfarande %1$s efter det? Prova ett klick på malratten.</string>
     <string name="coach_note_mixed_sour">Sur men långsam: ofta kanalisering. Fördela jämnt och tampa plant.</string>
     <string name="coach_note_mixed_bitter">Bitter men snabb: ofta kanalisering. Fördela jämnt och tampa plant.</string>
@@ -393,7 +393,7 @@
     <string name="coach_conflict_head">Smaken pekar åt andra hållet</string>
     <string name="coach_conflict_body">Maskinen rekommenderar %1$d (%2$s), medan en %3$s shot normalt går åt motsatt håll. Dubbelkolla RECOMMENDED på maskinen; står det fortfarande %1$d, följ det först.</string>
     <string name="coach_conflict_next">Fortfarande %1$s efter det? Gå vidare till styrkan (STRENGTH).</string>
-    <string name="coach_done_head">Alla manualens reglage testade</string>
+    <string name="coach_done_head">Alla manualens inställningar är testade</string>
     <string name="coach_done_body">Rekommenderad malning, styrka och temperatur är alla testade. Prova härifrån communityns tips nedan.</string>
     <string name="coach_done_next">Kontrollera också bönornas färskhet och puckförberedelsen — manualen nämner båda vid dålig extraktion.</string>
     <string name="coach_keep_head">Behåll de här inställningarna</string>
@@ -432,7 +432,7 @@
     <string name="coach_prep_1">jämna till kaffet</string>
     <string name="coach_prep_2">tampa ordentligt</string>
     <string name="coach_prep_3">torka kanten</string>
-    <string name="coach_prep_next">Tampa jämnt och torka korgens kant ren. Jämn puck men fortfarande %1$s? Gå då vidare till manualens reglage.</string>
+    <string name="coach_prep_next">Tampa jämnt och torka korgens kant ren. Jämn puck men fortfarande %1$s? Gå då vidare till manualens inställningar.</string>
     <string name="coach_note_puck_channeling">Smakade bra, men pucken visade kanalisering: jämna till och tampa jämnt nästa gång för jämnare shots.</string>
     <string name="coach_note_puck_uneven">Smakade bra, men tampningen var ojämn: jämna till kaffet och håll kanten ren.</string>
     <string name="coach_note_puck_wet_sour">Pucken säger för fint medan smaken säger surt: mal inte finare än — kontrollera dosen och hur hårt du tampar (community).</string>
@@ -443,9 +443,9 @@
     <string name="care_title">Skötsel</string>
     <string name="care_lights">Följ indikatorlamporna: manualen anger inget fast schema.</string>
     <string name="care_setup">Första installationen</string>
-    <string name="care_st_change">Byt den</string>
-    <string name="care_st_expired">Försenad sedan</string>
-    <string name="care_st_fitted">Monterat</string>
+    <string name="care_st_change">Byts</string>
+    <string name="care_st_expired">Skulle bytts</string>
+    <string name="care_st_fitted">Isatt</string>
     <string name="care_st_done">Gjort</string>
     <string name="care_st_last">Senast</string>
     <string name="care_st_never">aldrig</string>
@@ -466,7 +466,7 @@
     <string name="froth_ear_on">Skummar… %1$d s</string>
     <string name="care_help">Så gör du</string>
     <string name="care_help_from">Från manualen för %1$s</string>
-    <string name="care_help_ok">Uppfattat</string>
+    <string name="care_help_ok">Okej</string>
     <string name="care_done_today">Gjort i dag</string>
     <string name="care_replaced_today">Bytt i dag</string>
     <string name="care_clean_1">Kör när CLEAN lyser, eller när kaffet börjar smaka sämre.</string>
@@ -514,8 +514,8 @@
     <string name="drink_cr_matcha_cloud">Matcha cloud</string>
     <string name="drink_cr_matcha_hot">Varm matcha latte</string>
     <string name="drink_cr_matcha_iced">Iskall matcha latte</string>
-    <string name="drink_cr_brown_sugar">Skakad med farinsocker och havre</string>
-    <string name="drink_cr_sweet_cream">Vaniljskum med söt grädde</string>
+    <string name="drink_cr_brown_sugar">Brown sugar oat shaken espresso</string>
+    <string name="drink_cr_sweet_cream">Vanilla sweet cream cold foam</string>
     <string name="drink_cr_ice_cubes">Kaffeisbitar</string>
     <string name="drink_cr_cortado">Cortado</string>
     <string name="drink_cr_marocchino">Marocchino</string>
@@ -529,7 +529,7 @@
     <string name="drink_cr_affogato">Affogato</string>
     <string name="drink_cr_dirty_chai">Dirty chai</string>
     <string name="drink_cr_london_fog">London fog</string>
-    <string name="drink_cr_oatmeal_cookie">Havrekakslatte</string>
+    <string name="drink_cr_oatmeal_cookie">Oatmeal cookie latte</string>
     <string name="tag_ice">is</string>
     <string name="tag_tonic">tonic</string>
     <string name="tag_gelato">glass</string>
@@ -568,7 +568,7 @@
     <string name="rc_layer_espresso">%1$s</string>
     <string name="rc_layer_milk">%1$d ml mjölk</string>
 
-    <string name="rs_basket">Sätt i %1$s</string>
+    <string name="rs_basket">Byt till %1$s</string>
     <string name="rs_basket_detail_esp">Det här receptet använder %1$s: %2$s g in, %3$s ml ut.</string>
     <string name="rs_brew">Brygg %1$s</string>
     <string name="rs_brew_detail">Mal på %1$s, tampa, lås fast och tryck på START BREW. Du kan skumma mjölken medan det bryggs.</string>
@@ -962,7 +962,7 @@
     <string name="gem_lever_strength">styrka</string>
     <string name="gem_lever_temp">temperatur</string>
     <string name="gem_says">Gemini: %1$s</string>
-    <string name="gem_roast">%1$s rostning</string>
+    <string name="gem_roast">rostgrad: %1$s</string>
     <string name="gem_tip_gemini">Gemini · %1$s</string>
     <string name="gem_tip_community">Community · %1$s</string>
     <string name="gem_puck">Puck: %1$s</string>
@@ -1080,7 +1080,7 @@
     <string name="set_ai_shot">AI-analys av shoten bredvid coachen</string>
     <string name="set_dock_sec">Docka / kioskläge</string>
     <string name="set_dock_keep_on">Håll skärmen vaken</string>
-    <string name="set_dock_shelf">Klocka i viloläge (hyllläge)</string>
+    <string name="set_dock_shelf">Klocka i viloläge</string>
     <string name="set_dock_timeout">Tid innan hyllläge (minuter)</string>
     <string name="set_dock_home">Använd som startskärm (docka)</string>
     <string name="set_dock_owner">Status för enhetsägare</string>
@@ -1168,7 +1168,7 @@
     <string name="my_q_size">Hur mycket</string>
     <string name="my_q_milk">Mjölk</string>
     <string name="my_q_milk_type">Mjölksort</string>
-    <string name="my_dairy">Mjölk</string>
+    <string name="my_dairy">Komjölk</string>
     <string name="my_plant">Växtbaserad</string>
     <string name="my_q_glass">Först i glaset · välj valfritt</string>
     <string name="my_q_top">Till sist · välj valfritt</string>
@@ -1244,7 +1244,7 @@
     <string name="mk_all">Alla</string>
     <string name="mk_mine">Dina</string>
     <string name="mk_hot_milk">Varm mjölk</string>
-    <string name="mk_iced">Iskallt</string>
+    <string name="mk_iced">Kallt</string>
     <string name="mk_sweet">Sött</string>
     <string name="mk_short">Kort &amp; starkt</string>
     <string name="mk_no_coffee">Utan kaffe</string>
@@ -1257,7 +1257,7 @@
     <string name="menu_with">%1$d med %2$s</string>
     <string name="menu_unlock">Se vad som låses upp</string>
     <string name="menu_empty">Inget går att göra med det som är förbockat. Öppna Mitt förråd och bocka för det du har.</string>
-    <string name="unlock_title">En sak ifrån</string>
+    <string name="unlock_title">Saknar en ingrediens</string>
     <string name="unlock_sub">Sorterat efter hur många drycker varje sak ger</string>
     <string name="unlock_have">Det har jag</string>
     <string name="unlock_none">Alla drycker finns på menyn.</string>
