@@ -126,7 +126,7 @@ import kotlin.math.sin
 private const val RING_SECONDS = 40f
 
 @Composable
-private fun sec(v: Double) = String.format(LocalAppLocale.current, "%.1f", v)
+internal fun sec(v: Double) = String.format(LocalAppLocale.current, "%.1f", v)
 
 /**
  * Seconds the ring and the community window are about: the main extraction once the microphone
@@ -601,7 +601,7 @@ private fun ReadyCard(modifier: Modifier) {
  * machine usually pours for the drink once there are a few weighed shots, else with the preset.
  */
 @Composable
-private fun YieldCard(vm: LuxeViewModel, target: Double?, usual: Double?, modifier: Modifier, onType: (Weight) -> Unit) {
+internal fun YieldCard(vm: LuxeViewModel, target: Double?, usual: Double?, modifier: Modifier, onType: (Weight) -> Unit) {
     val c = LocalLuxe.current
     val open = vm.yieldTouched
     Column(
@@ -674,7 +674,7 @@ private fun YieldCard(vm: LuxeViewModel, target: Double?, usual: Double?, modifi
 }
 
 /** What the keypad is typing. */
-private enum class Weight { YIELD, DOSE }
+internal enum class Weight { YIELD, DOSE }
 
 /** The weight between − and +, in a well so it reads as a field: a tap opens the keypad. */
 @Composable
@@ -701,7 +701,7 @@ private fun WeightField(description: Int, gap: Dp, onClick: () -> Unit, content:
  * system keyboard would cover the shot on the dock's low screen. The value on the card shows dimmed until the first key.
  */
 @Composable
-private fun WeightPad(what: Weight, current: Double, modifier: Modifier, onClose: () -> Unit, onSave: (Double) -> Unit) {
+internal fun WeightPad(what: Weight, current: Double, modifier: Modifier, onClose: () -> Unit, onSave: (Double) -> Unit) {
     val c = LocalLuxe.current
     var text by rememberSaveable { mutableStateOf("") }
     val separator = DecimalFormatSymbols.getInstance(LocalAppLocale.current).decimalSeparator

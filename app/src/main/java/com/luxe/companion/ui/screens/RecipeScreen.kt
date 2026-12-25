@@ -128,17 +128,21 @@ import kotlin.math.roundToInt
  * [froth]: the START FROTH step, where the mic listens for the frother's beeps. [video]: the clip from Ninja's
  * "Getting started" video the left panel plays on this step (owner chose V1, 2026-12-12).
  */
-private class RStep(
+internal class RStep(
+    /** The title's string name: the guide names the step from it. */
+    val k: String,
     val title: String, val detail: String, val guide: Boolean = false, val froth: Boolean = false,
     val video: RecipeClip? = if (froth) RecipeClip.FROTH else null,
     /** What this step pours, for the scale. */
     val weigh: WeighTask.Fill? = null,
+    /** The foam a froth step makes. */
+    val foam: Froth? = null,
 )
 
 private fun milkG(ml: Int, inJug: Boolean) = WeighTask.Fill(WeighTask.Label.MILK, ml * WeighTask.Label.MILK.density(), inJug)
 
 /** The filter guide's "grind" step (0-based). */
-private const val FILTER_GRIND = 3
+internal const val FILTER_GRIND = 3
 
 /**
  * What step [i] (0-based) weighs: what the step itself says, else the recipes' single-ingredient amounts, from their
@@ -164,21 +168,21 @@ internal fun weighOf(d: Drink, i: Int, own: WeighTask.Fill?, single: Boolean): W
 }
 
 /** Optional local step clip name and aspect ratio (`assets/clips/<model>/<name>.mp4`). */
-private enum class RecipeClip(val clipName: String, val w: Float, val h: Float) {
+internal enum class RecipeClip(val clipName: String, val w: Float, val h: Float) {
     MILK_TYPE("froth_01", 520f, 520f),
     FROTH("froth_02", 520f, 520f),
     POUR("brew_06", 600f, 480f),
 }
 
 /** The machine drink a recipe brews, when it brews one (the single variant is built from an espresso double). */
-private fun espressoBase(d: Drink): Drink? {
+internal fun espressoBase(d: Drink): Drink? {
     // A filter base (Vietnamese iced coffee, the cold-brew foams) has no espresso to scale: the recipe brews it itself.
     val id = d.recipe?.base?.takeIf { it.startsWith("espresso") } ?: d.community?.base?.takeIf { !it.startsWith("filter_") }
     return id?.let { MachineFacts.drink(it) }
 }
 
 /** Milk of the double version, used for the coffee-to-milk ratio of the single version. */
-private fun baseMilk(d: Drink): Int? = d.recipe?.milkMl ?: d.community?.milkMl
+internal fun baseMilk(d: Drink): Int? = d.recipe?.milkMl ?: d.community?.milkMl
 
 /** How many steps the double version of [d] has, on the machine in LocalMachineProfile (tests: pours vs steps). */
 @Composable
@@ -545,14 +549,18 @@ private fun ComingTags(spec: GlassSpec, pours: List<Int>, cur: Int, base: Drink?
     }
 }
 
+/** The string's own name in strings.xml. */
 @Composable
-private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: String): List<RStep> {
-    @Composable fun s(t: Int, dt: Int) = RStep(stringResource(t), stringResource(dt))
+private fun keyOf(id: Int): String = LocalContext.current.resources.getResourceEntryName(id)
+
+@Composable
+internal fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: String): List<RStep> {
+    @Composable fun s(t: Int, dt: Int) = RStep(keyOf(t), stringResource(t), stringResource(dt))
     val baseName = base?.let { drinkName(it).lowercase() } ?: ""
     val profile = LocalMachineProfile.current
 
     @Composable fun basketStep(): RStep = RStep(
-        stringResource(R.string.rs_basket, stringResource(base!!.basket!!.nameRes).lowercase()),
+        "rs_basket", stringResource(R.string.rs_basket, stringResource(base!!.basket!!.nameRes).lowercase()),
         stringResource(R.string.rs_basket_detail_esp, baseName, num(base.doseG ?: 0.0), num(base.outputMl.values.firstOrNull() ?: 0.0)),
     )
 
@@ -561,16 +569,16 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
         !profile.isMini -> s(R.string.rs_filter_basket, R.string.rs_filter_basket_detail)
         profile.hasLuxeBasket -> s(R.string.rs_filter_basket_size, R.string.rs_filter_basket_detail_mini_us)
         else -> RStep(
-            stringResource(R.string.rs_basket, stringResource(Basket.DOUBLE.nameRes).lowercase()),
+            "rs_basket", stringResource(R.string.rs_basket, stringResource(Basket.DOUBLE.nameRes).lowercase()),
             stringResource(R.string.rs_filter_basket_detail_mini_eu),
         )
     }
 
     /** Brew straight onto what is in the cup (a spread, sauce or syrup): the hot shot melts it. */
-    @Composable fun brewOver(): RStep = RStep(stringResource(R.string.cs_brew_over, baseName), stringResource(R.string.cs_melt), guide = true)
+    @Composable fun brewOver(): RStep = RStep("cs_brew_over", stringResource(R.string.cs_brew_over, baseName), stringResource(R.string.cs_melt), guide = true)
 
     @Composable fun brewStep(): RStep = RStep(
-        stringResource(R.string.rs_brew, baseName),
+        "rs_brew", stringResource(R.string.rs_brew, baseName),
         if (grind != null) stringResource(R.string.rs_brew_detail, grind.toString()) else stringResource(R.string.rs_brew_detail_nogrind),
         guide = true, video = RecipeClip.POUR,
     )
@@ -580,9 +588,9 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
 
     /** Fill the jug between its MIN and MAX lines (65–235 ml standard, 65–355 ml Pro XL). */
     @Composable fun jugStep(m: Int): RStep = when {
-        m < jugMin -> RStep(stringResource(R.string.rs_jug_min), stringResource(R.string.rs_jug_min_detail, m, jugMin), weigh = milkG(jugMin, true))
-        m > jugMax -> RStep(stringResource(R.string.rs_jug_max), stringResource(if (profile.isMini) R.string.rs_jug_max_detail_mini else R.string.rs_jug_max_detail, m, jugMax), weigh = milkG(jugMax, true))
-        else -> RStep(stringResource(R.string.rs_jug, m), stringResource(if (profile.isMini) R.string.gs_froth_jug_detail_mini else R.string.rs_jug_detail), weigh = milkG(m, true))
+        m < jugMin -> RStep("rs_jug_min", stringResource(R.string.rs_jug_min), stringResource(R.string.rs_jug_min_detail, m, jugMin), weigh = milkG(jugMin, true))
+        m > jugMax -> RStep("rs_jug_max", stringResource(R.string.rs_jug_max), stringResource(if (profile.isMini) R.string.rs_jug_max_detail_mini else R.string.rs_jug_max_detail, m, jugMax), weigh = milkG(jugMax, true))
+        else -> RStep("rs_jug", stringResource(R.string.rs_jug, m), stringResource(if (profile.isMini) R.string.gs_froth_jug_detail_mini else R.string.rs_jug_detail), weigh = milkG(m, true))
     }
 
     @Composable fun manualStretchRes(f: Froth): Pair<Int, Int> = when (f) {
@@ -594,26 +602,25 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
     @Composable fun frothStep(f: Froth): RStep = if (profile.frothMode == FrothMode.MANUAL) {
         val (titleRes, detailRes) = manualStretchRes(f)
         RStep(
-            stringResource(titleRes),
+            keyOf(titleRes), stringResource(titleRes),
             listOf(
                 stringResource(R.string.gs_wand_purge_detail),
                 stringResource(detailRes),
                 stringResource(R.string.gs_wand_heat_detail),
                 stringResource(R.string.gs_wand_clean_detail),
             ).joinToString(" "),
-            froth = false,
-            video = null,
+            foam = f,
         )
     } else {
         RStep(
-            stringResource(R.string.rs_froth, stringResource(f.nameRes)),
-            stringResource(if (profile.isMini) R.string.rs_froth_detail_plus else R.string.rs_froth_detail), froth = true,
+            "rs_froth", stringResource(R.string.rs_froth, stringResource(f.nameRes)),
+            stringResource(if (profile.isMini) R.string.rs_froth_detail_plus else R.string.rs_froth_detail), froth = true, foam = f,
         )
     }
 
     /** Pour the frothed milk; below the MIN line only part of the jug goes in. */
     @Composable fun pourStep(m: Int) = RStep(
-        stringResource(R.string.rs_pour),
+        "rs_pour", stringResource(R.string.rs_pour),
         if (m < MachineFacts.JUG_MIN_ML) stringResource(R.string.rs_pour_part, m) else stringResource(R.string.rs_pour_detail),
         weigh = milkG(m, false),
     )
@@ -623,13 +630,13 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
         return MyDrinks.steps(m).map { k ->
             when (k) {
                 MyStep.CUP -> RStep(
-                    stringResource(R.string.my_s_cup),
+                    "my_s_cup", stringResource(R.string.my_s_cup),
                     (m.cup.map { extraText(it) } + listOfNotNull(if (m.ice) stringResource(R.string.my_s_ice) else null))
                         .joinToString(" + ").replaceFirstChar { it.uppercase() } + ".",
                 )
-                MyStep.COLD_MILK_FIRST, MyStep.COLD_MILK -> RStep(stringResource(R.string.my_s_cold_milk, milkMl), stringResource(R.string.my_s_cold_milk_detail), weigh = milkG(milkMl, false))
+                MyStep.COLD_MILK_FIRST, MyStep.COLD_MILK -> RStep("my_s_cold_milk", stringResource(R.string.my_s_cold_milk, milkMl), stringResource(R.string.my_s_cold_milk_detail), weigh = milkG(milkMl, false))
                 MyStep.BASKET -> RStep(
-                    stringResource(R.string.rs_basket, stringResource(base!!.basket!!.nameRes).lowercase()),
+                    "rs_basket", stringResource(R.string.rs_basket, stringResource(base!!.basket!!.nameRes).lowercase()),
                     stringResource(R.string.my_s_basket_detail, baseName),
                 )
                 MyStep.BREW -> brewStep()
@@ -638,12 +645,12 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
                     frothStep(m.froth!!)
                 } else {
                     RStep(
-                        stringResource(R.string.rs_froth, stringResource(m.froth!!.nameRes)),
-                        stringResource(if (m.plant) R.string.my_s_froth_plant else R.string.my_s_froth_dairy), froth = true,
+                        "rs_froth", stringResource(R.string.rs_froth, stringResource(m.froth!!.nameRes)),
+                        stringResource(if (m.plant) R.string.my_s_froth_plant else R.string.my_s_froth_dairy), froth = true, foam = m.froth,
                     )
                 }
                 MyStep.POUR -> pourStep(milkMl)
-                MyStep.FINISH -> RStep(stringResource(R.string.my_s_finish), m.top.map { extraText(it) }.joinToString(", ").replaceFirstChar { it.uppercase() } + ".")
+                MyStep.FINISH -> RStep("my_s_finish", stringResource(R.string.my_s_finish), m.top.map { extraText(it) }.joinToString(", ").replaceFirstChar { it.uppercase() } + ".")
             }
         }
     }
@@ -651,121 +658,121 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
         "recipe_flat_white", "recipe_cappuccino", "recipe_latte" -> buildList {
             add(basketStep()); add(brewStep()); add(jugStep(milk!!)); add(frothStep(d.froth!!))
             val partial = milk < MachineFacts.JUG_MIN_ML
-            add(RStep(stringResource(R.string.rs_pour), if (partial) stringResource(R.string.rs_pour_part, milk) else stringResource(R.string.rs_pour_detail), weigh = milkG(milk, false)))
+            add(RStep("rs_pour", stringResource(R.string.rs_pour), if (partial) stringResource(R.string.rs_pour_part, milk) else stringResource(R.string.rs_pour_detail), weigh = milkG(milk, false)))
         }
         "recipe_cafe_au_lait" -> listOf(
             filterBasketStep(),
             s(R.string.rs_filter_classic, R.string.rs_filter_classic_detail),
             s(R.string.rs_aulait_jug, if (profile.isMini) R.string.rs_aulait_jug_detail_mini else R.string.rs_aulait_jug_detail),
             frothStep(Froth.STEAMED),
-            RStep(stringResource(R.string.rs_pour), stringResource(R.string.rs_aulait_pour_detail)),
+            RStep("rs_pour", stringResource(R.string.rs_pour), stringResource(R.string.rs_aulait_pour_detail)),
         )
         "recipe_cold_brew_foam" -> listOf(
             filterBasketStep(),
             s(R.string.rs_coldbrew, R.string.rs_coldbrew_detail),
             s(R.string.rs_cream_jug, R.string.rs_cream_jug_detail),
             frothStep(Froth.COLD_FOAM),
-            RStep(stringResource(R.string.rs_pour), stringResource(R.string.rs_foam_top)),
+            RStep("rs_pour", stringResource(R.string.rs_pour), stringResource(R.string.rs_foam_top)),
         )
         "recipe_hot_cocoa" -> listOf(
             s(R.string.rs_cocoa_cup, R.string.rs_cocoa_cup_detail),
-            RStep(stringResource(R.string.rs_jug, 150), stringResource(R.string.rs_jug_detail)),
+            RStep("rs_jug", stringResource(R.string.rs_jug, 150), stringResource(R.string.rs_jug_detail)),
             frothStep(Froth.THICK),
-            RStep(stringResource(R.string.rs_pour), stringResource(R.string.rs_cocoa_pour)),
+            RStep("rs_pour", stringResource(R.string.rs_pour), stringResource(R.string.rs_cocoa_pour)),
         )
         // ----- first batch from the owner's catalogue (2026-12-11): flavourings in the cup, only milk in the jug -----
         "cr_cortado" -> listOf(
             basketStep(), brewStep(), jugStep(milk!!), frothStep(Froth.THIN),
-            RStep(stringResource(R.string.rs_pour), stringResource(R.string.cs_cortado_pour, milk)),
+            RStep("rs_pour", stringResource(R.string.rs_pour), stringResource(R.string.cs_cortado_pour, milk)),
         )
         "cr_marocchino" -> listOf(
             s(R.string.cs_maro_glass, R.string.cs_maro_glass_detail),
             basketStep(),
-            RStep(stringResource(R.string.cs_brew_into, baseName), stringResource(R.string.cs_maro_brew_detail), guide = true),
+            RStep("cs_brew_into", stringResource(R.string.cs_brew_into, baseName), stringResource(R.string.cs_maro_brew_detail), guide = true),
             jugStep(milk!!), frothStep(Froth.THIN),
-            RStep(stringResource(R.string.cs_maro_pour), stringResource(R.string.cs_maro_pour_detail, milk)),
+            RStep("cs_maro_pour", stringResource(R.string.cs_maro_pour), stringResource(R.string.cs_maro_pour_detail, milk)),
         )
         "cr_mocha" -> listOf(
             s(R.string.cs_mocha_cup, R.string.cs_mocha_cup_detail),
             basketStep(),
-            RStep(stringResource(R.string.cs_brew_on_chocolate, baseName), stringResource(R.string.cs_stir_smooth), guide = true),
+            RStep("cs_brew_on_chocolate", stringResource(R.string.cs_brew_on_chocolate, baseName), stringResource(R.string.cs_stir_smooth), guide = true),
             jugStep(milk!!), frothStep(Froth.THIN), pourStep(milk),
         )
         "cr_honey_cinnamon" -> listOf(
             s(R.string.cs_honey_cup, R.string.cs_honey_cup_detail),
             basketStep(),
-            RStep(stringResource(R.string.cs_brew_on_honey, baseName), stringResource(R.string.cs_honey_brew_detail), guide = true),
+            RStep("cs_brew_on_honey", stringResource(R.string.cs_brew_on_honey, baseName), stringResource(R.string.cs_honey_brew_detail), guide = true),
             jugStep(milk!!), frothStep(Froth.THIN),
-            RStep(stringResource(R.string.cs_honey_pour), stringResource(R.string.cs_honey_pour_detail)),
+            RStep("cs_honey_pour", stringResource(R.string.cs_honey_pour), stringResource(R.string.cs_honey_pour_detail)),
         )
         "cr_caramel_macchiato" -> listOf(
             s(R.string.cs_cm_glass, R.string.cs_cm_glass_detail),
             basketStep(),
             jugStep(milk!!),
-            RStep(stringResource(R.string.cs_brew_aside, baseName), stringResource(R.string.cs_cm_brew_detail), guide = true),
+            RStep("cs_brew_aside", stringResource(R.string.cs_brew_aside, baseName), stringResource(R.string.cs_cm_brew_detail), guide = true),
             frothStep(Froth.THIN),
-            RStep(stringResource(R.string.cs_cm_milk), stringResource(R.string.cs_cm_milk_detail)),
-            RStep(stringResource(R.string.cs_cm_top), stringResource(R.string.cs_cm_top_detail)),
+            RStep("cs_cm_milk", stringResource(R.string.cs_cm_milk), stringResource(R.string.cs_cm_milk_detail)),
+            RStep("cs_cm_top", stringResource(R.string.cs_cm_top), stringResource(R.string.cs_cm_top_detail)),
         )
         "cr_affogato" -> listOf(
             s(R.string.cs_aff_cup, R.string.cs_aff_cup_detail),
             basketStep(),
-            RStep(stringResource(R.string.cs_brew_aside, baseName), stringResource(R.string.cs_aff_brew_detail), guide = true),
+            RStep("cs_brew_aside", stringResource(R.string.cs_brew_aside, baseName), stringResource(R.string.cs_aff_brew_detail), guide = true),
             s(R.string.cs_aff_pour, R.string.cs_aff_pour_detail),
         )
         "cr_shakerato" -> listOf(
             s(R.string.cs_shk_sugar, R.string.cs_shk_sugar_detail),
             basketStep(),
-            RStep(stringResource(R.string.cs_brew_on_sugar, baseName), stringResource(R.string.cs_strong_stir), guide = true),
+            RStep("cs_brew_on_sugar", stringResource(R.string.cs_brew_on_sugar, baseName), stringResource(R.string.cs_strong_stir), guide = true),
             s(R.string.cs_shk_shake, R.string.cs_shk_shake_detail),
             s(R.string.cs_shk_pour, R.string.cs_shk_pour_detail),
         )
         "cr_freddo_cappuccino" -> listOf(
             basketStep(),
-            RStep(stringResource(R.string.cs_brew_on_sugar, baseName), stringResource(R.string.cs_freddo_brew_detail), guide = true),
+            RStep("cs_brew_on_sugar", stringResource(R.string.cs_brew_on_sugar, baseName), stringResource(R.string.cs_freddo_brew_detail), guide = true),
             jugStep(milk!!), frothStep(Froth.COLD_FOAM),
             s(R.string.cs_freddo_glass, R.string.cs_freddo_glass_detail),
         )
         "cr_spanish_latte" -> listOf(
             s(R.string.cs_sp_glass, R.string.cs_sp_glass_detail),
             basketStep(),
-            RStep(stringResource(R.string.cs_brew_on_condensed, baseName), stringResource(R.string.cs_strong_stir), guide = true),
-            RStep(stringResource(R.string.cs_ice_milk, milk ?: 170), stringResource(R.string.cs_sp_milk_detail)),
+            RStep("cs_brew_on_condensed", stringResource(R.string.cs_brew_on_condensed, baseName), stringResource(R.string.cs_strong_stir), guide = true),
+            RStep("cs_ice_milk", stringResource(R.string.cs_ice_milk, milk ?: 170), stringResource(R.string.cs_sp_milk_detail)),
         )
         "cr_oatmeal_cookie" -> listOf(
             s(R.string.cs_oat_glass, R.string.cs_oat_glass_detail),
             basketStep(),
-            RStep(stringResource(R.string.cs_oat_brew), stringResource(R.string.cs_oat_brew_detail), guide = true),
-            RStep(stringResource(R.string.cs_oat_milk, milk ?: 240), stringResource(R.string.cs_oat_milk_detail)),
+            RStep("cs_oat_brew", stringResource(R.string.cs_oat_brew), stringResource(R.string.cs_oat_brew_detail), guide = true),
+            RStep("cs_oat_milk", stringResource(R.string.cs_oat_milk, milk ?: 240), stringResource(R.string.cs_oat_milk_detail)),
         )
         "cr_espresso_tonic" -> listOf(
             s(R.string.cs_tonic_glass, R.string.cs_tonic_glass_detail),
             basketStep(),
-            RStep(stringResource(R.string.cs_brew_aside, baseName), stringResource(R.string.cs_tonic_brew_detail), guide = true),
+            RStep("cs_brew_aside", stringResource(R.string.cs_brew_aside, baseName), stringResource(R.string.cs_tonic_brew_detail), guide = true),
             s(R.string.cs_tonic_pour, R.string.cs_tonic_pour_detail),
         )
         "cr_dirty_chai" -> listOf(
-            RStep(stringResource(R.string.cs_chai_glass), stringResource(R.string.cs_chai_glass_detail, milk ?: 150)),
+            RStep("cs_chai_glass", stringResource(R.string.cs_chai_glass), stringResource(R.string.cs_chai_glass_detail, milk ?: 150)),
             basketStep(),
-            RStep(stringResource(R.string.cs_brew_aside, baseName), stringResource(R.string.cs_chai_brew_detail), guide = true),
+            RStep("cs_brew_aside", stringResource(R.string.cs_brew_aside, baseName), stringResource(R.string.cs_chai_brew_detail), guide = true),
             s(R.string.cs_chai_pour, R.string.cs_chai_pour_detail),
         )
         "cr_london_fog" -> listOf(
             s(R.string.cs_fog_tea, R.string.cs_fog_tea_detail),
             s(R.string.cs_fog_vanilla, R.string.cs_fog_vanilla_detail),
             jugStep(milk ?: 120), frothStep(Froth.THIN),
-            RStep(stringResource(R.string.rs_pour), stringResource(R.string.cs_fog_pour)),
+            RStep("rs_pour", stringResource(R.string.rs_pour), stringResource(R.string.cs_fog_pour)),
         )
         "cr_matcha_cloud" -> listOf(
             s(R.string.cs_cloud_jug, R.string.cs_cloud_jug_detail),
             frothStep(Froth.COLD_FOAM),
             s(R.string.cs_cloud_glass, R.string.cs_cloud_glass_detail),
-            RStep(stringResource(R.string.rs_pour), stringResource(R.string.cs_cloud_pour)),
+            RStep("rs_pour", stringResource(R.string.rs_pour), stringResource(R.string.cs_cloud_pour)),
         )
         "cr_matcha_hot" -> listOf(
             s(R.string.cs_hot_jug, R.string.cs_hot_jug_detail),
             frothStep(Froth.STEAMED),
-            RStep(stringResource(R.string.rs_pour), stringResource(R.string.cs_hot_pour)),
+            RStep("rs_pour", stringResource(R.string.rs_pour), stringResource(R.string.cs_hot_pour)),
         )
         "cr_matcha_iced" -> listOf(
             s(R.string.cs_iced_paste, R.string.cs_iced_paste_detail),
@@ -775,13 +782,13 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
         "cr_brown_sugar" -> listOf(
             s(R.string.cs_bs_glass, R.string.cs_bs_glass_detail),
             basketStep(),
-            RStep(stringResource(R.string.cs_bs_brew, baseName), stringResource(R.string.cs_bs_brew_detail), guide = true),
-            RStep(stringResource(R.string.cs_bs_milk, milk ?: 165), stringResource(R.string.cs_bs_milk_detail)),
+            RStep("cs_bs_brew", stringResource(R.string.cs_bs_brew, baseName), stringResource(R.string.cs_bs_brew_detail), guide = true),
+            RStep("cs_bs_milk", stringResource(R.string.cs_bs_milk, milk ?: 165), stringResource(R.string.cs_bs_milk_detail)),
         )
         "cr_sweet_cream" -> listOf(
             s(R.string.cs_sc_jug, R.string.cs_sc_jug_detail),
             frothStep(Froth.COLD_FOAM),
-            RStep(stringResource(R.string.rs_pour), stringResource(R.string.cs_on_top)),
+            RStep("rs_pour", stringResource(R.string.rs_pour), stringResource(R.string.cs_on_top)),
             s(R.string.cs_sc_clean, R.string.cs_sc_clean_detail),
         )
         "cr_ice_cubes" -> listOf(
@@ -796,29 +803,29 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
         )
         "cr_white_mocha" -> listOf(
             s(R.string.cs_wm_cup, R.string.cs_wm_cup_detail), basketStep(),
-            RStep(stringResource(R.string.cs_brew_on_chocolate, baseName), stringResource(R.string.cs_stir_smooth), guide = true),
+            RStep("cs_brew_on_chocolate", stringResource(R.string.cs_brew_on_chocolate, baseName), stringResource(R.string.cs_stir_smooth), guide = true),
             jugStep(milk!!), frothStep(Froth.THIN), pourStep(milk),
         )
         "cr_pistachio_latte" -> listOf(
             s(R.string.cs_pi_cup, R.string.cs_pi_cup_detail), basketStep(), brewOver(),
-            RStep(stringResource(R.string.cs_ice_milk, milk ?: 180), stringResource(R.string.cs_pi_milk_detail)),
+            RStep("cs_ice_milk", stringResource(R.string.cs_ice_milk, milk ?: 180), stringResource(R.string.cs_pi_milk_detail)),
             s(R.string.cs_pi_top, R.string.cs_pi_top_detail),
         )
         "cr_dirty_matcha" -> listOf(
             s(R.string.cs_dm_paste, R.string.cs_dm_paste_detail),
-            RStep(stringResource(R.string.cs_ice_milk, milk ?: 170), stringResource(R.string.cs_dm_milk_detail)),
+            RStep("cs_ice_milk", stringResource(R.string.cs_ice_milk, milk ?: 170), stringResource(R.string.cs_dm_milk_detail)),
             basketStep(),
-            RStep(stringResource(R.string.cs_brew_aside, baseName), stringResource(R.string.cs_dm_brew_detail), guide = true),
+            RStep("cs_brew_aside", stringResource(R.string.cs_brew_aside, baseName), stringResource(R.string.cs_dm_brew_detail), guide = true),
             s(R.string.cs_dm_pour, R.string.cs_dm_pour_detail),
         )
         "cr_proffee" -> listOf(
             s(R.string.cs_pf_glass, R.string.cs_pf_glass_detail), basketStep(),
-            RStep(stringResource(R.string.cs_brew_aside, baseName), stringResource(R.string.cs_pf_brew_detail), guide = true),
+            RStep("cs_brew_aside", stringResource(R.string.cs_brew_aside, baseName), stringResource(R.string.cs_pf_brew_detail), guide = true),
             s(R.string.cs_pf_pour, R.string.cs_pf_pour_detail),
         )
         "cr_espresso_martini" -> listOf(
             basketStep(),
-            RStep(stringResource(R.string.cs_brew_aside, baseName), stringResource(R.string.cs_em_brew_detail), guide = true),
+            RStep("cs_brew_aside", stringResource(R.string.cs_brew_aside, baseName), stringResource(R.string.cs_em_brew_detail), guide = true),
             s(R.string.cs_em_shaker, R.string.cs_em_shaker_detail),
             s(R.string.cs_em_shake, R.string.cs_em_shake_detail),
             s(R.string.cs_em_strain, R.string.cs_em_strain_detail),
@@ -828,7 +835,7 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
         )
         "cr_cheesecake_foam" -> listOf(
             s(R.string.cs_ck_glass, R.string.cs_ck_glass_detail), basketStep(),
-            RStep(stringResource(R.string.cs_brew_aside, baseName), stringResource(R.string.cs_ck_brew_detail), guide = true),
+            RStep("cs_brew_aside", stringResource(R.string.cs_brew_aside, baseName), stringResource(R.string.cs_ck_brew_detail), guide = true),
             s(R.string.cs_ck_jug, R.string.cs_ck_jug_detail), frothStep(Froth.COLD_FOAM),
             s(R.string.cs_ck_mix, R.string.cs_ck_mix_detail),
             s(R.string.cs_spoon_top, R.string.cs_ck_top_detail),
@@ -859,12 +866,12 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
         )
         "cr_iced_mocha" -> listOf(
             s(R.string.cs_im_glass, R.string.cs_im_glass_detail), basketStep(),
-            RStep(stringResource(R.string.cs_brew_on_chocolate, baseName), stringResource(R.string.cs_stir_smooth), guide = true),
-            RStep(stringResource(R.string.cs_ice_milk, milk ?: 180), stringResource(R.string.cs_im_milk_detail)),
+            RStep("cs_brew_on_chocolate", stringResource(R.string.cs_brew_on_chocolate, baseName), stringResource(R.string.cs_stir_smooth), guide = true),
+            RStep("cs_ice_milk", stringResource(R.string.cs_ice_milk, milk ?: 180), stringResource(R.string.cs_im_milk_detail)),
         )
         "cr_flat_white_cafe" -> listOf(
             basketStep(),
-            RStep(stringResource(R.string.rs_brew, baseName), stringResource(R.string.cs_fw_brew_detail, grind?.toString() ?: "RECOMMENDED"), guide = true, video = RecipeClip.POUR),
+            RStep("rs_brew", stringResource(R.string.rs_brew, baseName), stringResource(R.string.cs_fw_brew_detail, grind?.toString() ?: "RECOMMENDED"), guide = true, video = RecipeClip.POUR),
             jugStep(milk!!), frothStep(Froth.THIN), s(R.string.cs_fw_pour, R.string.cs_fw_pour_detail),
         )
         "cr_irish_cream" -> listOf(
@@ -879,14 +886,14 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
                 val minLabel = label(minKey)
                 val maxLabel = label(maxKey)
                 add(filterBasketStep())
-                add(RStep(stringResource(R.string.gs_filter_size), stringResource(R.string.gs_filter_size_detail_range, drinkName(d), minLabel, maxLabel)))
+                add(RStep("gs_filter_size", stringResource(R.string.gs_filter_size), stringResource(R.string.gs_filter_size_detail_range, drinkName(d), minLabel, maxLabel)))
                 add(s(R.string.gs_filter_strength, R.string.gs_filter_strength_detail))
                 add(s(R.string.gs_filter_grind, R.string.gs_filter_grind_detail))
                 add(s(R.string.gs_filter_tamp, if (profile.isMini) R.string.gs_filter_tamp_detail_mini else R.string.gs_filter_tamp_detail))
                 if (!d.tempControl) add(s(R.string.gs_ice, R.string.gs_ice_detail))
                 add(
                     RStep(
-                        stringResource(R.string.gs_filter_brew),
+                        "gs_filter_brew", stringResource(R.string.gs_filter_brew),
                         if (d.tempControl) profile.codes(stringResource(R.string.gs_filter_brew_detail_temp, temp)) else stringResource(R.string.gs_filter_brew_detail),
                     ),
                 )
@@ -904,15 +911,15 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
                 val mini = profile.isMini // Mini Plus: no whisk, FROTH button, froth temperature on _h06
                 listOf(
                     s(R.string.gs_froth_jug, if (mini) R.string.gs_froth_jug_detail_mini else R.string.gs_froth_jug_detail),
-                    RStep(stringResource(R.string.gs_froth_type), stringResource(R.string.gs_froth_type_detail, stringResource(d.froth!!.nameRes)), video = RecipeClip.MILK_TYPE),
+                    RStep("gs_froth_type", stringResource(R.string.gs_froth_type), stringResource(R.string.gs_froth_type_detail, stringResource(d.froth!!.nameRes)), video = RecipeClip.MILK_TYPE),
                     RStep(
-                        stringResource(if (mini) R.string.gs_froth_go_plus else R.string.gs_froth_go),
+                        "gs_froth_go", stringResource(if (mini) R.string.gs_froth_go_plus else R.string.gs_froth_go),
                         when {
                             d.froth == Froth.COLD_FOAM -> stringResource(R.string.gs_froth_go_cold)
                             mini -> stringResource(R.string.gs_froth_go_detail_plus)
                             else -> profile.codes(stringResource(R.string.gs_froth_go_detail))
                         },
-                        froth = true,
+                        froth = true, foam = d.froth,
                     ),
                 )
             }
@@ -928,7 +935,7 @@ private fun recipeSteps(d: Drink, base: Drink?, milk: Int?, grind: Int?, temp: S
 
 /** Filter dose as weighed by the owner (portafilter after minus before grinding); the manual gives none. */
 @Composable
-private fun DoseStepper(dose: Double?, onChange: (String) -> Unit) {
+internal fun DoseStepper(dose: Double?, onChange: (String) -> Unit) {
     val c = LocalLuxe.current
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Lab(stringResource(R.string.gs_dose))
@@ -966,7 +973,7 @@ private fun OpenRecipeStep(
 
 /** The frother's ear, the same row as the grinder's and the pump's. Shown only when the mic is open. */
 @Composable
-private fun FrothEar(vm: LuxeViewModel) {
+internal fun FrothEar(vm: LuxeViewModel) {
     if (!vm.frothListening) return
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     LaunchedEffect(vm.frothing) {

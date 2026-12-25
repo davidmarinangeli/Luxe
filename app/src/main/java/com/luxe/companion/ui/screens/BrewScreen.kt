@@ -541,7 +541,7 @@ private fun MachineDisplay(mine: Int, rec: Int?, settingRec: Boolean, onPick: (m
 }
 
 /** The drink's name as the machine's ESPRESSO menu shows it on the display. */
-private fun menuWord(drink: Drink) = when {
+internal fun menuWord(drink: Drink) = when {
     drink.id.startsWith("ristretto_") -> R.string.menu_ristretto
     drink.id.startsWith("lungo_") -> R.string.menu_lungo
     drink.kind == DrinkKind.AMERICANO -> R.string.menu_americano
@@ -550,7 +550,7 @@ private fun menuWord(drink: Drink) = when {
 }
 
 @Composable
-private fun brewSteps(drink: Drink, strength: Strength, mine: Int, rec: Int?, profile: MachineProfile, changedFrom: Strength? = null): List<Pair<String, String>> {
+internal fun brewSteps(drink: Drink, strength: Strength, mine: Int, rec: Int?, profile: MachineProfile, changedFrom: Strength? = null): List<Pair<String, String>> {
     val basket = drink.basket ?: Basket.DOUBLE
     val grindDetail = if (rec == null || rec == mine) {
         stringResource(R.string.step_grind_detail, mine)
@@ -583,7 +583,7 @@ private fun brewSteps(drink: Drink, strength: Strength, mine: Int, rec: Int?, pr
 
 /** The grind step's ear: listening, grinding with seconds, or a quiet mic-permission prompt. */
 @Composable
-private fun GrindEar(vm: LuxeViewModel) {
+internal fun GrindEar(vm: LuxeViewModel) {
     val micGranted = LocalMicGranted.current
     val requestMic = LocalRequestMic.current
     val settings by vm.settings.collectAsState()
@@ -612,7 +612,7 @@ private fun GrindEar(vm: LuxeViewModel) {
 
 /** The brew step's microphone, the same row as the grinder's. */
 @Composable
-private fun PumpEar(vm: LuxeViewModel) {
+internal fun PumpEar(vm: LuxeViewModel) {
     val micGranted = LocalMicGranted.current
     val requestMic = LocalRequestMic.current
     val settings by vm.settings.collectAsState()

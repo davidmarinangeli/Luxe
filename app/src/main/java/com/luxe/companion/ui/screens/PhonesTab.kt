@@ -1,5 +1,8 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.LocalPortrait
+import com.luxe.companion.ui.components.Sides
+import com.luxe.companion.ui.components.tall
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,17 +69,14 @@ internal fun PhonesTab(vm: LuxeViewModel) {
     }
     val offer = Linked.offer
     val phones = Linked.phones
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row(
-            Modifier.weight(1.35f).fillMaxHeight().glass(24.dp).padding(20.dp),
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+    val portrait = LocalPortrait.current
+    Sides(share = .57f, left = { box ->
+        val body: @Composable (Modifier) -> Unit = { words ->
             if (Linked.offline) {
                 Txt(stringResource(R.string.link_offline), size = 16.sp, color = c.soft)
             } else {
                 if (offer != null) QrCode(offer.url, 188.dp) else Box(Modifier.size(188.dp).clip(RoundedCornerShape(18.dp)).background(c.chip))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(words, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     H(stringResource(R.string.link_scan), 22.sp, maxLines = 2, minSize = 18.sp)
                     Txt(stringResource(R.string.link_scan_body), size = 15.sp, color = c.soft, lineHeight = 20.sp)
                     Spacer(Modifier.size(2.dp))
@@ -85,18 +85,21 @@ internal fun PhonesTab(vm: LuxeViewModel) {
                 }
             }
         }
+        if (portrait) Column(box.glass(24.dp).padding(20.dp), Arrangement.spacedBy(18.dp), Alignment.CenterHorizontally) { body(Modifier.fillMaxWidth()) }
+        else Row(box.glass(24.dp).padding(20.dp), Arrangement.spacedBy(20.dp), Alignment.CenterVertically) { body(Modifier.weight(1f)) }
+    }, right = { box ->
         Column(
-            Modifier.weight(1f).fillMaxHeight().glass(24.dp).padding(20.dp),
+            box.glass(24.dp).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Lab(stringResource(R.string.link_phones))
             if (phones.isEmpty()) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+                Column(tall(), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
                     H(stringResource(R.string.link_none), 20.sp)
                     Txt(stringResource(R.string.link_none_body), size = 15.sp, color = c.soft, lineHeight = 20.sp)
                 }
             } else {
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(if (portrait) Modifier else Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     phones.forEach { PhoneRow(it) { scope.launch { vm.link.unlink(it) } } }
                 }
             }
@@ -105,7 +108,7 @@ internal fun PhonesTab(vm: LuxeViewModel) {
                 Txt(stringResource(R.string.link_private), size = 14.sp, color = c.mute, maxLines = 2, lineHeight = 18.sp)
             }
         }
-    }
+    })
 }
 
 @Composable

@@ -99,36 +99,6 @@ import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/**
- * Compact circular Home button showing a gift box with a roasted coffee bean gently popping out of the lid.
- */
-@Composable
-fun GiftBeanButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val c = LocalLuxe.current
-    val label = stringResource(R.string.support_cta)
-    val inf = rememberInfiniteTransition(label = "giftBean")
-    val phase by inf.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Restart),
-        label = "giftPhase",
-    )
-    // Gentle pop during the first ~30% of each cycle, resting smoothly in between.
-    val pop = if (phase < 0.32f) sin((phase / 0.32f) * PI).toFloat() else 0f
-
-    Box(
-        modifier
-            .size(46.dp)
-            .press(onClick = onClick)
-            .glass(CircleShape)
-            .border(1.dp, c.acc.copy(alpha = 0.38f + 0.25f * pop), CircleShape)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) {
-        GiftBeanGlyph(pop = pop, size = 24.dp)
-    }
-}
-
 /** Gift box with an amber coffee bean emerging from a slightly lifted lid. */
 @Composable
 fun GiftBeanGlyph(pop: Float = 0.35f, size: Dp = 22.dp, modifier: Modifier = Modifier) {

@@ -2,6 +2,8 @@ package com.luxe.companion
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
@@ -18,16 +20,17 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -37,7 +40,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -57,22 +62,28 @@ import androidx.navigation.navArgument
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.luxe.companion.data.Taste
+import com.luxe.companion.data.link.Linked
 import com.luxe.companion.data.machine.AppPrefs
+import com.luxe.companion.data.machine.Category
 import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.kiosk.DockLight
 import com.luxe.companion.kiosk.Kiosk
 import com.luxe.companion.ui.components.CtaStyle
 import com.luxe.companion.ui.components.LocalCtaStyle
-import com.luxe.companion.ui.components.GuestRail
-import com.luxe.companion.ui.components.NavRail
+import com.luxe.companion.ui.components.AppFrame
+import com.luxe.companion.ui.components.LocalPortrait
+import com.luxe.companion.ui.components.MenuPill
+import com.luxe.companion.ui.components.MenuShrink
+import com.luxe.companion.ui.components.Place
 import com.luxe.companion.ui.components.ScaleStage
-import com.luxe.companion.ui.components.Section
 import com.luxe.companion.ui.components.luxeBackground
 import com.luxe.companion.ui.screens.BeansScreen
 import com.luxe.companion.ui.screens.GuestScreen
+import com.luxe.companion.ui.screens.GuideScreen
+import com.luxe.companion.ui.screens.StartScreen
 import com.luxe.companion.ui.screens.InventoryScreen
 import com.luxe.companion.ui.screens.UnlockScreen
-import com.luxe.companion.ui.screens.BrewScreen
 import com.luxe.companion.ui.screens.CareScreen
 import com.luxe.companion.ui.screens.CoachScreen
 import com.luxe.companion.ui.screens.LogScreen
@@ -80,14 +91,11 @@ import com.luxe.companion.ui.screens.MainScreen
 import com.luxe.companion.ui.screens.MyDrinkScreen
 import com.luxe.companion.ui.screens.OnboardingScreen
 import com.luxe.companion.ui.screens.PuckScreen
-import com.luxe.companion.ui.screens.RecipeScreen
 import com.luxe.companion.ui.screens.SETUP_DONE_KEY
 import com.luxe.companion.ui.screens.SettingsScreen
 import com.luxe.companion.ui.screens.SupportScreen
 import com.luxe.companion.ui.screens.SetupScreen
 import com.luxe.companion.ui.screens.ShelfScreen
-import com.luxe.companion.ui.screens.SoonScreen
-import com.luxe.companion.ui.screens.TimerScreen
 import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalClock24h
 import com.luxe.companion.ui.theme.LocalLuxe
@@ -102,12 +110,16 @@ import com.luxe.companion.ui.theme.localizedContext
 import com.luxe.companion.update.Updater
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 /** A refusal faster than this came from the system, not from a person reading the permission dialog. */
 private const val MIC_DIALOG_MIN_MS = 400L
 
+/** The canvas the screens are drawn for: the dock lying down, a phone standing up. */
 private const val DESIGN_WIDTH_DP = 829f
 private const val DESIGN_HEIGHT_DP = 390f
+private const val UPRIGHT_WIDTH_DP = 393f
+
 
 /** Default idle duration before shelf mode (dim clock). */
 private const val SHELF_AFTER_MS = 10 * 60_000L
@@ -155,6 +167,8 @@ class MainActivity : ComponentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         hideSystemBars()
         light = DockLight(this)
+        // The dock lies on the machine and stays so; any other phone may be held upright.
+        if (!Kiosk.isOwner(this)) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR
         handleExtras(intent)
         // Something put on the scale is use, like a touch, and wakes the shelf.
         vm.scale.onMoved = {
@@ -177,11 +191,17 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             // Clamp density by both width and height so 16:9/19:9 phones match the 829×390 dp canvas,
-            // ultra-wide 21:9 phones never clip vertically, and tablets stay proportional.
+            // ultra-wide 21:9 phones never clip vertically, and tablets stay proportional. Upright, the width counts, and a
+            // tablet grows only a little: it shows more instead.
             val base = LocalDensity.current
-            val widthPx = maxOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels)
-            val heightPx = minOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels)
-            val designDensity = Density(minOf(widthPx / DESIGN_WIDTH_DP, heightPx / DESIGN_HEIGHT_DP), base.fontScale)
+            val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+            val px = remember(portrait) { resources.displayMetrics.run { widthPixels to heightPixels } }
+            val widthPx = maxOf(px.first, px.second)
+            val heightPx = minOf(px.first, px.second)
+            val designDensity = Density(
+                if (portrait) minOf(heightPx / UPRIGHT_WIDTH_DP, base.density * 1.25f) else minOf(widthPx / DESIGN_WIDTH_DP, heightPx / DESIGN_HEIGHT_DP),
+                base.fontScale,
+            )
 
             val settings by vm.settings.collectAsState()
             val settingsReady by vm.settingsReady.collectAsState()
@@ -190,7 +210,7 @@ class MainActivity : ComponentActivity() {
 
             val langCode = AppPrefs.effectiveLang(settings)
             val appLocale = remember(langCode) { appLocaleFor(langCode).also { numberLocale = it } }
-            val locCtx = remember(langCode) { localizedContext(this@MainActivity, langCode) }
+            val locCtx = remember(langCode, portrait) { localizedContext(this@MainActivity, langCode) }
             val profile = remember(settings) { AppPrefs.profile(settings) }
             val ctaStyle = if (settings[AppPrefs.CTA_STYLE] == "turned") CtaStyle.Turned else CtaStyle.Ring
             val use24h = AppPrefs.use24HourClock(settings, system24h)
@@ -233,8 +253,20 @@ class MainActivity : ComponentActivity() {
                 LocalMicGranted provides micGranted,
                 LocalRequestMic provides ::requestMic,
                 LocalCtaStyle provides ctaStyle,
+                LocalPortrait provides portrait,
             ) {
-            LuxeTheme(light = settings["theme"] == "light") {
+                val nav = rememberNavController()
+                val entry by nav.currentBackStackEntryAsState()
+                val route = entry?.destination?.route.orEmpty()
+                // Where a page belongs decides its material too: satin for the coffee, the care and the settings.
+                val place = when {
+                    route == "beans" || route == "log" || route.startsWith("coach/") -> Place.BEANS
+                    route == "care" -> Place.CARE
+                    route == "settings" || route == "support" -> Place.SETTINGS
+                    else -> Place.DRINKS
+                }
+                val satin = place != Place.DRINKS && route != "support"
+            LuxeTheme(light = satin && !needsOnboarding) {
                 if (needsOnboarding) {
                     Box(Modifier.fillMaxSize().luxeBackground(LocalLuxe.current)) {
                         OnboardingScreen(vm) { forceOnboarding = false }
@@ -242,23 +274,11 @@ class MainActivity : ComponentActivity() {
                     return@LuxeTheme
                 }
 
-                val nav = rememberNavController()
-                val entry by nav.currentBackStackEntryAsState()
-                val route = entry?.destination?.route.orEmpty()
-                val section = when {
-                    route == "beans" -> Section.BEANS
-                    route == "log" || route.startsWith("coach/") -> Section.LOG
-                    route == "care" || route == "settings" -> Section.CARE
-                    route.startsWith("soon/") -> runCatching {
-                        Section.valueOf(entry?.arguments?.getString("section").orEmpty())
-                    }.getOrDefault(Section.DRINKS)
-                    else -> Section.DRINKS
-                }
                 val labels = mapOf(
-                    Section.DRINKS to stringResource(R.string.nav_drinks),
-                    Section.BEANS to stringResource(R.string.nav_beans),
-                    Section.LOG to stringResource(R.string.nav_log),
-                    Section.CARE to stringResource(R.string.nav_care),
+                    Place.DRINKS to stringResource(R.string.nav_drinks),
+                    Place.BEANS to stringResource(R.string.nav_beans),
+                    Place.CARE to stringResource(R.string.nav_care),
+                    Place.SETTINGS to stringResource(R.string.nav_settings),
                 )
                 fun home() {
                     nav.popBackStack("main", inclusive = false)
@@ -276,9 +296,7 @@ class MainActivity : ComponentActivity() {
                     nav.navigate("support") { launchSingleTop = true }
                 }
                 fun openDrink(d: com.luxe.companion.data.machine.Drink) {
-                    vm.recipeFor = null
-                    if (d.hasBrewGuide) nav.navigate("brew/${d.id}")
-                    else nav.navigate("recipe/${d.id}")
+                    nav.navigate("guide/${d.id}")
                 }
 
                 // Guest / Airbnb mode: the guest home instead of Home, a rail with only the way back, and home after 2 min without a touch.
@@ -294,45 +312,35 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                // No notch spacer: the rail sits on the left edge with two icons above and two below the notch.
-                Box(Modifier.fillMaxSize()) {
-                Row(
-                    Modifier
-                        .fillMaxSize()
-                        .luxeBackground(LocalLuxe.current),
-                ) {
-                    // The drink editor takes the whole screen (owner, 2026-12-15: "the space must be maximised"); the
-                    // inset keeps it clear of the notch.
-                    val editing = route.startsWith("mydrink/")
-                    // "Buy me a coffee" is one picture from edge to edge; it clears the notch by itself.
-                    val fullBleed = route == "support"
-                    if (!editing && !fullBleed && !guestOn) NavRail(section, labels, onSecret = { Kiosk.leave(this@MainActivity) }) { s ->
+                // The water filter is the only job with a date: two months after it went in.
+                val due = buildSet {
+                    val filter = settings["care.filter"]?.toLongOrNull()
+                    if (filter != null && LocalDate.now().toEpochDay() - filter >= 58) add(Place.CARE)
+                    if (Linked.fresh(settings).isNotEmpty()) add(Place.DRINKS)
+                }
+                val shrink = remember { MenuShrink() }
+                LaunchedEffect(route) { shrink.small = false }
+                // Pictures run from edge to edge; the other pages keep their margins.
+                val bleed = route == "guide/{id}" || route == "support" || (route == "main" && !guestOn)
+                // A guest has no menu: only the host's drinks, and the guide's own way out.
+                val pill: (@Composable () -> Unit)? = if (guestOn || route == "support") null else ({
+                    // A running shot keeps its page: leaving it would hide the seconds.
+                    MenuPill(place, labels, due, shrink.small, enabled = vm.phase != TimerPhase.RUNNING || route != "guide/{id}", onSecret = { Kiosk.leave(this@MainActivity) }) { p ->
                         home()
-                        when (s) {
-                            Section.DRINKS -> Unit
-                            Section.BEANS -> beansRoute()
-                            Section.LOG -> logRoute()
-                            Section.CARE -> nav.navigate("care") { launchSingleTop = true }
+                        when (p) {
+                            Place.DRINKS -> Unit
+                            Place.BEANS -> beansRoute()
+                            Place.CARE -> nav.navigate("care") { launchSingleTop = true }
+                            Place.SETTINGS -> settingsRoute()
                         }
                     }
-                    // A guest's guides have no way out of their own (the rail is it): back, and the host's menu.
-                    val guestHome = guestOn && route == "main"
-                    if (guestOn && !guestHome && route.isNotEmpty()) GuestRail(onBack = { if (nav.previousBackStackEntry != null) nav.popBackStack() }, onHome = ::home)
-                    // In reverse landscape (sensorLandscape, cable on the left) the cutout moves to the right edge.
-                    val cutoutEnd = WindowInsets.displayCutout.asPaddingValues().calculateEndPadding(LayoutDirection.Ltr)
-                    // Without a rail the content itself has to clear the notch.
-                    val cutoutStart = WindowInsets.displayCutout.asPaddingValues().calculateStartPadding(LayoutDirection.Ltr)
-                    val start = if (editing || guestHome) maxOf(34.dp, cutoutStart + 8.dp) else 10.dp
+                })
+                Box(Modifier.fillMaxSize()) {
+                AppFrame(satin, bleed, WindowInsets.displayCutout.asPaddingValues(), under = route != "guide/{id}", menu = pill) {
                     NavHost(
                         navController = nav,
                         startDestination = "main",
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .then(
-                                if (fullBleed) Modifier
-                                else Modifier.padding(start = start, top = 16.dp, end = maxOf(20.dp, cutoutEnd + 8.dp), bottom = 16.dp),
-                            ),
+                        modifier = Modifier.fillMaxSize().nestedScroll(shrink),
                         enterTransition = { fadeIn(tween(160)) },
                         exitTransition = { fadeOut(tween(90)) },
                         popEnterTransition = { fadeIn(tween(160)) },
@@ -340,15 +348,26 @@ class MainActivity : ComponentActivity() {
                     ) {
                         composable("main") {
                             if (guestOn) GuestScreen(vm, onDrink = ::openDrink)
-                            else MainScreen(
-                                vm,
-                                onDrink = ::openDrink,
-                                onBeans = ::beansRoute,
-                                onSetup = { nav.navigate("setup") },
+                            else StartScreen(
+                                vm, onStart = ::openDrink, onFind = { c -> nav.navigate("drinks/${c?.name ?: "MENU"}") }, onBeans = ::beansRoute,
+                                onNewDrink = { nav.navigate("mydrink/new") }, onSetup = { nav.navigate("setup") },
+                            )
+                        }
+                        composable("drinks/{kind}") { e ->
+                            MainScreen(
+                                vm, onDrink = ::openDrink, onBack = { nav.popBackStack() },
+                                startCategory = Category.entries.firstOrNull { it.name == e.arguments?.getString("kind") },
                                 onNewDrink = { nav.navigate("mydrink/new") },
                                 onInventory = { nav.navigate("inventory") { launchSingleTop = true } },
                                 onUnlock = { nav.navigate("unlock") { launchSingleTop = true } },
-                                onSupport = ::supportRoute,
+                            )
+                        }
+                        composable("guide/{id}") { e ->
+                            val d = MachineFacts.drink(e.arguments?.getString("id"))
+                            if (d == null) LaunchedEffect(Unit) { home() }
+                            else GuideScreen(
+                                vm, d, onLeave = ::home, onPuck = { after -> nav.navigate("puck/$after") }, onSettings = ::settingsRoute,
+                                onCoach = { shot, taste -> home(); nav.navigate("coach/$shot?taste=${taste.key}") }, onEdit = { x -> nav.navigate("mydrink/${x.id}") },
                             )
                         }
                         composable("unlock") {
@@ -359,47 +378,18 @@ class MainActivity : ComponentActivity() {
                             val id = e.arguments?.getString("id")?.takeIf { it != "new" }
                             MyDrinkScreen(
                                 vm, id,
-                                onSaved = { saved -> nav.navigate("recipe/$saved") { popUpTo("main") } },
+                                onSaved = { saved -> nav.navigate("guide/$saved") { popUpTo("main") } },
                                 onCancel = { nav.popBackStack() },
                                 onDeleted = { home() },
                             )
                         }
-                        composable("brew/{drinkId}") { e ->
-                            val drink = MachineFacts.drink(e.arguments?.getString("drinkId"))
-                            if (drink == null) LaunchedEffect(Unit) { home() }
-                            else BrewScreen(
-                                vm, drink, onStartTimer = { nav.navigate("timer") }, onPuck = { if (!guestOn) nav.navigate("puck/false") },
-                                onRecipe = { nav.popBackStack() },
-                            )
-                        }
                         composable("beans") {
-                            BeansScreen(vm, onDrink = ::openDrink)
-                        }
-                        composable("timer") {
-                            val setup = vm.setup
-                            if (setup == null) LaunchedEffect(Unit) { home() }
-                            else {
-                                DisposableEffect(micGranted) {
-                                    if (micGranted) vm.startProbe()
-                                    onDispose { vm.stopProbe() }
-                                }
-                                TimerScreen(
-                                    vm, setup,
-                                    // A guest goes back to the host's menu: no puck check, no coach changing the host's settings.
-                                    onPuck = { if (guestOn) home() else nav.navigate("puck/${vm.phase == TimerPhase.DONE}") },
-                                    onTaste = { if (guestOn) home() else vm.shotId?.let { nav.navigate("coach/$it") } },
-                                    onRecipe = {
-                                        vm.recipeBack = vm.recipeFor?.id
-                                        if (!nav.popBackStack("recipe/{id}", inclusive = false)) home()
-                                    },
-                                )
-                            }
+                            BeansScreen(vm, onDrink = ::openDrink, onShots = ::logRoute)
                         }
                         composable("care") {
                             CareScreen(
                                 vm,
                                 onSetup = { nav.navigate("setup") },
-                                onSettings = ::settingsRoute,
                             )
                         }
                         composable("settings") {
@@ -423,15 +413,13 @@ class MainActivity : ComponentActivity() {
                                 forShot = e.arguments?.getString("shot")?.toLongOrNull(),
                             )
                         }
-                        composable("recipe/{id}") { e ->
-                            val r = MachineFacts.drink(e.arguments?.getString("id"))
-                            if (r == null) LaunchedEffect(Unit) { home() }
-                            else RecipeScreen(vm, r, onGuide = { b -> nav.navigate("brew/${b.id}") }, onDone = { vm.markMade(r.id); home() }, onEdit = { d -> nav.navigate("mydrink/${d.id}") })
-                        }
                         composable("log") {
-                            LogScreen(vm, onShot = { nav.navigate("coach/$it") })
+                            LogScreen(vm, onShot = { nav.navigate("coach/$it") }, onCoffee = ::beansRoute)
                         }
-                        composable("coach/{shotId}") { e ->
+                        composable(
+                            "coach/{shotId}?taste={taste}",
+                            arguments = listOf(navArgument("taste") { type = NavType.StringType; nullable = true; defaultValue = null }),
+                        ) { e ->
                             val id = e.arguments?.getString("shotId")?.toLongOrNull() ?: -1L
                             CoachScreen(
                                 vm, id,
@@ -439,10 +427,8 @@ class MainActivity : ComponentActivity() {
                                 onGone = { home(); logRoute() },
                                 onPuck = { nav.navigate("puck/true?shot=$id") },
                                 onSupport = ::supportRoute,
+                                picked = Taste.of(e.arguments?.getString("taste")),
                             )
-                        }
-                        composable("soon/{section}/{title}") { e ->
-                            SoonScreen(e.arguments?.getString("title").orEmpty()) { home() }
                         }
                     }
                 }
@@ -505,12 +491,11 @@ class MainActivity : ComponentActivity() {
 
     /**
      * Development aids (adb shell am start -n com.luxe.companion/.MainActivity …):
-     * `--es theme light|dark`; `--es lang en|it`; `--es model es501|es601|es701`;
+     * `--es lang en|it`; `--es model es501|es601|es701`;
      * `--ei shelf_s 20 --ei sleep_s 60`; `--ez shelf true`.
      */
     private fun handleExtras(i: Intent) {
         i.getStringExtra("gemini_key")?.let { vm.put(GEMINI_KEY, it.trim()) }
-        i.getStringExtra("theme")?.let { if (it == "light" || it == "dark") vm.put("theme", it) }
         i.getStringExtra("lang")?.let { if (it in listOf("en", "it", "de", "cs", "es", "pt", "fr", "system")) vm.put(AppPrefs.LANG, it) }
         i.getStringExtra("model")?.let { vm.put(AppPrefs.MODEL, it) }
         if (i.hasExtra("shelf_s")) shelfAfterOverride = i.getIntExtra("shelf_s", 600) * 1000L

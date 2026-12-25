@@ -1,5 +1,8 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.BeansSeg
+import com.luxe.companion.ui.components.LocalPortrait
+import com.luxe.companion.ui.components.LocalMenuPad
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -106,7 +109,7 @@ private sealed interface BeanEdit {
 }
 
 @Composable
-fun BeansScreen(vm: LuxeViewModel, startIn: String? = null, onDrink: (Drink) -> Unit) {
+fun BeansScreen(vm: LuxeViewModel, startIn: String? = null, onShots: () -> Unit = {}, onDrink: (Drink) -> Unit) {
     val beans by vm.beans.collectAsState()
     val active by vm.activeBean.collectAsState()
     val settings by vm.settings.collectAsState()
@@ -139,6 +142,7 @@ fun BeansScreen(vm: LuxeViewModel, startIn: String? = null, onDrink: (Drink) -> 
                 vm, beans, active, settings,
                 settled = active?.let { b -> BrewPrefs.settlingDone(b, settings, shots) },
                 onDrink = onDrink,
+                onShots = onShots,
                 onEdit = { edit = it },
             )
         } else {
@@ -157,17 +161,24 @@ private fun Overview(
     settings: Map<String, String>,
     settled: Int?,
     onDrink: (Drink) -> Unit,
+    onShots: () -> Unit,
     onEdit: (BeanEdit) -> Unit,
 ) {
     // A page that scrolls (owner, 2026-12-12: "too cramped"): the coffee in use and its grind fill the first
     // view, the other coffees follow below. "Nuovo sacchetto" lives in the coffee's own editor now.
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val first = maxHeight
+        val portrait = LocalPortrait.current
+        val across = if (portrait) 1 else 3
         Column(
             Modifier.fillMaxSize().fadeBottom(.92f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(Modifier.fillMaxWidth().height(first - 34.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            BeansSeg(false, stringResource(R.string.seg_coffee), stringResource(R.string.seg_shots), {}, onShots)
+            if (portrait) {
+                CurrentBean(vm, active, settings, Modifier.fillMaxWidth(), onEdit)
+                GrindGrid(active, settings, settled, Modifier.fillMaxWidth(), onDrink)
+            } else Row(Modifier.fillMaxWidth().height(first - 34.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 CurrentBean(vm, active, settings, Modifier.width(330.dp).fillMaxHeight(), onEdit)
                 GrindGrid(active, settings, settled, Modifier.weight(1f).fillMaxHeight(), onDrink)
             }
@@ -177,7 +188,7 @@ private fun Overview(
             ) {
                 Lab(stringResource(R.string.beans_list), Modifier.padding(start = 4.dp))
                 val rows: List<BeanEntity?> = beans + listOf(null)
-                rows.chunked(3).forEach { row ->
+                rows.chunked(across).forEach { row ->
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         row.forEach { b ->
                             val cell = Modifier.weight(1f).fillMaxHeight()
@@ -187,11 +198,11 @@ private fun Overview(
                                 BeanItem(b, meta, vm.beanPhoto(meta.photo), cell) { onEdit(if (b.active) BeanEdit.Edit(b) else BeanEdit.Switch(b)) }
                             }
                         }
-                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                        repeat(across - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(LocalMenuPad.current))
         }
     }
 }
@@ -212,7 +223,7 @@ private fun CurrentBean(vm: LuxeViewModel, active: BeanEntity?, settings: Map<St
             H(stringResource(R.string.bean_none), 24.sp, maxLines = 2)
             Gap(h = 10.dp)
             Txt(stringResource(R.string.beans_empty_body), size = 16.sp, color = c.soft, lineHeight = 22.sp)
-            Spacer(Modifier.weight(1f))
+            if (LocalPortrait.current) Gap(h = 16.dp) else Spacer(Modifier.weight(1f))
             Cta(stringResource(R.string.beans_add_short), Modifier.fillMaxWidth()) { onEdit(BeanEdit.New) }
             return@Column
         }
@@ -227,7 +238,7 @@ private fun CurrentBean(vm: LuxeViewModel, active: BeanEntity?, settings: Map<St
         meta.notes?.let { Txt(it, Modifier.padding(top = 6.dp), size = 14.sp, color = c.soft, maxLines = 1) }
         Gap(h = 10.dp)
         FreshRow(active)
-        Spacer(Modifier.weight(1f))
+        if (LocalPortrait.current) Gap(h = 16.dp) else Spacer(Modifier.weight(1f))
         val scope = BrewPrefs.scope(active)
         val profile = LocalMachineProfile.current
         Lab(profile.codes(stringResource(R.string.beans_temp)), Modifier.padding(bottom = 8.dp))
@@ -330,9 +341,10 @@ private fun GrindGrid(active: BeanEntity?, settings: Map<String, String>, settle
                 Modifier.padding(top = 10.dp), inline = true, size = 14.sp,
             )
         }
-        Box(Modifier.weight(1f).fillMaxWidth().padding(top = 10.dp)) {
+        val upright = LocalPortrait.current
+        Box((if (upright) Modifier else Modifier.weight(1f)).fillMaxWidth().padding(top = 10.dp)) {
             val gap = 6.dp
-            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
+            Column(if (upright) Modifier.fillMaxWidth() else Modifier.fillMaxSize(), verticalArrangement = if (upright) Arrangement.spacedBy(12.dp) else Arrangement.SpaceEvenly) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                     baskets.forEach { (_, colRes) ->
                         Txt(stringResource(colRes), Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, color = c.mute, align = TextAlign.Center, maxLines = 1)

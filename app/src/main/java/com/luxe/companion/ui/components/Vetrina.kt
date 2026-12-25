@@ -344,7 +344,11 @@ fun DrinkGlass(
  * glows, and while it pours a stream falls into the glass from above (leave ~48 dp of room on top).
  */
 @Composable
-fun StagedGlass(spec: GlassSpec, scale: Float, fills: List<Float>, glowAt: Int, modifier: Modifier = Modifier) {
+fun StagedGlass(
+    spec: GlassSpec, scale: Float, fills: List<Float>, glowAt: Int, modifier: Modifier = Modifier,
+    /** On the machine's shelf the picture brings its own light and the machine its own stream. */
+    floor: Boolean = true, falling: Boolean = true,
+) {
     val c = LocalLuxe.current
     val anim = fills.mapIndexed { i, f -> animateFloatAsState(f, tween(if (f > 0f) 1300 else 650, easing = Pour), label = "layer$i") }
     val any = fills.any { it > 0f }
@@ -362,10 +366,10 @@ fun StagedGlass(spec: GlassSpec, scale: Float, fills: List<Float>, glowAt: Int, 
         val w = spec.w * s
         val h = spec.h * s
         val now = FloatArray(anim.size) { anim[it].value }
-        floorGlow(w, h, s)
+        if (floor) floorGlow(w, h, s)
         // Stream: the layer still on its way up gets a pour from above, in its colour.
         val pouring = now.indices.firstOrNull { fills[it] > 0f && now[it] < fills[it] - .02f }
-        if (pouring != null) {
+        if (falling && pouring != null) {
             var top = h
             spec.layers.forEachIndexed { i, l -> top -= h * l.f * now[i] }
             val sw = 9f * s

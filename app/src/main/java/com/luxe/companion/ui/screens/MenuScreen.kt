@@ -1,5 +1,8 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.LocalPortrait
+import com.luxe.companion.ui.components.LocalMenuPad
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -159,13 +162,14 @@ fun MenuPanel(
     val inKitchen = remember(all, have) { all.filter { Pantry.missing(it, have).isEmpty() } }
     val groups = remember(all, have, every) { Pantry.groups(if (every) all else inKitchen, have) }
     val fresh = remember(settings) { Linked.fresh(settings) }
-    val columns = remember(groups, fresh) {
+    val portrait = LocalPortrait.current
+    val columns = remember(groups, fresh, portrait) {
         val shelf = groups.map { (kind, drinks) ->
             kind to drinks.sortedBy { it.id !in fresh }.map { Cell.Recipe(it, Pantry.missing(it, have)) } + (if (kind == MenuKind.MINE) listOf(Cell.New) else emptyList())
         }
         val rest = if (every || inKitchen.size == all.size) emptyList()
         else listOf(null to Pantry.unlocks(all, have).take(2).map { (item, ds) -> Cell.Unlock(item, ds.size) } + Cell.All)
-        (shelf + rest).flatMap { (kind, cells) -> cells.chunked(3).mapIndexed { i, three -> Shelf3(kind, i == 0, three) } }
+        (shelf + rest).flatMap { (kind, cells) -> cells.chunked(if (portrait) 1 else 3).mapIndexed { i, three -> Shelf3(kind, i == 0, three) } }
     }
     val chips = groups.filter { it.second.isNotEmpty() }
     val state = rememberLazyListState()
@@ -194,14 +198,16 @@ fun MenuPanel(
     }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        val switch: @Composable RowScope.() -> Unit = {
             Row(Modifier.glass(23.dp).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 ModeButton(stringResource(R.string.menu_inventory), inKitchen.size, !every) { mode(false) }
                 ModeButton(stringResource(R.string.menu_all), all.size, every) { mode(true) }
             }
             RoundIcon(Icons.ShoppingList, stringResource(R.string.inv_edit), size = 46.dp, onClick = onInventory)
+        }
+        val kinds: @Composable (Modifier) -> Unit = { m ->
             LazyRow(
-                Modifier.weight(1f).fadeSides(back = false, more = chipState.canScrollForward, edge = 32.dp),
+                m.fadeSides(back = false, more = chipState.canScrollForward, edge = 32.dp),
                 state = chipState, horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 items(chips, key = { it.first }) { (kind, drinks) ->
@@ -215,7 +221,37 @@ fun MenuPanel(
                 }
             }
         }
-        LazyRow(
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            switch()
+            if (!portrait) kinds(Modifier.weight(1f))
+        }
+        if (portrait) kinds(Modifier.fillMaxWidth())
+        val cellOf: @Composable (Cell, Modifier) -> Unit = { cell, slot ->
+            when (cell) {
+                is Cell.Recipe -> RecipeCell(cell.drink, needsText(cell.missing), fresh[cell.drink.id], slot) { onDrink(cell.drink) }
+                Cell.New -> ActCell(stringResource(R.string.my_new), slot, onClick = onNewDrink) {
+                    Disc(LocalLuxe.current.fill) { LuxeIcon(Icons.Plus, 20.dp, LocalLuxe.current.onFill) }
+                }
+                is Cell.Unlock -> ActCell(stringResource(cell.item.nameRes), slot, stringResource(R.string.unlock_title), onUnlock) {
+                    Disc { H("+${cell.count}", 16.sp, color = LocalLuxe.current.acc, tabular = true, maxLines = 1) }
+                }
+                Cell.All -> ActCell(stringResource(R.string.menu_all_recipes), slot, onClick = { mode(true) }) {
+                    Disc { LuxeIcon(Icons.Book, 20.dp, LocalLuxe.current.acc) }
+                }
+            }
+        }
+        // Upright: one list, each kind under its name.
+        if (portrait) LazyColumn(
+            Modifier.fillMaxWidth().weight(1f), state = state, verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = LocalMenuPad.current),
+        ) {
+            itemsIndexed(columns) { i, col ->
+                Column {
+                    if (col.start && col.kind != null) H(stringResource(col.kind.nameRes), 18.sp, Modifier.padding(start = 4.dp, top = if (i > 0) 12.dp else 0.dp, bottom = 8.dp), maxLines = 1)
+                    cellOf(col.cells.first(), Modifier.fillMaxWidth().height(74.dp))
+                }
+            }
+        } else LazyRow(
             Modifier.fillMaxWidth().weight(1f).fadeSides(state.canScrollBackward, state.canScrollForward),
             state = state,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -226,18 +262,7 @@ fun MenuPanel(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     val slot = Modifier.fillMaxWidth().weight(1f)
-                    for (cell in col.cells) when (cell) {
-                        is Cell.Recipe -> RecipeCell(cell.drink, needsText(cell.missing), fresh[cell.drink.id], slot) { onDrink(cell.drink) }
-                        Cell.New -> ActCell(stringResource(R.string.my_new), slot, onClick = onNewDrink) {
-                            Disc(LocalLuxe.current.fill) { LuxeIcon(Icons.Plus, 20.dp, LocalLuxe.current.onFill) }
-                        }
-                        is Cell.Unlock -> ActCell(stringResource(cell.item.nameRes), slot, stringResource(R.string.unlock_title), onUnlock) {
-                            Disc { H("+${cell.count}", 16.sp, color = LocalLuxe.current.acc, tabular = true, maxLines = 1) }
-                        }
-                        Cell.All -> ActCell(stringResource(R.string.menu_all_recipes), slot, onClick = { mode(true) }) {
-                            Disc { LuxeIcon(Icons.Book, 20.dp, LocalLuxe.current.acc) }
-                        }
-                    }
+                    for (cell in col.cells) cellOf(cell, slot)
                     repeat(3 - col.cells.size) { Spacer(slot) }
                 }
             }
@@ -372,14 +397,16 @@ fun UnlockScreen(vm: LuxeViewModel, onBack: () -> Unit, onInventory: () -> Unit)
     val all = menuDrinks()
     val have = remember(settings) { Pantry.have(settings) }
     val unlocks = remember(all, have) { Pantry.unlocks(all, have) }
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val portrait = LocalPortrait.current
+    Column(Modifier.fillMaxSize().padding(bottom = if (portrait) LocalMenuPad.current else 0.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
             BackButton(onBack)
             Spacer(Modifier.width(12.dp))
             H(stringResource(R.string.unlock_title), 26.sp, maxLines = 1)
             Spacer(Modifier.width(14.dp))
-            Txt(stringResource(R.string.unlock_sub), Modifier.weight(1f), size = 14.sp, color = c.mute, maxLines = 1, minSize = 12.sp)
+            if (!portrait) Txt(stringResource(R.string.unlock_sub), Modifier.weight(1f), size = 14.sp, color = c.mute, maxLines = 1, minSize = 12.sp)
         }
+        if (portrait) Txt(stringResource(R.string.unlock_sub), size = 15.sp, color = c.mute)
         LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (unlocks.isEmpty()) item { Txt(stringResource(R.string.unlock_none), size = 16.sp, color = c.soft) }
             items(unlocks, key = { it.first.id }) { (ing, ds) ->
@@ -395,7 +422,8 @@ fun UnlockScreen(vm: LuxeViewModel, onBack: () -> Unit, onInventory: () -> Unit)
                         H(stringResource(ing.nameRes), 20.sp, maxLines = 1, minSize = 15.sp)
                         Txt(ds.map { drinkName(it) }.joinToString(" · "), size = 14.sp, color = c.soft, maxLines = 2)
                     }
-                    Ghost(stringResource(R.string.unlock_have), icon = Icons.Check) { vm.put(ing.key, "1") }
+                    if (portrait) RoundIcon(Icons.Check, stringResource(R.string.unlock_have), size = 48.dp) { vm.put(ing.key, "1") }
+                    else Ghost(stringResource(R.string.unlock_have), icon = Icons.Check) { vm.put(ing.key, "1") }
                 }
             }
         }
@@ -419,6 +447,27 @@ fun InventoryScreen(vm: LuxeViewModel, onBack: () -> Unit, onBeans: () -> Unit) 
     val bean by vm.activeBean.collectAsState()
     var editing by remember { mutableStateOf<Ingredient?>(null) }
 
+    val portrait = LocalPortrait.current
+    // The coffee in use: read-only here, Beans owns it.
+    val coffee: @Composable (Modifier) -> Unit = { m ->
+        Row(
+            m.height(52.dp).press(onClick = onBeans).glass(26.dp).padding(start = 10.dp, end = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val day = bean?.let { beanDay(it) }
+            FreshRing(if (day == null) 0f else day.toFloat() / BrewPrefs.BEAN_OK_DAYS, 30.dp)
+            Column(Modifier.weight(1f)) {
+                Lab(stringResource(R.string.inv_bean))
+                Txt(
+                    listOfNotNull(bean?.name ?: stringResource(R.string.bean_none), day?.let { stringResource(R.string.bean_day_of, it, BrewPrefs.BEAN_OK_DAYS) })
+                        .joinToString(" · "),
+                    size = 14.sp, weight = FontWeight.SemiBold, maxLines = 1, minSize = 12.sp,
+                )
+            }
+            LuxeIcon(Icons.Arrow, 16.dp, c.mute)
+        }
+    }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -428,30 +477,11 @@ fun InventoryScreen(vm: LuxeViewModel, onBack: () -> Unit, onBeans: () -> Unit) 
                     H(stringResource(R.string.inv_title), 26.sp, maxLines = 1)
                     Txt(stringResource(R.string.inv_sub), size = 14.sp, color = c.mute, maxLines = 1, minSize = 12.sp)
                 }
-                // The coffee in use: read-only here, Beans owns it.
-                Row(
-                    Modifier.width(300.dp).height(52.dp).press(onClick = onBeans).glass(26.dp).padding(start = 10.dp, end = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val day = bean?.let { beanDay(it) }
-                    FreshRing(if (day == null) 0f else day.toFloat() / BrewPrefs.BEAN_OK_DAYS, 30.dp)
-                    Column(Modifier.weight(1f)) {
-                        Lab(stringResource(R.string.inv_bean))
-                        Txt(
-                            listOfNotNull(bean?.name ?: stringResource(R.string.bean_none), day?.let { stringResource(R.string.bean_day_of, it, BrewPrefs.BEAN_OK_DAYS) })
-                                .joinToString(" · "),
-                            size = 14.sp, weight = FontWeight.SemiBold, maxLines = 1, minSize = 12.sp,
-                        )
-                    }
-                    LuxeIcon(Icons.Arrow, 16.dp, c.mute)
-                }
+                if (!portrait) coffee(Modifier.width(300.dp))
             }
-            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                for (shelf in Shelf.entries) {
+            val shelfOf: @Composable (Shelf, Modifier) -> Unit = { shelf, box ->
                     Column(
-                        Modifier.weight(if (shelf == Shelf.EXTRAS) 1.5f else 1f).fillMaxHeight().glass(22.dp)
-                            .padding(12.dp).verticalScroll(rememberScrollState()),
+                        box,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Lab(stringResource(shelf.nameRes), Modifier.padding(start = 6.dp, bottom = 2.dp))
@@ -465,6 +495,13 @@ fun InventoryScreen(vm: LuxeViewModel, onBack: () -> Unit, onBeans: () -> Unit) 
                             }
                         }
                     }
+            }
+            if (portrait) Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(bottom = LocalMenuPad.current), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                coffee(Modifier.fillMaxWidth())
+                Shelf.entries.forEach { shelfOf(it, Modifier.fillMaxWidth().glass(22.dp).padding(14.dp)) }
+            } else Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Shelf.entries.forEach {
+                    shelfOf(it, Modifier.weight(if (it == Shelf.EXTRAS) 1.5f else 1f).fillMaxHeight().glass(22.dp).padding(12.dp).verticalScroll(rememberScrollState()))
                 }
             }
         }
