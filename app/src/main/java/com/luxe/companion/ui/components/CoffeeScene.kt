@@ -437,7 +437,7 @@ class CoffeeScene(
 
     /* ---------- a drink of layers: what is in it now, the layers rising one after the other ---------- */
 
-    private val filled = FloatArray(drink?.layers?.size ?: 0)
+    private val filled = FloatArray(drink?.layers?.size ?: 0).also { f -> live?.invoke()?.fills?.forEachIndexed { i, v -> if (i in f.indices) f[i] = v } }
     private var flow = 0f
     private var head = 0f
     private var alone = 0f

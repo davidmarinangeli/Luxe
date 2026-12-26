@@ -41,3 +41,5 @@ export const tasteSpot = (dock: boolean) => dock ? shotSpot(true) : (w: number, 
 export const shotSpot = (dock: boolean) => (w: number, h: number): Spot => dock
   ? { x: w * .72, y: h * .84, unit: h * .29 }
   : { x: w * .5, y: h * .82, unit: Math.min(h * .27, w * .36) };
+/** Once the shot is over the dock has the yield card at the right: the cup stands between it and the words. */
+export const doneSpot = (w: number, h: number): Spot => ({ x: w * .5, y: h * .84, unit: h * .27 });

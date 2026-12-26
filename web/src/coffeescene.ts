@@ -82,7 +82,7 @@ export function mountCoffeeScene(o: SceneOptions): Scene {
   function fillOf(p: number) { return ss(.05, .98, p) * .74; }
 
   /* ---------- a drink of layers: what is in it now, the layers rising one after the other ---------- */
-  let now = dk ? dk.layers.map(() => 0) : [], flowA = 0, head = 0, self = 0;
+  let now = o.live ? o.live().fills.slice() : dk ? dk.layers.map(() => 0) : [], flowA = 0, head = 0, self = 0;
   const total = () => now.reduce((a, v, i) => a + v * dk!.layers[i].f, 0);
   const surfY = () => lerp(inBot, top + gh * .07, Math.min(1, total() * 1.04));
   function drinkStep(dt: number) {

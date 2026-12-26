@@ -22,13 +22,15 @@ import { MissingBar } from './menu';
 import { YieldCard } from './weigh';
 import { Rich } from './rich';
 import { useDark } from '../theme';
-import { mountRise, riseAt } from '../shotrise';
-import { BrewScene, shotSpot, tasteSpot } from './brewscene';
+import { BrewScene, doneSpot, shotSpot, tasteSpot } from './brewscene';
 import { PaintedStep } from './painted';
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** The brew guide's step (1 basket … 6 brew) a picture belongs to: Ninja's photos and clips are filed by it. */
 const STEP_NO: Partial<Record<GStep['key'], number>> = { basket: 1, grind: 2, tamp: 3, lock: 4, select: 5, brew: 6 };
+
+/** Seconds of the main run before coffee falls into the cup. */
+const DRIPS = 3.4;
 
 export function Guide({ d, p, start = 0, shotId, go, onBusy }: { d: Drink; p: Profile; start?: number; shotId?: number; go: Go; onBusy: (on: boolean) => void }) {
   useStore();
@@ -76,7 +78,9 @@ export function Guide({ d, p, start = 0, shotId, go, onBusy }: { d: Drink; p: Pr
   // The next part of the drink worth jumping to: the shot from its preparation, else the next phase.
   const skipTo = i < brewAt && i >= steps.findIndex((x) => x.phase === 'coffee') ? brewAt : steps.findIndex((x, k) => k > i && x.phase !== s?.phase);
 
-  const q = shot ? 1 : !running || live.main == null ? 0 : Math.min(1, live.main / ((live.band ?? M_BAND)[0] + 2));
+  // The cup fills from the first drops to the middle of the window the shot should end in.
+  const full = live.band ?? M_BAND;
+  const q = shot ? 1 : !running || live.main == null ? 0 : Math.min(1, Math.max(0, live.main - DRIPS) / ((full[0] + full[1]) / 2 - DRIPS));
   const fills = pours.map((st, k) => (i > st ? 1 : i === st && st === brewAt ? layerFill(k, pours, st, q) : 0));
   const model = get('machine.model') || 'es601';
   const video = s && STEP_NO[s.key] ? brewClip(model, STEP_NO[s.key]!) : null;
@@ -87,7 +91,7 @@ export function Guide({ d, p, start = 0, shotId, go, onBusy }: { d: Drink; p: Pr
       <Crumbs d={d} steps={steps} i={i} dock={dock} onPick={jump} onClose={leave} running={running} taste={tasteAt > 0} canTaste={!!shot} />
       {s ? (
         <>
-          {shotOpen ? <Rise live={live} /> : <Picture art={s.beats[beat]?.art ?? 'glass'} model={model} p={p} d={d} fills={fills} stream={running && (live.main ?? 0) > 3.4} beat={beat} mine={num0(mineKey(base?.id ?? '', undefined, p.grindMax)) ?? p.grindDefault} rec={num0(recKey(base?.id ?? '', undefined, p.grindMax))} basket={base?.basket} />}
+          <Picture art={s.beats[beat]?.art ?? 'glass'} model={model} p={p} d={d} fills={fills} done={!!shot && s.key === 'brew'} stream={running && (live.main ?? 0) > DRIPS} beat={beat} mine={num0(mineKey(base?.id ?? '', undefined, p.grindMax)) ?? p.grindDefault} rec={num0(recKey(base?.id ?? '', undefined, p.grindMax))} basket={base?.basket} />
           {shotOpen ? <ShotPanel live={live} d={base!} guest={guest} go={go} /> : (
             <section class="g2-card" key={i}>
               <h1 class="h g2-title">{s.title}</h1>
@@ -179,11 +183,11 @@ const SPOT: Partial<Record<Art, number>> = { wheel: 2, panel: 2, tamp: 3, lock: 
  * What to touch, painted. The panel is the ES601's, so another model gets Ninja's photo of itself where the controls
  * matter, or the drink under the spouts when there is none; the basket, the lock and the jug are the same on all.
  */
-function Picture({ art: a, model, p, d, fills, stream, beat, mine, rec, basket }: { art: Art; model: string; p: Profile; d: Drink; fills: number[]; stream: boolean; beat: number; mine: number; rec: number | null; basket?: string }) {
+function Picture({ art: a, model, p, d, fills, done, stream, beat, mine, rec, basket }: { art: Art; model: string; p: Profile; d: Drink; fills: number[]; done: boolean; stream: boolean; beat: number; mine: number; rec: number | null; basket?: string }) {
   const o = useDock() ? 'l' : 'p';
   const own = model === 'es601', dark = useDark();
   const controls = a === 'wheel' || a === 'panel' || a === 'select' || a === 'froth' || a === 'frothgo' || (a === 'tamp' && p.integratedTamper);
-  const stage = <div class="g2-pic" key="stage"><BrewScene d={d} dark={dark} spot={shotSpot(o === 'l')} live={{ fills, flow: stream }} /></div>;
+  const stage = <div class="g2-pic" key={done ? 'done' : 'stage'}><BrewScene d={d} dark={dark} spot={done && o === 'l' ? doneSpot : shotSpot(o === 'l')} live={{ fills, flow: stream }} /></div>;
   if (a === 'glass' || a === 'brew') return stage;
   if (controls && !own) {
     const spot = SPOT[a] ? brewSpot(model, SPOT[a]!) : null;
@@ -260,14 +264,6 @@ function PumpEar({ live }: { live: LiveShot }) {
   if (live.ear === 'listening') return <EarRow text={t(live.pumpOn ? 'pump_on' : 'step_brew_listening')} heard={live.pumpOn} level={live.level} />;
   if (live.ear === 'blocked') return <p class="g2-blocked">{t('web_mic_blocked')}</p>;
   return <button class="g2-pill" disabled={live.ear === 'asking'} onClick={live.listen}><Icon name="Mic" size={18} /><span>{t('mic_enable_short')}</span></button>;
-}
-
-/** Coffee rising behind the number, and the window it should end in. */
-function Rise({ live }: { live: LiveShot }) {
-  const ref = useRef<HTMLCanvasElement>(null), now = useRef(live); now.current = live;
-  useEffect(() => mountRise(ref.current!, () => { const l = now.current; return { main: l.main ?? (l.moment === 'done' ? l.total : null), band: l.band as [number, number] | null, flow: l.running && (l.main ?? 0) > 3.4 }; }).stop, []);
-  const b = live.band as [number, number] | null;
-  return <div class="coffee-up" aria-hidden="true"><canvas ref={ref} />{b ? b.map((s, k) => <span class={k ? 'hi' : 'lo'} style={{ bottom: `${riseAt(s, b) * 100}%` }}>{num(s)} s</span>) : null}</div>;
 }
 
 /** The shot: one word, one number, where it should land. Once it is in the cup, what is worth doing before moving on. */

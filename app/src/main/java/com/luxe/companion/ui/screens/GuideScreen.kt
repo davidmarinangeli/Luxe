@@ -121,8 +121,6 @@ import com.luxe.companion.ui.components.Out
 import com.luxe.companion.ui.components.RoundButton
 import com.luxe.companion.ui.components.SatinTile
 import com.luxe.companion.ui.components.ScaleRow
-import com.luxe.companion.ui.components.RiseNow
-import com.luxe.companion.ui.components.ShotRise
 import com.luxe.companion.ui.components.SteelButton
 import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.Weighing
@@ -137,6 +135,9 @@ import kotlin.math.floor
 
 /** Ninja's own clips, when the owner put them on the phone: filed by the shot's six steps. */
 private val STEP_CLIPS = listOf("brew_01", "brew_02", "brew_03", "brew_04", "brew_05", "brew_06")
+
+/** Seconds of the main run before coffee falls into the cup. */
+private const val DRIPS_S = 3.4
 
 /**
  * The guide, "Up close" (owner, 2026-12-25): the picture goes to the thing to touch and the sentence that goes with it lights
@@ -178,9 +179,7 @@ fun GuideScreen(
     val running = vm.phase == TimerPhase.RUNNING && ours
     val shot = vm.phase == TimerPhase.DONE && ours
     val shotOpen = s?.key == StepKey.BREW && (running || shot)
-    // The coffee is the ground of the shot: dark, whatever the pages are.
-    val pale = com.luxe.companion.ui.theme.LocalLuxe.current.isLight && !shotOpen
-    val tone = if (shotOpen) Tone.dark else Tone.now
+    val tone = Tone.now
     fun jump(n: Int) { i = n }
     val last = i == steps.lastIndex
     fun next() {
@@ -311,7 +310,10 @@ fun GuideScreen(
     val q = when {
         shot -> 1f
         !running || main == null -> 0f
-        else -> (main / ((vm.timeBand?.start ?: CommunityAdvice.SHOT_MIN_S.toDouble()) + 2)).toFloat().coerceAtMost(1f)
+        // The cup fills from the first drops to the middle of the window the shot should end in.
+        else -> (vm.timeBand ?: CommunityAdvice.SHOT_MIN_S.toDouble()..CommunityAdvice.SHOT_MAX_S.toDouble()).let { b ->
+            ((main - DRIPS_S) / ((b.start + b.endInclusive) / 2 - DRIPS_S)).toFloat().coerceIn(0f, 1f)
+        }
     }
     val pouring = (task as? WeighTask.Fill)?.takeIf { !it.inJug }
     val fills = g.pours.mapIndexed { k, st ->
@@ -334,9 +336,7 @@ fun GuideScreen(
         return
     }
 
-    val picture: @Composable (Modifier) -> Unit = { m -> Picture(vm, s.beats.getOrNull(beat)?.pic ?: Pic.GLASS, beat, grind.first, grind.second, d, fills, base?.basket, m) }
-    val window = vm.timeBand ?: CommunityAdvice.SHOT_MIN_S.toDouble()..CommunityAdvice.SHOT_MAX_S.toDouble()
-    val rise: @Composable (Modifier) -> Unit = { m -> ShotRise(RiseNow(main ?: vm.elapsedS.takeIf { shot }, window.takeIf { base?.kind == DrinkKind.ESPRESSO }, running && (main ?: 0.0) > 3.4, live = running), m) { "${num(Math.round(it * 2) / 2.0)} s" } }
+    val picture: @Composable (Modifier) -> Unit = { m -> Picture(vm, s.beats.getOrNull(beat)?.pic ?: Pic.GLASS, beat, grind.first, grind.second, d, fills, shot && shotOpen, running && (main ?: 0.0) > DRIPS_S, base?.basket, m) }
     val clipName = STEP_CLIPS.getOrNull(s.key.ordinal)
     val ctx = LocalContext.current
     val clipRev = ClipAssets.revision
@@ -395,25 +395,26 @@ fun GuideScreen(
         }
     }
 
-    com.luxe.companion.ui.theme.LuxeTheme(pale) { if (portrait) BoxWithConstraints(Modifier.fillMaxSize().background(tone.ground)) {
+    if (portrait) BoxWithConstraints(Modifier.fillMaxSize().background(tone.ground)) {
         val screen = maxHeight
         // After the shot there is more to read than fits: the page scrolls, its actions stay in reach.
-        if (shotOpen) rise(Modifier.fillMaxSize())
         if (shotOpen && shot) Column(Modifier.fillMaxSize()) {
             header()
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                Column(Modifier.padding(top = 24.dp, bottom = 40.dp, start = 20.dp, end = 20.dp)) { words() }
+                Box(Modifier.fillMaxWidth()) {
+                    picture(Modifier.fillMaxWidth().height(236.dp).fadeDown(tone.ground))
+                    Column(Modifier.padding(top = 214.dp, start = 20.dp, end = 20.dp)) { words() }
+                }
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) { extra() }
             }
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { foot() }
         } else {
-            if (!shotOpen) picture(Modifier.fillMaxWidth().padding(top = LocalTopPad.current + 60.dp).height(maxOf(398.dp, screen * .55f)).fadeDown(tone.ground))
+            picture(Modifier.fillMaxWidth().padding(top = LocalTopPad.current + 60.dp).height(maxOf(398.dp, screen * .55f)).fadeDown(tone.ground))
             Column(Modifier.fillMaxSize()) {
                 header()
                 Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) { extra() }
                 Spacer(Modifier.weight(1f))
                 Column(Modifier.padding(horizontal = 20.dp)) { words() }
-                if (shotOpen) Spacer(Modifier.weight(1f))
                 Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp)) { ear() }
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { foot() }
             }
@@ -421,7 +422,7 @@ fun GuideScreen(
     } else Column(Modifier.fillMaxSize().background(tone.ground)) {
         header()
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (shotOpen) rise(Modifier.fillMaxSize()) else picture(Modifier.fillMaxSize())
+            picture(Modifier.fillMaxSize())
             val side = maxOf(24.dp, LocalSidePad.current + 10.dp)
             Column(Modifier.width((if (shotOpen) 440.dp else 376.dp) + side).fillMaxHeight().padding(start = side, top = 16.dp, bottom = 14.dp)) {
                 Column(Modifier.weight(1f).width(if (shotOpen) 420.dp else 352.dp).verticalScroll(rememberScrollState())) { words() }
@@ -434,7 +435,7 @@ fun GuideScreen(
                 horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp),
             ) { extra() }
         }
-    } }
+    }
     if (clipOpen && clipName != null) Box(Modifier.fillMaxSize().background(Color(0xF00D0F11)).press { clipOpen = false }, contentAlignment = Alignment.Center) {
         Clip(clipName, profile.model, 600f, 480f, true, (if (portrait) Modifier.fillMaxWidth() else Modifier.fillMaxHeight()).aspectRatio(600f / 480f))
         Txt(stringResource(R.string.brew_video_close), Modifier.align(Alignment.BottomEnd).padding(16.dp), size = 15.sp, weight = FontWeight.SemiBold, color = tone.ink, shadow = tone.shade)
@@ -528,7 +529,7 @@ internal fun Modifier.fadeEnd(): Modifier = graphicsLayer { compositingStrategy 
  * or the drink under the spouts when there is none; the basket, the lock and the jug are the same on all.
  */
 @Composable
-private fun Picture(vm: LuxeViewModel, pic: Pic, beat: Int, mine: Int, rec: Int?, d: Drink, fills: List<Float>, basket: Basket?, modifier: Modifier) {
+private fun Picture(vm: LuxeViewModel, pic: Pic, beat: Int, mine: Int, rec: Int?, d: Drink, fills: List<Float>, over: Boolean, stream: Boolean, basket: Basket?, modifier: Modifier) {
     val p = LocalMachineProfile.current
     val portrait = LocalPortrait.current
     val tone = Tone.now
@@ -541,10 +542,11 @@ private fun Picture(vm: LuxeViewModel, pic: Pic, beat: Int, mine: Int, rec: Int?
     val art = if (pic == Pic.GLASS || pic == Pic.BREW || (controls && !own)) null else pic.name.lowercase().replace("_", "")
     /** On a lying phone the words stand on the picture's left: it darkens (or pales) there. */
     val scrim = if (portrait) Modifier else Modifier.background(Brush.horizontalGradient(0f to tone.ground.copy(alpha = .95f), .14f to tone.ground.copy(alpha = .95f), .4f to tone.ground.copy(alpha = .66f), .58f to Color.Transparent))
-    Crossfade(if (photo != null && spot != null) "photo" else art ?: "stage", modifier, tween(450, easing = Out), label = "picture") { k ->
+    Crossfade(if (photo != null && spot != null) "photo" else art ?: (if (over && !portrait) "done" else "stage"), modifier, tween(450, easing = Out), label = "picture") { k ->
         when (k) {
             "photo" -> if (photo != null && spot != null) Box { GuidePhotoView(photo, spot, Modifier.fillMaxSize(), animate = !rememberCalm()); Box(Modifier.fillMaxSize().then(scrim)) }
-            "stage" -> Box { BrewScene(d, Spots.shot(portrait), Modifier.fillMaxSize(), fills); Box(Modifier.fillMaxSize().then(scrim)) }
+            "done" -> Box { BrewScene(d, Spots.done, Modifier.fillMaxSize(), fills); Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(.14f to tone.ground, .42f to tone.ground.copy(alpha = 0f)))) }
+            "stage" -> Box { BrewScene(d, Spots.shot(portrait), Modifier.fillMaxSize(), fills, stream); Box(Modifier.fillMaxSize().then(scrim)) }
             else -> BoxWithConstraints(Modifier.fillMaxSize()) {
                 PaintedStep(
                     k, beat, mine, rec,
@@ -617,7 +619,7 @@ private fun ShotWords(vm: LuxeViewModel, base: Drink, main: Double?, done: Boole
     val inside = !done && timed && main != null && main in lo..hi
     val ink by animateColorAsState(if (inside) tone.amber else tone.ink, tween(500), label = "inside")
     Row(verticalAlignment = Alignment.Bottom) {
-        val big = if (done) 92.sp else if (LocalPortrait.current) 144.sp else 136.sp
+        val big = if (done) 84.sp else if (LocalPortrait.current) 120.sp else 136.sp
         if (done) H(sec(v), big, Modifier.alignByBaseline(), color = ink, tabular = true, letterSpacing = (-.05).em, maxLines = 1, shadow = tone.shade)
         else Rolling(floor(v).toInt(), big, ink, Modifier.alignByBaseline())
         H(if (done) "s" else ".${floor(v * 10).toInt() % 10} s", if (done) 26.sp else 34.sp, Modifier.alignByBaseline().padding(start = 4.dp), color = tone.mute, tabular = true, maxLines = 1)

@@ -508,8 +508,8 @@ everything is still open.
   then Start), `screens/menubar.tsx` (Drinks, Beans, Care, Settings; stands on the dock, lies on a phone and shrinks to its signs on scroll),
   `screens/guide.tsx` + `guidesteps.ts` (one line of steps for the whole drink, basket to taste; replaces brew, recipe and timer), `shot.ts` (the live shot),
   `screens/painted.tsx` (the painted step pictures; another model gets Ninja's own photo of itself for the controls). Theme setting auto | light | dark. Old `brew|recipe|timer` links open the guide.
-  Since 2026-12-26 (second round): one glass everywhere (`DrinkGlass` = `CoffeeScene` bare; `StagedGlass` is gone), the timer is `ShotRise.kt` / `shotrise.ts`
-  (coffee rising over the whole screen), screens slide (`travel.ts` / `NavHost`). Change each pair together; details in `docs/redesign.md`.
+  Since 2026-12-26 (second round): one glass everywhere (`DrinkGlass` = `CoffeeScene` bare; `StagedGlass` is gone), during the shot the cup fills
+  beside a big number (coffee rising over the whole screen was rejected), screens slide (`travel.ts` / `NavHost`). Change each pair together; details in `docs/redesign.md`.
   Page scroll is `.scr`, not the window. Renders `npm run shots` (`SHOTS_SIZES=small,phone,tablet,desk,dock,iphone`).
 
 ## Read first

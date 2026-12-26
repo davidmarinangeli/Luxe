@@ -38,6 +38,7 @@ Painted, like the "Buy me a coffee" picture (owner, 2026-12-26: the 3D looked lo
   same glass (twin: `glassart.tsx` over `coffeescene.ts`). `StagedGlass` is gone. A new drink's glass slides in, its name and figures follow.
 - One portafilter in every step, drawn after the real parts: two-step body, short twin spouts, the clear funnel with tabs, and a basket in its own size (`basketsingle0`,
   `basket0`, `basketluxe0` in `painted.json`).
-- The shot fills the screen (`ShotRise.kt`, twin `shotrise.ts`): coffee rises with the seconds and should stop inside the amber window. Dark in both themes.
+- During the shot the cup under the spouts fills with the seconds: first drops at 3.4 s, full in the middle of the window. A big number beside it turns amber inside the window.
+  Rejected (owner, 2026-12-26): coffee rising over the whole screen. Nobody understood it, and nobody had asked for it.
 - Lying down, the first screen has a row of up to 14 drinks that scrolls, "All drinks" pinned at its end. The menu is dark graphite in the dark theme.
 - A screen opened comes in from the right and leaves that way; places of the menu only fade (`travel.ts` on the web, `NavHost` in `MainActivity`).
