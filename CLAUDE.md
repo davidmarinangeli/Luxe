@@ -510,6 +510,8 @@ everything is still open.
   `screens/painted.tsx` (the painted step pictures; another model gets Ninja's own photo of itself for the controls). Theme setting auto | light | dark. Old `brew|recipe|timer` links open the guide.
   Since 2026-12-26 (second round): one glass everywhere (`DrinkGlass` = `CoffeeScene` bare; `StagedGlass` is gone), during the shot the cup fills
   beside a big number (coffee rising over the whole screen was rejected), screens slide (`travel.ts` / `NavHost`). Change each pair together; details in `docs/redesign.md`.
+  Design audit 2026-12-26: a step's picture shows what its sentence names (`artsOf` / `picsOf`, same table; `hand` in the scene = the glass alone or a
+  steel jug pouring), the lock step's handle is 30 drawn frames (`Turning`), one way back per screen, amber only for "touch this" and "listening".
   Page scroll is `.scr`, not the window. Renders `npm run shots` (`SHOTS_SIZES=small,phone,tablet,desk,dock,iphone`).
 
 ## Read first

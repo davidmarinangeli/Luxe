@@ -1,5 +1,6 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.BackLink
 import com.luxe.companion.ui.components.Leave
 import com.luxe.companion.ui.components.LocalPortrait
 import com.luxe.companion.ui.components.NameH
@@ -7,6 +8,8 @@ import com.luxe.companion.ui.components.LocalMenuPad
 import com.luxe.companion.ui.components.Sides
 import com.luxe.companion.ui.components.Push
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.activity.compose.BackHandler
@@ -196,7 +199,7 @@ private fun Summary(
     val portrait = LocalPortrait.current
     Sides(leftWidth = 270.dp, gap = if (portrait) 12.dp else 16.dp, left = { box ->
         GlassPanel(d, null, if (portrait) box.height(270.dp) else box) {
-            Lab(stringResource(R.string.my_eyebrow_edit), color = c.acc)
+            Lab(stringResource(R.string.my_eyebrow_edit))
             H(d.name.ifBlank { stringResource(R.string.my_name_placeholder) }, 24.sp, maxLines = 2, minSize = 18.sp)
         }
     }, right = { box ->
@@ -325,15 +328,17 @@ private fun LayerPage(
         ) {
             if (!portrait) Spacer(Modifier.weight(1f))
             MyPage.entries.forEach { p ->
-                val label = (if (p.ordinal < page.ordinal) "✓ " else "${p.ordinal + 1} · ") + stringResource(p.res)
-                Pill(label, on = p == page) { onPage(p) }
+                // Upright the open step stays in view.
+                val into = remember { BringIntoViewRequester() }
+                if (p == page) LaunchedEffect(Unit) { into.bringIntoView() }
+                Pill(stringResource(p.res), modifier = Modifier.bringIntoViewRequester(into), on = p == page, icon = if (p.ordinal < page.ordinal) Icons.Check else null) { onPage(p) }
             }
             if (!portrait) Spacer(Modifier.weight(1f))
         }
         val actions: @Composable () -> Unit = {
                 if (page == MyPage.NAME) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (onBack != null) LinkAction(stringResource(R.string.my_back), arrow = false, onClick = onBack)
+                        if (onBack != null) BackLink(onBack)
                         val why = why(d)
                         if (why != null) DimReason(why, Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
                         Cta(stringResource(R.string.my_save), Modifier.width(if (portrait) 170.dp else 230.dp), enabled = why == null, onClick = onSave)

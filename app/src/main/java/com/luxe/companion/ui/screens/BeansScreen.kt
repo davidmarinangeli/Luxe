@@ -490,7 +490,6 @@ private fun AddItem(modifier: Modifier, onClick: () -> Unit) {
 
 @Composable
 private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>, canCancel: Boolean, startScan: Boolean = false, onSwitch: (BeanEdit) -> Unit, onDone: () -> Unit) {
-    if (canCancel) Leave(onDone)
     val c = LocalLuxe.current
     val focus = LocalFocusManager.current
     val today = LocalDate.now().toEpochDay()
@@ -517,6 +516,8 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
     var tempFromRoast by rememberSaveable { mutableStateOf(false) }
     val scanUi by vm.bagScan.collectAsState()
     var scanning by rememberSaveable { mutableStateOf(startScan) }
+    // One way back: out of the photo first, then out of the form.
+    if (scanning) Leave { scanning = false } else if (canCancel) Leave(onDone)
     DisposableEffect(Unit) { onDispose { vm.clearBagScan() } }
     // A label read: its fields go in (the owner just asked for it); a name already typed on an edit stays.
     LaunchedEffect(scanUi?.seq, scanUi?.scan) {
@@ -574,11 +575,12 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (withMeta) {
-                // Header: title, the bag's photo (or its drawn badge) and "Scan the bag".
+                // Header: title, the bag's photo (or its drawn badge) and "Scan the bag"; upright the title has its own line.
+                if (portrait) H(title, 24.sp, maxLines = 1)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Lab(title, Modifier.weight(1f), color = c.acc, maxLines = 2)
+                    if (!portrait) H(title, 18.sp, Modifier.weight(1f), maxLines = 2)
                     BagThumb(photo, RoastLevel.of(level), 38.dp, 46.dp)
-                    ScanBagButton(vm, hasPhoto = photo != null) { focus.clearFocus(); scanning = true }
+                    ScanBagButton(vm, hasPhoto = photo != null, if (portrait) Modifier.weight(1f) else Modifier) { focus.clearFocus(); scanning = true }
                 }
                 val status = scanStatus(scanUi)
                 if (status != null) {
@@ -618,7 +620,7 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
                     Spacer(Modifier.height(if (portrait) 4.dp else 18.dp))
                 }
             } else {
-                Lab(title, color = c.acc, maxLines = 2)
+                H(title, 20.sp, maxLines = 2, minSize = 16.sp)
                 if (e is BeanEdit.Switch) {
                     H(e.bean.name, 26.sp, maxLines = 2)
                     Txt(stringResource(R.string.ed_switch_body), size = 16.sp, color = c.soft, lineHeight = 22.sp)
@@ -663,8 +665,7 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { delete() }
             } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 delete()
-                Spacer(Modifier.weight(.01f))
-                cancel(Modifier); saveIt(Modifier.widthIn(min = 96.dp, max = 220.dp).weight(1.6f, fill = false))
+                cancel(Modifier); saveIt(Modifier.weight(1f))
             }
         }
     }
@@ -755,9 +756,10 @@ private fun NameInput(value: String, onChange: (String) -> Unit, onDone: () -> U
 @Composable
 private fun RoastPicker(roast: Long, known: Boolean, today: Long, onShift: (Long) -> Unit, onToggleUnknown: () -> Unit) {
     val c = LocalLuxe.current
+    val none: @Composable (Modifier) -> Unit = { m -> Pill(stringResource(R.string.ed_roast_none), modifier = m, on = !known, icon = if (known) null else Icons.Check, onClick = onToggleUnknown) }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         RoundButton("−", stringResource(R.string.ed_day_back), repeat = true) { onShift(-1) }
-        Column(Modifier.width(118.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.width(if (LocalPortrait.current) 118.dp else 92.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             H(if (known) roastLabel(roast, LocalAppLocale.current) else "—", 24.sp, maxLines = 1, color = if (known) c.ink else c.mute)
             val ago = (today - roast).toInt()
             Txt(
@@ -770,8 +772,9 @@ private fun RoastPicker(roast: Long, known: Boolean, today: Long, onShift: (Long
             )
         }
         RoundButton("+", stringResource(R.string.ed_day_fwd), repeat = true) { onShift(1) }
+        if (!LocalPortrait.current) none(Modifier)
     }
-    Pill(stringResource(R.string.ed_roast_none), modifier = Modifier.padding(top = 8.dp), on = !known, icon = if (known) null else Icons.Check, onClick = onToggleUnknown)
+    if (LocalPortrait.current) none(Modifier.padding(top = 8.dp))
 }
 
 @Composable

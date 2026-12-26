@@ -190,7 +190,7 @@ fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}, startHelp: String? =
             box.glass(24.dp).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
         ) {
             CardHead(stringResource(R.string.care_menu), Modifier.height(36.dp)) {
-                RoundIcon(Icons.Help, stringResource(R.string.care_help), size = 36.dp, tint = c.acc) { help = "menu" }
+                RoundIcon(Icons.Help, stringResource(R.string.care_help), size = 36.dp) { help = "menu" }
             }
             val menuHint = when {
                 profile.model == MachineModel.ES301 -> R.string.care_menu_hint_es301

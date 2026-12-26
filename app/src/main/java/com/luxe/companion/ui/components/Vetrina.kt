@@ -402,11 +402,11 @@ fun NoteCard(text: String, modifier: Modifier = Modifier, inline: Boolean = fals
 fun NumberDisc(n: String, size: Dp = 38.dp, done: Boolean = false) {
     val c = LocalLuxe.current
     Box(
-        Modifier.size(size).clip(CircleShape).background(if (done) c.hover else c.fill),
+        Modifier.size(size).clip(CircleShape).border(1.5.dp, if (done) c.line else c.mute, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         if (done) LuxeIcon(Icons.Check, size * .5f, c.acc)
-        else H(n, (size.value * .45f).sp, color = c.onFill, maxLines = 1, tabular = true)
+        else H(n, (size.value * .45f).sp, color = c.ink, maxLines = 1, tabular = true)
     }
 }
 

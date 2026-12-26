@@ -81,7 +81,7 @@ export function Guide({ d, p, start = 0, shotId, go, onBusy }: { d: Drink; p: Pr
   // The cup fills from the first drops to the middle of the window the shot should end in.
   const full = live.band ?? M_BAND;
   const q = shot ? 1 : !running || live.main == null ? 0 : Math.min(1, Math.max(0, live.main - DRIPS) / ((full[0] + full[1]) / 2 - DRIPS));
-  const fills = pours.map((st, k) => (i > st ? 1 : i === st && st === brewAt ? layerFill(k, pours, st, q) : 0));
+  const fills = pours.map((st, k) => (i > st ? 1 : i === st && st === brewAt ? layerFill(k, pours, st, q) : i === st && /cup|pour/.test(s?.beats[beat]?.art ?? '') ? 1 : 0));
   const model = get('machine.model') || 'es601';
   const video = s && STEP_NO[s.key] ? brewClip(model, STEP_NO[s.key]!) : null;
   const text = (b: { text: string }, k: number) => (s?.key === 'brew' && k === beats - 1 && live.ear !== 'listening' ? t('gb_brew_2_hand') : b.text).replace(/(\d) (g|ml|s)\b/g, '$1\u00a0$2');
@@ -109,7 +109,7 @@ export function Guide({ d, p, start = 0, shotId, go, onBusy }: { d: Drink; p: Pr
               </div>
             </section>
           )}
-          <div class="g2-extra">
+          <div class={`g2-extra ${s.key === 'select' ? 'under' : ''}`}>
             {i === 0 ? <><MissingBar d={d} />{d.kind === 'recipe' ? <Source d={d} go={go} guest={guest} /> : null}</> : null}
             {canSingle && (i === 0 || s.key === 'basket') && !guest ? <Size d={d} single={single} /> : null}
             {s.key === 'grind' && base ? <GrindWindow base={base} p={p} guest={guest} /> : null}
@@ -178,7 +178,7 @@ function Crumbs({ d, steps, i, dock, onPick, onClose, running, taste, canTaste }
   );
 }
 
-const SPOT: Partial<Record<Art, number>> = { wheel: 2, panel: 2, tamp: 3, lock: 4, select: 5 };
+const SPOT: Partial<Record<Art, number>> = { wheel: 2, panel: 2, tamp: 3, lock: 4, select: 5, dots: 5, start: 6 };
 /**
  * What to touch, painted. The panel is the ES601's, so another model gets Ninja's photo of itself where the controls
  * matter, or the drink under the spouts when there is none; the basket, the lock and the jug are the same on all.
@@ -186,9 +186,10 @@ const SPOT: Partial<Record<Art, number>> = { wheel: 2, panel: 2, tamp: 3, lock: 
 function Picture({ art: a, model, p, d, fills, done, stream, beat, mine, rec, basket }: { art: Art; model: string; p: Profile; d: Drink; fills: number[]; done: boolean; stream: boolean; beat: number; mine: number; rec: number | null; basket?: string }) {
   const o = useDock() ? 'l' : 'p';
   const own = model === 'es601', dark = useDark();
-  const controls = a === 'wheel' || a === 'panel' || a === 'select' || a === 'froth' || a === 'frothgo' || (a === 'tamp' && p.integratedTamper);
+  const controls = a === 'wheel' || a === 'panel' || a === 'select' || a === 'froth' || a === 'frothgo' || a === 'size' || a === 'dots' || a === 'start' || (a === 'tamp' && p.integratedTamper);
   const stage = <div class="g2-pic" key={done ? 'done' : 'stage'}><BrewScene d={d} dark={dark} spot={done && o === 'l' ? doneSpot : shotSpot(o === 'l')} live={{ fills, flow: stream }} /></div>;
   if (a === 'glass' || a === 'brew') return stage;
+  if (a === 'cup' || a === 'pour') return <div class="g2-pic" key={a}><BrewScene d={d} dark={dark} hand={a === 'pour' ? 'jug' : 'glass'} spot={shotSpot(o === 'l')} live={{ fills, flow: false }} /></div>;
   if (controls && !own) {
     const spot = SPOT[a] ? brewSpot(model, SPOT[a]!) : null;
     return spot ? <div class="g2-pic g2-photo" key={a}><GuidePhoto spot={spot} url={spot.url} /></div> : stage;

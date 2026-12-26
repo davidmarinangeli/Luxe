@@ -457,8 +457,8 @@ private fun AiDockTab(vm: LuxeViewModel, s: Map<String, String>, onRerunOnboardi
             Modifier.fillMaxWidth().glass(18.dp).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Txt(stringResource(R.string.set_ai_key), size = 16.sp, weight = FontWeight.SemiBold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Txt(stringResource(R.string.set_ai_key), Modifier.weight(1f), size = 16.sp, weight = FontWeight.SemiBold)
                 Txt(
                     testStatus ?: stringResource(if (savedKey != null) R.string.set_ai_key_set else R.string.set_ai_key_unset),
                     size = 13.sp,
@@ -640,7 +640,7 @@ private fun GuestTab(vm: LuxeViewModel, s: Map<String, String>) {
         Column(Modifier.fillMaxWidth().glass(18.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Txt(stringResource(R.string.guest_drinks), size = 15.sp, weight = FontWeight.SemiBold)
-                Txt(stringResource(R.string.guest_drinks_count, allowed.size), size = 13.sp, color = c.acc)
+                Txt(stringResource(R.string.guest_drinks_count, allowed.size), size = 13.sp, color = c.mute)
             }
             androidx.compose.foundation.layout.FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),

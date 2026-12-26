@@ -312,7 +312,7 @@ em { font-style: normal; color: var(--acc); font-weight: 600; }
   .coach-left { overflow: auto; }
   .coach-right { min-height: 0; height: 100%; }
   .coach-right .scroll { flex: 1; min-height: 0; overflow: auto; }
-  .log-row { grid-template-columns: 52px minmax(160px, 1fr) 96px 96px 96px auto; }
+  .log-row { grid-template-columns: 52px minmax(140px, 1fr) 88px 84px 96px 142px; }
 }
 @container (min-width: 640px) and (orientation: landscape) {
   .usual .tile { padding: 12px 14px 14px; }
@@ -371,7 +371,7 @@ em { font-style: normal; color: var(--acc); font-weight: 600; }
 .roast-val { width: 112px; display: flex; flex-direction: column; align-items: center; }
 .roast-val b { font-size: 24px; }
 .edit-actions { display: flex; align-items: center; gap: 10px; }
-.edit-actions .cta-ring { flex: 0 1 220px; min-width: 150px; }
+.edit-actions .cta-ring { flex: 1 1 96px; min-width: 96px; }
 .edit-actions .ghost-btn { flex-shrink: 0; }
 .link-action.del { gap: 8px; font-size: 14px; }
 .link-action.del.armed { color: var(--acc); }
@@ -476,7 +476,7 @@ em { font-style: normal; color: var(--acc); font-weight: 600; }
 .kind-chip { height: 40px; padding: 0 16px; border-radius: 20px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; flex-shrink: 0; font-size: 15px; font-weight: 600; color: var(--ink); border: 1px solid var(--glass-bd); background: var(--glass); box-shadow: var(--glass-sh); }
 .kind-chip b { font: 700 14px 'Plus Jakarta Sans', sans-serif; color: var(--mute); font-variant-numeric: tabular-nums; }
 .kind-chip.on { background: var(--inv); border-color: var(--inv); color: var(--on-inv); }
-.kind-chip.on b { color: var(--acc); }
+.kind-chip.on b { color: inherit; opacity: .62; }
 
 /* Sub-screens with a round back button (Unlock, Inventory) */
 .sub-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -992,8 +992,7 @@ html:not(.light) .sup.snow.wide { --s-ink: #f2efea; --s-soft: #d3d8dc; }
 .menu-switch { flex: 1; align-self: auto; }
 .menu-switch button { flex: 1; min-height: 40px; padding: 0 14px; white-space: nowrap; }
 .menu-switch b { font: 700 14px 'Plus Jakarta Sans', sans-serif; color: var(--mute); margin-left: 4px; font-variant-numeric: tabular-nums; }
-.menu-switch .on b { color: var(--acc); }
-.light .menu-switch .on b, .light .kind-chip.on b { color: var(--fill); }
+.menu-switch .on b { color: inherit; opacity: .62; }
 .menu-inv { width: 48px; height: 48px; color: var(--ink); flex: none; }
 .menu-bar .kind-chips { flex: 1 0 100%; min-width: 0; }
 .menu-shelf { display: flex; flex-direction: column; gap: 18px; }

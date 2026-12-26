@@ -10,7 +10,7 @@ export const noCoffee = (d: Drink) => d.kind === 'froth' || d.id === 'hot_water'
 
 export interface Spot { x: number; y: number; unit: number }
 
-export function BrewScene({ d, dark, spot, live }: { d: Drink; dark: boolean; spot: (w: number, h: number) => Spot; live?: { fills: number[]; flow: boolean } }) {
+export function BrewScene({ d, dark, spot, live, hand }: { d: Drink; dark: boolean; hand?: 'glass' | 'jug'; spot: (w: number, h: number) => Spot; live?: { fills: number[]; flow: boolean } }) {
   const box = useRef<HTMLDivElement>(null), back = useRef<HTMLCanvasElement>(null), front = useRef<HTMLCanvasElement>(null);
   const now = useRef(live); now.current = live;
   useLayoutEffect(() => {
@@ -20,7 +20,7 @@ export function BrewScene({ d, dark, spot, live }: { d: Drink; dark: boolean; sp
       scene?.stop(); w = el.clientWidth; h = el.clientHeight; if (!w || !h) return;
       const spec = glassOf(d), v = vesselOf(spec), at = spot(w, h), gh = at.unit * v.h;
       const drink: SceneDrink = { ratio: v.ratio, round: v.round, hot: spec.hot, brown: !noCoffee(d), layers: spec.layers, tops: spec.toppings };
-      scene = mountCoffeeScene({ back: back.current!, front: front.current!, w, h, dark, snow: false, drink, live: now.current ? () => now.current! : undefined,
+      scene = mountCoffeeScene({ back: back.current!, front: front.current!, w, h, dark, snow: false, drink, hand, live: now.current ? () => now.current! : undefined,
         geo: { cup: { x: at.x, y: at.y, h: gh }, unit: at.unit, spoutY: at.y - Math.max(at.unit * 1.42, gh + at.unit * .3), ground: at.y - at.unit * .22 } });
       if (calm.matches) scene.still(); else scene.start();
     };
@@ -28,7 +28,7 @@ export function BrewScene({ d, dark, spot, live }: { d: Drink; dark: boolean; sp
     const seen = new ResizeObserver(() => { if (el.clientWidth !== w || el.clientHeight !== h) build(); });
     seen.observe(el);
     return () => { seen.disconnect(); scene?.stop(); };
-  }, [d.id, dark]);
+  }, [d.id, dark, hand]);
   return <div class="brewscene" ref={box} aria-hidden="true"><canvas ref={back} /><canvas ref={front} /></div>;
 }
 
@@ -42,4 +42,4 @@ export const shotSpot = (dock: boolean) => (w: number, h: number): Spot => dock
   ? { x: w * .72, y: h * .84, unit: h * .29 }
   : { x: w * .5, y: h * .82, unit: Math.min(h * .27, w * .36) };
 /** Once the shot is over the dock has the yield card at the right: the cup stands between it and the words. */
-export const doneSpot = (w: number, h: number): Spot => ({ x: w * .5, y: h * .84, unit: h * .27 });
+export const doneSpot = (w: number, h: number): Spot => ({ x: w * .535, y: h * .84, unit: h * .27 });

@@ -184,7 +184,7 @@ fun beanDay(bean: BeanEntity): Int? =
     if (!bean.roastKnown) null
     else ChronoUnit.DAYS.between(LocalDate.ofEpochDay(bean.roastEpochDay), LocalDate.now()).toInt().coerceAtLeast(0)
 
-fun roastLabel(epochDay: Long, locale: Locale = Locale.getDefault()): String =
+fun roastLabel(epochDay: Long, locale: Locale = numberLocale): String =
     LocalDate.ofEpochDay(epochDay).format(DateTimeFormatter.ofPattern("d MMM", locale))
 
 /** Freshness ring: the share of the accepted window already used, amber on the track. */
@@ -416,7 +416,7 @@ internal fun savedStrength(settings: Map<String, String>, d: Drink): Strength =
 @Composable
 fun tileSpec(d: Drink, strength: Strength = d.defaultStrength): AnnotatedString {
     val c = LocalLuxe.current
-    val amber = SpanStyle(color = c.acc, fontWeight = FontWeight.Bold)
+    val amber = SpanStyle(color = c.ink, fontWeight = FontWeight.Bold)
     val out = d.outputFor(strength)
     val showDots = strength != d.defaultStrength && (d.kind == DrinkKind.ESPRESSO || d.kind == DrinkKind.AMERICANO)
     return when (d.kind) {

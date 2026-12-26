@@ -12,7 +12,7 @@ import { SIGNATURE, isLinked } from '../linked';
 import { Signature } from './link';
 import { QrSvg } from './guest';
 import { baseMilk, espressoBase, recipeSteps } from '../steps';
-import { BackNext, Cta, Ghost, Icon, Lab, LinkAction, RoundButton, useDock } from '../ui';
+import { BackLink, BackNext, Cta, Ghost, Icon, Lab, LinkAction, RoundButton, useDock } from '../ui';
 import type { Go } from '../nav';
 
 const PAGES = ['my_step_coffee', 'my_step_milk', 'my_step_glass', 'my_step_top', 'my_step_name'];
@@ -56,7 +56,7 @@ export function MyDrinkEditor({ p, id, page: startPage, go }: { p: Profile; id?:
           </div>
           {last ? (
             <div class="mine-actions">
-              <LinkAction back label={t('my_back')} onClick={() => setPage(page - 1)} />
+              <BackLink label={t('my_back')} onClick={() => setPage(page - 1)} />
               {w ? <span class="mine-why">{t(w)}</span> : <span class="grow" />}
               <Cta label={t('my_save')} disabled={!!w} onClick={save} />
             </div>

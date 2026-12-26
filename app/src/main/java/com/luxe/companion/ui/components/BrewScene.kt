@@ -56,7 +56,7 @@ object Spots {
     fun home(portrait: Boolean) = { w: Float, h: Float -> if (portrait) Spot(w * .5f, min(290f, h * .39f), min(100f, w * .265f)) else Spot((w + min(w * .55f, 454f)) / 2, h * .655f, h * .275f) }
     fun shot(portrait: Boolean) = { w: Float, h: Float -> if (portrait) Spot(w * .5f, h * .82f, min(h * .27f, w * .36f)) else Spot(w * .72f, h * .84f, h * .29f) }
     /** Once the shot is over the dock has the yield card at the right: the cup stands between it and the words. */
-    val done = { w: Float, h: Float -> Spot(w * .5f, h * .84f, h * .27f) }
+    val done = { w: Float, h: Float -> Spot(w * .535f, h * .84f, h * .27f) }
     fun taste(portrait: Boolean) = if (portrait) { w: Float, h: Float -> Spot(w * .5f, h * .56f, min(h * .19f, w * .36f)) } else shot(false)
 }
 
@@ -66,7 +66,7 @@ object Spots {
  * once. The web's twin is web/src/screens/brewscene.tsx.
  */
 @Composable
-fun BrewScene(d: Drink, spot: (Float, Float) -> Spot, modifier: Modifier = Modifier, fills: List<Float>? = null, flow: Boolean = false) {
+fun BrewScene(d: Drink, spot: (Float, Float) -> Spot, modifier: Modifier = Modifier, fills: List<Float>? = null, flow: Boolean = false, hand: CoffeeScene.Hand? = null) {
     val dark = !LocalLuxe.current.isLight
     val calm = rememberCalm()
     val awake = LocalAwake.current
@@ -77,9 +77,9 @@ fun BrewScene(d: Drink, spot: (Float, Float) -> Spot, modifier: Modifier = Modif
         val w = maxWidth.value
         val h = maxHeight.value
         // Off the main thread: the machine and the light behind it are painted once.
-        val scene by produceState<CoffeeScene?>(null, w, h, density, dark, d.id, d.mine, live) {
+        val scene by produceState<CoffeeScene?>(null, w, h, density, dark, d.id, d.mine, live, hand) {
             value = withContext(Dispatchers.Default) {
-                CoffeeScene(w, h, density, dark, snow = false, spot = spot(w, h), drink = sceneDrink(d), live = if (live) ({ now ?: SceneLive(emptyList(), false) }) else null)
+                CoffeeScene(w, h, density, dark, snow = false, spot = spot(w, h), drink = sceneDrink(d), live = if (live) ({ now ?: SceneLive(emptyList(), false) }) else null, hand = hand)
             }.apply { if (calm) still() }
         }
         val shown by animateFloatAsState(if (scene != null) 1f else 0f, tween(300), label = "scene")

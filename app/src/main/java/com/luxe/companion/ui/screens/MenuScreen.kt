@@ -1,6 +1,7 @@
 package com.luxe.companion.ui.screens
 
 import com.luxe.companion.ui.components.RoundLeave
+import com.luxe.companion.ui.components.Tone
 import com.luxe.companion.ui.components.LocalPortrait
 import com.luxe.companion.ui.components.LocalMenuPad
 import androidx.compose.foundation.layout.widthIn
@@ -36,6 +37,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -294,7 +296,7 @@ private fun ModeButton(label: String, count: Int, on: Boolean, onClick: () -> Un
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Txt(label, size = 14.sp, weight = if (on) FontWeight.Bold else FontWeight.SemiBold, color = if (on) c.onInv else c.soft, maxLines = 1)
-        H(count.toString(), 14.sp, color = if (on) c.fill else c.mute, tabular = true, maxLines = 1)
+        H(count.toString(), 14.sp, color = if (on) c.onInv.copy(alpha = .62f) else c.mute, tabular = true, maxLines = 1)
     }
 }
 
@@ -351,7 +353,7 @@ internal fun MissingBar(vm: LuxeViewModel, drink: Drink, settings: Map<String, S
     val text = needsText(missing)
     if (text == null || Guest.isOn(settings)) return
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.chip).border(1.dp, c.line, RoundedCornerShape(16.dp))
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tone.now.pill.copy(alpha = .94f)).border(1.dp, c.line, RoundedCornerShape(16.dp))
             .padding(start = 16.dp, end = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -378,7 +380,7 @@ private fun KindChip(label: String, count: Int, on: Boolean, news: Boolean = fal
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Txt(label, size = 15.sp, weight = FontWeight.SemiBold, color = if (on) c.onInv else c.ink, maxLines = 1)
-        H(count.toString(), 14.sp, color = if (on) c.fill else c.mute, tabular = true, maxLines = 1)
+        H(count.toString(), 14.sp, color = if (on) c.onInv.copy(alpha = .62f) else c.mute, tabular = true, maxLines = 1)
         if (news) com.luxe.companion.ui.components.NewsDot()
     }
 }
@@ -413,7 +415,7 @@ fun UnlockScreen(vm: LuxeViewModel, onBack: () -> Unit, onInventory: () -> Unit)
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.size(52.dp).clip(CircleShape).background(c.chip), contentAlignment = Alignment.Center) {
-                        H("+${ds.size}", 18.sp, color = c.acc, tabular = true, maxLines = 1)
+                        H("+${ds.size}", 18.sp, color = c.soft, tabular = true, maxLines = 1)
                     }
                     Column(Modifier.weight(1f)) {
                         H(stringResource(ing.nameRes), 20.sp, maxLines = 1, minSize = 15.sp)
@@ -455,10 +457,10 @@ fun InventoryScreen(vm: LuxeViewModel, onBack: () -> Unit, onBeans: () -> Unit) 
             val day = bean?.let { beanDay(it) }
             FreshRing(if (day == null) 0f else day.toFloat() / BrewPrefs.BEAN_OK_DAYS, 30.dp)
             Column(Modifier.weight(1f)) {
+                // The ring says how old it is: the name has the line to itself.
                 Lab(stringResource(R.string.inv_bean))
                 Txt(
-                    listOfNotNull(bean?.name ?: stringResource(R.string.bean_none), day?.let { stringResource(R.string.bean_day_of, it, BrewPrefs.BEAN_OK_DAYS) })
-                        .joinToString(" · "),
+                    bean?.name ?: stringResource(R.string.bean_none),
                     size = 14.sp, weight = FontWeight.SemiBold, maxLines = 1, minSize = 12.sp,
                 )
             }
@@ -467,12 +469,12 @@ fun InventoryScreen(vm: LuxeViewModel, onBack: () -> Unit, onBeans: () -> Unit) 
     }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
                 BackButton(onBack)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    H(stringResource(R.string.inv_title), 26.sp, maxLines = 1)
-                    Txt(stringResource(R.string.inv_sub), size = 14.sp, lineHeight = 17.sp, color = c.mute, maxLines = 2, minSize = 12.sp)
+                    H(stringResource(R.string.inv_title), if (portrait) 24.sp else 22.sp, maxLines = 1)
+                    Txt(stringResource(R.string.inv_sub), size = 14.sp, lineHeight = 16.sp, color = c.mute, maxLines = 2)
                 }
                 if (!portrait) coffee(Modifier.width(300.dp))
             }

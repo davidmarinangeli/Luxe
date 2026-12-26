@@ -55,7 +55,6 @@ private fun roomColour(name: String, dark: Boolean): Int = when (name) {
     else -> error("colour $name")
 }.toInt()
 
-private val Turn = CubicBezierEasing(.5f, 0f, .2f, 1f)
 private val Push = CubicBezierEasing(.4f, 0f, .2f, 1f)
 
 /** Where a moving part is [t] seconds in: shift, width (around x = 250), height (around y = 246) and how solid it is. The same keyframes as in look.css. */
@@ -75,15 +74,17 @@ private fun pose(move: String, t: Float, dy: Float): Pose = when (move) {
     "pw-set" -> Pose(dy = 96 * (1 - round(t, 3.4f, 0f, .5f)), alpha = round(t, 3.4f, 0f, .14f))
     "pw-low" -> Pose(dy = 44f)
     "pw-seat" -> Pose(dy = 44 * (1 - round(t, 3.4f, 0f, .22f)))
-    "pw-cap" -> round(t, 3.4f, .24f, .66f, Turn).let { Pose(dx = -226 * (1 - it), dy = 20 * (1 - it), sx = .1f + .9f * it) }
-    "pw-shaft" -> Pose(sx = 1 - .95f * round(t, 3.4f, .24f, .66f, Turn))
     "ring" -> (t / 1.1f % 2f).let { Pose(alpha = .45f + .55f * androidx.compose.animation.core.FastOutSlowInEasing.transform(if (it < 1) it else 2 - it)) }
     "up" -> Pose(dy = dy)
-    else -> Pose()
+    else -> if (move.startsWith(TURN)) Pose(alpha = if (move.drop(TURN.length).toInt() == ((t % 3.4f / 3.4f - .24f) / .42f * TURNS).toInt().coerceIn(0, TURNS - 1)) 1f else 0f) else Pose()
 }
 
+/** The handle turning towards you is [TURNS] frames, one shown at a time (Turning in painted.tsx). */
+private const val TURN = "pw-turn"
+private const val TURNS = 30
+
 /** Moving parts seen standing still when animations are off, and in screenshots. */
-private fun settled(move: String, dy: Float): Pose = when (move) { "pw-low", "up" -> pose(move, 0f, dy); "pw-fit" -> Pose(dy = -92f); "pw-shaft" -> Pose(sx = .05f); else -> Pose() }
+private fun settled(move: String, dy: Float): Pose = when (move) { "pw-low", "up" -> pose(move, 0f, dy); "pw-fit" -> Pose(dy = -92f); else -> Pose(alpha = if (move.startsWith(TURN) && move != "$TURN${TURNS - 1}") 0f else 1f) }
 
 /**
  * One painted picture of the guide, read from assets/painted.json. The drawings live in web/src/screens/painted.tsx and
@@ -228,7 +229,7 @@ internal class Painting(private val low: RectF, private val wide: RectF, private
 }
 
 /** The painted pictures by name, and how many sentences have one of their own. */
-internal val PAINTED = mapOf("wheel" to 1, "panel" to 1, "select" to 2, "froth" to 1, "frothgo" to 1, "basket" to 3, "basketsingle" to 1, "basketluxe" to 1, "tamp" to 3, "lock" to 2, "jug" to 1)
+internal val PAINTED = mapOf("wheel" to 1, "panel" to 1, "select" to 2, "froth" to 1, "frothgo" to 1, "size" to 1, "dots" to 1, "start" to 1, "basket" to 3, "basketsingle" to 1, "basketluxe" to 1, "tamp" to 3, "lock" to 2, "jug" to 1)
 
 /**
  * What to touch, painted with the light and metal of the brew scene. [art] follows the lit sentence ([beat]); [mine] and [rec]
@@ -247,7 +248,8 @@ fun PaintedStep(art: String, beat: Int, mine: Int, rec: Int?, modifier: Modifier
         val h = (maxHeight.value * density).roundToInt()
         // The basket to fit is drawn in its own size; once in, all three look the same.
         val own = if (art == "basket" && beat == 0) when (basket) { Basket.SINGLE -> "single"; Basket.LUXE -> "luxe"; else -> "" } else ""
-        val name = art + own + beat.coerceAtMost((PAINTED[art] ?: 1) - 1)
+        // The same picture as the lock step's second sentence.
+        val name = if (art == "turn") "lock1" else art + own + beat.coerceAtMost((PAINTED[art] ?: 1) - 1)
         val ready by produceState<Pair<Painting, android.graphics.Bitmap>?>(null, name, w, h, dark, mine, rec) {
             value = withContext(Dispatchers.Default) {
                 val p = Painting.load(ctx, name, dark)

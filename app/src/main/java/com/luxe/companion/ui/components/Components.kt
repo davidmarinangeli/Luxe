@@ -396,6 +396,10 @@ fun Cta(
     }
 }
 
+/** One step back inside a guide or an editor: the same round arrow as in the brew guide. */
+@Composable
+fun BackLink(onBack: () -> Unit) = RoundLeave(onBack, label = androidx.compose.ui.res.stringResource(com.luxe.companion.R.string.brew_back))
+
 /**
  * The step guides' bottom row (brew guide, recipes): "← Indietro" as a quiet grey link, then the main action
  * filling the rest of the row. Without a way back the action takes the whole row, so it never floats
@@ -409,19 +413,7 @@ fun BackNext(next: String, onBack: (() -> Unit)?, onNext: () -> Unit, modifier: 
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (onBack != null) {
-            Row(
-                Modifier.press(onClick = onBack).height(44.dp).padding(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                LuxeIcon(Icons.Back, 16.dp, c.mute)
-                Txt(
-                    androidx.compose.ui.res.stringResource(com.luxe.companion.R.string.brew_back),
-                    size = 15.sp, weight = FontWeight.SemiBold, color = c.mute, maxLines = 1,
-                )
-            }
-        }
+        if (onBack != null) BackLink(onBack)
         Cta(next, Modifier.weight(1f), height = 52.dp, onClick = onNext)
     }
 }

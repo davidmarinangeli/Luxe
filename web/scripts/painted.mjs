@@ -47,8 +47,8 @@ function walk(node, inh, out) {
     const now = { ...inh, opacity: inh.opacity * Number(p.opacity ?? 1) };
     for (const k of INHERIT) if (p[k] != null) now[k] = p[k];
     if (type === 'g') {
-      const move = p.class || (p.style ? 'up' : '');
-      const dy = p.style ? Number(p.style.transform.match(/-?[\d.]+/)[0]) : undefined;
+      const move = p.class || (p.style?.transform ? 'up' : '');
+      const dy = p.style?.transform ? Number(p.style.transform.match(/-?[\d.]+/)[0]) : undefined;
       if (move || p['clip-path']) { const kids = []; walk(p.children, now, kids); out.push({ t: 'g', c: move || undefined, dy, clip: p['clip-path'] ? clips[p['clip-path'].slice(5, -1)] : undefined, k: kids }); } else walk(p.children, now, out);
       continue;
     }
@@ -66,7 +66,7 @@ function walk(node, inh, out) {
   }
 }
 
-const pics = {}, BEATS = { wheel: 1, panel: 1, select: 2, froth: 1, frothgo: 1, basket: 3, tamp: 3, lock: 2, jug: 1 };
+const pics = {}, BEATS = { wheel: 1, panel: 1, select: 2, froth: 1, frothgo: 1, size: 1, dots: 1, start: 1, basket: 3, tamp: 3, lock: 2, jug: 1 };
 grads = {};
 // Each basket has its own size while it is being fitted.
 const ALL = [...Object.entries(BEATS).flatMap(([art, n]) => Array.from({ length: n }, (_, beat) => [`${art}${beat}`, art, beat])), ['basketsingle0', 'basket', 0, 'single'], ['basketluxe0', 'basket', 0, 'luxe']];

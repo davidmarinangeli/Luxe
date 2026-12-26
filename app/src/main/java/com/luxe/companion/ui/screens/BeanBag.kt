@@ -239,7 +239,6 @@ internal fun BagPhotoPanel(vm: LuxeViewModel, onClose: () -> Unit) {
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.height(52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            BackButton(onClose)
             H(stringResource(R.string.scan_bag), 24.sp, maxLines = 1, minSize = 18.sp)
         }
         val portrait = LocalPortrait.current

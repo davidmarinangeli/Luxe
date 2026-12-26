@@ -173,6 +173,7 @@ abstract class AllScreensShots {
             // Mic granted, as on a set-up dock: no "Enable microphone" prompts in the renders.
             androidx.compose.runtime.CompositionLocalProvider(
                 com.luxe.companion.ui.theme.LocalMicGranted provides true,
+                com.luxe.companion.ui.theme.LocalAppLocale provides com.luxe.companion.ui.theme.appLocaleFor(System.getProperty("luxe.lang") ?: "en").also { com.luxe.companion.ui.theme.numberLocale = it },
                 com.luxe.companion.ui.theme.LocalMachineProfile provides com.luxe.companion.data.machine.MachineProfile(
                     when {
                         mini != null -> com.luxe.companion.data.machine.MachineModel.of("es" + mini.groupValues[1])

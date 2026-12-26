@@ -27,15 +27,15 @@ const Defs = () => (
   </defs>
 );
 
-/** Turned metal seen from the front: a disc whose light fans out from its middle. */
-function Turned({ x, y, r }: { x: number; y: number; r: number }) {
-  const fans = [20, 75, 130, 200, 255, 310];
+/** Turned metal seen from the front: a disc whose light fans out from its middle. [k]: how far it has turned towards you, 1 facing you. */
+function Turned({ x, y, r, k = 1 }: { x: number; y: number; r: number; k?: number }) {
+  const fans = [20, 75, 130, 200, 255, 310], disc = (q: number, p: object) => (k === 1 ? <circle cx={x} cy={y} r={q} {...p} /> : <ellipse cx={x} cy={y} rx={q * k} ry={q} {...p} />);
   return (
     <g>
-      <circle cx={x} cy={y} r={r + 1.5} fill="#2c3236" /><circle cx={x} cy={y} r={r} fill="#b3bbc0" />
-      {fans.map((a, k) => { const p = (d: number) => `${x + Math.cos((a + d) * Math.PI / 180) * r} ${y + Math.sin((a + d) * Math.PI / 180) * r}`; return [22, 15, 8].map((w) => <path d={`M${x} ${y}L${p(-w)}A${r} ${r} 0 0 1 ${p(w)}Z`} fill={k % 2 ? '#fff' : '#69727a'} opacity={k % 2 ? .24 : .15} />); })}
-      {r > 30 ? [.35, .5, .65, .8, .92].map((k) => <circle cx={x} cy={y} r={r * k} fill="none" stroke="#4a5258" stroke-opacity=".22" />) : null}
-      <circle cx={x} cy={y} r={r - .8} fill="none" stroke="#fff" stroke-opacity=".55" />
+      {disc(r + 1.5, { fill: '#2c3236' })}{disc(r, { fill: '#b3bbc0' })}
+      {fans.map((a, i) => { const p = (d: number) => `${x + Math.cos((a + d) * Math.PI / 180) * r * k} ${y + Math.sin((a + d) * Math.PI / 180) * r}`; return (k === 1 ? [22, 15, 8] : [15]).map((w) => <path d={`M${x} ${y}L${p(-w)}A${r * k} ${r} 0 0 1 ${p(w)}Z`} fill={i % 2 ? '#fff' : '#69727a'} opacity={(i % 2 ? .24 : .15) * (k === 1 ? 1 : 1.8)} />); })}
+      {k === 1 && r > 30 ? [.35, .5, .65, .8, .92].map((q) => disc(r * q, { fill: 'none', stroke: '#4a5258', 'stroke-opacity': '.22' })) : null}
+      {disc(r - .8, { fill: 'none', stroke: '#fff', 'stroke-opacity': '.55' })}
     </g>
   );
 }
@@ -46,11 +46,12 @@ const LCD = ['M3 0h14l-3 4H6z', 'M20 3v15l-4-3V7z', 'M20 22v15l-4-4v-8z', 'M3 40
 const SEG = ['1111110', '0110000', '1101101', '1111001', '0110011', '1011011', '1011111', '1110000', '1111111', '1111011'];
 const Lcd = ({ n, x }: { n: number | null; x: number }) => <g transform={`translate(${x} 182) scale(1.05)`}>{(n == null ? '--' : String(n).padStart(2, '0')).split('').map((c, k) => <g transform={`translate(${k * 29})`}>{LCD.map((q, i) => <path d={q} fill="#f4f7f8" opacity={(c === '-' ? i === 6 : SEG[+c][i] === '1') ? 1 : .07} />)}</g>)}</g>;
 
-const SPOTS: Partial<Record<Art, [number, number, number]>> = { panel: [197, 356, 44], select: [620, 365, 66], froth: [949, 356, 44], frothgo: [1044, 350, 46] };
+const SPOTS: Partial<Record<Art, [number, number, number]>> = { panel: [197, 356, 44], select: [620, 365, 66], froth: [949, 356, 44], frothgo: [1044, 350, 46], size: [776, 356, 44], dots: [290, 356, 44], start: [620, 365, 66] };
 /** The machine's front, its controls where they are on an ES601, closer on the one to touch. */
 function Front({ at, dots, low, mine, rec }: { at: Art; dots: boolean; low: boolean; mine: number; rec: number | null }) {
+  if (at === 'dots') dots = true;
   const [fx, fy, fr] = dots ? [290, 356, 44] : SPOTS[at]!, w = low ? 560 : 760, h = low ? 650 : 500;
-  const left = Math.max(-20, Math.min(1260 - w, fx - w * (low ? .5 : .56))), lit = (a: Art) => (at === a ? 1 : .5);
+  const left = Math.max(-20, Math.min(1260 - w, fx - w * (low ? .5 : .56))), lit = (a: Art) => (at === a || (a === 'select' && at === 'start') ? 1 : .5);
   return (
     <svg class="painted front" viewBox={`${left} ${fy - h * (low ? .58 : .5)} ${w} ${h}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <Defs />
@@ -60,10 +61,11 @@ function Front({ at, dots, low, mine, rec }: { at: Art; dots: boolean; low: bool
       <path d="M124 44h990a18 18 0 0 1 18 17l6 402a20 20 0 0 1-20 20H822l-16-34H432l-16 34H122a20 20 0 0 1-20-20l4-402a18 18 0 0 1 18-17z" fill="url(#pm-panel)" stroke="#fff" stroke-opacity=".5" stroke-width="2" />
       <path d="M124 48h990a14 14 0 0 1 14 14l4 254H107l3-254a14 14 0 0 1 14-14z" fill="url(#pm-glass)" /><path d="M250 48h260L330 316H107l1-60z" fill="#fff" opacity=".03" />
       <g fill="#f1f4f5" stroke="none" font-family="DM Sans" font-size="19" font-weight="600" text-anchor="middle">
-        {([[254, 'grind', 'panel'], [465, 'espresso', 'select'], [776, 'coffee', 'x'], [988, 'froth', 'froth']] as [number, string, Art][]).map(([x, w, a]) => <g opacity={a === at || (a === 'froth' && at === 'frothgo') ? 1 : .5}><circle cx={x} cy="94" r="17" fill="none" stroke="#f1f4f5" stroke-width="2" /><circle cx={x} cy="94" r="6" /><text x={x} y="133">{w}</text></g>)}
+        {([[254, 'grind', 'panel'], [465, 'espresso', 'select'], [776, 'coffee', 'size'], [988, 'froth', 'froth']] as [number, string, Art][]).map(([x, w, a]) => <g opacity={a === at || (a === 'froth' && at === 'frothgo') ? 1 : .5}><circle cx={x} cy="94" r="17" fill="none" stroke="#f1f4f5" stroke-width="2" /><circle cx={x} cy="94" r="6" /><text x={x} y="133">{w}</text></g>)}
         <g opacity={lit('panel')}><Lcd n={mine} x={166} /><Lcd n={rec} x={274} /><text x="194" y="250" font-size="15">current</text><text x="306" y="250" font-size="15">recommended</text><text x="197" y="303" font-size="16">start grind</text></g>
         <g opacity={dots ? 1 : .5}>{[272, 290, 308].map((x) => <circle cx={x} cy="277" r="4.500" />)}<text x="290" y="303" font-size="16">strength</text></g>
         <g opacity={lit('select')}><text x="465" y="166">espresso</text>{[0, 1, 2, 3, 4].map((k) => <rect x={535 + k * 37} y="156" width="28" height="8" rx="2" opacity={k < 3 ? 1 : .25} />)}<text x="620" y="284" font-size="16">start brew</text></g>
+        <g opacity={lit('size')}><path d="M762 192h28l-3 9h-22zM766 204h20l-3 34h-14z" /><text x="776" y="303" font-size="16">size</text></g>
         <g opacity={at === 'froth' || at === 'frothgo' ? 1 : .5}><path d="M936 192h26l-3 24h-20z" /><text x="949" y="282" font-size="15" opacity={at === 'froth' ? 1 : .6}>dairy</text><text x="949" y="303" font-size="16">milk type</text><text x="1050" y="303" font-size="16" opacity={at === 'frothgo' ? 1 : .5}>start froth</text></g>
         <rect x="375" y="150" width="1.500" height="100" opacity=".4" /><rect x="865" y="150" width="1.500" height="100" opacity=".4" />
       </g>
@@ -123,7 +125,27 @@ const PfHandle = () => (
   </g>
 );
 /** The handle's round end, when it points at you. */
-const PfEnd = () => <g><ellipse cx="250" cy="304" rx="44" ry="42" fill="url(#pm-drop)" opacity=".8" /><Turned x={250} y={298} r={34} /></g>;
+const END = { x: 250, y: 307, r: 28 };
+const PfEnd = () => <g><ellipse cx={END.x} cy={END.y + 6} rx="38" ry="36" fill="url(#pm-drop)" opacity=".8" /><Turned {...END} /></g>;
+/** The same handle on its way round from the left to you, [k] from 0 to 1: every part is a rod seen in perspective. */
+function PfTurn({ k }: { k: number }) {
+  const a = k * Math.PI / 2, cos = Math.cos(a), sin = Math.sin(a);
+  // A slice of the handle [r] from the middle, [h] thick on each side, [y] high in the side view.
+  const at = (r: number, y: number, h: number) => { const s = 1 + .5 * sin * (r - 57) / 175, x = 250 - r * cos * (1 + .12 * sin); return { x, y: y + (END.y - 11 * (232 - r) / 175 - y) * sin, rx: h * s * sin, ry: h * s }; };
+  type At = ReturnType<typeof at>;
+  const rod = (f: At, n: At) => `M${f.x} ${f.y - f.ry}L${n.x} ${n.y - n.ry}A${n.rx} ${n.ry} 0 0 0 ${n.x} ${n.y + n.ry}L${f.x} ${f.y + f.ry}A${f.rx} ${f.ry} 0 0 0 ${f.x} ${f.y - f.ry}Z`;
+  const root = at(55, 299, 13), neck = at(86, 302, 13), grip = at(84, 302, 14.5), end = at(221, 317.5, 18.5), cap = at(232, 318, 18.5), lamp = at(72, 299, 4.500);
+  return (
+    <g>
+      <path d={rod(root, neck)} fill="url(#pm-rod)" />{cos > .35 ? <ellipse cx={lamp.x} cy={lamp.y} rx={4.500 * Math.max(.4, cos)} ry="4.500" fill="#ff6a2a" /> : null}
+      <path d={rod(grip, end)} fill="url(#pm-grip)" /><path d={`M${grip.x} ${grip.y - grip.ry * .62}L${end.x} ${end.y - end.ry * .74}`} fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="2.500" stroke-linecap="round" />
+      <path d={rod(end, cap)} fill="url(#pm-rod)" /><Turned x={cap.x} y={cap.y} r={cap.ry} k={Math.max(.02, Math.min(.999, sin))} />
+    </g>
+  );
+}
+/** The turn as frames, one shown at a time: a drawing cannot turn by being squeezed. The time each is seen is in look.css (pw-turn). */
+export const TURNS = 30;
+const Turning = () => <>{Array.from({ length: TURNS }, (_, i) => { const t = i / (TURNS - 1); return <g class={`pw-turn${i}`} style={{ '--i': i }}><PfTurn k={t * t * (3 - 2 * t)} /></g>; })}</>;
 const Bed = () => <><ellipse cx="250" cy="241" rx="56" ry="7.500" fill="#d5dadd" /><ellipse cx="250" cy="242" rx="53" ry="6.500" fill="url(#pm-ground)" /></>;
 
 /** Same rim, different depth: the single narrows to a small bottom, the double is a plain cup, the luxe one is deep and round. */
@@ -167,9 +189,10 @@ const Grinder = () => (
 );
 const Fork = () => <g><path d="M126 150h32v84h24v18h-46q-10 0-10-10zM374 150h-32v84h-24v18h46q10 0 10-10z" fill="url(#pm-dark)" /><path d="M160 156v76M340 156v76" fill="none" stroke="#fff" stroke-opacity=".16" /></g>;
 
-export const PAINTED: Art[] = ['wheel', 'panel', 'select', 'froth', 'frothgo', 'basket', 'tamp', 'lock', 'jug'];
+export const PAINTED: Art[] = ['wheel', 'panel', 'select', 'froth', 'frothgo', 'basket', 'tamp', 'lock', 'jug', 'size', 'dots', 'start', 'turn'];
 /** [beat] is the sentence that is lit, [low] a phone held upright, where a control may stand over the picture's top. */
 export function PaintedStep({ art: a, beat, low, mine, rec, basket = 'double' }: { art: Art; beat: number; low: boolean; mine: number; rec: number | null; basket?: string }) {
+  if (a === 'turn') return <PaintedStep art="lock" beat={1} low={low} mine={mine} rec={rec} />;
   if (a === 'wheel') return <Crown low={low} />;
   if (SPOTS[a]) return <Front at={a} dots={a === 'select' && beat > 0} low={low} mine={mine} rec={rec} />;
   if (a === 'basket') return (
@@ -198,8 +221,8 @@ export function PaintedStep({ art: a, beat, low, mine, rec, basket = 'double' }:
     <Room low={low}>
       <rect x="166" y="-80" width="168" height="200" fill="url(#pm-body)" />
       <g class={beat ? 'pw-seat' : 'pw-low'}><g style={{ transform: 'translateY(-72px)' }}>
-        <g class={beat ? 'pw-shaft' : ''}><PfHandle /></g><PfBody />
-        {beat ? <g class="pw-cap"><PfEnd /></g> : null}
+        {beat ? null : <PfHandle />}<PfBody />
+        {beat ? <Turning /> : null}
       </g></g>
       <rect x="146" y="112" width="208" height="66" rx="9" fill="url(#pm-lip)" /><rect x="146" y="112" width="208" height="66" rx="9" fill="url(#pm-shade)" opacity=".45" />
       <path d="M156 122h52l-4 44h-44z" fill="#0b0d0e" /><circle cx="182" cy="153" r="5.500" fill="#ff6a2a" /><g font-family="DM Sans" font-size="13" font-weight="600"><text x="182" y="138" text-anchor="middle" fill="#fff" font-size="12">insert</text><text x="278" y="138" text-anchor="middle" fill="#16191c" font-size="14">lock</text></g><path d="M226 152h100m-9-6 10 6-10 6" stroke="#16191c" stroke-width="2.500" fill="none" />

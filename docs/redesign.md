@@ -42,3 +42,16 @@ Painted, like the "Buy me a coffee" picture (owner, 2026-12-26: the 3D looked lo
   Rejected (owner, 2026-12-26): coffee rising over the whole screen. Nobody understood it, and nobody had asked for it.
 - Lying down, the first screen has a row of up to 14 drinks that scrolls, "All drinks" pinned at its end. The menu is dark graphite in the dark theme.
 - A screen opened comes in from the right and leaves that way; places of the menu only fade (`travel.ts` on the web, `NavHost` in `MainActivity`).
+
+## Design audit, 2026-12-26
+
+Every screen and state was looked at on the dock and on a phone. Rules that came out of it:
+
+- A picture shows what its sentence names: the button on the panel (`size`, `dots`, `start`), the drink away from the machine
+  (`cup`), or a steel jug that pours the milk layer (`pour`). `artsOf` in `guidesteps.ts` and `picsOf` in `GuideSteps.kt` are the
+  same table. The espresso spouts appear only while the machine brews.
+- A part that turns is drawn at each angle, never squeezed: the handle of the lock step is 30 frames (`Turning` in
+  `painted.tsx`), shown one at a time.
+- One way back at a time on a screen; inside a guide or an editor it is the same round arrow.
+- Nothing stands over the button it talks about: on a phone the intensity sits under the panel's picture.
+- Titles and counts are in the text colour. Amber stays for "touch this" and "listening".

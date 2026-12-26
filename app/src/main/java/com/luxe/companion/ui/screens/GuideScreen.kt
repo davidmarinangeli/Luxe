@@ -14,6 +14,7 @@ import com.luxe.companion.ui.components.LocalSidePad
 import com.luxe.companion.ui.components.PaintedStep
 import com.luxe.companion.ui.components.Spots
 import com.luxe.companion.ui.components.BrewScene
+import com.luxe.companion.ui.components.CoffeeScene
 import com.luxe.companion.ui.components.RoundLeave
 import com.luxe.companion.ui.components.Tone
 import androidx.activity.compose.BackHandler
@@ -322,6 +323,7 @@ fun GuideScreen(
             i < st -> 0f
             st == brewAt -> layerFill(k, g.pours, st, q)
             pouring != null -> ((hub.shown?.net ?: 0.0) / pouring.targetG).toFloat().coerceIn(0f, 1f)
+            s?.beats?.getOrNull(beat)?.pic.let { it == Pic.CUP || it == Pic.POUR } -> 1f
             else -> 0f
         }
     }
@@ -409,11 +411,14 @@ fun GuideScreen(
             }
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { foot() }
         } else {
-            picture(Modifier.fillMaxWidth().padding(top = LocalTopPad.current + 60.dp).height(maxOf(398.dp, screen * .55f)).fadeDown(tone.ground))
+            picture(Modifier.fillMaxWidth().padding(top = LocalTopPad.current + 60.dp).height(maxOf(398.dp, screen * .6f)).fadeDown(tone.ground))
             Column(Modifier.fillMaxSize()) {
                 header()
-                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) { extra() }
-                Spacer(Modifier.weight(1f))
+                // The intensity stands under the panel's picture, not on the buttons it talks about.
+                val under = s.key == StepKey.SELECT
+                if (under) Spacer(Modifier.weight(1f))
+                Column(Modifier.fillMaxWidth().padding(horizontal = if (under) 20.dp else 14.dp, vertical = 12.dp), horizontalAlignment = if (under) Alignment.Start else Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) { extra() }
+                if (!under) Spacer(Modifier.weight(1f))
                 Column(Modifier.padding(horizontal = 20.dp)) { words() }
                 Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp)) { ear() }
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { foot() }
@@ -424,9 +429,9 @@ fun GuideScreen(
         Box(Modifier.weight(1f).fillMaxWidth()) {
             picture(Modifier.fillMaxSize())
             val side = maxOf(24.dp, LocalSidePad.current + 10.dp)
-            Column(Modifier.width((if (shotOpen) 440.dp else 376.dp) + side).fillMaxHeight().padding(start = side, top = 16.dp, bottom = 14.dp)) {
+            Column(Modifier.width((if (shotOpen) 440.dp else 376.dp) + side).fillMaxHeight().padding(start = side, top = 12.dp, bottom = 14.dp)) {
                 Column(Modifier.weight(1f).width(if (shotOpen) 420.dp else 352.dp).verticalScroll(rememberScrollState())) { words() }
-                Box(Modifier.width(352.dp).padding(vertical = 8.dp)) { ear() }
+                Box(Modifier.width(352.dp).padding(top = 4.dp, bottom = 8.dp)) { ear() }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { foot() }
             }
             Column(
@@ -492,7 +497,7 @@ private fun Crumbs(d: Drink, steps: List<GStep>, i: Int, running: Boolean, taste
             Modifier.weight(1f).fadeEnd().horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             if (i > 0) Row(
-                Modifier.press(!running) { open = !open }.semantics { contentDescription = names.take(i).joinToString() }.padding(end = 4.dp).height(34.dp).clip(CircleShape)
+                Modifier.press(!running) { open = !open }.semantics { contentDescription = names.take(i).joinToString() }.padding(end = 4.dp).height(44.dp).padding(vertical = 5.dp).clip(CircleShape)
                     .background(tone.veil.copy(alpha = if (open) .22f else .12f)).padding(start = 8.dp, end = 11.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -534,25 +539,30 @@ private fun Picture(vm: LuxeViewModel, pic: Pic, beat: Int, mine: Int, rec: Int?
     val portrait = LocalPortrait.current
     val tone = Tone.now
     val own = p.model == MachineModel.ES601
-    val controls = pic in setOf(Pic.WHEEL, Pic.PANEL, Pic.SELECT, Pic.FROTH, Pic.FROTH_GO) || (pic == Pic.TAMP && p.hasIntegratedTamper)
-    val spot = if (controls && !own) when (pic) { Pic.WHEEL, Pic.PANEL -> 2; Pic.TAMP -> 3; Pic.SELECT -> 5; else -> null }?.let { GuidePhotos.brewSpot(p.model, it) } else null
+    val controls = pic in setOf(Pic.WHEEL, Pic.PANEL, Pic.SELECT, Pic.FROTH, Pic.FROTH_GO, Pic.SIZE, Pic.DOTS, Pic.START) || (pic == Pic.TAMP && p.hasIntegratedTamper)
+    val spot = if (controls && !own) when (pic) { Pic.WHEEL, Pic.PANEL -> 2; Pic.TAMP -> 3; Pic.SELECT, Pic.DOTS -> 5; Pic.START -> 6; else -> null }?.let { GuidePhotos.brewSpot(p.model, it) } else null
     val done = vm.photos.status.collectAsState().value.done
     val file = remember(p.model, spot, done) { spot?.let { vm.photos.file(p.model, it.photo) } }
     val photo = rememberPhoto(file)
     val art = if (pic == Pic.GLASS || pic == Pic.BREW || (controls && !own)) null else pic.name.lowercase().replace("_", "")
     /** On a lying phone the words stand on the picture's left: it darkens (or pales) there. */
     val scrim = if (portrait) Modifier else Modifier.background(Brush.horizontalGradient(0f to tone.ground.copy(alpha = .95f), .14f to tone.ground.copy(alpha = .95f), .4f to tone.ground.copy(alpha = .66f), .58f to Color.Transparent))
-    Crossfade(if (photo != null && spot != null) "photo" else art ?: (if (over && !portrait) "done" else "stage"), modifier, tween(450, easing = Out), label = "picture") { k ->
+    val hand = when { pic == Pic.POUR -> "pour"; pic == Pic.CUP -> "cup"; else -> null }
+    Crossfade(if (photo != null && spot != null) "photo" else hand ?: art ?: (if (over && !portrait) "done" else "stage"), modifier, tween(450, easing = Out), label = "picture") { k ->
         when (k) {
             "photo" -> if (photo != null && spot != null) Box { GuidePhotoView(photo, spot, Modifier.fillMaxSize(), animate = !rememberCalm()); Box(Modifier.fillMaxSize().then(scrim)) }
             "done" -> Box { BrewScene(d, Spots.done, Modifier.fillMaxSize(), fills); Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(.14f to tone.ground, .42f to tone.ground.copy(alpha = 0f)))) }
+            "cup", "pour" -> Box {
+                BrewScene(d, Spots.shot(portrait), Modifier.fillMaxSize(), fills, hand = if (k == "pour") CoffeeScene.Hand.JUG else CoffeeScene.Hand.GLASS)
+                Box(Modifier.fillMaxSize().then(scrim))
+            }
             "stage" -> Box { BrewScene(d, Spots.shot(portrait), Modifier.fillMaxSize(), fills, stream); Box(Modifier.fillMaxSize().then(scrim)) }
             else -> BoxWithConstraints(Modifier.fillMaxSize()) {
                 PaintedStep(
                     k, beat, mine, rec,
                     if (portrait) Modifier.fillMaxSize() else Modifier.align(Alignment.CenterEnd).width(maxWidth * .62f).fillMaxHeight().drawWithContent {
                         drawContent()
-                        drawRect(Brush.horizontalGradient(0f to tone.ground, .38f to tone.ground.copy(alpha = 0f)))
+                        drawRect(Brush.horizontalGradient(0f to tone.ground, .12f to tone.ground, .46f to tone.ground.copy(alpha = 0f)))
                     },
                     basket,
                 )
@@ -571,13 +581,13 @@ private fun StepWords(s: GStep, beat: Int, held: Boolean, why: Boolean, turn: ()
     else s.beats.forEachIndexed { k, b ->
         val on = k == beat
         val text = if (s.key == StepKey.BREW && k == s.beats.lastIndex && !heardStart) stringResource(R.string.gb_brew_2_hand) else b.text
-        Row(Modifier.fillMaxWidth().press { onBeat(k) }.heightIn(min = 38.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        Row(Modifier.fillMaxWidth().press { onBeat(k) }.heightIn(min = if (LocalPortrait.current) 38.dp else 34.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             Box(
                 Modifier.padding(vertical = 8.dp).width(3.dp).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(if (on) tone.amber.copy(alpha = .32f) else tone.veil.copy(alpha = .2f))
                     .drawBehind { if (on) drawRect(tone.amber, size = Size(size.width, size.height * if (held || s.beats.size < 2) 1f else turn())) },
             )
             Txt(
-                markBold(text, if (on) tone.amber else tone.mute), Modifier.padding(vertical = 6.dp).align(Alignment.CenterVertically), size = 16.5.sp, lineHeight = 22.sp,
+                markBold(text, if (on) tone.amber else tone.mute), Modifier.padding(vertical = if (LocalPortrait.current) 6.dp else 4.dp).align(Alignment.CenterVertically), size = 16.5.sp, lineHeight = 21.sp,
                 weight = FontWeight.Medium, color = if (on) tone.ink else tone.mute, shadow = tone.shade,
             )
         }

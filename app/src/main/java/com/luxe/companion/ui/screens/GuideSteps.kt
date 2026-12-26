@@ -26,7 +26,7 @@ import kotlin.math.roundToInt
  */
 
 /** The picture that goes with a sentence. */
-internal enum class Pic { BASKET, WHEEL, PANEL, TAMP, LOCK, SELECT, BREW, JUG, FROTH, FROTH_GO, GLASS }
+internal enum class Pic { BASKET, WHEEL, PANEL, TAMP, LOCK, SELECT, BREW, JUG, FROTH, FROTH_GO, SIZE, DOTS, START, TURN, GLASS, CUP, POUR }
 
 internal class Beat(val text: String, val pic: Pic)
 
@@ -66,12 +66,13 @@ private val SENTENCE = Regex("(?<!(?:^|[\\s(])\\p{L}\\.)(?<=[.:;])\\s+(?=[\\p{Lu
 
 /** A step's detail as its sentences, one thing to do each (never cut after a single letter: "z. B."). */
 internal fun sentences(s: String): List<String> = s.split(SENTENCE).map { it.trim() }.filter { it.isNotEmpty() }
+    .fold(emptyList()) { a, x -> if (a.isNotEmpty() && x.length < 6) a.dropLast(1) + "${a.last()} $x" else a + x } // "Temp: LO." is one
 
 /** A step's name on the line of steps, from its title's name in strings.xml. */
 private val SHORT = listOf(
     "basket" to R.string.step_short_basket, "_size$" to R.string.g_s_size, "filter_strength$" to R.string.strength, "filter_grind$" to R.string.g_s_grind,
     "_tamp$" to R.string.step_short_tamp, "^gs_wand_purge$" to R.string.g_s_ready, "^gs_wand_heat$|_temp$" to R.string.g_s_heat, "_clean$" to R.string.g_s_clean,
-    "^gs_hw_go$" to R.string.h2_start, "^gs_froth_type$|^gs_froth_go$|^rs_froth$|stretch|_shake$" to R.string.g_s_froth, "jug" to R.string.rc_tag_jug,
+    "^gs_hw_go$" to R.string.h2_start, "^gs_froth_type$" to R.string.fact_milk, "^gs_froth_go$|^rs_froth$|stretch|_shake$" to R.string.g_s_froth, "jug" to R.string.rc_tag_jug,
     "coldbrew$|filter_classic$|filter_brew$|_brew$" to R.string.step_short_brew, "^gs_ice$" to R.string.g_s_ice, "pour$|strain$|tray$" to R.string.g_s_pour,
     "milk$" to R.string.fact_milk, "top$|foam$|finish$|_mix$|_stir$" to R.string.g_s_finish, "_cup$|_tea$" to R.string.g_s_cup,
     "glass$|paste$|sugar$|vanilla$|shaker$" to R.string.g_s_glass,
@@ -138,6 +139,22 @@ private fun coffeeSteps(b: Drink, p: MachineProfile, settings: Map<String, Strin
     )
 }
 
+/** The picture of each sentence of a step outside the espresso: the button it names, else the glass, away from the machine. */
+internal fun picsOf(k: String, froth: Boolean, jug: Boolean, milky: Boolean): List<Pic> = when {
+    froth || k == "gs_froth_type" -> listOf(Pic.FROTH)
+    jug -> listOf(Pic.JUG)
+    "basket" in k -> listOf(Pic.BASKET)
+    k == "gs_filter_size" -> listOf(Pic.SIZE)
+    k == "gs_filter_strength" -> listOf(Pic.DOTS)
+    k == "gs_filter_grind" -> listOf(Pic.WHEEL, Pic.PANEL)
+    k == "gs_filter_tamp" -> listOf(Pic.TAMP)
+    k == "gs_filter_brew" -> listOf(Pic.TURN, Pic.START)
+    k == "gs_hw_go" -> listOf(Pic.START)
+    k == "rs_filter_classic" || k == "rs_coldbrew" -> listOf(Pic.SIZE, Pic.START)
+    k.endsWith("_milk") || (milky && k.endsWith("pour")) -> listOf(Pic.POUR)
+    else -> listOf(Pic.CUP)
+}
+
 @Composable
 private fun frothBeats(r: RStep, d: Drink, p: MachineProfile): List<Beat> {
     if (r.k == "gs_froth_go") return sentences(r.detail).map { Beat(it, Pic.FROTH_GO) }
@@ -177,16 +194,11 @@ internal fun guideSteps(d: Drink, settings: Map<String, String>, scope: String):
             i < firstCoffee -> Phase.GLASS
             else -> Phase.FINISH
         }
-        val pic = when {
-            r.k == "gs_froth_type" || r.froth -> Pic.FROTH
-            "jug" in r.k && p.frothMode != FrothMode.MANUAL -> Pic.JUG
-            "basket" in r.k -> Pic.BASKET
-            else -> Pic.GLASS
-        }
+        val pics = picsOf(r.k, r.froth, "jug" in r.k && p.frothMode != FrothMode.MANUAL, src.take(i).any { it.froth || "stretch" in it.k || "wand" in it.k })
         out += GStep(
             key = if (r.froth) StepKey.FROTH else if (jug) StepKey.JUG else StepKey.OTHER, phase = phase,
             short = stringResource(shortOf(r.k) ?: if (i == src.lastIndex) R.string.g_s_finish else if (i < firstCoffee) R.string.g_s_glass else R.string.g_s_pour),
-            title = r.title, beats = if (r.froth) frothBeats(r, d, p) else sentences(r.detail).map { Beat(it, pic) },
+            title = r.title, beats = if (r.froth) frothBeats(r, d, p) else sentences(r.detail).mapIndexed { n, x -> Beat(x, pics[n.coerceAtMost(pics.lastIndex)]) },
             why = if (jug) stringResource(R.string.gw_jug) else if (r.froth) stringResource(if (r.foam == Froth.COLD_FOAM) R.string.gw_froth_cold else R.string.gw_froth) else null,
             ear = r.froth, src = i, weigh = r.weigh,
         )

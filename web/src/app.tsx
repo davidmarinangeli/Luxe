@@ -171,13 +171,13 @@ function Setup(props: {
   const inst = useInstall();
   return (
     <main class="page setup">
-      {props.onDone ? <div class="lab">{t('web_settings')}</div> : <div class="lab">{t('onb_eyebrow')}</div>}
-      <h1 class="h title">{t('onb_machine_title')}</h1>
+      {props.onDone ? <h1 class="h title">{t('set_title')}</h1> : <><div class="lab">{t('onb_eyebrow')}</div><h1 class="h title">{t('onb_machine_title')}</h1></>}
       <div class="segmented lang-seg">
         {LANGS.map((l) => (
           <button class={props.lang === l ? 'on' : ''} onClick={() => props.onLang(l)}>{t(`onb_lang_${l}`)}</button>
         ))}
       </div>
+      {props.onDone ? <div class="lab">{t('onb_machine_title')}</div> : null}
       <div class="segmented">
         <button class={!familyMini ? 'on' : ''} onClick={() => { setFamilyMini(false); if (props.model && curIsMini) pick('es601'); }}>{t('onb_family_full')}</button>
         <button class={familyMini ? 'on' : ''} onClick={() => { setFamilyMini(true); if (props.model && !curIsMini) pick('es351'); }}>{t('onb_family_mini')}</button>

@@ -95,11 +95,14 @@ export function Snackbar({ children }: { children: preact.ComponentChildren }) {
   return <div class="snack glass" role="status"><span class="bang">!</span>{children}</div>;
 }
 
-/** Grey "← Back" + the Cta filling the rest of the row (BackNext on the phone). */
+/** One step back inside a guide or an editor: the same round arrow as in the brew guide. */
+export const BackLink = ({ label, onClick }: { label: string; onClick: () => void }) => <button class="g2-back" aria-label={label} onClick={onClick}><Icon name="Back" size={20} /></button>;
+
+/** A round arrow back + the Cta filling the rest of the row (BackNext on the phone). */
 export function BackNext({ next, onBack, onNext, backLabel }: { next: string; onBack?: () => void; onNext: () => void; backLabel: string }) {
   return (
     <div class="backnext">
-      {onBack ? <LinkAction label={backLabel} back onClick={onBack} /> : null}
+      {onBack ? <BackLink label={backLabel} onClick={onBack} /> : null}
       <Cta label={next} onClick={onNext} wide />
     </div>
   );

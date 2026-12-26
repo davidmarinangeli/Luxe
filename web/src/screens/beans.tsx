@@ -285,7 +285,7 @@ function Editor({ p, kind, bean, canCancel, scanned, go }: { p: Profile; scanned
           {withMeta ? (
             <>
               <div class="editor-head">
-                <span class="lab amber-text grow">{title}</span>
+                <h1 class="h ed-title grow">{title}</h1>
                 <BagThumb meta={{ ...meta0, roastLevel: level }} photo={photo ?? photoSrc(meta0)} w={38} h={46} />
                 <input ref={file} type="file" accept="image/*" capture="environment" hidden onChange={picked} />
                 <Ghost icon="Camera" label={t(photo || photoSrc(meta0) ? 'scan_again' : 'scan_bag')} disabled={!!bag?.busy} onClick={() => file.current?.click()} />
@@ -319,7 +319,7 @@ function Editor({ p, kind, bean, canCancel, scanned, go }: { p: Profile; scanned
             </>
           ) : (
             <>
-              <span class="lab amber-text">{title}</span>
+              <h1 class="h ed-title">{title}</h1>
               {kind === 'switch' ? (
                 <>
                   <h2 class="h title">{bean!.name}</h2>
@@ -335,7 +335,6 @@ function Editor({ p, kind, bean, canCancel, scanned, go }: { p: Profile; scanned
                 <Icon name="Trash" size={18} />{t(confirmDelete ? 'ed_delete_confirm' : 'ed_delete')}
               </button>
             ) : null}
-            <div class="grow" />
             {canCancel ? <Ghost label={t('ed_cancel')} onClick={done} /> : null}
             <Cta label={cta} onClick={save} disabled={!canSave} />
           </div>

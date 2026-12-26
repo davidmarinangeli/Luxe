@@ -86,7 +86,11 @@ class CoffeeScene(
     private val bare: Boolean = false,
     /** With [bare]: the layer being changed. */
     private val lit: Int = -1,
+    /** Away from the machine: the glass alone, or a steel jug that pours the layers still rising. */
+    private val hand: Hand? = null,
 ) {
+    enum class Hand { GLASS, JUG }
+
     private class Geo(val x: Float, val y: Float, val cupH: Float, val unit: Float, val spoutY: Float, val ground: Float)
 
     private val place = if (spot != null && drink != null) (spot.unit * drink.h).let { tall ->
@@ -182,7 +186,7 @@ class CoffeeScene(
 
     private val backdrop = if (bare) null else layer(0f, 0f, w, h, ::paintBackdrop)
     private val groundLayer = if (bare) null else layer(0f, place.ground - 12, w, h, ::paintGround)
-    private val group = if (bare) null else layer(gx - d * 1.3f, 0f, gx + d * 1.3f, tipY + d * .1f, ::paintGroup)
+    private val group = if (bare || hand != null) null else layer(gx - d * 1.3f, 0f, gx + d * 1.3f, tipY + d * .1f, ::paintGroup)
 
     private fun Canvas.put(l: Layer?) { if (l != null) drawBitmap(l.bitmap, null, l.at, sprite.apply { alpha = 255 }) }
 
@@ -440,6 +444,9 @@ class CoffeeScene(
     private val filled = FloatArray(drink?.layers?.size ?: 0).also { f -> live?.invoke()?.fills?.forEachIndexed { i, v -> if (i in f.indices) f[i] = v } }
     private var flow = 0f
     private var head = 0f
+    /** How far the jug is tipped, and the colour running out of it. */
+    private var tip = 0f
+    private var milk = 0xF4EAD9
     private var alone = 0f
 
     private fun total(): Float {
@@ -451,7 +458,7 @@ class CoffeeScene(
     private fun surfaceY() = lerp(inBot, top + gh * .07f, min(1f, total() * 1.04f))
 
     /** Something moves faster than steam: coffee is running or the drink is rising. */
-    val busy: Boolean get() = pouring || flow > 0 || moving
+    val busy: Boolean get() = pouring || flow > 0 || moving || tip > 0
 
     private var moving = false
 
@@ -465,6 +472,13 @@ class CoffeeScene(
         var gap = 0f
         for (i in filled.indices) gap += abs(want(i) - filled[i]) * dk.layers[i].f
         moving = gap > .002f
+        if (hand == Hand.JUG) {
+            val i = filled.indices.firstOrNull { filled[it] < want(it) - .004f }
+            tip = (tip + if (i != null) dt * 2.6f else -dt * 1.8f).coerceIn(0f, 1f)
+            if (i != null) milk = dk.layers[i].color
+            // Nothing runs before the jug is tipped.
+            if (tip < .7f) return
+        }
         var q = max(.14f, (if (now != null) 1.4f else 1.1f) * gap) * dt
         // The coffee has to reach the glass first.
         if (now == null && dk.brown && head < 1 && alone < 1) q = 0f
@@ -627,6 +641,52 @@ class CoffeeScene(
         SIDES.forEachIndexed { i, q -> rope(c, i, end, flow, -q * (spoutX - reach + d * .02f)) }
     }
 
+    /** The milk jug over the glass, its lip a little above the rim, tipped to the left; it pours while a layer rises. */
+    private fun drawJug(c: Canvas) {
+        val e = tip * tip * (3 - 2 * tip)
+        val lx = gx + d * .1f
+        val ly = top - d * lerp(.66f, .4f, e)
+        val jw = d * 1.02f
+        val jh = d * 1.2f
+        if (tip > .55f) {
+            val y1 = surfaceY() + 1
+            val a = (tip - .55f) / .45f
+            val w0 = d * .085f * a
+            val w1 = d * .05f * a
+            val end = lx - d * .06f + sin(t * 9) * .5f
+            path.rewind()
+            path.moveTo(lx - w0 * .3f, ly)
+            path.quadTo(lx - w0 * 1.1f, ly + d * .16f, end - w1 / 2, y1)
+            path.lineTo(end + w1 / 2, y1)
+            path.quadTo(lx + w0 * .3f, ly + d * .16f, lx + w0 * .9f, ly)
+            path.close()
+            c.drawPath(path, fill.shade(horizontal(lx - w0, lx + w0, 0f to tint(milk, 0x5A3C24, .35f), .45f to tint(milk, 0xFFFFFF, .35f), 1f to tint(milk, 0x5A3C24, .28f))))
+            val r = t * 1.4f % 1
+            c.drawOval(oval.around(lx - d * .06f, y1, inner(y1) * .5f * r, inner(y1) * .07f * r), line.solid(rgb(0xFFFFFF, .5f * a * (1 - r)), 1f))
+        }
+        c.save()
+        c.translate(lx, ly)
+        c.rotate(-lerp(.62f, 1.2f, e) * DEG)
+        // The handle is on the far side of the lip, then the body, its rim and the dark inside.
+        line.strokeCap = Paint.Cap.ROUND
+        path.rewind(); path.moveTo(jw, jh * .16f); path.cubicTo(jw * 1.42f, jh * .12f, jw * 1.42f, jh * .8f, jw * 1.06f, jh * .76f)
+        c.drawPath(path, line.solid(rgb(0x15181A), d * .12f))
+        path.rewind(); path.moveTo(jw * 1.04f, jh * .12f); path.cubicTo(jw * 1.4f, jh * .1f, jw * 1.42f, jh * .5f, jw * 1.33f, jh * .64f)
+        c.drawPath(path, line.solid(rgb(0xFFFFFF, .22f), d * .02f))
+        path.rewind()
+        path.moveTo(0f, 0f); path.quadTo(jw * .1f, jh * .07f, jw * .1f, jh * .2f); path.cubicTo(jw * .08f, jh * .5f, -jw * .02f, jh * .62f, 0f, jh * .92f)
+        path.quadTo(jw * .54f, jh * 1.06f, jw * 1.08f, jh * .92f); path.cubicTo(jw * 1.1f, jh * .62f, jw, jh * .5f, jw, 0f); path.quadTo(jw * .55f, jh * .1f, 0f, 0f)
+        c.drawPath(path, fill.shade(horizontal(0f, jw * 1.08f, *STEEL)))
+        c.drawPath(path, fill.shade(vertical(jh * .5f, jh, 0f to rgb(0, 0f), 1f to rgb(0, .45f))))
+        path.rewind()
+        path.moveTo(0f, 0f); path.quadTo(jw * .2f, -jh * .085f, jw * .56f, -jh * .08f); path.quadTo(jw * .96f, -jh * .07f, jw, 0f)
+        path.quadTo(jw * .96f, jh * .07f, jw * .56f, jh * .075f); path.quadTo(jw * .2f, jh * .07f, 0f, 0f)
+        c.drawPath(path, fill.solid(rgb(0x14181A)))
+        c.drawPath(path, line.solid(rgb(0xEEF1F3), d * .022f))
+        line.strokeCap = Paint.Cap.BUTT
+        c.restore()
+    }
+
     private class Streak(val path: Path, val shade: Shader)
 
     private val streaks = listOf(
@@ -770,7 +830,7 @@ class CoffeeScene(
     private val steamPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply { if (dark) xfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN) }
 
     private fun drawSteam(c: Canvas) {
-        val hot = if (drink != null) (if (drink.hot) smooth(.1f, .5f, total()) else 0f) else smooth(.12f, .7f, progress)
+        val hot = if (drink != null) (if (drink.hot && (hand != Hand.GLASS || filled.size < 2 || filled.count { it > .1f } > 1)) smooth(.1f, .5f, total()) else 0f) else smooth(.12f, .7f, progress)
         if (hot <= 0) return
         val y0 = if (drink != null) surfaceY() else levelY(fillOf(progress))
         for (q in puffs) {
@@ -947,7 +1007,7 @@ class CoffeeScene(
         if (drink != null) drawTops(c, drink.tops)
         if (come < 1) { drawGlassFront(c); c.restore() }
         if (bare) { drawGlassFront(c); c.restore(); return }
-        if (drink != null) pourDrink(c) else drawPour(c)
+        if (hand == Hand.JUG) drawJug(c) else if (hand == null) { if (drink != null) pourDrink(c) else drawPour(c) }
         c.put(group)
         if (come >= 1) drawGlassFront(c)
         if (snow) c.drawPath(lip, fill.shade(lipShade))
@@ -990,6 +1050,10 @@ class CoffeeScene(
         val BODY = arrayOf(
             0f to rgb(0x24282C), .07f to rgb(0x747B81), .14f to rgb(0xE4E7E9), .22f to rgb(0xAEB4B9), .3f to rgb(0x4C5257), .7f to rgb(0x3D4348),
             .8f to rgb(0xC4C9CD), .88f to rgb(0xEFF1F2), .94f to rgb(0x80878D), 1f to rgb(0x1F2326),
+        )
+        val STEEL = arrayOf(
+            0f to rgb(0x6B747A), .1f to rgb(0xE9ECEE), .24f to rgb(0xB2BABF), .4f to rgb(0x6A7278), .56f to rgb(0xC3C9CD), .72f to rgb(0xF3F5F6),
+            .86f to rgb(0x8D959B), 1f to rgb(0x434A4F),
         )
         val FACE = arrayOf(
             0f to rgb(0xB9BFC4), .08f to rgb(0xF4F6F7), .17f to rgb(0xA7AEB4), .3f to rgb(0xC9CED2), .38f to rgb(0x9AA1A7), .5f to rgb(0xB9BFC4),
