@@ -531,7 +531,7 @@ internal fun DoseStepper(dose: Double?, onChange: (String) -> Unit) {
         Lab(stringResource(R.string.gs_dose))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             com.luxe.companion.ui.components.RoundButton("−", "−") { onChange(((dose ?: 20.0) - 0.5).coerceAtLeast(5.0).toString()) }
-            H(dose?.let { num(it) + " g" } ?: stringResource(R.string.gs_dose_unknown), 22.sp, tabular = true)
+            H(dose?.let { num(it) + " g" } ?: stringResource(R.string.gs_dose_unknown), 24.sp, tabular = true)
             com.luxe.companion.ui.components.RoundButton("+", "+") { onChange(((dose ?: 19.5) + 0.5).toString()) }
         }
     }

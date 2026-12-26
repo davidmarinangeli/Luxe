@@ -442,7 +442,7 @@ fun BigFigure(
     caption: String? = null,
     modifier: Modifier = Modifier,
     color: Color = LocalLuxe.current.ink,
-    size: TextUnit = 22.sp,
+    size: TextUnit = 24.sp,
     align: Alignment.Horizontal = Alignment.Start,
 ) {
     val c = LocalLuxe.current

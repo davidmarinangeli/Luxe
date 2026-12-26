@@ -89,7 +89,7 @@ fun GuestScreen(vm: LuxeViewModel, startPin: Boolean = false, onDrink: (Drink) -
         /* ----- left: welcome, note, the coffee and its settings ----- */
         Column(box, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             H(stringResource(R.string.guest_welcome), 34.sp, maxLines = 1, minSize = 24.sp)
-            if (note.isNotEmpty()) NoteCard(note, size = 15.sp)
+            if (note.isNotEmpty()) NoteCard(note, size = 16.sp)
             Column(
                 Modifier.fillMaxWidth().glass(20.dp).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -103,11 +103,11 @@ fun GuestScreen(vm: LuxeViewModel, startPin: Boolean = false, onDrink: (Drink) -
                         Tag(BrewPrefs.temp(settings, scope).label, stringResource(R.string.brew_temp_tag))
                     }
                 } else {
-                    Txt(stringResource(R.string.guest_no_bean), size = 15.sp, color = c.soft)
+                    Txt(stringResource(R.string.guest_no_bean), size = 16.sp, color = c.soft)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     LuxeIcon(Icons.Lock, 14.dp, c.mute)
-                    Txt(stringResource(R.string.guest_locked), size = 13.sp, color = c.mute, maxLines = 1)
+                    Txt(stringResource(R.string.guest_locked), size = 14.sp, color = c.mute, maxLines = 1)
                 }
             }
             if (!portrait) {
@@ -143,8 +143,8 @@ private fun GuestGrid(drinks: List<Drink>, settings: Map<String, String>, modifi
         val textW = with(density) { (colW - 28.dp).roundToPx() }
         val names = drinks.map { drinkName(it) }
         val specs = drinks.map { tileSpec(it, savedStrength(settings, it)).text }
-        val nameOne = fitOneLine(names, textW, 17.sp, 15.sp)
-        val specOne = fitOneLine(specs, textW, 14.sp, 13.sp, heading = false)
+        val nameOne = fitOneLine(names, textW, 16.sp, 16.sp)
+        val specOne = fitOneLine(specs, textW, 14.sp, 14.sp, heading = false)
         val nameLines = if (nameOne != null) 1 else 2
         val specLines = if (specOne != null) 1 else 2
         val tallest = drinks.maxOfOrNull { glassOf(it).h } ?: 1f
@@ -197,13 +197,13 @@ fun PinPad(check: (String) -> Boolean, onOk: () -> Unit, onCancel: () -> Unit) {
         val words: @Composable () -> Unit = {
             Column(Modifier.width(220.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 H(stringResource(R.string.guest_pin_title), 24.sp, maxLines = 1)
-                Txt(stringResource(R.string.guest_pin_body), size = 15.sp, color = c.soft, lineHeight = 20.sp)
+                Txt(stringResource(R.string.guest_pin_body), size = 16.sp, color = c.soft, lineHeight = 20.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(vertical = 6.dp)) {
                     repeat(4) { i ->
                         val on = i < entered.length
                         Box(
                             Modifier.size(16.dp).clip(CircleShape)
-                                .background(if (on) c.fill else Color.Transparent)
+                                .background(if (on) c.ink else Color.Transparent)
                                 .border(2.dp, if (wrong) c.acc else c.line, CircleShape),
                         )
                     }
@@ -224,7 +224,7 @@ fun PinPad(check: (String) -> Boolean, onOk: () -> Unit, onCancel: () -> Unit) {
                                     if (k == '<') { entered = entered.dropLast(1); wrong = false } else type(k)
                                 },
                                 contentAlignment = Alignment.Center,
-                            ) { H(label, 22.sp, tabular = true, maxLines = 1) }
+                            ) { H(label, 24.sp, tabular = true, maxLines = 1) }
                         }
                     }
                 }

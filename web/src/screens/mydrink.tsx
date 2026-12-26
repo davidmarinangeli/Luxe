@@ -12,7 +12,7 @@ import { SIGNATURE, isLinked } from '../linked';
 import { Signature } from './link';
 import { QrSvg } from './guest';
 import { baseMilk, espressoBase, recipeSteps } from '../steps';
-import { BackLink, BackNext, Cta, Ghost, Icon, Lab, LinkAction, RoundButton, useDock } from '../ui';
+import { BackLink, BackNext, Cta, Ghost, Icon, Lab, LinkAction, RoundButton, StepLine, useDock } from '../ui';
 import type { Go } from '../nav';
 
 const PAGES = ['my_step_coffee', 'my_step_milk', 'my_step_glass', 'my_step_top', 'my_step_name'];
@@ -36,14 +36,8 @@ export function MyDrinkEditor({ p, id, page: startPage, go }: { p: Profile; id?:
   const last = page === PAGES.length - 1;
   const w = why(d);
   return (
-    <main class="page mine">
-      <header class="mine-head">
-        <nav class="mine-pills">
-          {PAGES.map((k, i) => (
-            <button class={`pill ${i === page ? 'on' : ''}`} onClick={() => setPage(i)}>{i < page ? `✓ ${t(k)}` : t(k)}</button>
-          ))}
-        </nav>
-      </header>
+    <main class="page mine walk">
+      <StepLine names={PAGES.map((k) => t(k))} at={page} who={d.name.trim()} cross={!saved} onPick={setPage} onClose={close} />
       <div class="mine-body">
         <GlassPanel d={d} page={page} />
         <section class="mine-content">
@@ -343,7 +337,7 @@ function ExtrasPage({ d, top, set }: { d: MyDrink; top: boolean; set: (m: MyDrin
         {!top ? <Choice label={t('my_x_ice')} sub={t('my_x_ice_sub')} on={d.ice} onClick={() => set({ ...d, ice: !d.ice })} /> : null}
         {other ? (
           <div class="choice on other">
-            <div class="other-head"><span class="lab amber">{t('my_other_title')}</span><button aria-label={t('my_cancel')} onClick={() => put(list.filter((x) => x !== other))}>✕</button></div>
+            <div class="other-head"><span class="lab">{t('my_other_title')}</span><button aria-label={t('my_cancel')} onClick={() => put(list.filter((x) => x !== other))}>✕</button></div>
             <textarea autoFocus={!other.x} maxLength={40} placeholder={t('my_other_hint')} value={other.x}
               onInput={(ev) => put(list.map((x) => (x.k === 'OTHER' ? { ...x, x: (ev.target as HTMLTextAreaElement).value } : x)))} />
           </div>

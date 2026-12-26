@@ -644,7 +644,6 @@
 
     <!-- First-time setup guide -->
     <string name="ob_lab">Ersteinrichtung</string>
-    <string name="ob_step_of">Schritt %1$d von %2$d</string>
     <string name="ob_exit">Beenden</string>
     <string name="ob_back">Zurück</string>
     <string name="ob_next">Weiter</string>
@@ -827,7 +826,6 @@
     <string name="mic_enable_short">Mikrofon aktivieren</string>
 
     <!-- First-launch onboarding -->
-    <string name="onb_step_of">Schritt %1$d von %2$d</string>
     <string name="onb_eyebrow">Willkommen bei Luxe</string>
     <string name="onb_lang_title">Sprache wählen</string>
     <string name="onb_lang_body">Jederzeit in den Einstellungen änderbar.</string>
@@ -1611,4 +1609,21 @@
     <string name="find_none">Kein Getränk passt dazu.</string>
     <string name="find_clear">Suche löschen</string>
     <string name="mk_froth">Milchschaum</string>
+    <string name="ob_intro_n">Start</string>
+    <string name="ob_place_n">Platz</string>
+    <string name="ob_unbox_n">Teile</string>
+    <string name="ob_wash_n">Spülen</string>
+    <string name="ob_strip_n">Teststreifen</string>
+    <string name="ob_hd_n">Härte</string>
+    <string name="ob_filter_n">Filter</string>
+    <string name="ob_date_n">Datum</string>
+    <string name="ob_tank_n">Wasser</string>
+    <string name="ob_beans_n">Bohnen</string>
+    <string name="ob_lock_n">Einspannen</string>
+    <string name="ob_flush_n">Durchspülen</string>
+    <string name="ob_ready_n">Fertig</string>
+    <string name="onb_n_lang">Sprache</string>
+    <string name="onb_n_machine">Maschine</string>
+    <string name="onb_n_mic">Mikrofon</string>
+    <string name="onb_n_ai">KI</string>
 </resources>

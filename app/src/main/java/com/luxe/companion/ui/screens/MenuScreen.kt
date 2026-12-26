@@ -125,7 +125,7 @@ internal fun MissingBar(vm: LuxeViewModel, drink: Drink, settings: Map<String, S
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Txt(stringResource(R.string.menu_needs, text), Modifier.weight(1f), size = 15.sp, maxLines = 2, lineHeight = 19.sp, minSize = 13.sp)
+        Txt(stringResource(R.string.menu_needs, text), Modifier.weight(1f), size = 16.sp, maxLines = 2, lineHeight = 19.sp, minSize = 13.sp)
         LinkAction(stringResource(if (missing.size > 1) R.string.unlock_have_all else R.string.unlock_have), arrow = false) {
             missing.forEach { vm.put(it.alts.first().key, "1") }
         }
@@ -147,11 +147,11 @@ fun UnlockScreen(vm: LuxeViewModel, onBack: () -> Unit, onInventory: () -> Unit)
     Column(Modifier.fillMaxSize().padding(bottom = if (portrait) LocalMenuPad.current else 0.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
             BackButton(onBack)
-            H(stringResource(R.string.unlock_title), 26.sp, maxLines = 1)
+            H(stringResource(R.string.unlock_title), 24.sp, maxLines = 1)
             Spacer(Modifier.width(14.dp))
             if (!portrait) Txt(stringResource(R.string.unlock_sub), Modifier.weight(1f), size = 14.sp, color = c.mute, maxLines = 1, minSize = 12.sp)
         }
-        if (portrait) Txt(stringResource(R.string.unlock_sub), size = 15.sp, color = c.mute)
+        if (portrait) Txt(stringResource(R.string.unlock_sub), size = 16.sp, color = c.mute)
         LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (unlocks.isEmpty()) item { Txt(stringResource(R.string.unlock_none), size = 16.sp, color = c.soft) }
             items(unlocks, key = { it.first.id }) { (ing, ds) ->
@@ -218,7 +218,7 @@ fun InventoryScreen(vm: LuxeViewModel, onBack: () -> Unit, onBeans: () -> Unit) 
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
                 BackButton(onBack)
                 Column(Modifier.weight(1f)) {
-                    H(stringResource(R.string.inv_title), if (portrait) 24.sp else 22.sp, maxLines = 1)
+                    H(stringResource(R.string.inv_title), if (portrait) 24.sp else 24.sp, maxLines = 1)
                     Txt(stringResource(R.string.inv_sub), size = 14.sp, lineHeight = 16.sp, color = c.mute, maxLines = 2)
                 }
                 if (!portrait) coffee(Modifier.width(300.dp))
@@ -278,8 +278,8 @@ private fun TickChip(label: String, note: String?, on: Boolean, onTap: () -> Uni
                 Modifier.size(28.dp).clip(CircleShape).background(if (on) c.onInv.copy(alpha = .14f) else c.chip),
                 contentAlignment = Alignment.Center,
             ) { if (on) LuxeIcon(Icons.Check, 16.dp, c.onInv) }
-            Column {
-                Txt(label, size = 15.sp, lineHeight = 17.sp, weight = FontWeight.SemiBold, color = if (on) c.onInv else c.soft, maxLines = 2, minSize = 12.sp)
+            Column(Modifier.padding(vertical = if (note != null) 5.dp else 0.dp)) {
+                Txt(label, size = 16.sp, lineHeight = 17.sp, weight = FontWeight.SemiBold, color = if (on) c.onInv else c.soft, maxLines = 2, minSize = 12.sp)
                 if (note != null) Txt(note, size = 12.sp, color = if (on) c.onInv.copy(alpha = .7f) else c.mute, maxLines = 1)
             }
         }
@@ -304,7 +304,7 @@ private fun NoteEditor(title: String, start: String, onSave: (String) -> Unit, o
             Modifier.padding(horizontal = 16.dp).widthIn(max = 460.dp).press { }.glass(26.dp).background(c.bg0.copy(alpha = .6f)).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            H(title, 22.sp, maxLines = 1)
+            H(title, 24.sp, maxLines = 1)
             Box(
                 Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(18.dp)).background(c.well)
                     .border(1.dp, c.line, RoundedCornerShape(18.dp)).padding(horizontal = 18.dp),

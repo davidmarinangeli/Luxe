@@ -9,7 +9,7 @@ import { guideBase, guideSteps, type Art, type GStep } from '../guidesteps';
 import { addMade, get, mineKey, num0, recKey, set, shots, tempKey, updateShot, useSetting, useStore } from '../store';
 import { TEMPS, read, target, type Shot } from '../coach';
 import { useShot, type LiveShot } from '../shot';
-import { EarRow, Icon, LcdDigits, LinkAction, RoundButton, useDock } from '../ui';
+import { EarRow, Icon, LcdDigits, LinkAction, RoundButton, StepLine, useDock } from '../ui';
 import { ClipOverlay, GuidePhoto, brewClip, brewSpot } from '../guide';
 import { chime } from '../sound';
 import { geminiKey } from '../puck';
@@ -89,7 +89,7 @@ export function Guide({ d, p, start = 0, shotId, go, onBusy }: { d: Drink; p: Pr
 
   return (
     <main class={`guide2 ${dock ? 'dock' : 'hand'} ${shotOpen ? 'shooting' : ''} ${shot && s?.key === 'brew' ? 'shot-done' : ''}`}>
-      <Crumbs d={d} steps={steps} i={i} dock={dock} onPick={jump} onClose={leave} running={running} taste={tasteAt > 0} canTaste={!!shot} />
+      <StepLine names={[...steps.map((x) => x.short), ...(tasteAt > 0 ? [t('g_taste')] : [])]} at={i} who={drinkName(d)} locked={running} canPick={(k) => k < steps.length || !!shot} onPick={jump} onClose={leave} />
       {s ? (
         <>
           <Picture art={s.beats[beat]?.art ?? 'glass'} model={model} p={p} d={d} fills={fills} done={!!shot && s.key === 'brew'} stream={running && (live.main ?? 0) > DRIPS} beat={beat} mine={num0(mineKey(base?.id ?? '', undefined, p.grindMax)) ?? p.grindDefault} rec={num0(recKey(base?.id ?? '', undefined, p.grindMax))} basket={base?.basket} />
@@ -153,32 +153,6 @@ const layerFill = (k: number, pours: number[], st: number, q: number) => {
   return Math.max(0, Math.min(1, (q - .13) / .87 * own.length - n));
 };
 const SkipIcon = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6l7 6-7 6M13 6l7 6-7 6" /></svg>;
-
-/** Where you are, on one line: the steps already made fold into one tick, the open one is written large, the next ones wait
- *  beside it. The tick unfolds them, so any of them can be opened again. */
-function Crumbs({ d, steps, i, dock, onPick, onClose, running, taste, canTaste }: { d: Drink; steps: GStep[]; i: number; dock: boolean; onPick: (n: number) => void; onClose: () => void; running: boolean; taste: boolean; canTaste: boolean }) {
-  const [open, setOpen] = useState(false);
-  const names = [...steps.map((s) => s.short), ...(taste ? [t('g_taste')] : [])];
-  const line = useRef<HTMLElement>(null);
-  useEffect(() => setOpen(false), [i]);
-  useEffect(() => { line.current?.scrollTo({ left: 0 }); }, [i, open]);
-  const step = (k: number) => (
-    <button key={k} class={`cr ${k === i ? 'on' : k < i ? 'done' : ''} ${k === i && running ? 'live' : ''}`} disabled={running || (k === steps.length && !canTaste)} aria-current={k === i ? 'step' : undefined} onClick={() => onPick(k)}>
-      <span>{names[k]}</span>
-    </button>
-  );
-  return (
-    <header class="g2-top" style={{ '--part': (i + 1) / names.length } as any}>
-      <button class="top-ic" aria-label={t('g_close')} disabled={running} onClick={onClose}><Icon name="Close" size={20} /></button>
-      <nav class="crumbs" ref={line} aria-label={t('g_steps')}>
-        {i > 0 ? <button class={`cr-fold ${open ? 'open' : ''}`} aria-expanded={open} aria-label={names.slice(0, i).join(', ')} disabled={running} onClick={() => setOpen(!open)}><Icon name="Check" size={15} /><b>{i}</b></button> : null}
-        {open ? names.slice(0, i).map((_, k) => step(k)) : null}
-        {names.slice(i).map((_, k) => step(i + k))}
-      </nav>
-      {dock ? <span class="g2-who">{drinkName(d)}</span> : null}
-    </header>
-  );
-}
 
 const SPOT: Partial<Record<Art, number>> = { wheel: 2, panel: 2, tamp: 3, lock: 4, select: 5, dots: 5, start: 6 };
 /**

@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -220,7 +221,7 @@ abstract class AllScreensShots {
             }
             val satin = place != Place.DRINKS
             val guide = base.startsWith("g_") || base.startsWith("timer") || base == "guest_brew" || base == "guest_recipe"
-            val bare = base.startsWith("guest_") || base.startsWith("support")
+            val bare = base.startsWith("guest_") || base.startsWith("support") || base.startsWith("onb")
             val labels = mapOf(
                 Place.DRINKS to com.luxe.companion.R.string.nav_drinks, Place.BEANS to com.luxe.companion.R.string.tab_beans,
                 Place.CARE to com.luxe.companion.R.string.tab_care, Place.SETTINGS to com.luxe.companion.R.string.nav_settings,
@@ -230,12 +231,12 @@ abstract class AllScreensShots {
             LuxeTheme(System.getProperty("luxe.light") == "1") {
                     if (screen == "shelf") LuxeTheme(false) { ShelfScreen(vm) }
                     else AppFrame(
-                        satin, bleed = guide || base == "start" || base.startsWith("support"),
+                        satin, bleed = guide || base == "start" || base.startsWith("support") || base.startsWith("onb"),
                         cutout = if (!portrait && base.startsWith("support")) PaddingValues() else cut,
                         onBack = leaving.back,
                         menu = if (bare || guide || leaving.back != null || place == Place.DRINKS && !base.startsWith("start") && base != "link_home") null else ({ split -> MenuPill(place, labels, setOf(Place.CARE), small = base == "start_scrolled", split) {} }),
                     ) {
-                        Box(Modifier.fillMaxSize()) {
+                        Box(Modifier.fillMaxSize().then(if (base.startsWith("onb")) Modifier.padding(cut) else Modifier)) {
                             androidx.compose.runtime.key(screen) {
                                 if (base.startsWith("g_")) {
                                     val id = base.removePrefix("g_").substringBeforeLast('_')

@@ -1,5 +1,6 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.Pick
 import com.luxe.companion.ui.components.LocalPortrait
 import com.luxe.companion.ui.components.LocalMenuPad
 import androidx.compose.foundation.background
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
@@ -66,7 +66,6 @@ import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.Lab
-import com.luxe.companion.ui.components.LuxeIcon
 import com.luxe.companion.ui.components.Pill
 import com.luxe.companion.ui.components.QrCode
 import com.luxe.companion.ui.components.Segmented
@@ -111,7 +110,7 @@ fun SettingsScreen(vm: LuxeViewModel, onRerunOnboarding: () -> Unit, onSupport: 
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            if (!LocalPortrait.current) H(stringResource(R.string.set_title), 26.sp, maxLines = 1)
+            if (!LocalPortrait.current) H(stringResource(R.string.set_title), 24.sp, maxLines = 1)
             // Five tabs: words only, and they scroll where a language runs longer.
             Row(
                 Modifier.weight(1f).horizontalScroll(tabs),
@@ -193,31 +192,18 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
             familyModels.forEach { m ->
                 val on = m == profile.model
                 val shape = RoundedCornerShape(18.dp)
-                Column(
-                    Modifier
-                        .then(box)
-                        .height(if (portrait) 112.dp else 128.dp)
-                        .glass(shape)
-                        .then(if (on) Modifier.border(2.dp, c.acc, shape) else Modifier)
-                        .press { pickModel(m) }
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Lab(m.code, color = if (on) c.acc else c.mute)
-                        if (on) {
-                            Box(Modifier.size(20.dp).clip(CircleShape).background(c.fill), contentAlignment = Alignment.Center) {
-                                LuxeIcon(Icons.Check, 12.dp, c.onFill)
-                            }
-                        }
+                Pick(on, shape, box.height(if (portrait) 112.dp else 128.dp).press { pickModel(m) }) {
+                    val c = LocalLuxe.current
+                    Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                        Lab(m.code, color = c.mute)
+                        H(stringResource(m.shortRes), 18.sp, color = c.ink, maxLines = 1)
+                        Txt(stringResource(m.summaryRes), size = 12.sp, color = c.soft, lineHeight = 16.sp, maxLines = 3)
                     }
-                    H(stringResource(m.shortRes), 18.sp, color = if (on) c.acc else c.ink, maxLines = 1)
-                    Txt(stringResource(m.summaryRes), size = 12.sp, color = c.soft, lineHeight = 16.sp, maxLines = 3)
                 }
             }
         }
         if (showScaleNote) {
-            com.luxe.companion.ui.components.NoteCard(stringResource(R.string.set_grind_scale_note), inline = true, size = 13.sp)
+            com.luxe.companion.ui.components.NoteCard(stringResource(R.string.set_grind_scale_note), inline = true, size = 14.sp)
         }
 
         SettingRow(stringResource(R.string.set_machine_region)) {
@@ -258,8 +244,8 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Txt(stringResource(R.string.set_photos), size = 15.sp, weight = FontWeight.SemiBold)
-                    Txt(stringResource(R.string.set_photos_sub), size = 13.sp, color = c.mute)
+                    Txt(stringResource(R.string.set_photos), size = 16.sp, weight = FontWeight.SemiBold)
+                    Txt(stringResource(R.string.set_photos_sub), size = 14.sp, color = c.mute)
                     PhotoProgress(vm)
                 }
                 if (!photoSt.complete && !photoSt.running) {
@@ -275,11 +261,11 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Txt(stringResource(R.string.set_clips_title), size = 15.sp, weight = FontWeight.SemiBold)
+                    Txt(stringResource(R.string.set_clips_title), size = 16.sp, weight = FontWeight.SemiBold)
                     Txt(
                         if (clipCount > 0) stringResource(R.string.set_clips_count, clipCount, profile.code)
                         else stringResource(R.string.set_clips_none),
-                        size = 13.sp,
+                        size = 14.sp,
                         color = if (clipCount > 0) c.acc else c.mute,
                     )
                 }
@@ -314,7 +300,7 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
                             )
                         }
                     } else {
-                        Txt(stringResource(R.string.set_ai_qr_nowifi), size = 13.sp, color = c.mute)
+                        Txt(stringResource(R.string.set_ai_qr_nowifi), size = 14.sp, color = c.mute)
                     }
                 }
             }
@@ -478,7 +464,7 @@ private fun AiDockTab(vm: LuxeViewModel, s: Map<String, String>, onRerunOnboardi
                 Txt(stringResource(R.string.set_ai_key), Modifier.weight(1f), size = 16.sp, weight = FontWeight.SemiBold)
                 Txt(
                     testStatus ?: stringResource(if (savedKey != null) R.string.set_ai_key_set else R.string.set_ai_key_unset),
-                    size = 13.sp,
+                    size = 14.sp,
                     color = if (testStatus == okText || (testStatus == null && savedKey != null)) c.acc else c.mute,
                 )
             }
@@ -539,11 +525,11 @@ private fun AiDockTab(vm: LuxeViewModel, s: Map<String, String>, onRerunOnboardi
                     if (qrUrl != null) {
                         QrCode(qrUrl!!, 112.dp)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Txt(stringResource(R.string.set_ai_qr_title), size = 15.sp, weight = FontWeight.Bold, color = c.acc)
-                            Txt(stringResource(R.string.set_ai_qr_body), size = 13.sp, color = c.soft, lineHeight = 18.sp)
+                            Txt(stringResource(R.string.set_ai_qr_title), size = 16.sp, weight = FontWeight.Bold, color = c.acc)
+                            Txt(stringResource(R.string.set_ai_qr_body), size = 14.sp, color = c.soft, lineHeight = 18.sp)
                         }
                     } else {
-                        Txt(stringResource(R.string.set_ai_qr_nowifi), size = 13.sp, color = c.mute)
+                        Txt(stringResource(R.string.set_ai_qr_nowifi), size = 14.sp, color = c.mute)
                     }
                 }
             }
@@ -624,7 +610,7 @@ private fun GuestTab(vm: LuxeViewModel, s: Map<String, String>) {
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 Txt(
                     pinMsg?.let { stringResource(it) } ?: stringResource(R.string.guest_pin_hint),
-                    size = 13.sp, color = if (pinMsg == R.string.guest_pin_bad) c.acc else c.mute, maxLines = 1,
+                    size = 14.sp, color = if (pinMsg == R.string.guest_pin_bad) c.acc else c.mute, maxLines = 1,
                 )
                 val fieldShape = RoundedCornerShape(12.dp)
                 Box(
@@ -656,8 +642,8 @@ private fun GuestTab(vm: LuxeViewModel, s: Map<String, String>) {
         /* ----- the drinks a guest sees ----- */
         Column(Modifier.fillMaxWidth().glass(18.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Txt(stringResource(R.string.guest_drinks), size = 15.sp, weight = FontWeight.SemiBold)
-                Txt(stringResource(R.string.guest_drinks_count, allowed.size), size = 13.sp, color = c.mute)
+                Txt(stringResource(R.string.guest_drinks), size = 16.sp, weight = FontWeight.SemiBold)
+                Txt(stringResource(R.string.guest_drinks_count, allowed.size), size = 14.sp, color = c.mute)
             }
             androidx.compose.foundation.layout.FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -704,7 +690,7 @@ private fun GuestTab(vm: LuxeViewModel, s: Map<String, String>) {
             QrCode(url, 132.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Txt(stringResource(R.string.guest_qr), size = 16.sp, weight = FontWeight.Bold, color = c.acc)
-                Txt(stringResource(R.string.guest_qr_body), size = 13.sp, color = c.soft, lineHeight = 18.sp)
+                Txt(stringResource(R.string.guest_qr_body), size = 14.sp, color = c.soft, lineHeight = 18.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Ghost(stringResource(R.string.guest_share), height = 42.dp, icon = Icons.Share) { shareText(ctx, url) }
                 }
@@ -734,7 +720,7 @@ private fun ScaleSetting(vm: LuxeViewModel, s: Map<String, String>, onCheck: () 
     SettingRow(stringResource(R.string.scale_set)) {
         when {
             paired -> Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Txt(stringResource(if (hub.on) R.string.scale_set_on else R.string.scale_set_waiting), size = 15.sp, weight = FontWeight.Bold, color = if (hub.on) c.acc else c.mute)
+                Txt(stringResource(if (hub.on) R.string.scale_set_on else R.string.scale_set_waiting), size = 16.sp, weight = FontWeight.Bold, color = if (hub.on) c.acc else c.mute)
                 Ghost(stringResource(R.string.scale_set_forget), height = 38.dp) { vm.scaleForget() }
             }
             else -> Ghost(stringResource(R.string.scale_set_pair), height = 38.dp, icon = Icons.Scale, onClick = onCheck)
@@ -763,14 +749,14 @@ private fun Two(a: @Composable () -> Unit, b: @Composable () -> Unit) {
 private fun SettingRow(label: String, short: Boolean = false, control: @Composable () -> Unit) {
     // Upright a choice of several goes under its name; a switch stays beside it.
     if (LocalPortrait.current && !short) Column(Modifier.fillMaxWidth().glass(16.dp).padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Txt(label, size = 15.sp, weight = FontWeight.Medium)
+        Txt(label, size = 16.sp, weight = FontWeight.Medium)
         control()
     } else Row(
         Modifier.fillMaxWidth().glass(16.dp).padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Txt(label, Modifier.weight(1f).padding(end = 12.dp), size = 15.sp, weight = FontWeight.Medium)
+        Txt(label, Modifier.weight(1f).padding(end = 12.dp), size = 16.sp, weight = FontWeight.Medium)
         control()
     }
 }

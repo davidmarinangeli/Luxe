@@ -219,7 +219,7 @@ internal fun QrCard(url: String?) {
         if (url == null) {
             Box(Modifier.size(56.dp).clip(CircleShape).background(c.chip), contentAlignment = Alignment.Center) { LuxeIcon(Icons.Wifi, 26.dp, c.mute) }
             Txt(
-                stringResource(R.string.pk_no_wifi), size = 15.sp, color = c.soft, lineHeight = 20.sp,
+                stringResource(R.string.pk_no_wifi), size = 16.sp, color = c.soft, lineHeight = 20.sp,
                 align = androidx.compose.ui.text.style.TextAlign.Center,
             )
         } else {
@@ -227,7 +227,7 @@ internal fun QrCard(url: String?) {
             // The other phone must reach this address: same Wi-Fi, not mobile data.
             Txt(
                 stringResource(R.string.pk_same_wifi, url.substringAfter("//").substringBefore("/p/")),
-                size = 13.sp, lineHeight = 17.sp, color = c.mute, maxLines = 2, minSize = 11.sp,
+                size = 14.sp, lineHeight = 17.sp, color = c.mute, maxLines = 2, minSize = 11.sp,
                 align = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }
@@ -256,10 +256,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.Verdict(p: PuckEntity
     val c = LocalLuxe.current
     Lab(stringResource(R.string.pk_verdict))
     Column(if (LocalPortrait.current) Modifier.padding(top = 6.dp) else Modifier.weight(1f).padding(top = 6.dp).verticalScroll(rememberScrollState())) {
-        H(p.verdict.orEmpty(), 22.sp, Modifier.padding(bottom = 6.dp), maxLines = 3, minSize = 16.sp)
+        H(p.verdict.orEmpty(), 24.sp, Modifier.padding(bottom = 6.dp), maxLines = 3, minSize = 16.sp)
         p.checks.orEmpty().lines().filter { it.isNotBlank() }.take(5).forEach { Check(it) }
     }
-    if (hasKey) Txt(stringResource(R.string.pk_rules), Modifier.padding(top = 8.dp), size = 13.sp, color = c.mute, lineHeight = 17.sp, maxLines = 2, minSize = 11.sp)
+    if (hasKey) Txt(stringResource(R.string.pk_rules), Modifier.padding(top = 8.dp), size = 14.sp, color = c.mute, lineHeight = 17.sp, maxLines = 2, minSize = 11.sp)
 }
 
 @Composable

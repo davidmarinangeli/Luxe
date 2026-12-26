@@ -1,5 +1,6 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.StepsAt
 import com.luxe.companion.ui.components.Leave
 import com.luxe.companion.ui.components.LocalPortrait
 import com.luxe.companion.ui.components.Paged
@@ -18,7 +19,6 @@ import kotlin.math.max
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -101,6 +101,8 @@ private enum class Extra { NONE, VIDEO, ACCESSORIES, HARDNESS, DATE }
 private class Timer(@StringRes val label: Int, val seconds: Int)
 
 private class SetupStep(
+    /** One word for the line of steps. */
+    @StringRes val name: Int,
     @StringRes val title: Int,
     val art: Art,
     @StringRes val body: Int? = null,
@@ -114,28 +116,28 @@ private enum class Art { MACHINE, LEVEL, TAPE, WASH, STRIP, HD, FILTER, DATE, TA
 
 /** First-time setup, in the order of the manual's "Getting started" (printed pages 68–75). */
 private val STEPS = listOf(
-    SetupStep(R.string.ob_intro_t, Art.MACHINE, body = R.string.ob_intro_b, extra = Extra.VIDEO),
-    SetupStep(R.string.ob_place_t, Art.LEVEL, points = listOf(R.string.ob_place_1, R.string.ob_place_2, R.string.ob_place_3)),
-    SetupStep(R.string.ob_unbox_t, Art.TAPE, body = R.string.ob_unbox_b, extra = Extra.ACCESSORIES),
-    SetupStep(R.string.ob_wash_t, Art.WASH, body = R.string.ob_wash_b),
+    SetupStep(R.string.ob_intro_n, R.string.ob_intro_t, Art.MACHINE, body = R.string.ob_intro_b, extra = Extra.VIDEO),
+    SetupStep(R.string.ob_place_n, R.string.ob_place_t, Art.LEVEL, points = listOf(R.string.ob_place_1, R.string.ob_place_2, R.string.ob_place_3)),
+    SetupStep(R.string.ob_unbox_n, R.string.ob_unbox_t, Art.TAPE, body = R.string.ob_unbox_b, extra = Extra.ACCESSORIES),
+    SetupStep(R.string.ob_wash_n, R.string.ob_wash_t, Art.WASH, body = R.string.ob_wash_b),
     SetupStep(
-        R.string.ob_strip_t, Art.STRIP,
+        R.string.ob_strip_n, R.string.ob_strip_t, Art.STRIP,
         points = listOf(R.string.ob_strip_1, R.string.ob_strip_2, R.string.ob_strip_3),
         timers = listOf(Timer(R.string.ob_timer_dip, 10), Timer(R.string.ob_timer_wait, 60)),
         extra = Extra.HARDNESS,
     ),
-    SetupStep(R.string.ob_hd_t, Art.HD, points = listOf(R.string.ob_hd_1, R.string.ob_hd_2, R.string.ob_hd_3, R.string.ob_hd_4)),
+    SetupStep(R.string.ob_hd_n, R.string.ob_hd_t, Art.HD, points = listOf(R.string.ob_hd_1, R.string.ob_hd_2, R.string.ob_hd_3, R.string.ob_hd_4)),
     SetupStep(
-        R.string.ob_filter_t, Art.FILTER,
+        R.string.ob_filter_n, R.string.ob_filter_t, Art.FILTER,
         points = listOf(R.string.ob_filter_1, R.string.ob_filter_2, R.string.ob_filter_3),
         timers = listOf(Timer(R.string.ob_timer_soak, 300), Timer(R.string.ob_timer_rinse, 60)),
     ),
-    SetupStep(R.string.ob_date_t, Art.DATE, points = listOf(R.string.ob_date_1, R.string.ob_date_2), extra = Extra.DATE),
-    SetupStep(R.string.ob_tank_t, Art.TANK, points = listOf(R.string.ob_tank_1, R.string.ob_tank_2)),
-    SetupStep(R.string.ob_beans_t, Art.BEANS, points = listOf(R.string.ob_beans_1, R.string.ob_beans_2, R.string.ob_beans_3)),
-    SetupStep(R.string.ob_lock_t, Art.LOCK, points = listOf(R.string.ob_lock_1, R.string.ob_lock_2, R.string.ob_lock_3)),
-    SetupStep(R.string.ob_flush_t, Art.FLUSH, points = listOf(R.string.ob_flush_1, R.string.ob_flush_2, R.string.ob_flush_3, R.string.ob_flush_4)),
-    SetupStep(R.string.ob_ready_t, Art.READY, body = R.string.ob_ready_b),
+    SetupStep(R.string.ob_date_n, R.string.ob_date_t, Art.DATE, points = listOf(R.string.ob_date_1, R.string.ob_date_2), extra = Extra.DATE),
+    SetupStep(R.string.ob_tank_n, R.string.ob_tank_t, Art.TANK, points = listOf(R.string.ob_tank_1, R.string.ob_tank_2)),
+    SetupStep(R.string.ob_beans_n, R.string.ob_beans_t, Art.BEANS, points = listOf(R.string.ob_beans_1, R.string.ob_beans_2, R.string.ob_beans_3)),
+    SetupStep(R.string.ob_lock_n, R.string.ob_lock_t, Art.LOCK, points = listOf(R.string.ob_lock_1, R.string.ob_lock_2, R.string.ob_lock_3)),
+    SetupStep(R.string.ob_flush_n, R.string.ob_flush_t, Art.FLUSH, points = listOf(R.string.ob_flush_1, R.string.ob_flush_2, R.string.ob_flush_3, R.string.ob_flush_4)),
+    SetupStep(R.string.ob_ready_n, R.string.ob_ready_t, Art.READY, body = R.string.ob_ready_b),
 )
 
 private fun accessoriesFor(profile: MachineProfile): List<Int> = buildList {
@@ -178,9 +180,9 @@ fun SetupScreen(vm: LuxeViewModel, onExit: () -> Unit, onAddBean: () -> Unit) {
 fun SetupScreen(
     settings: Map<String, String>, put: (String, String) -> Unit, onExit: () -> Unit, onAddBean: () -> Unit, startAt: Int = 0,
 ) {
-    Leave(onBack = onExit)
     val c = LocalLuxe.current
     var step by rememberSaveable { mutableIntStateOf(startAt) }
+    Leave(steps = { StepsAt(STEPS.map { stringResource(it.name) }, step, stringResource(R.string.ob_lab)) { step = it } }, onBack = onExit)
     val hd = settings[CareKeys.HD]?.toIntOrNull()
     val today = LocalDate.now()
     val filterDue = today.plusMonths(FILTER_MONTHS)
@@ -225,13 +227,9 @@ fun SetupScreen(
     }, words = { box ->
         /* ----- the words ----- */
         Column(box) {
-            Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {
-                Lab(stringResource(R.string.ob_lab) + " · " + stringResource(R.string.ob_step_of, step + 1, STEPS.size), Modifier.weight(1f))
-            }
-            Progress(step, STEPS.size) { step = it }
             AnimatedContent(
                 step,
-                Modifier.weight(1f).fillMaxWidth().padding(top = 14.dp),
+                Modifier.weight(1f).fillMaxWidth(),
                 transitionSpec = {
                     val dir = if (targetState > initialState) 1 else -1
                     (slideInHorizontally(tween(320)) { it / 6 * dir } + fadeIn(tween(320))) togetherWith
@@ -258,27 +256,6 @@ fun SetupScreen(
     })
 }
 
-/** One segment per step; tap a segment to jump there. */
-@Composable
-private fun Progress(step: Int, count: Int, onPick: (Int) -> Unit) {
-    val c = LocalLuxe.current
-    Row(Modifier.fillMaxWidth().height(18.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        for (i in 0 until count) {
-            val on by animateFloatAsState(if (i <= step) 1f else 0f, tween(300), label = "seg$i")
-            Box(
-                Modifier.weight(1f).height(18.dp).press { onPick(i) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(Modifier.fillMaxWidth().height(if (i == step) 5.dp else 3.dp).clip(RoundedCornerShape(3.dp)).background(c.track))
-                Box(
-                    Modifier.fillMaxWidth().height(if (i == step) 5.dp else 3.dp).clip(RoundedCornerShape(3.dp))
-                        .background(c.fill.copy(alpha = on * if (i == step) 1f else .55f)),
-                )
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Words(s: SetupStep, hd: Int?, filterDue: LocalDate, onHardness: (Int) -> Unit) {
@@ -290,7 +267,7 @@ private fun Words(s: SetupStep, hd: Int?, filterDue: LocalDate, onHardness: (Int
         Modifier.fillMaxSize().then(if (scroll.canScrollForward) Modifier.fadeBottom(.82f) else Modifier).verticalScroll(scroll),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        H(stringResource(s.title), 26.sp)
+        H(stringResource(s.title), 24.sp)
         s.body?.let { Txt(stringResource(it), size = 18.sp, lineHeight = 25.sp, color = c.soft) }
         if (s.points.isNotEmpty()) {
             val tight = s.points.size >= 4
@@ -305,7 +282,7 @@ private fun Words(s: SetupStep, hd: Int?, filterDue: LocalDate, onHardness: (Int
                         NumberDisc((n + 1).toString(), 26.dp)
                         Txt(
                             text, Modifier.padding(top = if (tight) 2.dp else 1.dp),
-                            size = if (tight) 16.sp else 17.sp, lineHeight = if (tight) 21.sp else 23.sp, color = c.ink,
+                            size = if (tight) 16.sp else 16.sp, lineHeight = if (tight) 20.sp else 23.sp, color = c.ink,
                         )
                     }
                 }
@@ -365,7 +342,7 @@ private fun Accessories() {
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (on) LuxeIcon(Icons.Check, 16.dp, c.acc)
+                    if (on) LuxeIcon(Icons.Check, 16.dp, c.onInv)
                     Txt(stringResource(res), size = 14.sp, weight = FontWeight.SemiBold, color = if (on) c.onInv else c.soft, maxLines = 1)
                 }
             }
@@ -523,15 +500,6 @@ private fun Stage(s: SetupStep, lift: Dp) {
             ) {
                 LuxeIcon(icon, 44.dp, c.acc)
             }
-            H(stringResource(R.string.ob_step_of, i + 1, STEPS.size), 22.sp, color = c.ink, tabular = true)
-            Txt(
-                stringResource(s.title),
-                size = 15.sp,
-                color = c.soft,
-                lineHeight = 20.sp,
-                maxLines = 2,
-                align = androidx.compose.ui.text.style.TextAlign.Center,
-            )
         }
     }
 }

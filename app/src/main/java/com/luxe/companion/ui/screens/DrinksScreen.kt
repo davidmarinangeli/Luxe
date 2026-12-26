@@ -186,7 +186,7 @@ fun DrinksScreen(
         val home: @Composable RowScope.() -> Unit = {
             Txt(
                 stringResource(R.string.find_home), Modifier.weight(1f).press { only(every) }.padding(vertical = 12.dp).padding(start = 4.dp),
-                size = 15.sp, weight = FontWeight.Medium, maxLines = 2, lineHeight = 18.sp, align = if (portrait) TextAlign.Start else TextAlign.End,
+                size = 16.sp, weight = FontWeight.Medium, maxLines = 2, lineHeight = 18.sp, align = if (portrait) TextAlign.Start else TextAlign.End,
             )
             OnOff(!every, stringResource(R.string.find_home)) { only(it) }
             RoundIcon(Icons.ShoppingList, stringResource(R.string.inv_edit), size = 48.dp, onClick = onInventory)
@@ -297,7 +297,7 @@ private fun BigTiles(cells: List<Cell>, settings: Map<String, String>, fresh: Ma
         val nameOne = fitOneLine(names, textW, 20.sp, 16.sp)
         val nameSize = nameOne ?: 16.sp
         val nameLines = if (nameOne != null) 1 else 2
-        val lineOne = fitOneLine(lines, textW, 15.sp, 14.sp, heading = false)
+        val lineOne = fitOneLine(lines, textW, 16.sp, 14.sp, heading = false)
         val lineSize = lineOne ?: 14.sp
         val lineCount = if (lineOne != null) 1 else 2
         val textH = (nameSize.value * 1.15f * nameLines).dp + 3.dp + (lineSize.value * 1.25f * lineCount).dp
@@ -355,7 +355,7 @@ private fun KindChip(label: String, on: Boolean, news: Boolean = false, onClick:
             .semantics { selected = on }.padding(horizontal = 18.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Txt(label, size = 15.sp, weight = FontWeight.SemiBold, color = if (on) c.onInv else c.ink, maxLines = 1)
+        Txt(label, size = 16.sp, weight = FontWeight.SemiBold, color = if (on) c.onInv else c.ink, maxLines = 1)
         if (news) NewsDot()
     }
 }

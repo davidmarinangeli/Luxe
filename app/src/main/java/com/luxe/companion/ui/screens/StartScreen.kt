@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import com.luxe.companion.ui.components.fadeEnd
 import com.luxe.companion.ui.components.fitOneLine
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
@@ -144,12 +145,12 @@ fun StartScreen(
         val inn = remember(d.id) { Animatable(if (ClipView.ON_JVM) 1f else 0f) }
         LaunchedEffect(d.id) { inn.animateTo(1f, tween(420, easing = LinearEasing)) }
         fun Modifier.come(k: Int) = graphicsLayer { val v = Out.transform((inn.value * 1.5f - k * .1f).coerceIn(0f, 1f)); alpha = v; translationX = (1 - v) * 18.dp.toPx() }
-        H(drinkName(d), if (portrait) 34.sp else 38.sp, Modifier.come(0), color = tone.ink, maxLines = 2, minSize = 24.sp)
+        H(drinkName(d), if (portrait) 34.sp else 34.sp, Modifier.come(0), color = tone.ink, maxLines = 2, minSize = 24.sp)
         Row(Modifier.padding(top = 9.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(if (portrait) 20.dp else 24.dp)) {
             drinkFacts(d, settings, BrewPrefs.scope(bean)).forEachIndexed { n, (k, v) ->
                 Column(Modifier.come(n + 1)) {
                     H(v, 18.sp, color = tone.ink, tabular = true, maxLines = 1)
-                    Txt(k, size = 13.5.sp, color = tone.mute, maxLines = 1)
+                    Txt(k, size = 14.sp, color = tone.mute, maxLines = 1)
                 }
             }
         }
@@ -166,7 +167,7 @@ fun StartScreen(
         Tile(false, Modifier.press { onFind(null) }.size(84.dp, 112.dp)) {
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 H(every.size.toString(), 28.sp, color = tone.ink, tabular = true, maxLines = 1)
-                Txt(stringResource(R.string.h2_all), size = 13.5.sp, weight = FontWeight.SemiBold, color = tone.soft, align = TextAlign.Center, maxLines = 2, minSize = 11.sp)
+                Txt(stringResource(R.string.h2_all), size = 14.sp, weight = FontWeight.SemiBold, color = tone.soft, align = TextAlign.Center, maxLines = 2, minSize = 11.sp)
             }
             if (news) NewsDot(Modifier.align(Alignment.TopEnd).padding(8.dp))
         }
@@ -235,7 +236,7 @@ private fun PickTile(d: Drink, name: String, on: Boolean, onClick: () -> Unit) {
             val spec = glassOf(d)
             DrinkGlass(spec, if (portrait) .82f else .66f)
             Box(Modifier.padding(top = 6.dp).height(33.dp), contentAlignment = Alignment.Center) {
-                Txt(name, size = 13.5.sp, lineHeight = 16.sp, weight = FontWeight.SemiBold, color = if (on) tone.ink else tone.soft, align = TextAlign.Center, maxLines = if (' ' in name) 2 else 1, minSize = 11.sp)
+                Txt(name, size = 14.sp, lineHeight = 16.sp, weight = FontWeight.SemiBold, color = if (on) tone.ink else tone.soft, align = TextAlign.Center, maxLines = if (' ' in name) 2 else 1, minSize = 11.sp)
             }
         }
     }

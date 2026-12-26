@@ -250,7 +250,7 @@ private fun ShotRow(s: ShotEntity, beanName: String?, puck: PuckEntity?, history
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             val name = recipe?.let { drinkName(it) } ?: drink?.let { drinkName(it) } ?: s.drinkId
-            H(name, 17.sp, maxLines = 2, letterSpacing = (-0.015).em)
+            H(name, 18.sp, maxLines = 2, letterSpacing = (-0.015).em)
             val locale = LocalAppLocale.current
             val t = formatClockTime(LocalDateTime.ofInstant(Instant.ofEpochMilli(s.atMillis), ZoneId.systemDefault()), locale, LocalClock24h.current)
             val bean = beanName?.substringBefore(' ')?.takeIf { it.length >= 4 } ?: beanName

@@ -170,13 +170,13 @@ fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}, startHelp: String? =
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         H(stringResource(R.string.care_title), 28.sp, maxLines = 1)
-        Txt(stringResource(R.string.care_lights), size = 15.sp, color = c.mute, lineHeight = 20.sp)
+        Txt(stringResource(R.string.care_lights), size = 16.sp, color = c.mute, lineHeight = 20.sp)
         jobs { Modifier.fillMaxWidth() }
         rows { Modifier.fillMaxWidth() }
     } else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            H(stringResource(R.string.care_title), 26.sp, maxLines = 1)
-            Txt(stringResource(R.string.care_lights), Modifier.weight(1f).padding(bottom = 3.dp), size = 15.sp, color = c.mute, maxLines = 1, minSize = 12.sp)
+            H(stringResource(R.string.care_title), 24.sp, maxLines = 1)
+            Txt(stringResource(R.string.care_lights), Modifier.weight(1f).padding(bottom = 3.dp), size = 16.sp, color = c.mute, maxLines = 1, minSize = 12.sp)
         }
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { jobs { Modifier.weight(1f).fillMaxHeight() } }
         Row(Modifier.fillMaxWidth().height(76.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) { rows { Modifier.weight(1f).fillMaxHeight() } }
@@ -196,7 +196,7 @@ private fun CareRow(box: CardBox, title: String, sub: String, onClick: () -> Uni
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            H(title, 17.sp, maxLines = 1, minSize = 13.sp)
+            H(title, 18.sp, maxLines = 1, minSize = 13.sp)
             Txt(sub, size = 14.sp, color = c.mute, lineHeight = 18.sp, maxLines = 2, minSize = 12.sp)
         }
         LuxeIcon(Icons.Chevron, 18.dp, c.mute)
@@ -280,7 +280,7 @@ private fun CareCard(
         H(title, 18.sp, Modifier.padding(start = 4.dp), maxLines = 1, minSize = 13.sp)
         Row(Modifier.padding(start = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { status() }
         // Shrinks a little rather than lose its last line when the card is short.
-        Txt(how, tall().padding(start = 4.dp), size = 14.sp, color = c.soft, lineHeight = 1.3.em, maxLines = 6, minSize = if (portrait) TextUnit.Unspecified else 11.sp)
+        Txt(how, tall().padding(start = 4.dp), size = 14.sp, color = c.soft, lineHeight = 1.3.em, maxLines = 6, minSize = if (portrait) TextUnit.Unspecified else 12.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             JobButton(stringResource(R.string.care_help), Modifier.weight(1f), onClick = onHelp)
             JobButton(doneLabel, Modifier.weight(1f), done, onDone)
@@ -294,13 +294,13 @@ private fun JobButton(label: String, modifier: Modifier, on: Boolean = false, on
     val c = LocalLuxe.current
     Row(
         modifier.press(onClick = onClick).height(44.dp)
-            .then(if (on) Modifier.clip(RoundedCornerShape(22.dp)).background(c.fill) else Modifier.glass(22.dp))
+            .then(if (on) Modifier.clip(RoundedCornerShape(22.dp)).background(c.inv) else Modifier.glass(22.dp))
             .padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (on) LuxeIcon(Icons.Check, 16.dp, c.onFill)
-        Txt(label, size = 14.sp, weight = FontWeight.SemiBold, color = if (on) c.onFill else c.ink, maxLines = 1, minSize = 10.5.sp)
+        if (on) LuxeIcon(Icons.Check, 16.dp, c.onInv)
+        Txt(label, size = 14.sp, weight = FontWeight.SemiBold, color = if (on) c.onInv else c.ink, maxLines = 1, minSize = 10.5.sp)
     }
 }
 
@@ -389,7 +389,7 @@ private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, s
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Lab(stringResource(R.string.care_help_from, profile.code))
-                    if (!portrait) H(title, 26.sp, maxLines = 1)
+                    if (!portrait) H(title, 24.sp, maxLines = 1)
                 }
                 if (key != null) LinkAction(stringResource(R.string.care_buy)) {
                     buyQr = !buyQr && (Kiosk.isOwner(ctx) || !Support.openInBrowser(ctx, gear))
@@ -402,7 +402,7 @@ private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, s
                 steps.forEachIndexed { i, t ->
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         NumberDisc((i + 1).toString(), 30.dp)
-                        Txt(t, Modifier.weight(1f).padding(top = 3.dp), size = 17.sp, color = c.ink, lineHeight = 23.sp)
+                        Txt(t, Modifier.weight(1f).padding(top = 3.dp), size = 16.sp, color = c.ink, lineHeight = 23.sp)
                     }
                 }
             }
@@ -438,7 +438,7 @@ private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, s
         // (tip from the owner's Reddit thread, 2026-12-15).
         if (topic == "clean" && !buyQr) {
             Column(if (portrait) fill else fill.width(260.dp).verticalScroll(rememberScrollState())) {
-                NoteCard(stringResource(R.string.care_clean_tip), size = 15.sp)
+                NoteCard(stringResource(R.string.care_clean_tip), size = 16.sp)
             }
         }
     }
@@ -496,7 +496,7 @@ private fun WrongPage(start: Int, open: (String) -> Unit, onClose: () -> Unit) {
     Leave({ H(stringResource(R.string.wrong), 24.sp, maxLines = 1, minSize = 16.sp) }, onBack = onClose)
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            if (!portrait) H(stringResource(R.string.wrong), 26.sp, maxLines = 1)
+            if (!portrait) H(stringResource(R.string.wrong), 24.sp, maxLines = 1)
             Segmented(groups.map { stringResource(it.first) }, tab, Modifier.weight(1f), fill = true) { tab = it }
         }
         val scroll = remember(tab) { ScrollState(0) }
@@ -515,8 +515,8 @@ private fun WrongPage(start: Int, open: (String) -> Unit, onClose: () -> Unit) {
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                H(x.word ?: stringResource(x.title!!), 17.sp)
-                                Txt(stringResource(x.fix), size = 15.sp, color = c.soft, lineHeight = 21.sp)
+                                H(x.word ?: stringResource(x.title!!), 18.sp)
+                                Txt(stringResource(x.fix), size = 16.sp, color = c.soft, lineHeight = 21.sp)
                             }
                             if (x.page != null) LuxeIcon(Icons.Chevron, 18.dp, c.acc)
                         }
@@ -594,16 +594,16 @@ internal fun UpdateRow(s: Map<String, String>) {
     val words: @Composable (Modifier) -> Unit = { m ->
         Column(m, verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Txt(stringResource(R.string.upd_title, BuildConfig.VERSION_NAME), size = 14.sp, weight = FontWeight.Bold, maxLines = 1)
-            Txt(line, size = if (portrait) 14.sp else 12.sp, color = if (warn) c.acc else c.mute, maxLines = if (portrait) 3 else 2, minSize = if (portrait) TextUnit.Unspecified else 11.sp)
+            Txt(line, size = if (portrait) 14.sp else 12.sp, color = if (warn) c.acc else c.mute, maxLines = if (portrait) 3 else 2, minSize = if (portrait) TextUnit.Unspecified else 12.sp)
         }
     }
     val action: @Composable () -> Unit = {
         val ready = (state as? UpdateState.Ready) ?: (state as? UpdateState.Failed)?.ready
         val available = state as? UpdateState.Available
         if (available != null) {
-            Cta(stringResource(R.string.upd_download), Modifier.width(196.dp), height = 40.dp, fontSize = 15.sp) { Updater.openInBrowser(ctx, available.release) }
+            Cta(stringResource(R.string.upd_download), Modifier.width(196.dp), height = 40.dp, fontSize = 16.sp) { Updater.openInBrowser(ctx, available.release) }
         } else if (ready != null) {
-            Cta(stringResource(R.string.upd_install), Modifier.width(196.dp), height = 40.dp, fontSize = 15.sp) { Updater.install(ctx, ready) }
+            Cta(stringResource(R.string.upd_install), Modifier.width(196.dp), height = 40.dp, fontSize = 16.sp) { Updater.install(ctx, ready) }
         } else {
             val busy = state is UpdateState.Checking || state is UpdateState.Downloading || state is UpdateState.Installing
             Ghost(

@@ -75,11 +75,11 @@ internal fun PhonesTab(vm: LuxeViewModel) {
             } else {
                 if (offer != null) QrCode(offer.url, 188.dp) else Box(Modifier.size(188.dp).clip(RoundedCornerShape(18.dp)).background(c.chip))
                 Column(words, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    H(stringResource(R.string.link_scan), 22.sp, maxLines = 2, minSize = 18.sp)
-                    Txt(stringResource(R.string.link_scan_body), size = 15.sp, color = c.soft, lineHeight = 20.sp)
+                    H(stringResource(R.string.link_scan), 24.sp, maxLines = 2, minSize = 18.sp)
+                    Txt(stringResource(R.string.link_scan_body), size = 16.sp, color = c.soft, lineHeight = 20.sp)
                     Spacer(Modifier.size(2.dp))
                     Lab(stringResource(R.string.link_code))
-                    H(offer?.code ?: "···· ····", 26.sp, color = c.acc, tabular = true, maxLines = 1, minSize = 20.sp)
+                    H(offer?.code ?: "···· ····", 24.sp, color = c.acc, tabular = true, maxLines = 1, minSize = 20.sp)
                 }
             }
         }
@@ -94,7 +94,7 @@ internal fun PhonesTab(vm: LuxeViewModel) {
             if (phones.isEmpty()) {
                 Column(tall(), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
                     H(stringResource(R.string.link_none), 20.sp)
-                    Txt(stringResource(R.string.link_none_body), size = 15.sp, color = c.soft, lineHeight = 20.sp)
+                    Txt(stringResource(R.string.link_none_body), size = 16.sp, color = c.soft, lineHeight = 20.sp)
                 }
             } else {
                 Column(if (portrait) Modifier else Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -118,7 +118,7 @@ private fun PhoneRow(p: LinkedPhone, onUnlink: () -> Unit) {
             LuxeIcon(if (p.added != null) Icons.Check else Icons.Phone, 20.dp, if (p.added != null) c.onFill else c.soft)
         }
         Column(Modifier.weight(1f)) {
-            H(p.name.ifBlank { stringResource(R.string.link_a_phone) }, 17.sp, maxLines = 1, minSize = 14.sp)
+            H(p.name.ifBlank { stringResource(R.string.link_a_phone) }, 18.sp, maxLines = 1, minSize = 14.sp)
             Txt(
                 when {
                     p.added != null -> pluralStringResource(R.plurals.link_just_now, p.added, p.added)

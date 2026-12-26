@@ -264,7 +264,7 @@ fun SupportScreen(
                         Ask.THANKS -> Words(R.string.support_thanks_title, R.string.support_thanks_body, onSnow = portrait && snow)
                         Ask.QR -> Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
                             QrCode(Support.URL, if (portrait) 136.dp else 156.dp)
-                            Words(R.string.support_qr_title, R.string.support_qr_body, size = if (portrait) 22.sp else 28.sp, onSnow = portrait && snow)
+                            Words(R.string.support_qr_title, R.string.support_qr_body, size = if (portrait) 24.sp else 28.sp, onSnow = portrait && snow)
                         }
                     }
                 }
@@ -311,11 +311,11 @@ fun SupportScreen(
 
 @Composable
 /** [onSnow]: upright the words stand on the snow, so they are dark. */
-private fun Words(title: Int, body: Int, size: TextUnit = 36.sp, onSnow: Boolean = false) {
+private fun Words(title: Int, body: Int, size: TextUnit = 34.sp, onSnow: Boolean = false) {
     val c = LocalLuxe.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         H(stringResource(title), size = size, color = if (onSnow) Color(0xFF14171A) else c.ink, maxLines = 2, minSize = 24.sp)
-        Txt(stringResource(body), size = 17.sp, color = if (c.isLight || onSnow) Color(0xFF2F3840) else Color(0xFFD3D8DC), lineHeight = 24.sp, maxLines = 4, minSize = 14.sp)
+        Txt(stringResource(body), size = 16.sp, color = if (c.isLight || onSnow) Color(0xFF2F3840) else Color(0xFFD3D8DC), lineHeight = 24.sp, maxLines = 4, minSize = 14.sp)
     }
 }
 
@@ -342,7 +342,7 @@ fun SupportMilestonePill(balancedCount: Int, onOpen: () -> Unit, onDismiss: () -
         Txt(
             stringResource(R.string.support_milestone, balancedCount),
             Modifier.weight(1f),
-            size = 13.sp,
+            size = 14.sp,
             color = c.ink,
             lineHeight = 17.sp,
             maxLines = 2,
@@ -350,7 +350,7 @@ fun SupportMilestonePill(balancedCount: Int, onOpen: () -> Unit, onDismiss: () -
         )
         Txt(
             stringResource(R.string.support_milestone_open),
-            size = 13.sp,
+            size = 14.sp,
             weight = FontWeight.Bold,
             color = c.acc,
             maxLines = 1,

@@ -156,7 +156,7 @@ fun ShelfScreen(vm: LuxeViewModel) {
                         if (grind == null) stringResource(R.string.shelf_usual_nogrind, drinkName(usual), temp)
                         else stringResource(R.string.shelf_usual, drinkName(usual), grind, temp),
                         Modifier.padding(start = 6.dp),
-                        size = 15.sp, color = c.mute, maxLines = 1, minSize = 13.sp,
+                        size = 16.sp, color = c.mute, maxLines = 1, minSize = 13.sp,
                     )
                 }
             }

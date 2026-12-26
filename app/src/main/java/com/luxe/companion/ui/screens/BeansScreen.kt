@@ -237,7 +237,7 @@ private fun CurrentBean(vm: LuxeViewModel, active: BeanEntity?, settings: Map<St
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             BagThumb(vm.beanPhoto(meta.photo), meta.roastLevel, 44.dp, 54.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                H(active.name, 22.sp, maxLines = 2, modifier = Modifier.padding(end = 4.dp), minSize = 16.sp)
+                H(active.name, 24.sp, maxLines = 2, modifier = Modifier.padding(end = 4.dp), minSize = 16.sp)
                 MetaLine(meta, 14.sp)
             }
             if (!upright) edit()
@@ -287,7 +287,7 @@ private fun FreshRow(bean: BeanEntity) {
                 }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                H(day?.toString() ?: "—", if (ring < 80.dp) 22.sp else 26.sp, tabular = true, maxLines = 1)
+                H(day?.toString() ?: "—", if (ring < 80.dp) 24.sp else 24.sp, tabular = true, maxLines = 1)
                 Txt(stringResource(R.string.beans_ring_of, max), size = 12.sp, color = c.mute, maxLines = 1)
             }
         }
@@ -346,7 +346,7 @@ private fun GrindGrid(active: BeanEntity?, settings: Map<String, String>, settle
         CardHead(stringResource(R.string.beans_grind), Modifier.padding(start = 2.dp)) {
             LuxeIcon(Icons.Dial, 15.dp, c.mute)
             Gap(w = 5.dp)
-            Txt(stringResource(R.string.beans_legend_machine), size = 13.sp, weight = FontWeight.Medium, color = c.mute, maxLines = 1)
+            Txt(stringResource(R.string.beans_legend_machine), size = 14.sp, weight = FontWeight.Medium, color = c.mute, maxLines = 1)
         }
         if (settled != null && settled < BrewPrefs.SETTLING_SHOTS) {
             NoteCard(
@@ -403,7 +403,7 @@ private fun GrindCell(mine: Int?, rec: Int?, modifier: Modifier, onClick: () -> 
         verticalArrangement = Arrangement.Center,
     ) {
         if (!set) {
-            H("—", 22.sp, color = c.mute, maxLines = 1)
+            H("—", 24.sp, color = c.mute, maxLines = 1)
             Txt(stringResource(R.string.beans_cell_set), size = 14.sp, weight = FontWeight.SemiBold, color = c.acc, maxLines = 1)
         } else {
             H((mine ?: rec).toString(), 24.sp, tabular = true, maxLines = 1, color = if (mine != null) c.ink else c.soft)
@@ -432,8 +432,8 @@ private fun BeanItem(b: BeanEntity, meta: BeanMeta, photo: Any?, modifier: Modif
     ) {
         BagThumb(photo, meta.roastLevel, 34.dp, 42.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Txt(b.name, size = 15.sp, weight = FontWeight.Bold, maxLines = 2, lineHeight = 19.sp)
-            (meta.roaster ?: meta.notes)?.let { Txt(it, size = 13.sp, color = c.soft, maxLines = 1) }
+            Txt(b.name, size = 16.sp, weight = FontWeight.Bold, maxLines = 2, lineHeight = 19.sp)
+            (meta.roaster ?: meta.notes)?.let { Txt(it, size = 14.sp, color = c.soft, maxLines = 1) }
             Txt(
                 when {
                     b.active && day != null -> stringResource(R.string.beans_in_use_day, day)
@@ -467,7 +467,7 @@ private fun MetaLine(meta: BeanMeta, size: androidx.compose.ui.unit.TextUnit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(8.dp).clip(CircleShape).background(roastTint(r) ?: c.mute))
-                Txt(stringResource(r.nameRes), size = 13.sp, weight = FontWeight.SemiBold, color = c.soft, maxLines = 1)
+                Txt(stringResource(r.nameRes), size = 14.sp, weight = FontWeight.SemiBold, color = c.soft, maxLines = 1)
             }
         }
         if (text.isNotEmpty()) Txt(text, Modifier.weight(1f, fill = false), size = size, color = c.mute, maxLines = 1)
@@ -492,7 +492,7 @@ private fun AddItem(modifier: Modifier, onClick: () -> Unit) {
         Box(Modifier.size(30.dp).clip(CircleShape).background(c.chip), contentAlignment = Alignment.Center) {
             LuxeIcon(Icons.Plus, 16.dp, c.acc)
         }
-        Txt(stringResource(R.string.beans_add_other), size = 15.sp, weight = FontWeight.SemiBold, color = c.soft, maxLines = 1)
+        Txt(stringResource(R.string.beans_add_other), size = 16.sp, weight = FontWeight.SemiBold, color = c.soft, maxLines = 1)
     }
 }
 
@@ -653,7 +653,7 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (photo != null) BagThumb(photo, RoastLevel.of(level), 36.dp, 44.dp)
                 Box(Modifier.weight(1f)) {
-                    if (confirmDelete) Txt(stringResource(R.string.ed_delete_confirm), size = 15.sp, weight = FontWeight.SemiBold, color = c.acc, maxLines = 2)
+                    if (confirmDelete) Txt(stringResource(R.string.ed_delete_confirm), size = 16.sp, weight = FontWeight.SemiBold, color = c.acc, maxLines = 2)
                     else H(title, 20.sp, maxLines = 1, minSize = 14.sp)
                 }
                 if (e is BeanEdit.Edit) RoundIcon(Icons.Trash, stringResource(R.string.ed_delete), tint = if (confirmDelete) c.acc else c.soft) {
@@ -705,7 +705,7 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
             } else {
                 if (!portrait || !canCancel) H(title, 20.sp, maxLines = 2, minSize = 16.sp)
                 if (e is BeanEdit.Switch) {
-                    H(e.bean.name, 26.sp, maxLines = 2)
+                    H(e.bean.name, 24.sp, maxLines = 2)
                     Txt(stringResource(R.string.ed_switch_body), size = 16.sp, color = c.soft, lineHeight = 22.sp)
                 } else {
                     if ((e as? BeanEdit.Bag)?.scanned == true) Txt(stringResource(R.string.scan_known), size = 16.sp, color = c.soft, lineHeight = 22.sp)
@@ -794,7 +794,7 @@ private fun RoastPicker(roast: Long, known: Boolean, today: Long, onShift: (Long
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         RoundButton("−", stringResource(R.string.ed_day_back), repeat = true) { onShift(-1) }
         Column(Modifier.width(84.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            H(if (known) roastLabel(roast, LocalAppLocale.current) else "—", 22.sp, maxLines = 1, minSize = 16.sp, color = if (known) c.ink else c.mute)
+            H(if (known) roastLabel(roast, LocalAppLocale.current) else "—", 24.sp, maxLines = 1, minSize = 16.sp, color = if (known) c.ink else c.mute)
             val ago = (today - roast).toInt()
             Txt(
                 when {
@@ -815,7 +815,7 @@ private fun MachineStep(n: Int, text: String) {
     val c = LocalLuxe.current
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         NumberDisc(n.toString(), 28.dp)
-        Txt(text, Modifier.weight(1f).padding(top = 3.dp), size = 15.sp, color = c.ink, lineHeight = 20.sp)
+        Txt(text, Modifier.weight(1f).padding(top = 3.dp), size = 16.sp, color = c.ink, lineHeight = 20.sp)
     }
 }
 

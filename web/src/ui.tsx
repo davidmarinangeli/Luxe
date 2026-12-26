@@ -254,3 +254,30 @@ export function BackButton({ onClick, label }: { onClick?: () => void; label?: s
 export function OnOff({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
   return <button class={`onoff ${on ? 'on' : ''}`} role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}><i /></button>;
 }
+
+/**
+ * Where you are, on one line, the same in the guide and the drink editor (owner, 2026-12-26): the steps already made fold into one
+ * tick, the open one is written large, the next ones wait beside it. The tick unfolds them, so any of them can be opened again.
+ * The amber line below is how far you are. [who] it is about shows lying down only; [cross] false: the way out goes one page back.
+ */
+export function StepLine({ names, at, who, locked = false, cross = true, canPick = () => true, onPick, onClose }: { names: string[]; at: number; who?: string; locked?: boolean; cross?: boolean; canPick?: (k: number) => boolean; onPick: (k: number) => void; onClose: () => void }) {
+  const dock = useDock();
+  const [open, setOpen] = useState(false);
+  const line = useRef<HTMLElement>(null);
+  useEffect(() => setOpen(false), [at]);
+  useEffect(() => { line.current?.scrollTo({ left: 0 }); }, [at, open]);
+  const step = (k: number) => (
+    <button key={k} class={`cr ${k === at ? 'on' : k < at ? 'done' : ''}`} disabled={locked || !canPick(k)} aria-current={k === at ? 'step' : undefined} onClick={() => onPick(k)}><span>{names[k]}</span></button>
+  );
+  return (
+    <header class="g2-top" style={{ '--part': (at + 1) / names.length } as any}>
+      <button class="top-ic" aria-label={t(cross ? 'g_close' : 'my_back')} disabled={locked} onClick={onClose}><Icon name={cross ? 'Close' : 'Back'} size={20} /></button>
+      <nav class="crumbs" ref={line} aria-label={t('g_steps')}>
+        {at > 0 ? <button class={`cr-fold ${open ? 'open' : ''}`} aria-expanded={open} aria-label={names.slice(0, at).join(', ')} disabled={locked} onClick={() => setOpen(!open)}><Icon name="Check" size={15} /><b>{at}</b></button> : null}
+        {open ? names.slice(0, at).map((_, k) => step(k)) : null}
+        {names.slice(at).map((_, k) => step(at + k))}
+      </nav>
+      {dock && who ? <span class="g2-who">{who}</span> : null}
+    </header>
+  );
+}

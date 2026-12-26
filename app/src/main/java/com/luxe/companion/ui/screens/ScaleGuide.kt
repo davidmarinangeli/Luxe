@@ -137,7 +137,7 @@ internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, ma
                     when (stage) {
                         Stage.START -> {
                             Words(stringResource(R.string.sg_title), stringResource(problem ?: R.string.sg_start), problem != null)
-                            if (problem == null) Txt(stringResource(R.string.sg_known), Modifier.padding(top = 14.dp), size = 15.sp, lineHeight = 21.sp, color = c.mute)
+                            if (problem == null) Txt(stringResource(R.string.sg_known), Modifier.padding(top = 14.dp), size = 16.sp, lineHeight = 21.sp, color = c.mute)
                             Spacer(Modifier.weight(1f))
                             if (refused) {
                                 // Android asks twice at most, then only its settings can change the answer.
@@ -224,7 +224,7 @@ internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, ma
                             )
                             if (!busy) Txt(
                                 stringResource(if (mail.isEmpty()) { if (code) R.string.sg_report_qr else R.string.sg_report_d } else if (code) R.string.sg_mail_qr else R.string.sg_mail_d),
-                                Modifier.padding(top = 14.dp), size = 15.sp, lineHeight = 21.sp, color = if (code) c.acc else c.mute,
+                                Modifier.padding(top = 14.dp), size = 16.sp, lineHeight = 21.sp, color = if (code) c.acc else c.mute,
                             )
                             Spacer(Modifier.weight(1f))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -245,7 +245,7 @@ internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, ma
 @Composable
 private fun Words(title: String, text: String, strong: Boolean = false) {
     val c = LocalLuxe.current
-    H(title, 30.sp, Modifier.padding(top = 14.dp), maxLines = 2, minSize = 22.sp)
+    H(title, 28.sp, Modifier.padding(top = 14.dp), maxLines = 2, minSize = 22.sp)
     Txt(text, Modifier.padding(top = 12.dp), size = 18.sp, lineHeight = 26.sp, color = if (strong) c.acc else c.soft)
 }
 
@@ -272,6 +272,6 @@ private fun LiveNumber(check: ScaleCheck) {
             if (g == null) "—" else "%.1f".format(LocalAppLocale.current, g), 84.sp, Modifier.weight(1f, fill = false).padding(start = 16.dp),
             color = if (check.comparable) c.acc else c.ink, tabular = true, maxLines = 1, minSize = 48.sp,
         )
-        Txt(stringResource(R.string.g), Modifier.padding(end = 16.dp, bottom = 16.dp), size = 26.sp, weight = FontWeight.SemiBold, color = c.mute, align = TextAlign.Start)
+        Txt(stringResource(R.string.g), Modifier.padding(end = 16.dp, bottom = 16.dp), size = 24.sp, weight = FontWeight.SemiBold, color = c.mute, align = TextAlign.Start)
     }
 }

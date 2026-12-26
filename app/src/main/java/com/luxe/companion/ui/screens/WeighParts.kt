@@ -86,7 +86,7 @@ internal fun YieldCard(vm: LuxeViewModel, target: Double?, usual: Double?, modif
                             usual != null -> stringResource(R.string.yield_explain_usual, num(target), num(usual))
                             else -> stringResource(R.string.yield_explain, num(target))
                         },
-                        size = 15.sp, lineHeight = 20.sp, color = c.soft,
+                        size = 16.sp, lineHeight = 20.sp, color = c.soft,
                     )
                     Txt(stringResource(R.string.yield_how), size = 14.sp, lineHeight = 18.sp, color = c.mute)
                 }
@@ -95,7 +95,7 @@ internal fun YieldCard(vm: LuxeViewModel, target: Double?, usual: Double?, modif
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         RoundButton("−", stringResource(R.string.yield_less), repeat = true) { vm.nudgeYield(-0.5) }
                         WeightField(R.string.yield_type, 3.dp, { onType(Weight.YIELD) }) {
-                            H(sec(vm.yieldMl), 26.sp, tabular = true, maxLines = 1)
+                            H(sec(vm.yieldMl), 24.sp, tabular = true, maxLines = 1)
                             Txt(stringResource(R.string.g), Modifier.padding(bottom = 3.dp), size = 14.sp, color = c.mute)
                         }
                         RoundButton("+", stringResource(R.string.yield_more), repeat = true) { vm.nudgeYield(0.5) }
@@ -181,7 +181,7 @@ internal fun WeightPad(what: Weight, current: Double, modifier: Modifier, onClos
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Txt(if (what == Weight.DOSE) stringResource(R.string.dose_label) else "", Modifier.weight(1f), size = 14.sp, color = c.mute, maxLines = 1, minSize = 11.sp)
-                H(if (text.isEmpty()) sec(current) else text.replace(TypedWeight.SEPARATOR, separator), 26.sp, color = if (text.isEmpty()) c.mute else c.ink, tabular = true, maxLines = 1)
+                H(if (text.isEmpty()) sec(current) else text.replace(TypedWeight.SEPARATOR, separator), 24.sp, color = if (text.isEmpty()) c.mute else c.ink, tabular = true, maxLines = 1)
                 Txt(stringResource(R.string.g), size = 14.sp, color = c.mute)
             }
         }
@@ -194,7 +194,7 @@ internal fun WeightPad(what: Weight, current: Double, modifier: Modifier, onClos
                             .then(if (k == TypedWeight.DELETE) Modifier.semantics { contentDescription = delete } else Modifier),
                         contentAlignment = Alignment.Center,
                     ) {
-                        H(when (k) { TypedWeight.DELETE -> "⌫"; TypedWeight.SEPARATOR -> separator.toString(); else -> k.toString() }, 22.sp, tabular = true, maxLines = 1)
+                        H(when (k) { TypedWeight.DELETE -> "⌫"; TypedWeight.SEPARATOR -> separator.toString(); else -> k.toString() }, 24.sp, tabular = true, maxLines = 1)
                     }
                 }
             }

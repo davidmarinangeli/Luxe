@@ -2,6 +2,9 @@ package com.luxe.companion.ui.components
 
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import com.luxe.companion.ui.theme.DarkSteel
+import com.luxe.companion.ui.theme.NordicLight
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -302,7 +305,7 @@ fun Modifier.luxeBackground(c: LuxeColors): Modifier = this.drawBehind {
 
 /**
  * Filter chip (.a-chip): 44 dp pill, an icon in a 32 dp circle, a 15 sp label.
- * Selected = inverted with the icon circle in amber. [badge] replaces the icon with a figure (a count).
+ * Selected = inverted, like every picked thing ([Pick]); amber is only for what to touch next. [badge] replaces the icon with a figure (a count).
  */
 @Composable
 fun Pill(
@@ -321,8 +324,8 @@ fun Pill(
     val shape = RoundedCornerShape(22.dp)
     val bg by animateColorAsState(if (on) c.inv else c.inv.copy(alpha = 0f), tween(220), label = "pillBg")
     val fg by animateColorAsState(if (on) c.onInv else c.soft, tween(220), label = "pillFg")
-    val dot by animateColorAsState(if (on) c.fill else c.chip, tween(220), label = "pillDot")
-    val glyph by animateColorAsState(if (on) c.onFill else c.mute, tween(220), label = "pillGlyph")
+    val dot by animateColorAsState(if (on) c.onInv.copy(alpha = .12f) else c.chip, tween(220), label = "pillDot")
+    val glyph by animateColorAsState(if (on) c.onInv else c.mute, tween(220), label = "pillGlyph")
     val hasLead = icon != null || badge != null
     Row(
         modifier
@@ -339,10 +342,26 @@ fun Pill(
                 else H(badge!!, 14.sp, color = glyph, tabular = true, maxLines = 1)
             }
         }
-        Txt(label, size = 15.sp, weight = FontWeight.SemiBold, color = fg, maxLines = 1, minSize = 12.sp)
+        Txt(label, size = 16.sp, weight = FontWeight.SemiBold, color = fg, maxLines = 1, minSize = 12.sp)
         if (news) NewsDot()
     }
 }
+
+/**
+ * One look for what is picked, everywhere (owner, 2026-12-26): the tile turns light on the dark theme, dark on the light one, and
+ * what stands on it follows. Only a tile that holds a picture keeps its ground and gets a rim instead ([pickRim]).
+ */
+@Composable
+fun Pick(on: Boolean, shape: Shape, modifier: Modifier = Modifier, align: Alignment = Alignment.Center, content: @Composable BoxScope.() -> Unit) {
+    val c = LocalLuxe.current
+    Box(modifier.clip(shape).then(if (on) Modifier.background(c.inv) else Modifier.glass(shape)), contentAlignment = align) {
+        CompositionLocalProvider(LocalLuxe provides if (!on) c else if (c.isLight) DarkSteel else NordicLight) { content() }
+    }
+}
+
+/** The rim of a picked tile that holds a picture. */
+@Composable
+fun Modifier.pickRim(on: Boolean, shape: Shape): Modifier = if (on) border(2.dp, LocalLuxe.current.inv, shape) else this
 
 /** The quiet "something new" mark (a drink from another phone, not opened yet). */
 @Composable
@@ -447,7 +466,7 @@ fun Ghost(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) LuxeIcon(icon, 18.dp, c.soft)
-        Txt(label, size = 15.sp, weight = FontWeight.SemiBold, color = c.ink, maxLines = 1, minSize = 11.sp)
+        Txt(label, size = 16.sp, weight = FontWeight.SemiBold, color = c.ink, maxLines = 1, minSize = 11.sp)
     }
 }
 
@@ -460,7 +479,7 @@ fun LinkAction(label: String, modifier: Modifier = Modifier, arrow: Boolean = tr
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Txt(label, size = 15.sp, weight = FontWeight.SemiBold, color = c.acc, maxLines = 1)
+        Txt(label, size = 16.sp, weight = FontWeight.SemiBold, color = c.acc, maxLines = 1)
         if (arrow) LuxeIcon(Icons.Arrow, 16.dp, c.acc)
     }
 }
@@ -495,7 +514,7 @@ fun RoundButton(symbol: String, description: String, repeat: Boolean = false, si
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Txt(symbol, size = 22.sp * (size / 44.dp), lineHeight = 22.sp * (size / 44.dp))
+        Txt(symbol, size = 24.sp * (size / 44.dp), lineHeight = 22.sp * (size / 44.dp))
     }
 }
 

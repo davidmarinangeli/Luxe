@@ -312,7 +312,7 @@ private fun Measure(r: Reading, calm: Boolean, modifier: Modifier) {
                 Level.HIGH -> if (mine) R.string.coach_m_flow_slow else R.string.coach_m_flow_slow_ref
                 else -> if (mine) R.string.coach_m_flow_ok else R.string.coach_m_flow_ok_ref
             }
-            Txt(stringResource(res, s1(fl), s1(band.start), s1(band.endInclusive)), size = 15.sp, lineHeight = 20.sp, color = c.ink, maxLines = 3)
+            Txt(stringResource(res, s1(fl), s1(band.start), s1(band.endInclusive)), size = 16.sp, lineHeight = 20.sp, color = c.ink, maxLines = 3)
         } else if (m != null) {
             Bar(m, off, r.timeLow, r.timeHigh, from = 10.0, to = 40.0)
             val where = if (r.timeBand != null) {
@@ -323,9 +323,9 @@ private fun Measure(r: Reading, calm: Boolean, modifier: Modifier) {
             } else {
                 stringResource(when (r.time) { Level.LOW -> R.string.coach_time_low; Level.HIGH -> R.string.coach_time_high; else -> R.string.coach_time_ok })
             }
-            Txt(stringResource(if (r.timeEstimated) R.string.coach_time_est else R.string.coach_time, s1(m), where), size = 15.sp, lineHeight = 20.sp, color = c.ink, maxLines = 3)
+            Txt(stringResource(if (r.timeEstimated) R.string.coach_time_est else R.string.coach_time, s1(m), where), size = 16.sp, lineHeight = 20.sp, color = c.ink, maxLines = 3)
         } else {
-            Txt(stringResource(R.string.coach_m_none), size = 15.sp, lineHeight = 20.sp, color = c.soft, maxLines = 3)
+            Txt(stringResource(R.string.coach_m_none), size = 16.sp, lineHeight = 20.sp, color = c.soft, maxLines = 3)
         }
     }
 }
@@ -452,10 +452,10 @@ private fun shortWhy(shot: ShotEntity, taste: Taste, a: CoachAdvice, bean: BeanE
 private fun FromTo(from: String, to: String, word: String) {
     val c = LocalLuxe.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        H(from, 30.sp, color = c.mute, tabular = true, maxLines = 1)
+        H(from, 28.sp, color = c.mute, tabular = true, maxLines = 1)
         LuxeIcon(Icons.Arrow, 24.dp, c.acc)
-        MetalRing(64.dp) { H(to, 22.sp, color = c.ink, tabular = true, maxLines = 1, minSize = 14.sp) }
-        Txt(word, size = 15.sp, color = c.soft, maxLines = 1)
+        MetalRing(64.dp) { H(to, 24.sp, color = c.ink, tabular = true, maxLines = 1, minSize = 14.sp) }
+        Txt(word, size = 16.sp, color = c.soft, maxLines = 1)
     }
 }
 
@@ -607,7 +607,7 @@ private fun Tile(label: String, value: String, modifier: Modifier, off: Boolean 
     val c = LocalLuxe.current
     Column(modifier.glass(18.dp).padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Lab(label)
-        H(value, 22.sp, color = if (off) c.acc else c.ink, tabular = true, maxLines = 1)
+        H(value, 24.sp, color = if (off) c.acc else c.ink, tabular = true, maxLines = 1)
         Box(Modifier.height(16.dp), contentAlignment = Alignment.CenterStart) { below() }
     }
 }

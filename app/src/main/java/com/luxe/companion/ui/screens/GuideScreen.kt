@@ -1,14 +1,13 @@
 package com.luxe.companion.ui.screens
 
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.runtime.key
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.animateColorAsState
+import com.luxe.companion.ui.components.StepsAt
+import com.luxe.companion.ui.components.StepLine
 import com.luxe.companion.ui.components.glassOf
 import com.luxe.companion.ui.components.LocalSidePad
 import com.luxe.companion.ui.components.PaintedStep
@@ -22,7 +21,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -36,7 +34,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -66,7 +63,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -75,7 +71,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -388,7 +383,7 @@ fun GuideScreen(
                 horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
             ) {
                 LuxeIcon(Skip, 18.dp, tone.ink)
-                Txt(stringResource(R.string.g_skip, steps[to].short), size = 15.sp, weight = FontWeight.SemiBold, color = tone.ink, lineHeight = 17.sp, maxLines = 2, minSize = 12.sp)
+                Txt(stringResource(R.string.g_skip, steps[to].short), size = 16.sp, weight = FontWeight.SemiBold, color = tone.ink, lineHeight = 17.sp, maxLines = 2, minSize = 12.sp)
             }
         }
     }
@@ -445,7 +440,7 @@ fun GuideScreen(
     }
     if (clipOpen && clipName != null) Box(Modifier.fillMaxSize().background(Color(0xF00D0F11)).press { clipOpen = false }, contentAlignment = Alignment.Center) {
         Clip(clipName, profile.model, 600f, 480f, true, (if (portrait) Modifier.fillMaxWidth() else Modifier.fillMaxHeight()).aspectRatio(600f / 480f))
-        Txt(stringResource(R.string.brew_video_close), Modifier.align(Alignment.BottomEnd).padding(16.dp), size = 15.sp, weight = FontWeight.SemiBold, color = tone.ink, shadow = tone.shade)
+        Txt(stringResource(R.string.brew_video_close), Modifier.align(Alignment.BottomEnd).padding(16.dp), size = 16.sp, weight = FontWeight.SemiBold, color = tone.ink, shadow = tone.shade)
     }
 }
 
@@ -475,59 +470,11 @@ private fun shotMain(vm: LuxeViewModel, base: Drink?): Double? = when {
 
 /* ---------- Where you are ---------- */
 
-/**
- * Where you are, on one line: the steps already made fold into one tick, the open one is written large, the next ones wait
- * beside it (owner, 2026-12-26). The tick unfolds them, so any of them can be opened again.
- */
 @Composable
-private fun Crumbs(d: Drink, steps: List<GStep>, i: Int, running: Boolean, taste: Boolean, canTaste: Boolean, onPick: (Int) -> Unit, onClose: () -> Unit) {
-    val portrait = LocalPortrait.current
-    val tone = Tone.now
-    var open by remember(i) { mutableStateOf(false) }
-    val names = steps.map { it.short } + if (taste) listOf(stringResource(R.string.g_taste)) else emptyList()
-    val part by animateFloatAsState((i + 1f) / names.size, tween(500, easing = Out), label = "part")
-    Row(
-        Modifier.fillMaxWidth().padding(top = LocalTopPad.current).height(if (portrait) 60.dp else 54.dp)
-            .drawBehind { drawRect(tone.amber.copy(alpha = .9f), Offset(0f, size.height - 3.dp.toPx()), Size(size.width * part, 3.dp.toPx())) }
-            .padding(start = if (portrait) 16.dp else 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RoundLeave(onClose, cross = true, enabled = !running, label = stringResource(R.string.g_close))
-        val scroll = rememberScrollState()
-        LaunchedEffect(i, open) { scroll.scrollTo(0) }
-        Row(
-            Modifier.weight(1f).fadeEnd().horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (i > 0) Row(
-                Modifier.press(!running) { open = !open }.semantics { contentDescription = names.take(i).joinToString() }.padding(end = 4.dp).height(44.dp).padding(vertical = 5.dp).clip(CircleShape)
-                    .background(tone.veil.copy(alpha = if (open) .22f else .12f)).padding(start = 8.dp, end = 11.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                LuxeIcon(Icons.Check, 15.dp, tone.amber)
-                Txt("$i", size = 15.5.sp, weight = FontWeight.Bold, color = tone.soft, maxLines = 1)
-            }
-            names.forEachIndexed { k, name ->
-                if (k < i && !open) return@forEachIndexed
-                val can = !running && (k < steps.size || canTaste)
-                Box(Modifier.press(can) { onPick(k) }.semantics { selected = k == i }.height(44.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
-                    if (k == i) {
-                        val inn = remember(i) { Animatable(if (com.luxe.companion.ui.components.ClipView.ON_JVM) 1f else 0f) }
-                        LaunchedEffect(i) { inn.animateTo(1f, tween(340, easing = Out)) }
-                        H(name, 23.sp, Modifier.graphicsLayer { alpha = inn.value; translationX = (1 - inn.value) * 22.dp.toPx() }, color = tone.ink, maxLines = 1)
-                    } else Txt(name, size = 15.5.sp, weight = FontWeight.SemiBold, color = if (k == i + 1) tone.soft else tone.mute, maxLines = 1)
-                }
-            }
-            Spacer(Modifier.width(40.dp))
-        }
-        if (!portrait) Txt(drinkName(d), Modifier.padding(end = 18.dp).widthIn(max = 170.dp), size = 14.5.sp, weight = FontWeight.SemiBold, color = tone.mute, maxLines = 1, minSize = 11.sp)
-    }
-}
-
-/** What runs over the right edge fades out there. */
-internal fun Modifier.fadeEnd(): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
-    drawContent()
-    drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - 46.dp.toPx(), size.width), blendMode = BlendMode.DstIn)
-}
+private fun Crumbs(d: Drink, steps: List<GStep>, i: Int, running: Boolean, taste: Boolean, canTaste: Boolean, onPick: (Int) -> Unit, onClose: () -> Unit) = StepLine(
+    StepsAt(steps.map { it.short } + if (taste) listOf(stringResource(R.string.g_taste)) else emptyList(), i, drinkName(d), locked = running, canPick = { it < steps.size || canTaste }, onPick = onPick),
+    onClose, Modifier.padding(top = LocalTopPad.current), stringResource(R.string.g_close),
+)
 
 /* ---------- What to touch ---------- */
 
@@ -578,8 +525,8 @@ private fun Picture(vm: LuxeViewModel, pic: Pic, beat: Int, mine: Int, rec: Int?
 @Composable
 private fun StepWords(s: GStep, beat: Int, held: Boolean, why: Boolean, turn: () -> Float, onBeat: (Int) -> Unit, onWhy: () -> Unit, onClip: (() -> Unit)?, heardStart: Boolean) {
     val tone = Tone.now
-    H(s.title, 27.sp, Modifier.padding(bottom = 6.dp), color = tone.ink, maxLines = 3, minSize = 22.sp, shadow = tone.shade)
-    if (why && s.why != null) Txt(s.why, size = 16.5.sp, lineHeight = 23.5.sp, color = tone.soft)
+    H(s.title, 28.sp, Modifier.padding(bottom = 6.dp), color = tone.ink, maxLines = 3, minSize = 22.sp, shadow = tone.shade)
+    if (why && s.why != null) Txt(s.why, size = 16.sp, lineHeight = 23.5.sp, color = tone.soft)
     else s.beats.forEachIndexed { k, b ->
         val on = k == beat
         val text = if (s.key == StepKey.BREW && k == s.beats.lastIndex && !heardStart) stringResource(R.string.gb_brew_2_hand) else b.text
@@ -589,7 +536,7 @@ private fun StepWords(s: GStep, beat: Int, held: Boolean, why: Boolean, turn: ()
                     .drawBehind { if (on) drawRect(tone.amber, size = Size(size.width, size.height * if (held || s.beats.size < 2) 1f else turn())) },
             )
             Txt(
-                markBold(text, if (on) tone.amber else tone.mute), Modifier.padding(vertical = if (LocalPortrait.current) 6.dp else 4.dp).align(Alignment.CenterVertically), size = 16.5.sp, lineHeight = 21.sp,
+                markBold(text, if (on) tone.amber else tone.mute), Modifier.padding(vertical = if (LocalPortrait.current) 6.dp else 4.dp).align(Alignment.CenterVertically), size = 16.sp, lineHeight = 21.sp,
                 weight = FontWeight.Medium, color = if (on) tone.ink else tone.mute, shadow = tone.shade,
             )
         }
@@ -605,7 +552,7 @@ private fun QuietLink(label: String, icon: IconSpec, onClick: () -> Unit, tone: 
     Modifier.press(onClick = onClick).height(40.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically,
 ) {
     Box(Modifier.size(20.dp).border(1.4.dp, tone.soft, CircleShape), contentAlignment = Alignment.Center) { LuxeIcon(icon, 13.dp, tone.soft) }
-    Txt(label, size = 15.sp, weight = FontWeight.SemiBold, color = tone.soft, maxLines = 1)
+    Txt(label, size = 16.sp, weight = FontWeight.SemiBold, color = tone.soft, maxLines = 1)
 }
 
 /** The shot: one word, one number, where it should land. Once it is in the cup, what is worth doing before moving on. */
@@ -634,7 +581,7 @@ private fun ShotWords(vm: LuxeViewModel, base: Drink, main: Double?, done: Boole
         val big = if (done) 84.sp else if (LocalPortrait.current) 120.sp else 136.sp
         if (done) H(sec(v), big, Modifier.alignByBaseline(), color = ink, tabular = true, letterSpacing = (-.05).em, maxLines = 1, shadow = tone.shade)
         else Rolling(floor(v).toInt(), big, ink, Modifier.alignByBaseline())
-        H(if (done) "s" else ".${floor(v * 10).toInt() % 10} s", if (done) 26.sp else 34.sp, Modifier.alignByBaseline().padding(start = 4.dp), color = tone.mute, tabular = true, maxLines = 1)
+        H(if (done) "s" else ".${floor(v * 10).toInt() % 10} s", if (done) 24.sp else 34.sp, Modifier.alignByBaseline().padding(start = 4.dp), color = tone.mute, tabular = true, maxLines = 1)
     }
     if (timed) {
         val half = { s: Double -> num(Math.round(s * 2) / 2.0) }
@@ -642,7 +589,7 @@ private fun ShotWords(vm: LuxeViewModel, base: Drink, main: Double?, done: Boole
             if (!own) stringResource(R.string.timer_window, CommunityAdvice.SHOT_MIN_S, CommunityAdvice.SHOT_MAX_S)
             else if (vm.usualYieldG != null) stringResource(R.string.timer_window_expected, num(vm.usualYieldG!!), half(lo), half(hi))
             else stringResource(R.string.timer_window_mine, half(lo), half(hi)),
-            size = 13.sp, lineHeight = 17.sp, color = tone.mute,
+            size = 14.sp, lineHeight = 17.sp, color = tone.mute,
         )
     }
     if (done && !guest) Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -683,7 +630,7 @@ private fun Source(d: Drink, guest: Boolean, onEdit: (Drink) -> Unit) {
     if (d.mine != null) { if (!guest) GlassPill(stringResource(R.string.my_edit), icon = Icons.Edit) { onEdit(d) }; return }
     Txt(
         stringResource(if (d.recipe != null) R.string.rc_source_card else d.community?.sourceRes ?: R.string.rc_source_community),
-        Modifier.clip(RoundedCornerShape(16.dp)).background(tone.pill).padding(horizontal = 13.dp, vertical = 7.dp), size = 13.5.sp, color = tone.soft,
+        Modifier.clip(RoundedCornerShape(16.dp)).background(tone.pill).padding(horizontal = 13.dp, vertical = 7.dp), size = 14.sp, color = tone.soft,
     )
 }
 
@@ -704,8 +651,8 @@ private fun Choice(options: List<Pair<String, String?>>, on: Int, tone: Tone = T
             Modifier.press { onPick(k) }.semantics { selected = k == on }.height(44.dp).widthIn(min = 64.dp).clip(RoundedCornerShape(22.dp)).background(if (k != on) Color.Transparent else if (pale) Color(0xFF1B1F22) else Color(0xFFECEEEF)).padding(horizontal = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
         ) {
-            Txt(label, size = 14.5.sp, weight = FontWeight.Bold, color = ink, maxLines = 1)
-            if (sub != null) Txt(sub, size = 13.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1)
+            Txt(label, size = 14.sp, weight = FontWeight.Bold, color = ink, maxLines = 1)
+            if (sub != null) Txt(sub, size = 14.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1)
         }
     }
 }
@@ -758,7 +705,7 @@ private fun GrindWindow(vm: LuxeViewModel, base: Drink, settings: Map<String, St
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             LcdDigits(n?.toString()?.padStart(2, ' ') ?: "--", 38.dp, lit = Color(0xFFE3ECF7).copy(alpha = if (on) 1f else .45f), glow = on)
-            Txt(stringResource(label), size = 13.sp, weight = FontWeight.SemiBold, color = if (on) Color.White else Color(0xFFA2A8AD), maxLines = 1)
+            Txt(stringResource(label), size = 14.sp, weight = FontWeight.SemiBold, color = if (on) Color.White else Color(0xFFA2A8AD), maxLines = 1)
         }
         if (!guest) RoundButton("−", stringResource(R.string.coach_way_finer), repeat = true) { put(-1) }
         digits(mine, !machine, R.string.gw_yours) { machine = false }
@@ -767,7 +714,7 @@ private fun GrindWindow(vm: LuxeViewModel, base: Drink, settings: Map<String, St
     }
     if (!LocalPortrait.current && !machine && rec != null) Txt(
         if (rec == mine) stringResource(R.string.hint_same) else if (mine > rec) pluralStringResource(R.plurals.hint_coarser_than, mine - rec, mine - rec) else pluralStringResource(R.plurals.hint_finer_than, rec - mine, rec - mine),
-        Modifier.clip(RoundedCornerShape(14.dp)).background(tone.pill).padding(horizontal = 12.dp, vertical = 5.dp), size = 13.5.sp, color = tone.soft, align = TextAlign.End,
+        Modifier.clip(RoundedCornerShape(14.dp)).background(tone.pill).padding(horizontal = 12.dp, vertical = 5.dp), size = 14.sp, color = tone.soft, align = TextAlign.End,
     )
 }
 
@@ -814,7 +761,7 @@ private fun TasteStep(vm: LuxeViewModel, d: Drink, onBack: () -> Unit, onLater: 
     TasteAsk(d, fact, null, onTaste) {
         Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             RoundLeave(onBack, label = stringResource(R.string.brew_back))
-            Box(Modifier.press(onClick = onLater).height(48.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) { Txt(stringResource(R.string.sh_later), size = 15.sp, weight = FontWeight.SemiBold, color = Tone.now.ink) }
+            Box(Modifier.press(onClick = onLater).height(48.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) { Txt(stringResource(R.string.sh_later), size = 16.sp, weight = FontWeight.SemiBold, color = Tone.now.ink) }
         }
     }
 }
@@ -835,8 +782,8 @@ internal fun TasteAsk(d: Drink, fact: String, now: Taste?, onTaste: (Taste) -> U
         Column(
             if (portrait) Modifier.align(Alignment.BottomStart).padding(16.dp) else Modifier.align(Alignment.CenterStart).padding(start = maxOf(16.dp, LocalSidePad.current + 8.dp)).width(452.dp),
         ) {
-            H(stringResource(R.string.coach_ask_short), 27.sp, color = tone.ink, shadow = tone.shade)
-            Txt(fact, Modifier.padding(top = 4.dp, bottom = 12.dp), size = 14.5.sp, color = tone.mute, lineHeight = 19.sp)
+            H(stringResource(R.string.coach_ask_short), 28.sp, color = tone.ink, shadow = tone.shade)
+            Txt(fact, Modifier.padding(top = 4.dp, bottom = 12.dp), size = 14.sp, color = tone.mute, lineHeight = 19.sp)
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
                     Triple(Taste.SOUR, R.string.taste_sour, R.string.coach_feel_sour), Triple(Taste.BALANCED, R.string.taste_balanced, R.string.coach_feel_balanced),
@@ -847,7 +794,7 @@ internal fun TasteAsk(d: Drink, fact: String, now: Taste?, onTaste: (Taste) -> U
                             H(stringResource(name), 16.sp, Modifier.weight(1f, fill = false), color = Color(0xFF14171A), maxLines = 1, minSize = 12.sp)
                             if (t == now) LuxeIcon(Icons.Check, 16.dp, Color(0xFF14171A))
                         }
-                        Txt(stringResource(feel), size = 13.5.sp, lineHeight = 17.sp, color = Color(0xFF33393E))
+                        Txt(stringResource(feel), size = 14.sp, lineHeight = 17.sp, color = Color(0xFF33393E))
                     }
                 }
             }

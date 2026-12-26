@@ -63,6 +63,8 @@ ok(await page.inputValue('.name-input') === 'Café en grains', 'the name comes f
 ok(await page.inputValue('.meta-input >> nth=0') === 'Lavazza', 'so does the roaster');
 if (out) await page.screenshot({ path: `${out}/bag_code.png` });
 await page.click('.edit-actions .cta-ring');
+await page.waitForSelector('.machine-step'); // saved: now the machine's own steps for new beans
+await page.click('.beans-edit .cta-ring:visible');
 await page.waitForSelector('.bean-list');
 const saved = await page.evaluate(() => Object.entries(localStorage).find(([k, v]) => k.startsWith('bean.meta.') && v.includes('"ean"'))?.[1] ?? '');
 ok(saved.includes(`"ean":"${EAN}"`), 'the barcode is kept with the coffee');

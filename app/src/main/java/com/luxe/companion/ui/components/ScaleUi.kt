@@ -299,7 +299,7 @@ private fun BigWeight(s: ScaleHub.Shown) {
                 )
                 else if (target != null) Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     ScaleBar((s.net / target).toFloat().coerceIn(0f, 1.2f), Modifier.width(if (LocalPortrait.current) 230.dp else 380.dp), 14.dp)
-                    H("${shownTarget(s.task)} ${unitOf(s.task)}", 26.sp, color = c.soft, maxLines = 1)
+                    H("${shownTarget(s.task)} ${unitOf(s.task)}", 24.sp, color = c.soft, maxLines = 1)
                 }
             }
         }
@@ -329,8 +329,8 @@ private fun Teach(task: WeighTask) {
                 is WeighTask.Yield -> R.string.scale_w_yield
                 is WeighTask.Fill -> null
             }?.let { Txt(stringResource(it), size = 16.sp, weight = FontWeight.SemiBold, color = c.acc, maxLines = 1, minSize = 14.sp) }
-            H(stringResource(title), 32.sp, maxLines = 3, minSize = 24.sp)
-            Txt(stringResource(text), size = 19.sp, lineHeight = 27.sp, color = c.soft)
+            H(stringResource(title), 34.sp, maxLines = 3, minSize = 24.sp)
+            Txt(stringResource(text), size = 18.sp, lineHeight = 27.sp, color = c.soft)
             Txt(stringResource(R.string.scale_t_skip), Modifier.padding(top = 10.dp), size = 16.sp, color = c.mute)
         }
     }
@@ -437,7 +437,7 @@ fun WeighCard(modifier: Modifier, onByHand: () -> Unit) {
             Lab(stringResource(R.string.scale_l_yield))
         }
         H(stringResource(R.string.scale_after), 20.sp, Modifier.padding(top = 10.dp), maxLines = 2, minSize = 16.sp)
-        Txt(stringResource(R.string.scale_after_d), Modifier.padding(top = 6.dp).weight(1f), size = 15.sp, lineHeight = 20.sp, color = c.soft, minSize = 14.sp)
+        Txt(stringResource(R.string.scale_after_d), Modifier.padding(top = 6.dp).weight(1f), size = 16.sp, lineHeight = 20.sp, color = c.soft, minSize = 14.sp)
         Ghost(stringResource(R.string.scale_by_hand), Modifier.fillMaxWidth(), height = 44.dp, icon = Icons.Edit, onClick = onByHand)
     }
 }
@@ -455,11 +455,11 @@ fun CupCard(grams: Double, flow: Double?, usual: Double?, doseG: Double?, modifi
         Lab(stringResource(if (shown) R.string.scale_l_yield else R.string.scale_flow))
         if (shown) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             H("%.1f".format(l, grams), 40.sp, color = c.acc, tabular = true, maxLines = 1)
-            Txt(stringResource(R.string.g), Modifier.padding(bottom = 6.dp).weight(1f), size = 17.sp, color = c.mute)
+            Txt(stringResource(R.string.g), Modifier.padding(bottom = 6.dp).weight(1f), size = 16.sp, color = c.mute)
             if (flow != null) Txt("%.1f g/s".format(l, flow), Modifier.padding(bottom = 6.dp), size = 16.sp, weight = FontWeight.SemiBold, color = c.soft, maxLines = 1)
         } else Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             H(flow?.let { "%.1f".format(l, it) } ?: "—", 40.sp, tabular = true, maxLines = 1)
-            Txt("g/s", Modifier.padding(bottom = 6.dp), size = 17.sp, color = c.mute)
+            Txt("g/s", Modifier.padding(bottom = 6.dp), size = 16.sp, color = c.mute)
         }
         if (usual != null) ScaleBar((grams / usual).toFloat().coerceIn(0f, 1.2f), Modifier.fillMaxWidth())
         val lines = listOfNotNull(

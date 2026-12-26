@@ -1,25 +1,26 @@
 package com.luxe.companion.ui.components
 
 import android.content.Context
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.semantics.selected
 import android.graphics.BitmapFactory
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.LruCache
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -37,7 +38,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,7 +55,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -64,20 +63,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageShader
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RadialGradientShader
 import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -88,10 +83,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import com.luxe.companion.data.machine.Drink
-import com.luxe.companion.data.machine.DrinkKind
-import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sign
@@ -248,7 +239,7 @@ fun SteelButton(label: String, modifier: Modifier = Modifier, icon: IconSpec? = 
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) LuxeIcon(icon, 18.dp, ink)
-        H(label, if (big) 19.sp else 17.sp, color = ink, maxLines = 1, minSize = 13.sp, letterSpacing = TextUnit.Unspecified)
+        H(label, if (big) 20.sp else 18.sp, color = ink, maxLines = 1, minSize = 13.sp, letterSpacing = TextUnit.Unspecified)
     }
 }
 
@@ -264,7 +255,7 @@ fun GlassPill(label: String, modifier: Modifier = Modifier, icon: IconSpec? = nu
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) LuxeIcon(icon, 18.dp, ink)
-        Txt(markBold(label, ink), size = 15.sp, weight = FontWeight.SemiBold, color = ink, lineHeight = 17.sp, maxLines = 2, minSize = 13.sp)
+        Txt(markBold(label, ink), size = 16.sp, weight = FontWeight.SemiBold, color = ink, lineHeight = 17.sp, maxLines = 2, minSize = 13.sp)
         if (trailing != null) LuxeIcon(trailing, 15.dp, ink)
     }
 }
@@ -361,7 +352,7 @@ private fun PillPlace(p: Place, label: String, on: Boolean, due: Boolean, words:
         }
         if (words > .02f) Txt(
             label, Modifier.padding(top = 1.dp * words, start = 2.dp, end = 2.dp).height(16.dp * words).alpha(((words - .5f) * 2f).coerceIn(0f, 1f)),
-            size = 12.5.sp, weight = FontWeight.SemiBold, color = if (on) Color.White else ink, maxLines = 1, minSize = 9.5.sp, align = TextAlign.Center,
+            size = 12.sp, weight = FontWeight.SemiBold, color = if (on) Color.White else ink, maxLines = 1, minSize = 9.5.sp, align = TextAlign.Center,
         )
     }
 }
@@ -375,9 +366,74 @@ fun BeansSeg(shots: Boolean, coffee: String, shotsLabel: String, onCoffee: () ->
             Box(
                 Modifier.press { if (!on) go() }.height(42.dp).clip(RoundedCornerShape(21.dp)).background(if (!on) Color.Transparent else if (pale) Pressed else Color(0xFFE9ECEE)).padding(horizontal = 20.dp),
                 contentAlignment = Alignment.Center,
-            ) { H(label, 15.5.sp, color = if (pale) (if (on) Color.White else Color(0xFF2F363B)) else if (on) SatinInk else Color(0xFFDFE1E3), maxLines = 1) }
+            ) { H(label, 16.sp, color = if (pale) (if (on) Color.White else Color(0xFF2F363B)) else if (on) SatinInk else Color(0xFFDFE1E3), maxLines = 1) }
         }
     }
+}
+
+/* ---------- Where you are ---------- */
+
+/** The steps of a guide or an editor: their [names], the open one ([at]), [who] it is about (lying down only). */
+class StepsAt(
+    val names: List<String>, val at: Int, val who: String? = null, val locked: Boolean = false, val cross: Boolean = true, val canPick: (Int) -> Boolean = { true },
+    val onPick: (Int) -> Unit,
+)
+
+/**
+ * Where you are, on one line, the same in the guide, the drink editor and the first setup (owner, 2026-12-26): the steps already
+ * made fold into one tick, the open one is written large, the next ones wait beside it. The tick unfolds them, so any of them can
+ * be opened again. The amber line below is how far you are.
+ */
+@Composable
+fun StepLine(s: StepsAt, onClose: (() -> Unit)?, modifier: Modifier = Modifier, label: String = androidx.compose.ui.res.stringResource(com.luxe.companion.R.string.rc_back)) {
+    val portrait = LocalPortrait.current
+    val tone = Tone.now
+    var open by remember(s.at) { mutableStateOf(false) }
+    val part by animateFloatAsState((s.at + 1f) / s.names.size, tween(500, easing = Out), label = "part")
+    Row(
+        modifier.fillMaxWidth().height(if (portrait) STEP_LINE else STEP_LINE_LOW)
+            .drawBehind { drawRect(tone.amber.copy(alpha = .9f), Offset(0f, size.height - 3.dp.toPx()), Size(size.width * part, 3.dp.toPx())) }
+            .padding(start = if (portrait) PAGE else 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (onClose != null) RoundLeave(onClose, cross = s.cross, enabled = !s.locked, label = label)
+        else if (!portrait) Spacer(Modifier.width(4.dp))
+        val scroll = rememberScrollState()
+        LaunchedEffect(s.at, open) { scroll.scrollTo(0) }
+        Row(
+            Modifier.weight(1f).fadeEnd().horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (s.at > 0) Row(
+                Modifier.press(!s.locked) { open = !open }.semantics { contentDescription = s.names.take(s.at).joinToString() }.padding(end = 4.dp).height(44.dp).padding(vertical = 5.dp).clip(CircleShape)
+                    .background(tone.veil.copy(alpha = if (open) .22f else .12f)).padding(start = 8.dp, end = 11.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                LuxeIcon(Icons.Check, 15.dp, tone.amber)
+                Txt("${s.at}", size = 16.sp, weight = FontWeight.Bold, color = tone.soft, maxLines = 1)
+            }
+            s.names.forEachIndexed { k, name ->
+                if (k < s.at && !open) return@forEachIndexed
+                Box(Modifier.press(!s.locked && s.canPick(k)) { s.onPick(k) }.semantics { selected = k == s.at }.height(44.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
+                    if (k == s.at) {
+                        val inn = remember(s.at) { Animatable(if (ClipView.ON_JVM) 1f else 0f) }
+                        LaunchedEffect(s.at) { inn.animateTo(1f, tween(340, easing = Out)) }
+                        H(name, 24.sp, Modifier.graphicsLayer { alpha = inn.value; translationX = (1 - inn.value) * 22.dp.toPx() }, color = tone.ink, maxLines = 1)
+                    } else Txt(name, size = 16.sp, weight = FontWeight.SemiBold, color = if (k == s.at + 1) tone.soft else tone.mute, maxLines = 1)
+                }
+            }
+            Spacer(Modifier.width(40.dp))
+        }
+        if (!portrait && s.who != null) Txt(s.who, Modifier.padding(end = 18.dp).widthIn(max = 170.dp), size = 14.sp, weight = FontWeight.SemiBold, color = tone.mute, maxLines = 1, minSize = 11.sp)
+    }
+}
+
+private val STEP_LINE = 60.dp
+private val STEP_LINE_LOW = 54.dp
+
+/** What runs over the right edge fades out there. */
+internal fun Modifier.fadeEnd(): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent()
+    drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - 46.dp.toPx(), size.width), blendMode = BlendMode.DstIn)
 }
 
 /* ---------- The page and its menu ---------- */
@@ -386,6 +442,8 @@ fun BeansSeg(shots: Boolean, coffee: String, shotsLabel: String, onCoffee: () ->
 class Leaving {
     var back by mutableStateOf<(() -> Unit)?>(null)
     var beside by mutableStateOf<(@Composable () -> Unit)?>(null)
+    /** The page is a walk in steps: [StepLine] runs along its top and holds the way out. */
+    var steps by mutableStateOf<(@Composable () -> StepsAt)?>(null)
     /** The page is a picture from edge to edge, like the guide, whatever its place in the app. */
     var room by mutableStateOf(false)
 }
@@ -394,20 +452,23 @@ val LocalLeaving = staticCompositionLocalOf<Leaving?> { null }
 
 /**
  * While this is on screen the page has the room to itself: no menu, one round button that does [onBack]. Upright that button has a
- * row of its own, so the page puts its title (or its steps) there: [beside].
+ * row of its own, so the page puts its title there ([beside]); a page made in [steps] gets the line of steps instead.
  */
 @Composable
-fun Leave(beside: (@Composable () -> Unit)? = null, room: Boolean = false, onBack: () -> Unit) {
+fun Leave(beside: (@Composable () -> Unit)? = null, room: Boolean = false, steps: (@Composable () -> StepsAt)? = null, onBack: () -> Unit) {
     val to = LocalLeaving.current ?: return
     val now by rememberUpdatedState(onBack)
     val near by rememberUpdatedState(beside)
+    val walk by rememberUpdatedState(steps)
     val has = beside != null
-    androidx.compose.runtime.DisposableEffect(to, has, room) {
+    val stepped = steps != null
+    androidx.compose.runtime.DisposableEffect(to, has, room, stepped) {
         val mine = { now() }
         to.back = mine
         to.beside = if (has) ({ near?.invoke() }) else null
+        to.steps = if (stepped) ({ walk!!.invoke() }) else null
         to.room = room
-        onDispose { if (to.back === mine) { to.back = null; to.beside = null; to.room = false } }
+        onDispose { if (to.back === mine) { to.back = null; to.beside = null; to.steps = null; to.room = false } }
     }
 }
 
@@ -440,9 +501,13 @@ fun AppFrame(satin: Boolean, bleed: Boolean, cutout: PaddingValues, onBack: (() 
     val start = cutout.calculateStartPadding(LayoutDirection.Ltr)
     val end = cutout.calculateEndPadding(LayoutDirection.Ltr) // in reverse landscape (cable on the left) the notch is at the right
     // The signs stand above and below a camera at the left, so the menu needs no room beside it.
-    val side = if (menu != null || onBack != null) SIDE else start
+    val steps = LocalLeaving.current?.steps?.takeIf { menu == null && onBack != null }
+    val side = if (menu != null || (onBack != null && steps == null)) SIDE else start
     val edges = when {
         bleed -> PaddingValues()
+        steps != null -> PaddingValues(
+            start = max(PAGE.value, start.value + 8f).dp, top = if (portrait) top + STEP_LINE + 14.dp else STEP_LINE_LOW + 12.dp, end = max(PAGE.value, end.value + 8f).dp, bottom = if (portrait) 0.dp else PAGE,
+        )
         portrait -> PaddingValues(start = PAGE, top = top + if (menu == null && onBack != null) 66.dp else 14.dp, end = PAGE)
         else -> PaddingValues(start = max(if (side == SIDE) SIDE.value + 8f else 34f, start.value + 8f).dp, top = PAGE, end = max(PAGE.value, end.value + 8f).dp, bottom = PAGE)
     }
@@ -462,6 +527,7 @@ fun AppFrame(satin: Boolean, bleed: Boolean, cutout: PaddingValues, onBack: (() 
             if (portrait) Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)
             else Modifier.align(Alignment.CenterStart).padding(start = 6.dp, top = 10.dp, bottom = 10.dp),
         ) { menu(start > 0.dp) }
+        else if (steps != null && onBack != null) StepLine(steps(), onBack, if (portrait) Modifier.padding(top = top) else Modifier.padding(start = start, end = end))
         else if (onBack != null) {
             val beside = LocalLeaving.current?.beside
             if (portrait) Row(

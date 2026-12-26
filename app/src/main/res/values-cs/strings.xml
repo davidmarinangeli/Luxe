@@ -647,7 +647,6 @@
 
     <!-- Průvodce prvním spuštěním -->
     <string name="ob_lab">První nastavení</string>
-    <string name="ob_step_of">Krok %1$d z %2$d</string>
     <string name="ob_exit">Zavřít</string>
     <string name="ob_back">Zpět</string>
     <string name="ob_next">Další</string>
@@ -830,7 +829,6 @@
     <string name="mic_enable_short">Povolit mikrofon</string>
 
     <!-- První spuštění (onboarding) -->
-    <string name="onb_step_of">Krok %1$d z %2$d</string>
     <string name="onb_eyebrow">Vítej v Luxe</string>
     <string name="onb_lang_title">Vyber jazyk</string>
     <string name="onb_lang_body">Kdykoli změníš v Nastavení.</string>
@@ -1617,4 +1615,21 @@
     <string name="find_none">Žádný nápoj neodpovídá.</string>
     <string name="find_clear">Smazat hledání</string>
     <string name="mk_froth">Mléčná pěna</string>
+    <string name="ob_intro_n">Začátek</string>
+    <string name="ob_place_n">Místo</string>
+    <string name="ob_unbox_n">Díly</string>
+    <string name="ob_wash_n">Umýt</string>
+    <string name="ob_strip_n">Proužek</string>
+    <string name="ob_hd_n">Tvrdost</string>
+    <string name="ob_filter_n">Filtr</string>
+    <string name="ob_date_n">Datum</string>
+    <string name="ob_tank_n">Voda</string>
+    <string name="ob_beans_n">Káva</string>
+    <string name="ob_lock_n">Zajistit</string>
+    <string name="ob_flush_n">Propláchnout</string>
+    <string name="ob_ready_n">Hotovo</string>
+    <string name="onb_n_lang">Jazyk</string>
+    <string name="onb_n_machine">Kávovar</string>
+    <string name="onb_n_mic">Mikrofon</string>
+    <string name="onb_n_ai">AI</string>
 </resources>

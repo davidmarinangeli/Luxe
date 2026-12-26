@@ -644,7 +644,6 @@
 
     <!-- First-time setup guide -->
     <string name="ob_lab">Installation</string>
-    <string name="ob_step_of">Étape %1$d sur %2$d</string>
     <string name="ob_exit">Quitter</string>
     <string name="ob_back">Retour</string>
     <string name="ob_next">Suivant</string>
@@ -827,7 +826,6 @@
     <string name="mic_enable_short">Activer le micro</string>
 
     <!-- First-launch onboarding -->
-    <string name="onb_step_of">Étape %1$d sur %2$d</string>
     <string name="onb_eyebrow">Bienvenue sur Luxe</string>
     <string name="onb_lang_title">Choisis ta langue</string>
     <string name="onb_lang_body">Modifiable à tout moment dans Réglages.</string>
@@ -1611,4 +1609,21 @@
     <string name="find_none">Aucune boisson ne correspond.</string>
     <string name="find_clear">Effacer la recherche</string>
     <string name="mk_froth">Mousse de lait</string>
+    <string name="ob_intro_n">Début</string>
+    <string name="ob_place_n">Place</string>
+    <string name="ob_unbox_n">Pièces</string>
+    <string name="ob_wash_n">Laver</string>
+    <string name="ob_strip_n">Bandelette</string>
+    <string name="ob_hd_n">Dureté</string>
+    <string name="ob_filter_n">Filtre</string>
+    <string name="ob_date_n">Date</string>
+    <string name="ob_tank_n">Eau</string>
+    <string name="ob_beans_n">Café</string>
+    <string name="ob_lock_n">Verrouiller</string>
+    <string name="ob_flush_n">Rincer</string>
+    <string name="ob_ready_n">Prête</string>
+    <string name="onb_n_lang">Langue</string>
+    <string name="onb_n_machine">Machine</string>
+    <string name="onb_n_mic">Micro</string>
+    <string name="onb_n_ai">IA</string>
 </resources>
