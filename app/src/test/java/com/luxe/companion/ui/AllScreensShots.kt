@@ -194,13 +194,15 @@ abstract class AllScreensShots {
                 Place.DRINKS to com.luxe.companion.R.string.nav_drinks, Place.BEANS to com.luxe.companion.R.string.tab_beans,
                 Place.CARE to com.luxe.companion.R.string.tab_care, Place.SETTINGS to com.luxe.companion.R.string.nav_settings,
             ).mapValues { androidx.compose.ui.res.stringResource(it.value) }
-            androidx.compose.runtime.CompositionLocalProvider(LocalPortrait provides portrait) {
-            LuxeTheme(satin) {
-                    if (screen == "shelf") ShelfScreen(vm)
+            val leaving = androidx.compose.runtime.remember { com.luxe.companion.ui.components.Leaving() }
+            androidx.compose.runtime.CompositionLocalProvider(LocalPortrait provides portrait, com.luxe.companion.ui.components.LocalLeaving provides leaving) {
+            LuxeTheme(System.getProperty("luxe.light") == "1") {
+                    if (screen == "shelf") LuxeTheme(false) { ShelfScreen(vm) }
                     else AppFrame(
                         satin, bleed = guide || base == "start" || base.startsWith("support"),
-                        cutout = if (portrait) PaddingValues(top = 28.dp) else PaddingValues(start = if (base.startsWith("support")) 0.dp else 40.dp), under = !guide,
-                        menu = if (bare) null else ({ MenuPill(place, labels, setOf(Place.CARE), small = base == "start_scrolled") {} }),
+                        cutout = if (portrait) PaddingValues(top = 28.dp) else PaddingValues(start = if (base.startsWith("support")) 0.dp else 32.dp),
+                        onBack = leaving.back,
+                        menu = if (bare || guide || leaving.back != null || place == Place.DRINKS && !base.startsWith("start") && base != "link_home") null else ({ split -> MenuPill(place, labels, setOf(Place.CARE), small = base == "start_scrolled", split) {} }),
                     ) {
                         Box(Modifier.fillMaxSize()) {
                             androidx.compose.runtime.key(screen) {
@@ -325,7 +327,8 @@ abstract class AllScreensShots {
             "guest_home", "guest_pin", "guest_brew", "guest_recipe", "link_none", "link_phones", "link_share_first", "link_share", "link_home", "link_menu",
         ) + MINI + NEW_RECIPES
         val only = System.getProperty("luxe.screens")?.split(",")?.map { it.trim() }
-            for (s in screens) {
+            // Any step of any drink can be asked for by name.
+            for (s in (screens + only.orEmpty().filter { it.startsWith("g_") }).distinct()) {
                 if (s == "timer") rule.runOnUiThread { vm.resetTimer() }
                 // Gemini's reading of the coach's shot, in its four states (no network here).
                 val reading = ShotReading(

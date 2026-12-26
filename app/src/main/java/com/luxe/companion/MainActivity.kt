@@ -1,5 +1,9 @@
 package com.luxe.companion
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import com.luxe.companion.ui.components.Leaving
+import com.luxe.companion.ui.components.LocalLeaving
+import com.luxe.companion.ui.components.LocalAwake
 import android.Manifest
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -111,6 +115,9 @@ private const val DESIGN_WIDTH_DP = 829f
 private const val DESIGN_HEIGHT_DP = 390f
 private const val UPRIGHT_WIDTH_DP = 393f
 
+
+/** The menu's own pages; the rest show one round button to leave them. */
+private val MENU_ROUTES = setOf("", "main", "beans", "log", "care", "settings")
 
 /** Default idle duration before shelf mode (dim clock). */
 private const val SHELF_AFTER_MS = 10 * 60_000L
@@ -255,7 +262,8 @@ class MainActivity : ComponentActivity() {
                     else -> Place.DRINKS
                 }
                 val satin = place != Place.DRINKS && route != "support"
-            LuxeTheme(light = satin && !needsOnboarding) {
+                val light = when (settings[AppPrefs.THEME]) { "light" -> true; "dark" -> false; else -> !isSystemInDarkTheme() }
+            LuxeTheme(light) {
                 if (needsOnboarding) {
                     Box(Modifier.fillMaxSize().luxeBackground(LocalLuxe.current)) {
                         OnboardingScreen(vm) { forceOnboarding = false }
@@ -311,10 +319,11 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(route) { shrink.small = false }
                 // Pictures run from edge to edge; the other pages keep their margins.
                 val bleed = route == "guide/{id}" || route == "support" || (route == "main" && !guestOn)
-                // A guest has no menu: only the host's drinks, and the guide's own way out.
-                val pill: (@Composable () -> Unit)? = if (guestOn || route == "support") null else ({
-                    // A running shot keeps its page: leaving it would hide the seconds.
-                    MenuPill(place, labels, due, shrink.small, enabled = vm.phase != TimerPhase.RUNNING || route != "guide/{id}", onSecret = { Kiosk.leave(this@MainActivity) }) { p ->
+                val leaving = remember { Leaving() }
+                // The menu belongs to its four places. Everything else has the room to itself and one way back (owner, 2026-12-26).
+                // A guest has no menu at all: only the host's drinks.
+                val pill: (@Composable (Boolean) -> Unit)? = if (guestOn || leaving.back != null || route !in MENU_ROUTES) null else ({ split ->
+                    MenuPill(place, labels, due, shrink.small, split, onSecret = { Kiosk.leave(this@MainActivity) }) { p ->
                         home()
                         when (p) {
                             Place.DRINKS -> Unit
@@ -324,8 +333,9 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 })
+                CompositionLocalProvider(LocalAwake provides !shelf, LocalLeaving provides leaving) {
                 Box(Modifier.fillMaxSize()) {
-                AppFrame(satin, bleed, WindowInsets.displayCutout.asPaddingValues().let { if (route == "support") PaddingValues(top = it.calculateTopPadding()) else it }, under = route != "guide/{id}", menu = pill) {
+                AppFrame(satin, bleed, WindowInsets.displayCutout.asPaddingValues().let { if (route == "support") PaddingValues(top = it.calculateTopPadding()) else it }, onBack = leaving.back, menu = pill) {
                     NavHost(
                         navController = nav,
                         startDestination = "main",
@@ -413,7 +423,7 @@ class MainActivity : ComponentActivity() {
                                 vm, id,
                                 onSaved = { home(); logRoute() },
                                 onGone = { home(); logRoute() },
-                                onPuck = { nav.navigate("puck/true?shot=$id") },
+                                onPuck = { nav.navigate("puck/true?shot=$id") }, onBack = { if (!nav.popBackStack()) home() },
                                 onSupport = ::supportRoute,
                                 picked = Taste.of(e.arguments?.getString("taste")),
                             )
@@ -423,7 +433,9 @@ class MainActivity : ComponentActivity() {
                 // Drawn over the app, so waking returns exactly to the screen that was open.
                 if (!guestOn) ScaleStage(vm.scale) { t -> vm.put(LuxeViewModel.taughtKey(t), "1") }
                 AnimatedVisibility(shelf, enter = fadeIn(tween(600)), exit = fadeOut(tween(250))) {
-                    ShelfScreen(vm)
+                    // A clock left on all night is dark, whatever the pages are.
+                    LuxeTheme(false) { ShelfScreen(vm) }
+                }
                 }
                 }
             }

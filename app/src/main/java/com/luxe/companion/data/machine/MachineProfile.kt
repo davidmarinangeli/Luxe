@@ -252,6 +252,7 @@ data class MachineProfile(
 
 /** Shared Room `setting` keys and parsers for app preferences. */
 object AppPrefs {
+    const val THEME = "theme" // "auto" | "light" | "dark"
     const val ONBOARDING_DONE = "app.onboarding"
     const val LANG = "app.lang" // "system" | "en" | "it" | "de" | "cs" | "es" | "pt" | "fr"
     const val MODEL = "machine.model" // "es301" | "es351" | "es352" | "es501" | "es601" | "es701"

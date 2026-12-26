@@ -20,7 +20,7 @@ android {
     namespace = "com.luxe.companion"
     compileSdk = 36
 
-    // Our own pictures and clips of the machine (art/) are the web app's: one copy for both.
+    // The metal grain (art/blast.png) is the web app's: one copy for both.
     sourceSets["main"].assets.srcDir("../web/public")
 
     defaultConfig {
@@ -98,6 +98,7 @@ android {
                 // -Pscreens=beans,care renders only those screens of AllScreensShots.
                 project.findProperty("screens")?.let { test.systemProperty("luxe.screens", it.toString()) }
                 project.findProperty("lang")?.let { test.systemProperty("luxe.lang", it.toString()) }
+                if (project.hasProperty("light")) test.systemProperty("luxe.light", "1")
                 test.outputs.upToDateWhen { false }
             }
         }

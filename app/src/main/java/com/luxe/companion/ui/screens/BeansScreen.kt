@@ -1,5 +1,6 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.Leave
 import com.luxe.companion.ui.components.Push
 import com.luxe.companion.ui.components.Sides
 import com.luxe.companion.ui.components.BeansSeg
@@ -489,6 +490,7 @@ private fun AddItem(modifier: Modifier, onClick: () -> Unit) {
 
 @Composable
 private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>, canCancel: Boolean, startScan: Boolean = false, onSwitch: (BeanEdit) -> Unit, onDone: () -> Unit) {
+    if (canCancel) Leave(onDone)
     val c = LocalLuxe.current
     val focus = LocalFocusManager.current
     val today = LocalDate.now().toEpochDay()

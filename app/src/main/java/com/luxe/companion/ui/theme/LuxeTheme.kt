@@ -12,8 +12,8 @@ import androidx.compose.ui.text.font.FontWeight
 import com.luxe.companion.R
 
 /**
- * Colour tokens. Black glass ([DarkSteel]) for drinks and the guide, the machine's satin body ([NordicLight]) for the pages
- * of Beans, Shots, Care and Settings: the page decides, there is no switch (owner, 2026-12-25).
+ * Colour tokens. Dark ([DarkSteel]) or light ([NordicLight]) on every page: the setting decides, or the phone itself
+ * (owner, 2026-12-26).
  */
 @Immutable
 class LuxeColors(

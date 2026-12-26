@@ -7,24 +7,30 @@ Why: the app had too many features and a new user could feel lost. What the owne
 - The look comes from the machine: satin steel, black glass, one amber. Satin is matte: one soft light, no brush lines, no gloss band, no engraved text,
   no bevels (that read as "2007 iPhone").
 - Amber means two things only: "touch this" and "listening".
-- Black glass and the 3D machine where a drink is made; light satin for your things (beans, shots, care, settings). So there is no light/dark switch.
+- Dark, light or the phone's own (Settings, "Theme"; owner, 2026-12-26). Both have two grounds: a room where a drink is made, satin metal for your things.
+- The main button is smooth alloy: silver on dark, graphite on light, with fine grain and a slow light passing over it. Never plain white.
 - Never rotate or drag what can be tapped, above all on a dock.
 - Each screen shows what is useful at that moment and nothing else.
 - Glasses are clear and drawn from the layers of the drink, so a custom drink gets one too. They fill from the floor of the glass.
 
 ## Structure
 
-- Menu always there, also during a guide: Drinks, Beans, Care, Settings. A dot on Care when a job is due, on Drinks when a linked phone sent something new.
-  On a phone it is a pill at the bottom that shrinks to its signs while you scroll down; on a dock it stands at the left, two signs above the notch, two below.
+- Menu (Drinks, Beans, Care, Settings) only in its own four places. A dot on Care when a job is due, on Drinks when a linked phone sent something new.
+  On a phone it is a slim pill at the bottom that shrinks to its signs while you scroll down; on a dock it stands at the left, signs only, split by the notch.
+- Everywhere else the page has the room to itself and one round button leads out, always at the same place: an arrow back, or a cross in a guide.
 - First screen: the usual drink, the recent ones, and the way to everything else. A tap on a recent one moves it into the big spot; Start starts it.
 - Beans holds the coffee and the shots (the old log).
 - One guide for everybody. Every step has its whole instruction and a picture of the thing to touch; "Why?" explains; "Skip to ..." is for who knows.
-  The line of steps is always in view and each step can be tapped. A shot in progress locks it.
+  The line of steps is always in view: done ones fold into "✓ N" (a tap opens them), the current one is large, the next ones follow. A shot in progress locks it.
+- The seconds roll, with tenths, over a bar that fills towards the expected window; the number turns amber inside it.
 - Guests see the same guide without the settings of the host.
 
 ## Pictures
 
-Our own 3D (Blender, no wordmark) for the ES601's controls and for parts that are the same on every model. Every frame is rendered; interpolated frames glitch.
-Another model gets Ninja's photo of itself, loaded from Ninja's server; Ninja's photos and films are never copied into this repository.
-The coffee is drawn over the picture: it starts at the two spout openings measured on `stage_l` / `stage_p` and stays inside the drawn glass
-(`Spouts` in Look.kt, `spouts.ts` on the web; change both, and measure again when a stage picture is rendered anew).
+Painted, like the "Buy me a coffee" picture (owner, 2026-12-26: the 3D looked low quality and the flat cup did not belong beside it). No 3D in a guide.
+
+- Machine, cup and coffee: one scene, `web/src/coffeescene.ts` and `CoffeeScene.kt`, ported line by line. Change both.
+- The thing to touch in each step: `web/src/screens/painted.tsx`. The phone draws the same shapes from `app/src/main/assets/painted.json`, which
+  `npm run companion` writes from the web's drawing; `PaintedStep.kt` only adds the motion.
+- Another model gets Ninja's photo of itself for its controls, loaded from Ninja's server; Ninja's photos and films are never copied into this repository.
+- Still 3D: the short films that explain weighing on the Bluetooth scale (`tools/scale-video`).

@@ -40,14 +40,16 @@ everything is still open.
 ## Code map
 
 **The redesign (2026-12-25, `docs/redesign.md`) comes before anything below that describes a screen's look.** On the phone app:
-- `ui/components/Look.kt`: `AppFrame` (menu pill, `LocalMenuPad`, `LocalTopPad`), `MenuPill`, `Framed`, `Paged`, `SatinButton`, the grounds. A `Cta` is
-  satin on black pages and black on light ones; there is no light/dark switch and no button-style setting. The app turns with the phone
-  (`LocalPortrait`); a device-owner dock stays in landscape.
+- `ui/components/Look.kt`: `AppFrame`, `MenuPill` (only on `MENU_ROUTES` in `MainActivity`), `Leave { }` (a page calls it: the menu goes, one round button leads
+  out; never draw another back link at the top of a page), `Tone.now` (colours of the room, dark or light), `Modifier.alloy` (the metal of `Cta` and `SteelButton`).
+  Theme setting `theme` = auto | light | dark. The app turns with the phone (`LocalPortrait`); a device-owner dock stays in landscape.
+- Pictures are painted, no 3D (owner, 2026-12-26): `BrewScene.kt` over `CoffeeScene.kt` for machine, cup and coffee (twin: `coffeescene.ts`), `PaintedStep.kt` for the
+  thing to touch. Its shapes come from the web: change `web/src/screens/painted.tsx`, then `npm run companion` writes `assets/painted.json`.
 - `StartScreen.kt` is the first screen, `GuideScreen.kt` + `GuideSteps.kt` the one guide for drinks, recipes, own drinks and froth, with the
   shot and the yield card inside it. `BrewParts.kt`, `RecipeSteps.kt`, `WeighParts.kt` hold what is left of the old BrewScreen, RecipeScreen and
   TimerScreen: notes below about those three describe rules and data that still hold, not the layout. The log is Beans → Shots.
 - Pictures of every screen: `./gradlew testDebugUnitTest -Pshots -Pscreens=start,g_<drink>_<step>,care,onb_1 -Plang=de --tests '*DockShots*' --tests
-  '*PhoneShots*'` → `app/build/shots/{dock,phone}_<screen>.png`. Look at both, and at German and French: they are the longest.
+  '*PhoneShots*'` → `app/build/shots/{dock,phone}_<screen>.png` (dark; `-Plight` for light). Look at both, and at German and French: they are the longest.
 
 - `app/src/main/java/com/luxe/companion/data/machine/MachineFacts.kt`: every machine
   value (drinks, doses, outputs, ratios, grind 1–25, _h06). `CommunityAdvice.kt` holds the
@@ -505,8 +507,7 @@ everything is still open.
   `src/look.css` (satin material, menu pill, first screen, guide; after `styles.css`), `screens/start.tsx` (usual big, recents: a tap moves one into the big spot,
   then Start), `screens/menubar.tsx` (Drinks, Beans, Care, Settings; stands on the dock, lies on a phone and shrinks to its signs on scroll),
   `screens/guide.tsx` + `guidesteps.ts` (one line of steps for the whole drink, basket to taste; replaces brew, recipe and timer), `shot.ts` (the live shot),
-  `screens/stage.tsx` (our 3D pictures in `public/art`, ES601 panel; another model gets Ninja's own photo of itself for the controls).
-  No theme setting: black glass where the machine is, light satin for beans, log, coach, care, settings (`LIGHT` in `app.tsx`). Old `brew|recipe|timer` links open the guide.
+  `screens/painted.tsx` (the painted step pictures; another model gets Ninja's own photo of itself for the controls). Theme setting auto | light | dark. Old `brew|recipe|timer` links open the guide.
   Page scroll is `.scr`, not the window. Renders `npm run shots` (`SHOTS_SIZES=small,phone,tablet,desk,dock,iphone`).
 
 ## Read first

@@ -64,14 +64,12 @@ import com.luxe.companion.ui.components.Clip
 import com.luxe.companion.ui.components.Cta
 import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
-import com.luxe.companion.ui.components.Icons
+import com.luxe.companion.ui.components.Leave
 import com.luxe.companion.ui.components.LinkAction
-import com.luxe.companion.ui.components.LuxeIcon
 import com.luxe.companion.ui.components.OkMark
 import com.luxe.companion.ui.components.QrCode
 import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.glass
-import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalLuxe
 import com.luxe.companion.ui.theme.LocalMachineProfile
@@ -89,6 +87,7 @@ internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, ma
     val c = LocalLuxe.current
     val ctx = LocalContext.current
     BackHandler(onBack = onDone)
+    Leave(onDone)
     DisposableEffect(Unit) { onDispose { check.leave() } }
 
     var problem by remember { mutableStateOf<Int?>(null) }
@@ -130,13 +129,6 @@ internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, ma
         }
     }, words = { box ->
         Column(box) {
-            Row(
-                Modifier.press(onClick = onDone).height(40.dp).padding(end = 12.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                LuxeIcon(Icons.Back, 18.dp, c.acc)
-                Txt(stringResource(R.string.set_title), size = 16.sp, weight = FontWeight.SemiBold, color = c.soft, maxLines = 1)
-            }
             AnimatedContent(
                 check.stage, Modifier.weight(1f).fillMaxWidth(),
                 transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) }, label = "scaleGuide",

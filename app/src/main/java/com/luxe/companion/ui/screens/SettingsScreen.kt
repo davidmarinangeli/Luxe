@@ -324,6 +324,14 @@ private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: ()
         Modifier.fillMaxSize().fadeBottom(.92f).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        val themes = listOf("auto", "light", "dark")
+        SettingRow(stringResource(R.string.set_theme)) {
+            Segmented(
+                listOf(stringResource(R.string.set_units_auto), stringResource(R.string.set_theme_light), stringResource(R.string.set_theme_dark)),
+                themes.indexOf(s[AppPrefs.THEME]).coerceAtLeast(0), Modifier.width(260.dp), fill = true,
+            ) { vm.put(AppPrefs.THEME, themes[it]) }
+        }
+
         val langCodes = listOf("system", "en", "it", "de", "cs", "es", "pt", "fr")
         val langIdx = langCodes.indexOf(s[AppPrefs.LANG]).let { if (it < 0) 0 else it }
         SettingRow(stringResource(R.string.set_lang)) {

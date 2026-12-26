@@ -1,5 +1,6 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.Leave
 import com.luxe.companion.ui.components.LocalPortrait
 import com.luxe.companion.ui.components.Sides
 import com.luxe.companion.ui.components.tall
@@ -329,6 +330,7 @@ private fun ColumnScope.LoggedCard(vm: LuxeViewModel, s: Map<String, String>, ke
  */
 @Composable
 private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, startBuy: Boolean = false, onClose: () -> Unit) {
+    Leave(onClose)
     val c = LocalLuxe.current
     val ctx = LocalContext.current
     val locale = LocalAppLocale.current
@@ -404,7 +406,7 @@ private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, s
                 topic == "filter" -> stringResource(R.string.care_replaced_today)
                 else -> stringResource(R.string.care_done_today)
             }
-            BackNext(label, onBack = if (key == null) null else onClose, onNext = {
+            BackNext(label, onBack = null, onNext = {
                 if (key != null && !doneToday) toggleToday(vm, s, key)
                 onClose()
             })

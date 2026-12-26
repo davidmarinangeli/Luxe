@@ -368,8 +368,7 @@ fun MetalRing(size: Dp, modifier: Modifier = Modifier, content: @Composable BoxS
 }
 
 /**
- * Primary action: one per screen, the label centred. Black on the satin pages, satin on black, as the machine's own
- * keys and knobs. [enabled] = false greys it out (say why next to it with [DimReason]).
+ * Primary action: one per screen, the label centred. Turned alloy, the same metal as [SteelButton]. [enabled] = false greys it out (say why next to it with [DimReason]).
  */
 @Composable
 fun Cta(
@@ -385,14 +384,13 @@ fun Cta(
     Box(
         modifier.press(enabled, onClick).height(height).then(
             if (!enabled) Modifier.clip(shape).background(c.hover).border(1.dp, c.line, shape)
-            else if (c.isLight) Modifier.clip(shape).background(Pressed)
-            else Modifier.satin(SatinButton, shape, 8.dp),
+            else Modifier.alloy(shape),
         ).padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center,
     ) {
         Txt(
             label, Modifier.fillMaxWidth(), size = fontSize, weight = FontWeight.Bold,
-            color = if (!enabled) c.mute else if (c.isLight) Color.White else SatinInk,
+            color = if (!enabled) c.mute else AlloyInk,
             maxLines = 1, align = TextAlign.Center, minSize = 13.sp,
         )
     }

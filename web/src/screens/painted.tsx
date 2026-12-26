@@ -87,7 +87,7 @@ function Crown({ low }: { low: boolean }) {
       <rect x="92" y="186" width="216" height="94" rx="30" fill="#07090a" /><rect x="92.500" y="186.500" width="215" height="93" rx="29.500" fill="none" stroke="#fff" stroke-opacity=".35" />
       <clipPath id="pm-slot"><rect x="106" y="196" width="188" height="74" rx="20" /></clipPath>
       <g clip-path="url(#pm-slot)"><rect x="106" y="196" width="188" height="74" fill="#15181a" />{ribs}<rect x="106" y="196" width="188" height="74" fill="url(#pm-roll)" /></g>
-      <g font-family="DM Sans" font-size="14" fill="#16191c"><text x="80" y="238" text-anchor="end">coarse</text><text x="322" y="238">fine</text></g>
+      <g font-family="DM Sans" font-size="14" fill="#16191c"><text x="96" y="172">coarse</text><text x="304" y="172" text-anchor="end">fine</text></g>
       <rect class="ring" x="86" y="180" width="228" height="106" rx="36" fill="none" stroke="#ffb14a" stroke-width="3.500" />
     </svg>
   );

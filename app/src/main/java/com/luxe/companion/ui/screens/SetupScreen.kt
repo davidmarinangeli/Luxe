@@ -1,5 +1,6 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.Leave
 import com.luxe.companion.ui.components.LocalPortrait
 import com.luxe.companion.ui.components.Paged
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -177,6 +178,7 @@ fun SetupScreen(vm: LuxeViewModel, onExit: () -> Unit, onAddBean: () -> Unit) {
 fun SetupScreen(
     settings: Map<String, String>, put: (String, String) -> Unit, onExit: () -> Unit, onAddBean: () -> Unit, startAt: Int = 0,
 ) {
+    Leave(onExit)
     val c = LocalLuxe.current
     var step by rememberSaveable { mutableIntStateOf(startAt) }
     val hd = settings[CareKeys.HD]?.toIntOrNull()
@@ -225,15 +227,6 @@ fun SetupScreen(
         Column(box) {
             Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {
                 Lab(stringResource(R.string.ob_lab) + " · " + stringResource(R.string.ob_step_of, step + 1, STEPS.size), Modifier.weight(1f))
-                // Quiet way out: the guide can be reopened from Care.
-                Row(
-                    Modifier.press(onClick = onExit).height(36.dp).padding(horizontal = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    LuxeIcon(Icons.Back, 14.dp, c.mute)
-                    Txt(stringResource(R.string.ob_exit), size = 14.sp, weight = FontWeight.SemiBold, color = c.mute, maxLines = 1)
-                }
             }
             Progress(step, STEPS.size) { step = it }
             AnimatedContent(

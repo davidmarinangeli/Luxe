@@ -1,5 +1,6 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.RoundLeave
 import com.luxe.companion.ui.components.LocalPortrait
 import com.luxe.companion.ui.components.LocalMenuPad
 import androidx.compose.foundation.layout.widthIn
@@ -579,11 +580,4 @@ private fun NoteEditor(title: String, start: String, onSave: (String) -> Unit, o
 
 /** Round glass "back" button at the start of a sub-screen's header. */
 @Composable
-internal fun BackButton(onBack: () -> Unit) {
-    val c = LocalLuxe.current
-    val desc = stringResource(R.string.rc_back)
-    Box(
-        Modifier.size(48.dp).semantics { contentDescription = desc }.press(onClick = onBack).glass(CircleShape),
-        contentAlignment = Alignment.Center,
-    ) { LuxeIcon(Icons.Back, 20.dp, c.ink) }
-}
+internal fun BackButton(onBack: () -> Unit) = RoundLeave(onBack)

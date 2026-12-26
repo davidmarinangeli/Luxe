@@ -115,7 +115,7 @@ class ScaleScreenShots {
                 val pages = screen == "settings"
                 LuxeTheme(pages) {
                     Box(Modifier.fillMaxSize()) {
-                        AppFrame(pages, bleed = !pages, PaddingValues(start = 40.dp), under = pages, menu = { MenuPill(if (pages) Place.SETTINGS else Place.DRINKS, emptyMap(), emptySet(), false) {} }) {
+                        AppFrame(pages, bleed = !pages, PaddingValues(start = 40.dp), menu = { split -> MenuPill(if (pages) Place.SETTINGS else Place.DRINKS, emptyMap(), emptySet(), false, split) {} }) {
                                 key(screen) {
                                     when (screen) {
                                         "home" -> StartScreen(vm, {}, {}, {}, {}, {})
@@ -243,8 +243,9 @@ class ScaleScreenShots {
         var mail by mutableStateOf("")
         rule.setContent {
             LuxeTheme(true) {
-                AppFrame(satin = true, bleed = false, PaddingValues(start = 40.dp), menu = { MenuPill(Place.SETTINGS, emptyMap(), emptySet(), false) {} }) {
-                    CompositionLocalProvider(LocalAppLocale provides java.util.Locale.ITALY) { com.luxe.companion.ui.screens.ScaleGuide(vm, check, mail) {} }
+                val leaving = androidx.compose.runtime.remember { com.luxe.companion.ui.components.Leaving() }
+                AppFrame(satin = true, bleed = false, PaddingValues(start = 40.dp), onBack = leaving.back, menu = null) {
+                    CompositionLocalProvider(LocalAppLocale provides java.util.Locale.ITALY, com.luxe.companion.ui.components.LocalLeaving provides leaving) { com.luxe.companion.ui.screens.ScaleGuide(vm, check, mail) {} }
                 }
             }
         }

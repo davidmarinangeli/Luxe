@@ -113,9 +113,28 @@ val LocalMenuPad = staticCompositionLocalOf { 0.dp }
 val Out = CubicBezierEasing(.23f, 1f, .32f, 1f)
 
 val Amber = Color(0xFFFFB14A)
-val Ground = Color(0xFF0F1012)
 val Pressed = Color(0xFF17191B)
 internal val SatinInk = Color(0xFF131618)
+
+/** The colours of the pages that lie on a painted picture, dark or light (look.css calls them --g-…). */
+class Tone(
+    val ground: Color, val ink: Color, val soft: Color, val mute: Color,
+    /** What lines and quiet fills are thinned from. */
+    val veil: Color,
+    val pill: Color, val tileA: Color, val tileB: Color, val amber: Color,
+    val shade: androidx.compose.ui.graphics.Shadow?,
+) {
+    companion object {
+        private val Dark = Tone(
+            Color(0xFF0F1012), Color.White, Color(0xFFDFE1E3), Color(0xFFA9AEB4), Color.White, Color(0xD114171A), Color(0x9E4A5056), Color(0xED181B1E), Amber,
+            androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = .6f), Offset(0f, 2f), 12f),
+        )
+        private val Light = Tone(
+            Color(0xFFDFE2E4), Color(0xFF14181B), Color(0xFF30373C), Color(0xFF525A60), Color(0xFF14181C), Color(0xE0FAFBFB), Color(0xFFFBFCFC), Color(0xFFECEFF0), Color(0xFF9C5804), null,
+        )
+        val now: Tone @Composable get() = if (com.luxe.companion.ui.theme.LocalLuxe.current.isLight) Light else Dark
+    }
+}
 private val Due = Color(0xFFD9480F)
 
 /** Animations switched off in the phone's settings. */
@@ -127,7 +146,7 @@ fun rememberCalm(): Boolean {
 
 /* ---------- Pictures ---------- */
 
-/** Our own 3D pictures and clips of the machine (assets/art). A few stay decoded: the guide goes back and forth. */
+/** Pictures the web and the app share (assets/art). */
 object Art {
     private val kept = object : LruCache<String, ImageBitmap>(5) {}
 
@@ -155,6 +174,7 @@ private fun light(cx: Float, cy: Float, rx: Float, ry: Float, vararg stops: Pair
 private val SatinSheet = light(.12f, -.4f, 1.3f, 2.6f, 0f to Color(0xFFECEEEF), .62f to Color(0xFFCFD2D4), 1f to Color(0xFFC5C9CB))
 internal val SatinButton = light(.18f, -.9f, 1.2f, 3f, 0f to Color.White, .58f to Color(0xFFDFE2E3), 1f to Color(0xFFD2D6D8))
 private val SatinPaper = light(.1f, -.1f, 1.2f, .9f, 0f to Color(0xFFF3F4F5), .6f to Color(0xFFDCDFE1), 1f to Color(0xFFD0D4D6))
+private val GraphitePaper = light(.1f, -.1f, 1.2f, .9f, 0f to Color(0xFF33383C), .55f to Color(0xFF1F2326), 1f to Color(0xFF171A1C))
 private val PaleSheet = Brush.verticalGradient(listOf(Color(0xFFFAFBFB), Color(0xFFF1F3F4)))
 
 /** The blasted grain, laid over a satin fill. */
@@ -169,23 +189,65 @@ internal fun Modifier.satin(fill: Brush, shape: Shape, lift: Dp): Modifier = com
     shadow(lift, shape, clip = false).clip(shape).background(fill).drawBehind { grain?.let { drawRect(it, alpha = .10f) } }
 }
 
-/** The page of Beans, Shots, Care, Settings and the coach: the machine's satin body itself. */
+/** The page of Beans, Shots, Care, Settings and the coach: the machine's satin body itself, graphite in the dark. */
 fun Modifier.satinPage(): Modifier = composed {
     val grain = rememberGrain()
-    background(SatinPaper).drawBehind { grain?.let { drawRect(it, alpha = .10f) } }
+    background(if (com.luxe.companion.ui.theme.LocalLuxe.current.isLight) SatinPaper else GraphitePaper).drawBehind { grain?.let { drawRect(it, alpha = .10f) } }
 }
 
-/** The one thing to press: a satin button. */
+private fun alloyOf(vararg c: Long): Brush = object : ShaderBrush() {
+    override fun createShader(size: Size): Shader = androidx.compose.ui.graphics.LinearGradientShader(
+        Offset.Zero, Offset(size.width, size.height * .4f), c.map { Color(it) }, listOf(0f, .16f, .34f, .52f, .68f, .86f, 1f),
+    )
+}
+private val Silver = alloyOf(0xFF9AA1A6, 0xFFC6CBCF, 0xFFECEEEF, 0xFFCCD1D4, 0xFFB3BABE, 0xFFD8DCDE, 0xFFA7AEB3)
+private val Graphite = alloyOf(0xFF23282B, 0xFF3F464B, 0xFF5D656B, 0xFF40474C, 0xFF2C3236, 0xFF4B5358, 0xFF262B2F)
+
+/**
+ * The metal of the one thing to press: a turned alloy, silver in the dark and graphite in the light, blasted, with a lamp
+ * passing over it now and then (owner, 2026-12-26: the plain satin looked white).
+ */
+internal fun Modifier.alloy(shape: Shape, lift: Dp = 8.dp): Modifier = composed {
+    val pale = com.luxe.companion.ui.theme.LocalLuxe.current.isLight
+    val grain = rememberGrain()
+    val calm = rememberCalm() || ClipView.ON_JVM
+    val lamp = remember { androidx.compose.animation.core.Animatable(if (ClipView.ON_JVM) .42f else 0f) }
+    val awake = LocalAwake.current
+    if (!calm && awake) androidx.compose.runtime.LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(500)
+        while (true) {
+            lamp.snapTo(0f)
+            lamp.animateTo(1f, tween(1800, easing = Out))
+            kotlinx.coroutines.delay(5200)
+        }
+    }
+    shadow(lift, shape, clip = false).clip(shape).background(if (pale) Graphite else Silver).drawBehind {
+        grain?.let { drawRect(it, alpha = if (pale) .16f else .22f, blendMode = androidx.compose.ui.graphics.BlendMode.Overlay) }
+        val v = lamp.value
+        if (v > 0f && v < 1f) {
+            val w = size.width * .46f
+            val x = -w * 1.2f + (size.width + w * 2.4f) * v
+            val white = Color.White.copy(alpha = if (pale) .22f else .72f)
+            drawRect(Brush.linearGradient(0f to Color.Transparent, .5f to white, 1f to Color.Transparent, start = Offset(x, 0f), end = Offset(x + w, size.height * .35f)), Offset(x, 0f), Size(w + size.height * .3f, size.height))
+        }
+    }.border(1.dp, Color.White.copy(alpha = if (pale) .2f else .4f), shape)
+}
+
+/** What is written on it. */
+internal val AlloyInk: Color @Composable get() = if (com.luxe.companion.ui.theme.LocalLuxe.current.isLight) Color.White else SatinInk
+
+/** The one thing to press: an alloy button. */
 @Composable
 fun SteelButton(label: String, modifier: Modifier = Modifier, icon: IconSpec? = null, big: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     val h = if (big) 58.dp else 52.dp
+    val ink = AlloyInk
     Row(
-        modifier.press(enabled, onClick).heightIn(min = h).alpha(if (enabled) 1f else .5f).satin(SatinButton, RoundedCornerShape(h / 2), 8.dp)
+        modifier.press(enabled, onClick).heightIn(min = h).alpha(if (enabled) 1f else .5f).alloy(RoundedCornerShape(h / 2))
             .padding(horizontal = if (big) 28.dp else 18.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) LuxeIcon(icon, 18.dp, SatinInk)
-        H(label, if (big) 19.sp else 17.sp, color = SatinInk, maxLines = 1, minSize = 13.sp, letterSpacing = TextUnit.Unspecified)
+        if (icon != null) LuxeIcon(icon, 18.dp, ink)
+        H(label, if (big) 19.sp else 17.sp, color = ink, maxLines = 1, minSize = 13.sp, letterSpacing = TextUnit.Unspecified)
     }
 }
 
@@ -193,9 +255,10 @@ fun SteelButton(label: String, modifier: Modifier = Modifier, icon: IconSpec? = 
 @Composable
 fun GlassPill(label: String, modifier: Modifier = Modifier, icon: IconSpec? = null, trailing: IconSpec? = null, enabled: Boolean = true, onClick: () -> Unit) {
     val shape = RoundedCornerShape(22.dp)
-    val ink = if (enabled) Color.White else Color(0xFFB9BDC1)
+    val tone = Tone.now
+    val ink = if (enabled) tone.ink else tone.mute
     Row(
-        modifier.press(enabled, onClick).heightIn(min = 44.dp).clip(shape).background(Color(0xD1181B1E)).border(1.dp, Color.White.copy(alpha = .24f), shape)
+        modifier.press(enabled, onClick).heightIn(min = 44.dp).clip(shape).background(tone.pill).border(1.dp, tone.veil.copy(alpha = .24f), shape)
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -234,37 +297,39 @@ class MenuShrink : NestedScrollConnection {
 }
 
 /**
- * The menu, always there: a satin pill floating over the page, a black-glass window with an amber sign where you are. It
- * stands at the left on the dock (two signs above the notch, two below; the Mi A2 Lite's cutout is at 120..273 of 393 dp)
- * and lies at the bottom of an upright phone. Seven quick taps on its empty middle leave the kiosk ([onSecret]).
+ * The menu of the four places: a satin pill floating over the page, a black-glass window with an amber sign where you are.
+ * Slim, signs only, at the left of a lying phone; with a camera cutout there ([split], the Mi A2 Lite's is at 120..273 of
+ * 393 dp) it parts above and below it. It lies at the bottom of an upright phone. Seven quick taps on the empty middle
+ * leave the kiosk ([onSecret]). Every other page has the room to itself and one round button to leave it ([Leave]).
  */
 @Composable
-fun MenuPill(current: Place?, labels: Map<Place, String>, due: Set<Place>, small: Boolean, enabled: Boolean = true, onSecret: () -> Unit = {}, onSelect: (Place) -> Unit) {
+fun MenuPill(current: Place?, labels: Map<Place, String>, due: Set<Place>, small: Boolean, split: Boolean = false, onSecret: () -> Unit = {}, onSelect: (Place) -> Unit) {
     val pale = com.luxe.companion.ui.theme.LocalLuxe.current.isLight
     val fill = if (pale) PaleSheet else SatinSheet
     if (LocalPortrait.current) {
         val w by animateFloatAsState(if (small) 1f else 0f, tween(320, easing = Out), label = "small")
         BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 10.dp), contentAlignment = Alignment.BottomCenter) {
-            val full = minOf(maxWidth, 460.dp)
+            val full = minOf(maxWidth, 400.dp)
             Row(
-                Modifier.width(full + (228.dp - full) * w).height(60.dp - 8.dp * w).satin(fill, RoundedCornerShape(30.dp), 10.dp).padding(horizontal = 6.dp, vertical = 5.dp),
+                Modifier.width(full + (228.dp - full) * w).height(54.dp - 2.dp * w).satin(fill, RoundedCornerShape(27.dp), 10.dp).padding(horizontal = 5.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Place.entries.forEach { p -> PillPlace(p, labels[p].orEmpty(), p == current, p in due, 1f - w, enabled, Modifier.weight(1f).fillMaxHeight()) { onSelect(p) } }
+                Place.entries.forEach { p -> PillPlace(p, labels[p].orEmpty(), p == current, p in due, 1f - w, Modifier.weight(1f).fillMaxHeight()) { onSelect(p) } }
             }
         }
         return
     }
     val secret by rememberUpdatedState(onSecret)
-    Column(
-        Modifier.width(74.dp).fillMaxHeight().satin(fill, RoundedCornerShape(26.dp), 10.dp).padding(6.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        @Composable
-        fun one(p: Place) = PillPlace(p, labels[p].orEmpty(), p == current, p in due, 1f, enabled, Modifier.fillMaxWidth().height(62.dp)) { onSelect(p) }
-        one(Place.DRINKS); one(Place.BEANS)
+    val body = Modifier.satin(fill, RoundedCornerShape(26.dp), 10.dp).padding(4.dp)
+    @Composable
+    fun two(a: Place, b: Place) = Column(Modifier.width(PILL_W).then(if (split) body else Modifier.padding(4.dp)), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        listOf(a, b).forEach { p -> PillPlace(p, labels[p].orEmpty(), p == current, p in due, 0f, Modifier.fillMaxWidth().height(46.dp)) { onSelect(p) } }
+    }
+    Box(Modifier.width(PILL_W).fillMaxHeight()) {
+        if (!split) Box(Modifier.fillMaxSize().then(body))
+        Box(Modifier.align(Alignment.TopCenter)) { two(Place.DRINKS, Place.BEANS) }
         Box(
-            Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) {
+            Modifier.align(Alignment.Center).fillMaxWidth().height(120.dp).pointerInput(Unit) {
                 var taps = 0
                 var last = 0L
                 detectTapGestures {
@@ -276,24 +341,23 @@ fun MenuPill(current: Place?, labels: Map<Place, String>, due: Set<Place>, small
                 }
             },
         )
-        one(Place.CARE); one(Place.SETTINGS)
+        Box(Modifier.align(Alignment.BottomCenter)) { two(Place.CARE, Place.SETTINGS) }
     }
 }
 
 @Composable
-private fun PillPlace(p: Place, label: String, on: Boolean, due: Boolean, words: Float, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun PillPlace(p: Place, label: String, on: Boolean, due: Boolean, words: Float, modifier: Modifier, onClick: () -> Unit) {
     val icon = when (p) { Place.DRINKS -> Icons.Cup; Place.BEANS -> Icons.Bean; Place.CARE -> Icons.Drop; Place.SETTINGS -> Icons.Dial }
-    val shape = RoundedCornerShape(if (LocalPortrait.current) 25.dp else 20.dp)
     Column(
-        modifier.press(enabled, onClick).clip(shape).background(if (on) Pressed else Color.Transparent).semantics { contentDescription = label },
+        modifier.press(onClick = onClick).clip(RoundedCornerShape(23.dp)).background(if (on) Pressed else Color.Transparent).semantics { contentDescription = label },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         Box {
-            LuxeIcon(icon, 23.dp, if (on) Amber else Color(0xFF1B1F22))
+            LuxeIcon(icon, 22.dp, if (on) Amber else Color(0xFF1B1F22))
             if (due) Box(Modifier.align(Alignment.TopEnd).absoluteOffset(x = 7.dp, y = (-3).dp).size(10.dp).background(Due, CircleShape))
         }
         if (words > .02f) Txt(
-            label, Modifier.padding(top = 2.dp * words, start = 2.dp, end = 2.dp).height(16.dp * words).alpha(((words - .5f) * 2f).coerceIn(0f, 1f)),
+            label, Modifier.padding(top = 1.dp * words, start = 2.dp, end = 2.dp).height(16.dp * words).alpha(((words - .5f) * 2f).coerceIn(0f, 1f)),
             size = 12.5.sp, weight = FontWeight.SemiBold, color = if (on) Color.White else Color(0xFF1B1F22), maxLines = 1, minSize = 9.5.sp, align = TextAlign.Center,
         )
     }
@@ -302,201 +366,89 @@ private fun PillPlace(p: Place, label: String, on: Boolean, due: Boolean, words:
 /** The shots live with the coffee they were made from: Coffee or Shots, on top of both pages. */
 @Composable
 fun BeansSeg(shots: Boolean, coffee: String, shotsLabel: String, onCoffee: () -> Unit, onShots: () -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.clip(RoundedCornerShape(26.dp)).background(Color(0x1A14181C)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    val pale = com.luxe.companion.ui.theme.LocalLuxe.current.isLight
+    Row(modifier.clip(RoundedCornerShape(26.dp)).background(if (pale) Color(0x1A14181C) else Color(0x17FFFFFF)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         listOf(Triple(coffee, !shots, onCoffee), Triple(shotsLabel, shots, onShots)).forEach { (label, on, go) ->
             Box(
-                Modifier.press { if (!on) go() }.height(42.dp).clip(RoundedCornerShape(21.dp)).background(if (on) Pressed else Color.Transparent).padding(horizontal = 20.dp),
+                Modifier.press { if (!on) go() }.height(42.dp).clip(RoundedCornerShape(21.dp)).background(if (!on) Color.Transparent else if (pale) Pressed else Color(0xFFE9ECEE)).padding(horizontal = 20.dp),
                 contentAlignment = Alignment.Center,
-            ) { H(label, 15.5.sp, color = if (on) Color.White else Color(0xFF2F363B), maxLines = 1) }
+            ) { H(label, 15.5.sp, color = if (pale) (if (on) Color.White else Color(0xFF2F363B)) else if (on) SatinInk else Color(0xFFDFE1E3), maxLines = 1) }
         }
     }
-}
-
-/* ---------- The machine and the drink on its shelf ---------- */
-
-/** Drinks nothing brown runs into: froth, water and the ones made of matcha, cocoa or tea. */
-private fun noCoffee(d: Drink) = d.kind == DrinkKind.FROTH || d.id == "hot_water" || Regex("matcha_(cloud|hot|iced)|cocoa|london").containsMatchIn(d.id) ||
-    (d.mine != null && d.mine.base == null)
-
-/** The picture's place in its window: on the dock pushed to the right, on an upright phone slid up by [up] of its width. */
-@Composable
-private fun Framed(name: String, up: Float, modifier: Modifier, content: @Composable BoxScope.(w: Dp, h: Dp) -> Unit) {
-    val portrait = LocalPortrait.current
-    BoxWithConstraints(modifier.clipToBounds().background(Ground)) {
-        val h = if (portrait) maxWidth * 16f / 9f else max(maxHeight.value, (maxWidth.value + 86f) * .474f).dp
-        val w = if (portrait) maxWidth else h * 829f / 393f
-        val x = if (portrait) 0.dp else maxWidth - w + maxWidth * .13f
-        val y = if (portrait) -maxWidth * up else maxHeight - h
-        Box(Modifier.absoluteOffset(x, y).requiredSizeTopLeft(w, h)) {
-            rememberArt("${name}_${if (portrait) "p" else "l"}.jpg")?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
-            // Upright the window may be taller than the picture: it runs out into the ground instead of ending on a line.
-            if (portrait) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.8f to Color.Transparent, .98f to Ground)))
-            content(w, h)
-        }
-    }
-}
-
-/** Its own size and its corner where it was put, also where that runs over the edges of the window. */
-private fun Modifier.requiredSizeTopLeft(w: Dp, h: Dp): Modifier = wrapContentSize(Alignment.TopStart, unbounded = true).size(w, h)
-
-/**
- * The machine's brew group with the drink standing on its shelf: the picture is the 3D machine, the drink is drawn from its
- * layers, so any recipe (custom ones too) stands in the same light. [fills] null: the finished drink, with one short pour.
- */
-@Composable
-fun Stage(d: Drink, modifier: Modifier = Modifier, fills: List<Float>? = null, glowAt: Int = -1, stream: Boolean = fills == null, up: Float = .62f) {
-    val portrait = LocalPortrait.current
-    Framed("stage", up, modifier) { w, h ->
-        val spec = remember(d.id, d.mine) { glassOf(d) }
-        // As tall as the drink is on the shelf.
-        val at = if (portrait) Spouts.Upright else Spouts.Dock
-        val k = at.scale * (w.value / at.w)
-        val sx = w * (at.cx / at.w)
-        val sy = h * (at.floor / at.h)
-        if (stream && !noCoffee(d)) Streams(spec, at, brief = fills == null)
-        val gw = (spec.outerW * k).dp
-        val gh = (spec.h * k).dp
-        // The handle hangs out on the right: the cup itself stays under the spouts.
-        Box(Modifier.absoluteOffset(sx - (spec.w * k / 2f).dp, sy - gh).requiredSizeTopLeft(gw, gh)) {
-            if (fills == null) DrinkGlass(spec, k, glow = false) else StagedGlass(spec, k, fills, glowAt, floor = false, falling = false)
-        }
-    }
-}
-
-/**
- * Where the coffee leaves the portafilter in one of our pictures of the machine, and the middle of the shelf under it, in dp on the
- * size the picture is drawn for ([w] x [h]); [scale] is the glass's scale there. Mirrored by web `spouts.ts`.
- */
-class Spouts(val w: Float, val h: Float, val left: Float, val right: Float, val y: Float, val cx: Float, val floor: Float, val scale: Float) {
-    class Fall(val x: Float, val y: Float, val bend: Float, val inX: Float, val end: Float)
-
-    /** A stream from the spout opening at [x]: it falls in one soft curve, leaning in where the glass is narrower than the spouts are apart. */
-    fun fall(spec: GlassSpec, x: Float): Fall {
-        val off = min(abs(x - cx) / scale, spec.inside(spec.h * LAND) - FREE)
-        val end = floor - spec.h * LAND * scale
-        return Fall(x, y, y + (end - y) * BEND, cx + sign(x - cx) * off * scale, end)
-    }
-
-    companion object {
-        /** The streams land this high above the floor (a share of the glass), this far from the wall (its own units). */
-        private const val LAND = .08f
-        private const val FREE = 3f
-        /** How far down the stream still hangs straight under the spout. */
-        private const val BEND = .15f
-        val Dock = Spouts(829f, 393f, 829 * .6237f, 829 * .7195f, 393 * .403f, 829 * .671f, 393 * .862f, 1.72f)
-        private const val TALL = 393f * 16 / 9
-        val Upright = Spouts(393f, TALL, 393 * .403f, 393 * .599f, TALL * .516f, 393 * .501f, TALL * .766f, 1.95f)
-    }
-}
-
-/** Coffee falling from both spouts: a short pour ([brief]) or as long as it is shown. */
-@Composable
-private fun Streams(spec: GlassSpec, s: Spouts, brief: Boolean) {
-    val t = remember { androidx.compose.animation.core.Animatable(0f) }
-    androidx.compose.runtime.LaunchedEffect(brief) { t.animateTo(1f, tween(if (brief) 1500 else 300, easing = if (brief) LinearEasing else Out)) }
-    Canvas(Modifier.fillMaxSize()) {
-        val k = size.width / s.w
-        val v = t.value
-        val down = if (brief) (v / .26f).coerceAtMost(1f) else v
-        val alpha = if (brief) 1f - ((v - .74f) / .26f).coerceIn(0f, 1f) else 1f
-        listOf(s.left, s.right).map { s.fall(spec, it) }.forEach { f ->
-            val path = Path().apply {
-                moveTo(f.x * k, f.y * k)
-                quadraticTo(f.x * k, f.bend * k, f.inX * k, f.end * k)
-            }
-            clipRect(bottom = (f.y + (f.end - f.y) * down) * k) {
-                drawPath(path, Color(0xFF35190A), alpha, Stroke(6f * k))
-                drawPath(path, Color(0xFF8A4A1C), alpha, Stroke(2.4f * k))
-            }
-        }
-    }
-}
-
-/** Where a control sits on our pictures, in parts of the picture: centre, width, and wider than high for the grind dial. */
-enum class Touch(val lx: Float, val ly: Float, val lw: Float, val px: Float, val py: Float, val pw: Float, val ratio: Float = 1f, val delayMs: Int = 500) {
-    WHEEL(.679f, .481f, .16f, .53f, .561f, .33f, 1.45f, 2600),
-    GRIND(.602f, .556f, .096f, .359f, .596f, .18f, delayMs = 2600),
-    CENTRE(.676f, .536f, .124f, .512f, .584f, .25f),
-    TYPE(.661f, .533f, .084f, .468f, .582f, .165f),
-    GO(.752f, .513f, .084f, .65f, .578f, .165f),
-}
-
-/** One of our own close-ups, moving where there is a clip, with an amber ring on the thing to touch. */
-@Composable
-fun CloseUp(pic: String, clip: Boolean, loop: Boolean, touch: Touch?, up: Float, modifier: Modifier = Modifier) {
-    val portrait = LocalPortrait.current
-    val calm = rememberCalm()
-    Framed(pic, up, modifier) { w, h ->
-        val name = "art/${pic}_${if (portrait) "p" else "l"}.mp4"
-        if (clip && !calm && !ClipView.ON_JVM) AndroidView(
-            factory = { ClipView(it) }, modifier = Modifier.fillMaxSize(),
-            update = { it.loops = loop; it.playSource(ClipSource.BundledAsset(name)) }, onRelease = { it.release() },
-        )
-        if (touch != null) {
-            val rw = w * (if (portrait) touch.pw else touch.lw)
-            val rh = rw / touch.ratio
-            TouchRing(
-                Modifier.absoluteOffset(w * (if (portrait) touch.px else touch.lx) - rw / 2, h * (if (portrait) touch.py else touch.ly) - rh / 2).size(rw, rh),
-                if (clip) touch.delayMs else 500, calm,
-            )
-        }
-    }
-}
-
-/** "Touch this": an amber ring that closes on the control again and again. */
-@Composable
-private fun TouchRing(modifier: Modifier, delayMs: Int, calm: Boolean) {
-    var on by remember { mutableStateOf(ClipView.ON_JVM || calm) }
-    androidx.compose.runtime.LaunchedEffect(Unit) { if (!on) { kotlinx.coroutines.delay(delayMs.toLong()); on = true } }
-    if (!on) return
-    val t = if (calm || ClipView.ON_JVM) null else rememberInfiniteTransition(label = "touch").animateFloat(0f, 1f, infiniteRepeatable(tween(1500, easing = LinearEasing)), label = "t")
-    Box(
-        modifier.graphicsLayer {
-            val v = t?.value ?: .45f
-            val near = Out.transform((v / .45f).coerceAtMost(1f))
-            val far = ((v - .45f) / .55f).coerceIn(0f, 1f)
-            val s = 1.35f - .35f * near - .03f * far
-            scaleX = s; scaleY = s
-            alpha = near * (1f - .75f * far)
-        }.border(3.dp, Amber, RoundedCornerShape(50)).padding(3.dp).border(3.dp, Amber.copy(alpha = .22f), RoundedCornerShape(50)),
-    )
 }
 
 /* ---------- The page and its menu ---------- */
 
+/** A page of its own inside a place of the menu (an editor, a job of Care): it hides the menu and shows the way back. */
+class Leaving { var back by mutableStateOf<(() -> Unit)?>(null) }
+
+val LocalLeaving = staticCompositionLocalOf<Leaving?> { null }
+
+/** While this is on screen the page has the room to itself: no menu, one round button that does [onBack]. */
+@Composable
+fun Leave(onBack: () -> Unit) {
+    val to = LocalLeaving.current ?: return
+    val now by rememberUpdatedState(onBack)
+    androidx.compose.runtime.DisposableEffect(to) {
+        val mine = { now() }
+        to.back = mine
+        onDispose { if (to.back === mine) to.back = null }
+    }
+}
+
+/** The one way out of a page, the same everywhere: a round button with an arrow back, or a cross for a whole guide. */
+@Composable
+fun RoundLeave(onClick: () -> Unit, modifier: Modifier = Modifier, cross: Boolean = false, enabled: Boolean = true, label: String = androidx.compose.ui.res.stringResource(com.luxe.companion.R.string.rc_back)) {
+    val tone = Tone.now
+    val pale = com.luxe.companion.ui.theme.LocalLuxe.current.isLight
+    Box(
+        modifier.press(enabled, onClick).size(44.dp).alpha(if (enabled) 1f else .3f).clip(CircleShape).background(if (pale) Color(0xCCFFFFFF) else tone.veil.copy(alpha = .1f))
+            .border(1.dp, tone.veil.copy(alpha = if (pale) .1f else .16f), CircleShape).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { LuxeIcon(if (cross) Cross else Icons.Back, 19.dp, tone.ink) }
+}
+
+private val Cross = IconSpec(listOf("M6 6l12 12", "M18 6L6 18"), stroke = 2.2f)
+
 /**
- * What every page sits in: its ground, its margins and the floating menu. The dock has the menu standing at the left, over
- * the notch; an upright phone has it lying at the bottom. [bleed]: pictures run from edge to edge, the page keeps its own
- * margins. [menu] null: a guest, or a page that wants the screen for itself.
+ * What every page sits in: its ground, its margins, and the menu or the way back. A lying phone has the menu standing at the
+ * left, an upright one has it lying at the bottom. [bleed]: pictures run from edge to edge, the page keeps its own margins.
+ * [menu] null: a page that wants the screen for itself; [onBack] then puts the round button in its corner.
  */
 @Composable
-fun AppFrame(satin: Boolean, bleed: Boolean, cutout: PaddingValues, under: Boolean = true, menu: (@Composable () -> Unit)?, content: @Composable () -> Unit) {
+fun AppFrame(satin: Boolean, bleed: Boolean, cutout: PaddingValues, onBack: (() -> Unit)? = null, menu: (@Composable (split: Boolean) -> Unit)?, content: @Composable () -> Unit) {
     val portrait = LocalPortrait.current
     val top = cutout.calculateTopPadding()
     val start = cutout.calculateStartPadding(LayoutDirection.Ltr)
     val end = cutout.calculateEndPadding(LayoutDirection.Ltr) // in reverse landscape (cable on the left) the notch is at the right
-    val left = if (portrait) 0.dp else if (menu != null) max(PILL_LEFT.value, start.value + PILL_W.value + 4f).dp else start
+    // The signs stand above and below a camera at the left, so the menu needs no room beside it.
+    val side = if (menu != null || onBack != null) SIDE else start
     val edges = when {
-        // [under]: the page scrolls on under the lying menu and leaves the room itself; else it ends above it.
-        portrait -> if (bleed) PaddingValues(bottom = if (menu != null && !under) PILL_BELOW else 0.dp)
-        else PaddingValues(start = 16.dp, top = top + 14.dp, end = 16.dp)
-        bleed -> PaddingValues(start = left)
-        else -> PaddingValues(start = max(34f, left.value + if (menu != null) 14f else 8f).dp, top = 16.dp, end = max(18f, end.value + 8f).dp, bottom = 16.dp)
+        bleed -> PaddingValues()
+        portrait -> PaddingValues(start = 16.dp, top = top + if (menu == null && onBack != null) 62.dp else 14.dp, end = 16.dp)
+        else -> PaddingValues(start = max(if (side == SIDE) SIDE.value + 8f else 34f, start.value + 8f).dp, top = 16.dp, end = max(18f, end.value + 8f).dp, bottom = 16.dp)
     }
-    Box(Modifier.fillMaxSize().then(if (satin) Modifier.satinPage() else Modifier.background(Ground))) {
-        CompositionLocalProvider(LocalMenuPad provides if (portrait && menu != null) PILL_BELOW + 8.dp else 16.dp, LocalTopPad provides if (portrait && bleed) top else 0.dp) {
+    Box(Modifier.fillMaxSize().then(if (satin) Modifier.satinPage() else Modifier.background(Tone.now.ground))) {
+        CompositionLocalProvider(
+            LocalMenuPad provides if (portrait && menu != null) PILL_BELOW + 8.dp else 16.dp, LocalTopPad provides if (portrait && bleed) top else 0.dp,
+            LocalSidePad provides if (portrait || !bleed) 0.dp else max(side.value, start.value).dp,
+        ) {
             Box(Modifier.fillMaxSize().padding(edges)) { content() }
         }
         if (menu != null) Box(
-            if (portrait) Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp)
-            else Modifier.align(Alignment.CenterStart).padding(start = left - PILL_W - 4.dp, top = 10.dp, bottom = 10.dp),
-        ) { menu() }
+            if (portrait) Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)
+            else Modifier.align(Alignment.CenterStart).padding(start = 6.dp, top = 10.dp, bottom = 10.dp),
+        ) { menu(start > 0.dp) }
+        else if (onBack != null) RoundLeave(onBack, Modifier.padding(start = if (portrait) 14.dp else 10.dp, top = if (portrait) top + 10.dp else 14.dp))
     }
 }
 
-private val PILL_W = 74.dp
-private val PILL_LEFT = 88.dp
-private val PILL_BELOW = 80.dp
+private val PILL_W = 52.dp
+private val SIDE = 60.dp
+private val PILL_BELOW = 70.dp
+
+/** Lying, what a page whose picture runs from edge to edge must keep free at the left: the menu, or the camera. */
+val LocalSidePad = androidx.compose.runtime.compositionLocalOf { 0.dp }
 
 /** Upright, what a page whose picture runs up behind the camera must keep free at the top. */
 val LocalTopPad = androidx.compose.runtime.compositionLocalOf { 0.dp }

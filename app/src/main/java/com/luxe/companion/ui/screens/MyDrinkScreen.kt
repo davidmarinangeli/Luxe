@@ -1,5 +1,6 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.Leave
 import com.luxe.companion.ui.components.LocalPortrait
 import com.luxe.companion.ui.components.NameH
 import com.luxe.companion.ui.components.LocalMenuPad
@@ -149,6 +150,7 @@ fun MyDrinkScreen(
         vm.saveMyDrink(clean)
         onSaved(clean.id)
     }
+    Leave { if (saved && page >= 0) page = -1 else onCancel() }
     BackHandler(enabled = page > 0 || (page == 0 && saved)) { page = if (saved) -1 else page - 1 }
 
     var sharing by rememberSaveable { mutableStateOf(false) }
@@ -165,7 +167,6 @@ fun MyDrinkScreen(
         LayerPage(
             d, p,
             onPage = { page = it.ordinal },
-            onClose = { if (saved) page = -1 else onCancel() },
             onBack = { page = if (page == 0) -1 else page - 1 }.takeIf { page > 0 || saved },
             onNext = { page += 1 },
             onSave = ::save,
@@ -308,7 +309,6 @@ private fun LayerPage(
     d: MyDrink,
     page: MyPage,
     onPage: (MyPage) -> Unit,
-    onClose: () -> Unit,
     onBack: (() -> Unit)?,
     onNext: () -> Unit,
     onSave: () -> Unit,
@@ -317,15 +317,11 @@ private fun LayerPage(
     val portrait = LocalPortrait.current
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // The steps: tap any to jump there; done ones are ticked.
-        if (portrait) LinkAction("✕  " + stringResource(R.string.my_close), arrow = false, onClick = onClose)
         Row(
             Modifier.fillMaxWidth().height(44.dp).then(if (portrait) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            if (!portrait) {
-                LinkAction("✕  " + stringResource(R.string.my_close), arrow = false, onClick = onClose)
-                Spacer(Modifier.weight(1f))
-            }
+            if (!portrait) Spacer(Modifier.weight(1f))
             MyPage.entries.forEach { p ->
                 val label = (if (p.ordinal < page.ordinal) "✓ " else "${p.ordinal + 1} · ") + stringResource(p.res)
                 Pill(label, on = p == page) { onPage(p) }

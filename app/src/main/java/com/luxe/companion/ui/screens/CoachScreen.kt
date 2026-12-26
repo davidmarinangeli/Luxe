@@ -1,5 +1,6 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.Leave
 import com.luxe.companion.ui.components.LocalPortrait
 import com.luxe.companion.ui.components.LocalMenuPad
 import com.luxe.companion.ui.components.Sides
@@ -127,7 +128,7 @@ import kotlin.math.roundToInt
 @Composable
 fun CoachScreen(
     vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: () -> Unit, startDetails: Boolean = false,
-    onPuck: (() -> Unit)? = null, onSupport: (() -> Unit)? = null,
+    onPuck: (() -> Unit)? = null, onSupport: (() -> Unit)? = null, onBack: () -> Unit = {},
     /** The taste just picked at the end of the guide: opens on the evaluation, saved with its button like any other. */
     picked: Taste? = null,
 ) {
@@ -172,8 +173,9 @@ fun CoachScreen(
     val reading = Coach.read(shot, shots)
     // Two steps: the question alone, then the evaluation slides in. A shot already rated opens on the evaluation.
     var evaluated by rememberSaveable(shotId) { mutableStateOf(picked != null || shot.taste != null) }
-    var armed by remember(shotId) { mutableStateOf<String?>(null) }
     var details by rememberSaveable(shotId) { mutableStateOf(startDetails) }
+    Leave { if (details) details = false else onBack() }
+    var armed by remember(shotId) { mutableStateOf<String?>(null) }
     LaunchedEffect(armed) {
         if (armed != null) {
             delay(800)
@@ -214,7 +216,7 @@ fun CoachScreen(
                     if (open) {
                         Details(
                             vm, shot, label, reading, taste, advice, bean, gem, beanInfo, after, retry,
-                            onBack = { details = false }, onGone = onGone, onPuck = onPuck,
+                            onGone = onGone, onPuck = onPuck,
                         )
                     } else {
                         val balancedCount = shots.count { it.id != shot.id && it.taste == "balanced" } +
@@ -480,17 +482,14 @@ private fun FromTo(from: String, to: String, word: String) {
 @Composable
 private fun Details(
     vm: LuxeViewModel, shot: ShotEntity, label: String, r: Reading, taste: Taste?, a: CoachAdvice?, bean: BeanEntity?,
-    gem: GemState?, beanInfo: BeanInfo?, puck: PuckEntity?, onRetry: () -> Unit, onBack: () -> Unit, onGone: () -> Unit,
+    gem: GemState?, beanInfo: BeanInfo?, puck: PuckEntity?, onRetry: () -> Unit, onGone: () -> Unit,
     onPuck: (() -> Unit)?,
 ) {
     val c = LocalLuxe.current
     val portrait = LocalPortrait.current
     Sides(leftWidth = 340.dp, gap = 16.dp, left = { box ->
         Column(if (portrait) box else box.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                BackButton(onBack)
-                Txt(label, Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, color = c.soft, maxLines = 2, lineHeight = 18.sp)
-            }
+            Txt(label, size = 14.sp, weight = FontWeight.SemiBold, color = c.soft, maxLines = 2, lineHeight = 18.sp)
             Summary(shot, r, 1f, calm = taste == Taste.BALANCED) { dots -> vm.setShotStrength(shot.id, dots) }
             PuckTile(puck, puck != null && puck.id in vm.analysing, Modifier, { vm.reanalyse(it) }, onPuck)
             DeleteLink(onDelete = { vm.deleteShot(shot); onGone() })
