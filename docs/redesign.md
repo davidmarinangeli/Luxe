@@ -26,3 +26,5 @@ Why: the app had too many features and a new user could feel lost. What the owne
 
 Our own 3D (Blender, no wordmark) for the ES601's controls and for parts that are the same on every model. Every frame is rendered; interpolated frames glitch.
 Another model gets Ninja's photo of itself, loaded from Ninja's server; Ninja's photos and films are never copied into this repository.
+The coffee is drawn over the picture: it starts at the two spout openings measured on `stage_l` / `stage_p` and stays inside the drawn glass
+(`Spouts` in Look.kt, `spouts.ts` on the web; change both, and measure again when a stage picture is rendered anew).

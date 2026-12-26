@@ -267,7 +267,6 @@ object AppPrefs {
     const val DOCK_SHELF = "dock.shelf" // "on" | "off"
     const val DOCK_SHELF_MIN = "dock.shelf_min" // "5" | "10" | "30"
     const val DOCK_KEEP_ON = "dock.keep_on" // "on" | "off"
-    const val CTA_STYLE = "cta.style" // "ring" | "turned"
 
     fun profile(s: Map<String, String>): MachineProfile = MachineProfile(
         model = MachineModel.of(s[MODEL]),

@@ -44,11 +44,10 @@
 .stage.l { --sx: 67.1%; --sy: 86.2%; --gs: 1.72; } .stage.p { --sx: 50.1%; --sy: 76.6%; --gs: 1.95; }
 .stage-cup { transform: scale(var(--gs)); transform-origin: 0 0; width: 0; height: 0; }
 .stage-cup svg { position: absolute; left: calc(var(--gw) * -.5px); bottom: -15.6px; }
-.stream { position: absolute; width: .72%; background: linear-gradient(90deg,#2a1408,#8a4a1c 45%,#3a1c0b); border-radius: 0 0 9px 9px; transform-origin: 50% 0; animation: fall 1.5s var(--out) both; }
-.stage.l .stream { top: 40.2%; height: 42%; } .stage.l .a { left: 64.35%; } .stage.l .b { left: 69.1%; }
-.stage.p .stream { top: 51.4%; height: 22%; width: 1.4%; } .stage.p .a { left: 44.4%; } .stage.p .b { left: 54.4%; }
-@keyframes fall { 0% { transform: scaleY(0); } 26% { transform: none; opacity: 1; } 74% { transform: none; opacity: 1; } 100% { transform: scaleX(.2); opacity: 0; } }
-.guide2 .stream { animation: fallon .3s var(--out) both; } @keyframes fallon { from { transform: scaleY(0); } }
+.streams { position: absolute; inset: 0; width: 100%; height: 100%; }
+.streams path { fill: none; stroke: #35190a; stroke-width: 6; stroke-dasharray: 1 1; animation: fall 1.5s var(--out) both; } .streams .lit { stroke: #8a4a1c; stroke-width: 2.4; }
+@keyframes fall { 0% { stroke-dashoffset: 1; } 26% { stroke-dashoffset: 0; opacity: 1; } 74% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+.guide2 .streams path { animation: fallon .3s var(--out) both; } @keyframes fallon { from { stroke-dashoffset: 1; } }
 .ga-later path { fill: rgba(255,255,255,.05); stroke: rgba(255,255,255,.28); stroke-width: .5; }
 .ga-next path { fill: var(--amber); stroke: var(--amber); stroke-width: .6; animation: ganext 1.8s ease-in-out infinite alternate; } @keyframes ganext { from { fill-opacity: .10; } to { fill-opacity: .42; } }
 .glass-svg .steam path { stroke: #fff; stroke-width: 2.2; filter: blur(1.6px); }
@@ -164,7 +163,8 @@ html.steelpage { --ink: #15191c; --soft: #2f363b; --mute: #4b5359; --acc: #7a420
   .taste2 .stage::after { background: linear-gradient(90deg, rgba(15,16,18,.95) 20%, rgba(15,16,18,.6) 52%, transparent 66%); } .t2-words { margin: auto 0; padding: 0 0 0 24px; width: 452px; } .t2-cards button { min-height: 112px; padding: 14px 13px; }
   .beans-seg { padding: 14px 18px 0 20px; } .page.log .log-top { padding-right: 0; } .steelpage .page { padding-left: 20px !important; padding-right: 18px !important; } .page.beans .beans-top { height: auto; }
 }
-.guide2.hand .sh-n { font-size: 84px; } .guide2.hand:has(.shot2:not(.wait)) .g2-pic .stage-in { top: -72cqw; }
+.guide2.hand .sh-n { font-size: 84px; } .guide2.hand:has(.shot2) .g2-pic .stage-in { top: -52cqw; } .guide2.hand:has(.shot2.done) .g2-pic .stage-in { top: -72cqw; }
+/* the spouts stay in view while the coffee runs */ .guide2.hand .stage-in { transition: top .6s var(--out); }
 .guide2.hand .taste2 .stage-in { top: -66cqw !important; }
 .sh-note { margin: 8px 0 0; font-size: 13px; color: #9ea4aa; }
 .crumbs { gap: 8px; } .guide2.hand .crumbs { gap: 6px; } .guide2.hand .cr { font-size: 12.5px; }
@@ -173,7 +173,7 @@ html.steelpage { --ink: #15191c; --soft: #2f363b; --mute: #4b5359; --acc: #7a420
 
 .guide2.dock .art-select::after, .guide2.dock .art-froth::after, .guide2.dock .art-panel::after { background: linear-gradient(90deg, #0f1012 38%, rgba(15,16,18,.86) 49%, transparent 62%) !important; }
 
-.stage.brief .stream { animation-duration: .95s; }
+.stage.brief .streams path { animation-duration: .95s; }
 
 /* the shot once it is in the cup */
 .sh-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

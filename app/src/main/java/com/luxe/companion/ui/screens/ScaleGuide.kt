@@ -1,5 +1,7 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.LocalPortrait
+import com.luxe.companion.ui.components.Paged
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -23,7 +25,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -114,9 +115,9 @@ internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, ma
     }
 
     val name = check.picked?.name.orEmpty()
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+    Paged(leftWidth = 320.dp, topHeight = 300.dp, gap = if (LocalPortrait.current) 14.dp else 28.dp, picture = { box ->
         val shape = RoundedCornerShape(26.dp)
-        Box(Modifier.width(320.dp).fillMaxHeight().clip(shape).glass(shape), contentAlignment = Alignment.Center) {
+        Box(box.clip(shape).glass(shape), contentAlignment = Alignment.Center) {
             when {
                 check.stage == Stage.COMPARE -> LiveNumber(check)
                 check.stage == Stage.WORKS -> OkMark(132.dp)
@@ -127,7 +128,8 @@ internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, ma
                 )
             }
         }
-        Column(Modifier.weight(1f).fillMaxHeight()) {
+    }, words = { box ->
+        Column(box) {
             Row(
                 Modifier.press(onClick = onDone).height(40.dp).padding(end = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -245,7 +247,7 @@ internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, ma
                 }
             }
         }
-    }
+    })
 }
 
 @Composable

@@ -1,0 +1,226 @@
+package com.luxe.companion.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.luxe.companion.LuxeViewModel
+import com.luxe.companion.R
+import com.luxe.companion.data.BrewPrefs
+import com.luxe.companion.data.Usual
+import com.luxe.companion.data.link.Linked
+import com.luxe.companion.data.machine.Category
+import com.luxe.companion.data.machine.Drink
+import com.luxe.companion.data.machine.DrinkKind
+import com.luxe.companion.data.machine.MachineFacts
+import com.luxe.companion.data.machine.MyDrinks
+import com.luxe.companion.ui.components.Amber
+import com.luxe.companion.ui.components.DrinkGlass
+import com.luxe.companion.ui.components.GlassPill
+import com.luxe.companion.ui.components.Ground
+import com.luxe.companion.ui.components.H
+import com.luxe.companion.ui.components.Icons
+import com.luxe.companion.ui.components.LocalMenuPad
+import com.luxe.companion.ui.components.LocalPortrait
+import com.luxe.companion.ui.components.LocalTopPad
+import com.luxe.companion.ui.components.LuxeIcon
+import com.luxe.companion.ui.components.NewsDot
+import com.luxe.companion.ui.components.Stage
+import com.luxe.companion.ui.components.SteelButton
+import com.luxe.companion.ui.components.Txt
+import com.luxe.companion.ui.components.drinkName
+import com.luxe.companion.ui.components.glassOf
+import com.luxe.companion.ui.components.press
+import com.luxe.companion.ui.theme.LocalMachineProfile
+
+/** A kind's tile shows one or two of its drinks. */
+private val KINDS = listOf(
+    Category.ESPRESSO to listOf("espresso_double", "americano_double"), Category.COLD to listOf("filter_cold_brew"),
+    Category.COFFEE to listOf("filter_classic"), Category.MILK to listOf("froth_thick"), null to listOf("cr_caramel_macchiato", "cr_matcha_iced"),
+)
+
+private val Soft = Color(0xFFB9BDC1)
+
+/**
+ * First screen (owner, 2026-12-25): the machine, with your usual under its spouts. A recent one tapped takes its place; Start
+ * makes it. On an upright phone every other drink follows below; on the dock it is one tap away ([onFind], null: the recipes).
+ */
+@Composable
+fun StartScreen(
+    vm: LuxeViewModel, onStart: (Drink) -> Unit, onFind: (Category?) -> Unit, onBeans: () -> Unit, onNewDrink: () -> Unit, onSetup: () -> Unit,
+    now: Long = System.currentTimeMillis(),
+) {
+    val portrait = LocalPortrait.current
+    val settings by vm.settings.collectAsState()
+    val shots by vm.shots.collectAsState()
+    val bean by vm.activeBean.collectAsState()
+    val p = LocalMachineProfile.current
+    val made = settings[Usual.MADE_KEY]
+    // Your usual, what you made last, and one of your own.
+    val row = remember(shots, made, p, MyDrinks.all) {
+        (Usual.picks(shots, Usual.parseMade(made), now, p).map { it.drink }.filter { it.kind != DrinkKind.FROTH }.take(if (portrait) 4 else 3) + MyDrinks.all.take(1))
+            .distinctBy { it.id }.take(if (portrait) 5 else 4)
+    }
+    var id by rememberSaveable { mutableStateOf<String?>(null) }
+    val d = row.firstOrNull { it.id == id } ?: row.firstOrNull() ?: MachineFacts.SINGLE_ESPRESSO
+    val news = remember(settings) { Linked.fresh(settings).isNotEmpty() }
+    val menu = menuDrinks()
+    val kinds = remember(p, menu.size) { KINDS.map { (c, ids) -> Triple(c, ids, c?.let { MachineFacts.drinksIn(it, p).size } ?: menu.size) }.filter { it.third > 0 } }
+    val firstTime = shots.isEmpty() && settings[SETUP_DONE_KEY] == null && !p.isMini
+
+    val hello: @Composable () -> Unit = {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = if (portrait) Arrangement.SpaceBetween else Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Txt(stringResource(greeting()), size = 16.sp, weight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+            bean?.let { b ->
+                val day = beanDay(b)
+                val shape = RoundedCornerShape(18.dp)
+                Row(
+                    Modifier.press(onClick = onBeans).widthIn(max = 230.dp).heightIn(min = 36.dp).clip(shape).background(Color(0x990C0D0E)).border(1.dp, Color.White.copy(alpha = .2f), shape).padding(start = 10.dp, end = 13.dp),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LuxeIcon(Icons.Bean, 15.dp, Color(0xFFE6E4DF))
+                    Txt(if (day != null) stringResource(R.string.h2_day, b.name, day) else b.name, size = 14.sp, weight = FontWeight.SemiBold, color = Color(0xFFE6E4DF), maxLines = 1, minSize = 11.sp)
+                }
+            }
+        }
+    }
+    val drink: @Composable () -> Unit = {
+        H(drinkName(d), if (portrait) 34.sp else 38.sp, color = Color.White, maxLines = 2, minSize = 24.sp)
+        Row(Modifier.padding(top = 9.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(if (portrait) 20.dp else 24.dp)) {
+            drinkFacts(d, settings, BrewPrefs.scope(bean)).forEach { (k, v) ->
+                Column {
+                    H(v, 18.sp, color = Color.White, tabular = true, maxLines = 1)
+                    Txt(k, size = 13.5.sp, color = Soft, maxLines = 1)
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            SteelButton(stringResource(R.string.h2_start), if (portrait && !firstTime) Modifier.fillMaxWidth() else Modifier.widthIn(min = 176.dp), icon = Icons.Play, big = true) { onStart(d) }
+            // Until the first shot: the way into setting the machine up.
+            if (firstTime) GlassPill(stringResource(R.string.ob_home_first), Modifier.widthIn(max = 170.dp), onClick = onSetup)
+        }
+    }
+    val picks: @Composable () -> Unit = {
+        val usual = stringResource(R.string.h2_usual)
+        row.forEachIndexed { i, x -> PickTile(x, if (i == 0) usual else drinkName(x), x.id == d.id) { id = x.id } }
+        if (!portrait) Tile(false, Modifier.press { onFind(null) }.size(84.dp, 112.dp)) {
+            Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                H(kinds.sumOf { it.third }.toString(), 28.sp, color = Color.White, tabular = true, maxLines = 1)
+                Txt(stringResource(R.string.h2_all), size = 13.5.sp, weight = FontWeight.SemiBold, color = Color(0xFFDFE1E3), align = TextAlign.Center, maxLines = 2, minSize = 11.sp)
+            }
+            if (news) NewsDot(Modifier.align(Alignment.TopEnd).padding(8.dp))
+        }
+    }
+
+    if (!portrait) {
+        Box(Modifier.fillMaxSize().background(Ground)) {
+            key(d.id) { Stage(d, Modifier.fillMaxSize()) }
+            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Ground.copy(alpha = .94f), .08f to Ground.copy(alpha = .94f), .34f to Ground.copy(alpha = .62f), .52f to Color.Transparent)))
+            Column(Modifier.width(396.dp).padding(start = 26.dp, top = 18.dp)) { hello(); Spacer(Modifier.height(12.dp)); drink() }
+            Row(Modifier.align(Alignment.BottomStart).padding(start = 26.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { picks() }
+        }
+        return
+    }
+    val high = LocalConfiguration.current.screenHeightDp.dp
+    Column(Modifier.fillMaxSize().background(Ground).verticalScroll(rememberScrollState())) {
+        Box {
+            key(d.id) { Stage(d, Modifier.fillMaxWidth().height(high)) }
+            Box(Modifier.fillMaxWidth().height(high).background(Brush.verticalGradient(0f to Ground.copy(alpha = .72f), .2f to Color.Transparent, .4f to Color.Transparent, .68f to Ground, 1f to Ground)))
+            Column(Modifier.padding(top = LocalTopPad.current + 14.dp)) {
+                Column(Modifier.padding(horizontal = 20.dp)) { hello(); Spacer(Modifier.height(252.dp)); drink() }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { picks() }
+                H(stringResource(R.string.h2_find), 20.sp, Modifier.padding(start = 20.dp, top = 16.dp, bottom = 12.dp), color = Color.White)
+                Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    (kinds.map { k -> k as Triple<Category?, List<String>, Int>? } + listOf(null)).chunked(2).forEach { pair ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            pair.forEach { k -> if (k != null) KindTile(k.first, k.second.filter { p.supports(MachineFacts.drink(it)!!) }, k.third, news && k.first == null, Modifier.weight(1f)) { onFind(k.first) } else OwnTile(Modifier.weight(1f), onNewDrink) }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+                Spacer(Modifier.height(16.dp + LocalMenuPad.current))
+            }
+        }
+    }
+}
+
+/** Smoked glass with a warm edge below, where the light of the shelf catches it. */
+@Composable
+private fun Tile(on: Boolean, modifier: Modifier, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Box(
+        modifier.clip(shape).background(Brush.verticalGradient(listOf(Color(0x9E4A5056), Color(0xED181B1E))))
+            .background(Brush.verticalGradient(.82f to Color.Transparent, 1f to Amber.copy(alpha = .16f)))
+            .border(if (on) 2.dp else 1.dp, if (on) Color(0xFFDFE3E6) else Color.White.copy(alpha = .14f), shape), content = content,
+    )
+}
+
+@Composable
+private fun PickTile(d: Drink, name: String, on: Boolean, onClick: () -> Unit) {
+    val portrait = LocalPortrait.current
+    Tile(on, Modifier.press(onClick = onClick).semantics { selected = on }.size(if (portrait) 92.dp else 84.dp, if (portrait) 118.dp else 112.dp)) {
+        Column(Modifier.fillMaxSize().padding(start = 5.dp, end = 5.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+            val spec = glassOf(d)
+            DrinkGlass(spec, minOf(.8f, 60f / spec.h), steam = false, pour = false, glow = false)
+            Box(Modifier.padding(top = 6.dp).height(33.dp), contentAlignment = Alignment.Center) {
+                Txt(name, size = 13.5.sp, lineHeight = 16.sp, weight = FontWeight.SemiBold, color = if (on) Color.White else Color(0xFFDFE1E3), align = TextAlign.Center, maxLines = if (' ' in name) 2 else 1, minSize = 11.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun KindTile(c: Category?, drinks: List<String>, count: Int, news: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Tile(false, modifier.press(onClick = onClick).height(138.dp)) {
+        Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 46.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+            drinks.forEach { id -> val s = glassOf(MachineFacts.drink(id)!!); DrinkGlass(s, minOf(.95f, 74f / s.h), steam = false, pour = false, glow = false) }
+        }
+        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+            H(stringResource(c?.nameRes ?: R.string.cat_recipes), 16.sp, Modifier.weight(1f), color = Color.White, maxLines = 1, minSize = 12.sp)
+            if (news) NewsDot(Modifier.offset(y = (-5).dp)) else Txt(count.toString(), size = 14.sp, color = Soft)
+        }
+    }
+}
+
+@Composable
+private fun OwnTile(modifier: Modifier, onClick: () -> Unit) = Tile(false, modifier.press(onClick = onClick).height(138.dp)) {
+    LuxeIcon(Icons.Plus, 26.dp, Amber, Modifier.align(Alignment.Center).offset(y = (-14).dp))
+    H(stringResource(R.string.h2_own), 16.sp, Modifier.align(Alignment.BottomStart).padding(horizontal = 14.dp, vertical = 12.dp), color = Color.White, maxLines = 1, minSize = 12.sp)
+}

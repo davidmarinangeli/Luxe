@@ -1,5 +1,11 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.Push
+import com.luxe.companion.ui.components.Sides
+import com.luxe.companion.ui.components.BeansSeg
+import com.luxe.companion.ui.components.LocalPortrait
+import com.luxe.companion.ui.components.LocalMenuPad
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -106,7 +112,7 @@ private sealed interface BeanEdit {
 }
 
 @Composable
-fun BeansScreen(vm: LuxeViewModel, startIn: String? = null, onDrink: (Drink) -> Unit) {
+fun BeansScreen(vm: LuxeViewModel, startIn: String? = null, onShots: () -> Unit = {}, onDrink: (Drink) -> Unit) {
     val beans by vm.beans.collectAsState()
     val active by vm.activeBean.collectAsState()
     val settings by vm.settings.collectAsState()
@@ -139,6 +145,7 @@ fun BeansScreen(vm: LuxeViewModel, startIn: String? = null, onDrink: (Drink) -> 
                 vm, beans, active, settings,
                 settled = active?.let { b -> BrewPrefs.settlingDone(b, settings, shots) },
                 onDrink = onDrink,
+                onShots = onShots,
                 onEdit = { edit = it },
             )
         } else {
@@ -157,17 +164,24 @@ private fun Overview(
     settings: Map<String, String>,
     settled: Int?,
     onDrink: (Drink) -> Unit,
+    onShots: () -> Unit,
     onEdit: (BeanEdit) -> Unit,
 ) {
     // A page that scrolls (owner, 2026-12-12: "too cramped"): the coffee in use and its grind fill the first
     // view, the other coffees follow below. "Nuovo sacchetto" lives in the coffee's own editor now.
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val first = maxHeight
+        val portrait = LocalPortrait.current
+        val across = if (portrait) 1 else 3
         Column(
             Modifier.fillMaxSize().fadeBottom(.92f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(Modifier.fillMaxWidth().height(first - 34.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            BeansSeg(false, stringResource(R.string.seg_coffee), stringResource(R.string.seg_shots), {}, onShots)
+            if (portrait) {
+                CurrentBean(vm, active, settings, Modifier.fillMaxWidth(), onEdit)
+                GrindGrid(active, settings, settled, Modifier.fillMaxWidth(), onDrink)
+            } else Row(Modifier.fillMaxWidth().height(first - 34.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 CurrentBean(vm, active, settings, Modifier.width(330.dp).fillMaxHeight(), onEdit)
                 GrindGrid(active, settings, settled, Modifier.weight(1f).fillMaxHeight(), onDrink)
             }
@@ -177,7 +191,7 @@ private fun Overview(
             ) {
                 Lab(stringResource(R.string.beans_list), Modifier.padding(start = 4.dp))
                 val rows: List<BeanEntity?> = beans + listOf(null)
-                rows.chunked(3).forEach { row ->
+                rows.chunked(across).forEach { row ->
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         row.forEach { b ->
                             val cell = Modifier.weight(1f).fillMaxHeight()
@@ -187,11 +201,11 @@ private fun Overview(
                                 BeanItem(b, meta, vm.beanPhoto(meta.photo), cell) { onEdit(if (b.active) BeanEdit.Edit(b) else BeanEdit.Switch(b)) }
                             }
                         }
-                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                        repeat(across - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(LocalMenuPad.current))
         }
     }
 }
@@ -212,7 +226,7 @@ private fun CurrentBean(vm: LuxeViewModel, active: BeanEntity?, settings: Map<St
             H(stringResource(R.string.bean_none), 24.sp, maxLines = 2)
             Gap(h = 10.dp)
             Txt(stringResource(R.string.beans_empty_body), size = 16.sp, color = c.soft, lineHeight = 22.sp)
-            Spacer(Modifier.weight(1f))
+            if (LocalPortrait.current) Gap(h = 16.dp) else Spacer(Modifier.weight(1f))
             Cta(stringResource(R.string.beans_add_short), Modifier.fillMaxWidth()) { onEdit(BeanEdit.New) }
             return@Column
         }
@@ -227,7 +241,7 @@ private fun CurrentBean(vm: LuxeViewModel, active: BeanEntity?, settings: Map<St
         meta.notes?.let { Txt(it, Modifier.padding(top = 6.dp), size = 14.sp, color = c.soft, maxLines = 1) }
         Gap(h = 10.dp)
         FreshRow(active)
-        Spacer(Modifier.weight(1f))
+        if (LocalPortrait.current) Gap(h = 16.dp) else Spacer(Modifier.weight(1f))
         val scope = BrewPrefs.scope(active)
         val profile = LocalMachineProfile.current
         Lab(profile.codes(stringResource(R.string.beans_temp)), Modifier.padding(bottom = 8.dp))
@@ -330,9 +344,10 @@ private fun GrindGrid(active: BeanEntity?, settings: Map<String, String>, settle
                 Modifier.padding(top = 10.dp), inline = true, size = 14.sp,
             )
         }
-        Box(Modifier.weight(1f).fillMaxWidth().padding(top = 10.dp)) {
+        val upright = LocalPortrait.current
+        Box((if (upright) Modifier else Modifier.weight(1f)).fillMaxWidth().padding(top = 10.dp)) {
             val gap = 6.dp
-            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
+            Column(if (upright) Modifier.fillMaxWidth() else Modifier.fillMaxSize(), verticalArrangement = if (upright) Arrangement.spacedBy(12.dp) else Arrangement.SpaceEvenly) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                     baskets.forEach { (_, colRes) ->
                         Txt(stringResource(colRes), Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, color = c.mute, align = TextAlign.Center, maxLines = 1)
@@ -548,11 +563,10 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
         return
     }
 
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    val portrait = LocalPortrait.current
+    val form: @Composable (Modifier) -> Unit = { box ->
         Column(
-            Modifier
-                .weight(1f)
-                .fillMaxHeight()
+            box
                 .glass(24.dp)
                 .padding(start = 22.dp, end = 18.dp, top = 16.dp, bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -569,7 +583,7 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
                     Txt(status, size = 14.sp, color = if (scanUi?.busy == true || scanUi?.scan != null) c.acc else c.mute, lineHeight = 19.sp, maxLines = 3)
                 }
                 Column(
-                    Modifier.weight(1f).fillMaxWidth().fadeBottom(.9f).verticalScroll(rememberScrollState()),
+                    if (portrait) Modifier.fillMaxWidth() else Modifier.weight(1f).fillMaxWidth().fadeBottom(.9f).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Field(stringResource(R.string.ed_name)) {
@@ -599,7 +613,7 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
                     Field(stringResource(R.string.ed_notes)) {
                         MetaInput(notes, stringResource(R.string.ed_notes_hint), BeanMeta.NOTES_MAX) { notes = it }
                     }
-                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(if (portrait) 4.dp else 18.dp))
                 }
             } else {
                 Lab(title, color = c.acc, maxLines = 2)
@@ -615,8 +629,8 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
                     }
                 }
             }
-            if (!withMeta) Spacer(Modifier.weight(1f))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!withMeta) Push(4.dp)
+            val delete: @Composable () -> Unit = {
                 if (e is BeanEdit.Edit) {
                     Row(
                         Modifier
@@ -633,24 +647,31 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
                         )
                     }
                 }
-                Spacer(Modifier.weight(1f))
-                if (canCancel) Ghost(stringResource(R.string.ed_cancel), Modifier.width(130.dp)) { focus.clearFocus(); onDone() }
+            }
                 val cta = when (e) {
                     is BeanEdit.Switch -> R.string.ed_use
                     is BeanEdit.Bag -> R.string.ed_bag_save
                     BeanEdit.New -> R.string.ed_add
                     else -> R.string.ed_save
                 }
-                Cta(stringResource(cta), Modifier.width(220.dp), enabled = canSave) { save() }
+            val saveIt: @Composable (Modifier) -> Unit = { m -> Cta(stringResource(cta), m, enabled = canSave) { save() } }
+            val cancel: @Composable (Modifier) -> Unit = { m -> if (canCancel) Ghost(stringResource(R.string.ed_cancel), m) { focus.clearFocus(); onDone() } }
+            if (portrait) {
+                saveIt(Modifier.fillMaxWidth()); cancel(Modifier.fillMaxWidth())
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { delete() }
+            } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                delete()
+                Spacer(Modifier.weight(.01f))
+                cancel(Modifier); saveIt(Modifier.widthIn(min = 96.dp, max = 220.dp).weight(1.6f, fill = false))
             }
         }
+    }
+    val aside: @Composable (Modifier) -> Unit = { box ->
 
         /* ----- the coffee in use: a new bag of the same coffee starts here (owner, 2026-12-12) ----- */
         if (e is BeanEdit.Edit && e.bean.active) {
             Column(
-                Modifier
-                    .width(318.dp)
-                    .fillMaxHeight()
+                box
                     .glass(24.dp)
                     .padding(start = 18.dp, end = 16.dp, top = 18.dp, bottom = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -658,7 +679,7 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
                 Lab(stringResource(R.string.beans_new_bag))
                 Txt(stringResource(R.string.ed_bag_panel_body), size = 16.sp, color = c.soft, lineHeight = 22.sp)
                 NoteCard(stringResource(R.string.steps_settle_short), inline = true, size = 14.sp)
-                Spacer(Modifier.weight(1f))
+                Push(4.dp)
                 Ghost(stringResource(R.string.beans_new_bag), Modifier.fillMaxWidth()) { focus.clearFocus(); onSwitch(BeanEdit.Bag(e.bean)) }
             }
         }
@@ -666,9 +687,7 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
         /* ----- what to do at the machine, from the manual ----- */
         if (e !is BeanEdit.Edit) {
             Column(
-                Modifier
-                    .width(318.dp)
-                    .fillMaxHeight()
+                box
                     .glass(24.dp)
                     .padding(start = 18.dp, end = 16.dp, top = 18.dp, bottom = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -681,13 +700,18 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
                     listOf(R.string.steps_switch_1, R.string.steps_switch_2, R.string.steps_switch_3, R.string.steps_switch_4)
                 }
                 steps.forEachIndexed { i, s -> MachineStep(i + 1, stringResource(s)) }
-                Spacer(Modifier.weight(1f))
+                Push(4.dp)
                 NoteCard(
                     stringResource(if (e is BeanEdit.Bag) R.string.steps_settle_short else R.string.steps_settle_h04),
                     inline = true, size = 14.sp,
                 )
             }
         }
+    }
+    if (portrait) Sides(left = form, right = aside)
+    else Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        form(Modifier.weight(1f).fillMaxHeight())
+        aside(Modifier.width(318.dp).fillMaxHeight())
     }
 }
 
@@ -744,9 +768,8 @@ private fun RoastPicker(roast: Long, known: Boolean, today: Long, onShift: (Long
             )
         }
         RoundButton("+", stringResource(R.string.ed_day_fwd), repeat = true) { onShift(1) }
-        Spacer(Modifier.width(4.dp))
-        Pill(stringResource(R.string.ed_roast_none), on = !known, icon = if (known) null else Icons.Check, onClick = onToggleUnknown)
     }
+    Pill(stringResource(R.string.ed_roast_none), modifier = Modifier.padding(top = 8.dp), on = !known, icon = if (known) null else Icons.Check, onClick = onToggleUnknown)
 }
 
 @Composable

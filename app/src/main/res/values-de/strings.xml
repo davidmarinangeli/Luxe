@@ -4,9 +4,6 @@
 
     <!-- Navigation -->
     <string name="nav_drinks">Getränke</string>
-    <string name="nav_beans">Kaffeebohnen</string>
-    <string name="nav_log">Shot-Protokoll</string>
-    <string name="nav_care">Pflege &amp; Wartung</string>
     <string name="nav_settings">Optionen</string>
 
     <!-- Home -->
@@ -19,22 +16,9 @@
     <string name="cat_cold">Eiskalt</string>
     <string name="cat_recipes">Rezepte</string>
     <string name="bean_none">Kein Kaffee gewählt</string>
-    <string name="bean_none_sub">Bohnen hinzufügen</string>
-    <string name="bean_day">Tag %1$d von %2$d · geröstet am %3$s</string>
-    <string name="bean_day_short">%1$s · Tag %2$d</string>
     <string name="usual">Dein Klassiker</string>
-    <string name="usual_start">Brühguide öffnen: %1$s</string>
-    <string name="dose_and_output">%1$s g Dosis · %2$s ml raus</string>
-    <string name="output_only">%1$s ml raus</string>
     <string name="grind">Mahlgrad</string>
     <string name="strength">Stärke</string>
-    <string name="tile_dose_output">%1$s g · %2$s ml</string>
-    <string name="tile_basket_output">%1$s · %2$s ml</string>
-    <string name="tile_filter">Luxe-Sieb · S bis XL</string>
-    <string name="tile_filter_ice">Luxe-Sieb · auf Eis</string>
-    <string name="tile_hot_water">%1$d ml · Temp. wählbar</string>
-    <string name="tile_froth">Milchkännchen mit Quirl</string>
-    <string name="tile_recipe">Rezeptkarte · %1$s</string>
 
     <!-- Baskets -->
     <string name="basket_single">Einzelsieb</string>
@@ -77,7 +61,6 @@
     <string name="step_basket_title">%1$s in die Halterung</string>
     <string name="step_basket_detail">Siebträger und Trichter aufsetzen. Die Maschine erkennt das Sieb und tariert automatisch.</string>
     <string name="step_grind_title">Mahlen auf %1$d</string>
-    <string name="step_grind_detail_short">Seitlichen Regler einstellen, dann START GRIND drücken.</string>
     <string name="step_grind_detail">Seitlichen Regler auf %1$d drehen, dann START GRIND drücken.</string>
     <string name="step_tamp_title">Tampen</string>
     <string name="step_tamp_detail">Trichter drauf lassen, gerade abstellen und drücken, bis der Tamper am Trichter anliegt.</string>
@@ -91,30 +74,15 @@
     <string name="menu_cold_pressed">Cold-Pressed</string>
     <string name="brew_video_label">So geht’s</string>
     <string name="brew_video_show">Schritt-Clip zeigen</string>
-    <string name="brew_video_back">Tippen für Text</string>
     <string name="step_brew_title">Brühen</string>
     <string name="step_brew_detail">Tasse unter den Auslauf stellen, STRENGTH auf %1$s wählen und START BREW drücken: Der Timer startet automatisch.</string>
     <string name="step_brew_listening">Warte auf die Pumpe</string>
     <string name="step_puck_photo">Puck-Foto · optional</string>
-    <string name="dial_label">Regler drehen</string>
-    <string name="dial_rec">empfohlen</string>
-    <string name="row_basket">Sieb</string>
-    <string name="row_dose">Dosis</string>
-    <string name="row_output">In der Tasse</string>
-    <string name="row_temp">Temperatur</string>
     <string name="value_g">%1$s g</string>
     <string name="value_ml">%1$s ml</string>
-    <string name="value_unknown">keine Angabe</string>
-    <string name="value_na">fest</string>
     <string name="step_grind_detail_own">Dreh den Regler auf deine %1$d (nicht auf %2$d im Display), dann START GRIND drücken.</string>
     <string name="grind_ear_listening">Warte auf die Mühle</string>
     <string name="grind_ear_on">Mahlt… %1$s s</string>
-    <string name="step_next">Tippen für nächsten Schritt →</string>
-    <string name="dial_mine">deiner</string>
-    <string name="seg_mine">Deiner</string>
-    <string name="seg_machine">Maschine</string>
-    <string name="hint_rec_editing">Dreh auf den RECOMMENDED-Wert aus dem Maschinendisplay.</string>
-    <string name="hint_rec_unknown">Tippe auf „empfohlen“, um den Vorschlag der Maschine einzutragen.</string>
     <string name="hint_same">Entspricht der Maschinenempfehlung.</string>
     <plurals name="hint_coarser_than">
         <item quantity="one">%1$d Klick gröber als die Maschinenempfehlung.</item>
@@ -124,50 +92,18 @@
         <item quantity="one">%1$d Klick feiner als die Maschinenempfehlung.</item>
         <item quantity="other">%1$d Klicks feiner als die Maschinenempfehlung.</item>
     </plurals>
-    <string name="tap_to_change">tippen zum Ändern</string>
-    <string name="temp_for_coffee">_h06 · gilt für diesen Kaffee</string>
-    <string name="temp_for_bean">_h06 · für %1$s</string>
     <string name="phases">Shot-Phasen</string>
-    <string name="phase_drip">Erster Tropfen</string>
-    <string name="phase_flow">Fluss</string>
-    <string name="phase_pre">Präinfusion</string>
-    <string name="phase_main">Extraktion</string>
-    <string name="phase_total">Gesamt</string>
     <string name="yield_explain">Die Maschine dosiert automatisch %1$s ml. Wiegen ist optional zur Kontrolle der Konstanz.</string>
     <string name="yield_explain_usual">Voreinstellung ist %1$s ml; dein Gerät liefert hier meist %2$s g.</string>
     <string name="yield_how">Waage mit leerer Tasse tarieren und den Espresso in Gramm wiegen.</string>
     <string name="yield_measured">Gewogen</string>
-    <string name="start_timer">Bereit zum Brühen</string>
 
     <!-- Timer -->
-    <string name="now_brewing">Bezug läuft</string>
-    <string name="row_target">Ziel</string>
     <string name="mark_drip">Erster Tropfen</string>
-    <string name="community_window">Community-Fenster: %1$d–%2$d s Extraktion.</string>
-    <string name="community_note"> Das Handbuch nennt keine Zielzeit.</string>
-    <string name="community_under"> Dieser Shot lief kürzer.</string>
-    <string name="community_inside"> Dieser Shot liegt im Fenster.</string>
-    <string name="community_over"> Dieser Shot lief länger.</string>
-    <string name="no_time_target">Das Handbuch nennt für dieses Getränk keine Zielzeit.</string>
     <string name="seconds">Sekunden</string>
-    <string name="seconds_main">Extraktion · s</string>
-    <string name="seconds_pre">Präinfusion · s</string>
-    <string name="timer_ready">START BREW drücken: startet automatisch mit der Pumpe</string>
-    <string name="timer_now_machine">An der Maschine drücken</string>
-    <string name="timer_press">START\nBREW</string>
-    <string name="timer_press_sub">Startet automatisch, sobald die Pumpe anläuft</string>
-    <string name="timer_ready_manual">Tippe auf Start, wenn du START BREW drückst</string>
-    <string name="timer_pre">Präinfusion: Pumpe läuft automatisch weiter</string>
     <string name="timer_water">Americano: erst Wasser, der Timer startet mit dem Espresso neu</string>
-    <string name="timer_main">Stoppt automatisch, wenn die Pumpe ausgeht</string>
-    <string name="timer_heard_stop">Durch Pumpe gestoppt</string>
     <string name="timer_manual_start">Manuell starten</string>
-    <string name="pump_listening">Hört zu</string>
     <string name="pump_on">Pumpe läuft</string>
-    <string name="timer_wait_drip">Tippe „Erster Tropfen“, sobald Espresso fließt</string>
-    <string name="timer_wait_stop">Tippe Stopp, wenn der Fluss endet</string>
-    <string name="timer_stopped">Shot beendet</string>
-    <string name="timer_drip_at">Erster Tropfen bei %1$s s</string>
     <string name="timer_start">Start</string>
     <string name="timer_stop">Stopp</string>
     <string name="timer_new">Neuer Shot</string>
@@ -187,18 +123,11 @@
 
     <!-- Not built yet -->
     <string name="soon">Kommt bald</string>
-    <string name="soon_body">Dieser Bereich ist noch nicht fertig.</string>
-    <string name="soon_puck">Puck-Check</string>
-    <string name="soon_coach">Geschmacks-Coach</string>
-    <string name="back_to_drinks">Zurück zu Getränken</string>
 
     <!-- Beans -->
     <string name="roast_unknown_short">Röstdatum unbekannt</string>
-    <string name="roast_unknown_body">Kein Röstdatum auf der Packung angegeben.</string>
     <string name="beans_current">Aktuelle Bohnen</string>
     <string name="beans_ring_of">/ %1$d T</string>
-    <string name="beans_fresh">Geröstet am %1$s. Bis %2$d Tage ab Röstung optimal (Handbuch: %3$d).</string>
-    <string name="beans_stale">Geröstet am %1$s: über deinem %2$d-Tage-Fenster (Handbuch: %3$d). Weniger Crema zu erwarten.</string>
     <string name="beans_temp">Temperatur · _h06</string>
     <string name="beans_temp_hint">Dunkle Röstung LO oder M, helle Röstung M oder HI.</string>
     <string name="beans_roasted">Geröstet am</string>
@@ -217,7 +146,6 @@
     <string name="beans_settling_short">Neue Packung: Einlauf-Shot %1$d von %2$d.</string>
     <string name="roast_unknown_list">ohne Datum</string>
     <string name="beans_new_bag">Neue Packung</string>
-    <string name="beans_add">Kaffee hinzufügen</string>
     <string name="beans_add_other">Weiterer Kaffee</string>
     <string name="beans_empty_body">Trag die Bohnen in deinem Behälter ein: Brühtemperatur und Mahlgrade bleiben damit verknüpft.</string>
     <string name="beans_list">Deine Kaffees</string>
@@ -225,10 +153,6 @@
     <string name="beans_in_use_day">aktiv · Tag %1$d</string>
     <string name="beans_day">Tag %1$d</string>
     <string name="beans_grind">Mahlgrad</string>
-    <string name="beans_machine">Maschine %1$d</string>
-    <string name="beans_machine_unknown">Maschine ?</string>
-    <string name="beans_grind_unset">noch nicht gesetzt</string>
-    <string name="beans_settling">Neue Packung: %1$d von %2$d Einlauf-Shots. Barista Assist passt die Empfehlung eventuell noch an.</string>
     <string name="ed_new">Neuer Kaffee</string>
     <string name="ed_bag">Neue Packung · %1$s</string>
     <string name="ed_edit">Kaffee bearbeiten</string>
@@ -280,17 +204,10 @@
     <string name="log_milk">Milch</string>
     <string name="log_bean">Dieser Kaffee</string>
     <string name="log_trend">Trend</string>
-    <string name="log_when">Wann</string>
-    <string name="log_drink">Getränk</string>
-    <string name="log_grind">Mahlgrad</string>
-    <string name="log_time">Zeit</string>
-    <string name="log_yield">Menge</string>
-    <string name="log_taste">Geschmack</string>
     <string name="log_empty">Noch keine Shots erfasst. Stoppe einen Shot in einem Brühguide, dann erscheint er hier.</string>
     <string name="log_empty_filter">Keine Shots für diesen Filter.</string>
     <string name="log_today">Heute %1$s</string>
     <string name="log_yesterday">Gestern %1$s</string>
-    <string name="log_rate">bewerten</string>
     <string name="log_for_recipe">%1$s · %2$s</string>
     <string name="taste_sour">Sauer</string>
     <string name="taste_balanced">Ausgewogen</string>
@@ -312,7 +229,6 @@
     <string name="coach_feel_balanced">süß, rund, weich</string>
     <string name="coach_feel_bitter">trocken, rauchig, nachhängend</string>
     <string name="coach_change">Ändern</string>
-    <string name="coach_summary">Shot-Übersicht</string>
     <string name="coach_tile_time">Extraktion</string>
     <string name="coach_tile_total">Gesamt</string>
     <string name="coach_tile_yield">In der Tasse</string>
@@ -324,16 +240,12 @@
     <string name="coach_tile_strength">Stärke · Temp.</string>
     <string name="coach_ask">Wie hat er geschmeckt?</string>
     <string name="coach_pick">Wähle den Geschmack: Ich schlage dir Schritt für Schritt eine konkrete Änderung in der Reihenfolge des Handbuchs vor.</string>
-    <string name="coach_chip_grind">Mahlgrad %1$d, empf. %2$d</string>
-    <string name="coach_chip_grind_only">Mahlgrad %1$d</string>
     <string name="coach_src_manual">Nächster Shot · Handbuch-Hebel</string>
     <string name="coach_src_community">Nächster Shot · Community-Tipp</string>
     <string name="coach_head_grind">Mahlen auf %1$d, %2$s</string>
     <string name="coach_head_strength">STRENGTH auf %1$s</string>
     <string name="coach_head_temp">Temperatur auf %1$s</string>
     <string name="coach_set_this">gewählt</string>
-    <string name="coach_chip_main">Extraktion %1$s s</string>
-    <string name="coach_chip_main_est">Extraktion ~%1$s s</string>
     <string name="coach_time">%1$s s Extraktion, %2$s</string>
     <string name="coach_time_est">ca. %1$s s Extraktion, %2$s</string>
     <string name="coach_time_low">unter 25–30 s</string>
@@ -360,7 +272,6 @@
     <string name="coach_time_high_ref">langsamer als der Referenzfluss (%1$s–%2$s s für diese Tasse)</string>
     <string name="coach_flow">%1$s g/s</string>
     <string name="coach_repeat_head">Erst wiederholen, nicht ändern</string>
-    <string name="coach_repeat_body">Der Fluss widerspricht dem Geschmack: Meist liegt das an der Puck-Vorbereitung (Verteilung, Tamp) oder daran, dass Milch den Geschmack verändert hat – nicht an den Einstellungen. Zieh denselben Shot noch einmal sauber durch und probier ihn pur.</string>
     <string name="coach_repeat_next">Bei gleichem Fluss immer noch %1$s? Dann die Hebel aus dem Handbuch, einen nach dem anderen.</string>
     <string name="coach_repeat_1">gleiche Werte</string>
     <string name="coach_repeat_2">verteilen &amp; tampen</string>
@@ -407,12 +318,6 @@
     <string name="coach_ratio_1">4:1 · länger</string>
     <string name="coach_ratio_2">2,5:1</string>
     <string name="coach_ratio_3">2:1 · kürzer</string>
-    <string name="coach_temp_lo">niedrig</string>
-    <string name="coach_temp_m">mittel</string>
-    <string name="coach_temp_hi">hoch</string>
-    <string name="coach_opt_grind">Mahlgrad</string>
-    <string name="coach_opt_strength">Stärke</string>
-    <string name="coach_opt_temp">Temp.</string>
     <string name="coach_now">jetzt</string>
     <string name="coach_save">Im Protokoll speichern</string>
     <string name="coach_delete">Shot löschen</string>
@@ -447,7 +352,7 @@
     <string name="care_title">Pflege</string>
     <string name="care_lights">Folge den Statusleuchten: Das Handbuch gibt keinen festen Zeitplan vor.</string>
     <string name="care_setup">Ersteinrichtung</string>
-    <string name="care_st_change">Wechseln am</string>
+    <string name="care_st_change">Wechsel</string>
     <string name="care_st_expired">Fällig seit</string>
     <string name="care_st_fitted">Eingesetzt</string>
     <string name="care_st_done">Erledigt</string>
@@ -457,13 +362,10 @@
     <string name="care_filter_on">Eingesetzt am %1$s. Alle 2 Monate wechseln, Datum am Filterrad einstellen.</string>
     <string name="care_filter_none">Alle 2 Monate wechseln. Tippe „Gewechselt“, sobald ein neuer Filter eingesetzt ist.</string>
     <string name="care_filter_late">Eingesetzt am %1$s: über 2 Monate – Zeit für einen Wechsel.</string>
-    <string name="care_replaced">Gewechselt</string>
     <string name="care_clean">Reinigungszyklus</string>
     <string name="care_clean_how">Wenn CLEAN leuchtet: Reinigungsscheibe + 1 Tablette ins Doppelsieb, voller Tank. ~6 Min.</string>
     <string name="care_descale">Entkalkungszyklus</string>
     <string name="care_descale_how">Wenn DESCALE leuchtet: Gefäß ab 550 ml, danach M+ Classic spülen &amp; PURGE. ~90 Min.</string>
-    <string name="care_log_clean">Erledigt</string>
-    <string name="care_undo">Rückgängig</string>
     <string name="care_menu">Verstecktes Menü</string>
     <string name="care_menu_hint">SIZE an der Maschine 3 s halten. Tippe hier eine Zeile, um deinen Wert zu notieren.</string>
     <string name="froth_ear_listening">Warte auf den Schäumer</string>
@@ -512,13 +414,9 @@
     <string name="h06">Brühtemperatur</string>
     <string name="h07">Schaumtemperatur</string>
     <string name="h08">Wasserhärte</string>
-    <string name="h04_note">YES nur beim Bohnenwechsel</string>
-    <string name="h06_note">für aktiven Kaffee</string>
 
     <!-- Recipes -->
     <string name="cat_community">Community</string>
-    <string name="tile_community">Community · %1$s</string>
-    <string name="tile_community_plain">Community-Rezept</string>
     <string name="drink_cr_matcha_cloud">Matcha Cloud</string>
     <string name="drink_cr_matcha_hot">Heißer Matcha Latte</string>
     <string name="drink_cr_matcha_iced">Iced Matcha Latte</string>
@@ -558,23 +456,11 @@
     <string name="rc_l_tea">Tee</string>
     <string name="rc_source_card">Aus dem Rezeptheft</string>
     <string name="rc_source_community">Community · nicht im Handbuch</string>
-    <string name="rc_step_of">Schritt %1$d von %2$d</string>
     <string name="rc_double">Doppel · Rezept</string>
     <string name="rc_single">Einzel</string>
-    <string name="rc_usually_single">Du nutzt normalerweise das Einzelsieb</string>
     <string name="rc_back">Zurück</string>
-    <string name="rc_next">Nächster Schritt</string>
     <string name="rc_done">Fertig</string>
-    <string name="rc_showcase">Fertiges Getränk · leert sich in %1$d s</string>
-    <string name="rc_tag_step">%1$d · %2$s</string>
-    <string name="rc_tag_now">%1$d · %2$s, jetzt</string>
-    <string name="rc_guide">Brühguide &amp; Timer</string>
-    <string name="rc_chip_in">%1$s g rein</string>
-    <string name="rc_chip_out">%1$s ml raus</string>
     <string name="rc_chip_milk">%1$s ml Milch</string>
-    <string name="rc_jug_lines">Kännchen %1$d–%2$d ml</string>
-    <string name="rc_layer_espresso">%1$s</string>
-    <string name="rc_layer_milk">%1$d ml Milch</string>
 
     <string name="rs_basket">%1$s einsetzen</string>
     <string name="rs_basket_detail_esp">Dieses Rezept nutzt: %1$s (%2$s g rein, %3$s ml raus).</string>
@@ -722,33 +608,17 @@
     <string name="pk_receiving">Empfange Foto…</string>
     <string name="pk_preparing">Bereite Foto vor…</string>
     <string name="pk_retake">Neu aufnehmen</string>
-    <string name="pk_before">Vorher</string>
-    <string name="pk_after">Nachher</string>
     <string name="pk_before_brew">Vor dem Brühen</string>
     <string name="pk_after_brew">Nach dem Brühen</string>
     <string name="pk_received">Empfangen %1$s</string>
-    <string name="pk_scan_again">QR nach dem Shot erneut scannen</string>
-    <string name="pk_scan_first">QR vor dem Brühen scannen</string>
     <string name="pk_verdict">Urteil</string>
-    <string name="pk_add_after">Nachher-Foto hinzufügen</string>
-    <string name="pk_see_after">Nachher ansehen</string>
-    <string name="pk_see_before">Vorher ansehen</string>
     <string name="pk_analysing">Analysiere…</string>
-    <string name="pk_none">Noch kein Foto</string>
     <string name="pk_rules">Community-Heuristik &amp; Gemini: Das Handbuch enthält keine Puck-Regeln.</string>
-    <string name="pk_rules_nokey">Nur Bildqualitätsprüfung. Hinterlege einen kostenlosen Gemini-Schlüssel für KI-Puck-Urteile.</string>
-    <string name="pk_key_set">Gemini aktiv · Schlüssel ändern</string>
-    <string name="pk_key_none">Gemini-Schlüssel hinzufügen</string>
     <string name="pk_key_hint">API-Schlüssel einfügen</string>
     <string name="pk_key_save">Speichern</string>
-    <string name="pk_continue">Weiter zum Brühen</string>
-    <string name="pk_back_timer">Zurück zum Timer</string>
-    <string name="pk_context">%1$s · %2$s g · Mahlgrad %3$d</string>
 
     <!-- Filter / froth / hot water guides (manual) -->
-    <string name="rc_source_manual">Aus dem Handbuch</string>
     <string name="gs_filter_size">Stil &amp; Größe wählen</string>
-    <string name="gs_filter_size_detail">Wähle %1$s, dann SIZE von S (175 ml) bis XL (530 ml). Prüfe im Maschinendisplay die verfügbaren Größen.</string>
     <string name="gs_filter_strength_detail">STRENGTH: • mild (weniger Kaffee), •• normal, ••• kräftig (mehr Kaffee).</string>
     <string name="gs_filter_strength">Stärke wählen</string>
     <string name="gs_filter_grind">Mahlen</string>
@@ -762,7 +632,6 @@
     <string name="gs_filter_brew_detail_temp">Orange Punkte ausrichten, bis zum Schlosspfeil drehen, START BREW drücken. Temp. _h06: %1$s.</string>
     <string name="gs_dose">Gemessene Dosis</string>
     <string name="gs_dose_unknown">— g</string>
-    <string name="gs_dose_note">Das Handbuch nennt keine Filter-Dosen: Wiege deine ab und trage sie hier ein.</string>
     <string name="gs_froth_jug">Kalte Milch ins Kännchen</string>
     <string name="gs_froth_jug_detail">Quirl eingesetzt, zwischen MIN und MAX füllen. Kalte Vollmilch oder Barista-Pflanzenmilch im trockenen, zimmerwarmen Kännchen nutzen (Kokosmilch hält keinen Schaum).</string>
     <string name="gs_froth_type">MILK TYPE wählen</string>
@@ -786,7 +655,6 @@
     <string name="ob_finish">Fertig</string>
     <string name="ob_add_bean">Bohnen hinzufügen</string>
     <string name="ob_home_first">Maschine erstmals einrichten</string>
-    <string name="ob_home_help">Anleitung zur Ersteinrichtung</string>
 
     <string name="ob_intro_t">Richte deine Ninja Luxe ein</string>
     <string name="ob_intro_b">Einmalige Einrichtung, ca. 15 Minuten, direkt nach Handbuch. Halte Wasserhärte-Teststreifen, Wasserfilter und eine Tasse ab 415 ml bereit.</string>
@@ -873,13 +741,6 @@
     <string name="ob_timer_done">%1$s · fertig</string>
 
     <!-- Vetrina UI -->
-    <string name="home_prepare">Zubereiten</string>
-    <string name="home_welcome">Willkommen</string>
-    <string name="home_setup_body">13 Schritte aus dem Handbuch, vom Auspacken bis zum ersten Espresso.</string>
-    <string name="home_setup_go">Start</string>
-    <string name="tag_grind">Mahlgrad</string>
-    <string name="tag_strength">Stärke</string>
-    <string name="tag_temp">Temp.</string>
     <string name="bean_day_of">Tag %1$d / %2$d</string>
     <string name="spec_arrow">"%1$s g → "</string>
     <string name="spec_ml">%1$s ml</string>
@@ -909,64 +770,28 @@
     <string name="log_to_rate">Bewerten</string>
     <string name="log_total">gesamt</string>
     <string name="step_short_basket">Sieb</string>
-    <string name="step_short_grind">Mahlen %1$d</string>
     <string name="step_short_tamp">Tampen</string>
     <string name="step_short_lock">Einspannen</string>
     <string name="step_short_select">Display</string>
     <string name="step_short_brew">Brühen</string>
     <string name="brew_temp_tag">Temp.</string>
-    <string name="brew_step_of">Schritt %1$d von %2$d</string>
-    <string name="brew_next">Weiter</string>
-    <string name="brew_then">Danach</string>
     <string name="brew_back">Zurück</string>
-    <string name="brew_temp_sub">_h06 · für diesen Kaffee</string>
-    <string name="timer_now">Jetzt</string>
-    <string name="timer_ready_note">Drücke START BREW an der Maschine. Der Timer startet automatisch beim Pumpengeräusch – oder tippe „Manuell starten“.</string>
-    <string name="timer_after_shot">Nach dem Shot</string>
     <string name="timer_window">Community-Fenster %1$d–%2$d s</string>
-    <string name="timer_window_in">im Fenster</string>
-    <string name="timer_window_under">kürzer</string>
-    <string name="timer_window_over">länger</string>
-    <string name="seconds_est">Extraktion · s</string>
-    <string name="timer_total_est">geschätzt</string>
-    <string name="brew_ratio">Verhältnis %1$s:1</string>
-    <string name="rc_tag_basket">Sieb</string>
     <string name="rc_tag_jug">Kännchen</string>
-    <string name="rc_jug_range">%1$d–%2$d ml</string>
-    <string name="rc_basket_dose">%1$s · %2$s g</string>
     <string name="rc_l_foam">Schaum</string>
-    <string name="rc_l_milk">Milch</string>
-    <string name="rc_l_milk_ml">"%1$d ml "</string>
-    <string name="rc_l_coffee">Kaffee</string>
-    <string name="rc_l_ice">Eis</string>
-    <string name="rc_l_matcha">Matcha</string>
-    <string name="rc_l_cocoa">Kakao</string>
-    <string name="rc_l_syrup">Sirup</string>
-    <string name="rc_l_water">Wasser</string>
-    <string name="rc_jug_max">MAX %1$d ml</string>
-    <string name="rc_jug_min">MIN %1$d ml</string>
-    <string name="brew_lcd_current">aktuell · deiner</string>
-    <string name="brew_lcd_rec">empfohlen</string>
-    <string name="brew_lcd_size">Mahlgrad</string>
     <string name="brew_video_close">Tippen zum Schließen</string>
     <string name="coach_save_apply">Speichern &amp; übernehmen</string>
     <string name="coach_applies">Nächster Bezug (%1$s) startet mit %2$s.</string>
     <string name="coach_applies_strength">Stärke %1$s</string>
     <string name="coach_applies_temp">Temp. %1$s</string>
     <string name="coach_applies_grind">Mahlgrad %1$d</string>
-    <string name="timer_back_recipe">Zurück: %1$s</string>
-    <string name="rc_video_stop">Ninja-Clip · tippen für Pause</string>
-    <string name="rc_video_short">Ninja-Clip</string>
-    <string name="rc_video_play">Pausiert · tippen für Weiter</string>
 
     <!-- Gemini's reading of a shot (coach) -->
     <string name="gem_reading">Gemini wertet aus…</string>
     <string name="gem_agrees">Gemini stimmt zu</string>
-    <string name="gem_differs">Gemini schlägt etwas anderes vor</string>
+    <string name="gem_differs">Gemini rät anders</string>
     <string name="gem_failed">Gemini nicht erreichbar: %1$s</string>
     <string name="gem_retry">Erneut versuchen</string>
-    <string name="gem_way_manual">Coach</string>
-    <string name="gem_way_gemini">Gemini</string>
     <string name="gem_lever_grind">Mahlgrad</string>
     <string name="gem_lever_strength">Stärke</string>
     <string name="gem_lever_temp">Temperatur</string>
@@ -1012,7 +837,7 @@
     <string name="onb_step_of">Schritt %1$d von %2$d</string>
     <string name="onb_eyebrow">Willkommen bei Luxe</string>
     <string name="onb_lang_title">Sprache wählen</string>
-    <string name="onb_lang_body">Jederzeit in den Einstellungen änderbar. Luxe ist im Querformat als fester Begleiter neben deiner Ninja Luxe Café gestaltet.</string>
+    <string name="onb_lang_body">Jederzeit in den Einstellungen änderbar.</string>
     <string name="onb_lang_en">English</string>
     <string name="onb_lang_it">Italiano</string>
     <string name="onb_lang_de">Deutsch</string>
@@ -1021,7 +846,6 @@
     <string name="onb_lang_pt">Português</string>
     <string name="onb_lang_fr">Français</string>
     <string name="onb_machine_title">Welche Ninja Luxe Café hast du?</string>
-    <string name="onb_machine_body">Wir passen Getränke, Siebe, Tamp-Schritte, Kännchen-Linien und Pumpenfrequenz (50 Hz EU/UK oder 60 Hz US/CA) an deine Maschine an.</string>
     <string name="onb_region_label">Region &amp; Netzfrequenz</string>
     <string name="onb_single_basket">Ich habe auch das Einzelsieb</string>
     <string name="onb_mic_title">Freihändiger Audio-Timer</string>
@@ -1048,12 +872,6 @@
     <string name="set_units_auto">Auto</string>
     <string name="set_lang">Sprache</string>
     <string name="set_lang_sys">System</string>
-    <string name="set_theme">Design</string>
-    <string name="set_theme_dark">Dunkel</string>
-    <string name="set_theme_light">Hell</string>
-    <string name="set_cta">Tasten-Metallstil</string>
-    <string name="set_cta_ring">Flüssigring</string>
-    <string name="set_cta_turned">Gedrehter Stahl</string>
     <string name="set_sounds">App-Töne</string>
     <string name="set_audio_sec">Audio-Erkennung</string>
     <string name="set_mic_perm">Mikrofon-Berechtigung</string>
@@ -1115,38 +933,22 @@
     <string name="my_s_basket_detail">Für: %1$s.</string>
     <string name="my_s_finish">Finish</string>
     <string name="my_new">Neues Getränk</string>
-    <string name="my_empty_title">Hier wohnen deine eigenen Drinks</string>
-    <string name="my_empty_body">Schicht für Schicht aufbauen: Kaffee, Milch, was ins Glas kommt und was obenauf. Luxe macht daraus Schritte, denen jeder zu Hause folgen kann.</string>
-    <string name="my_empty_cta">Erstes Getränk erstellen</string>
     <string name="my_spec_americano">Americano</string>
     <string name="my_coffee_none">Kein Kaffee</string>
     <string name="my_coffee_espresso">Espresso</string>
     <string name="my_coffee_americano">Americano</string>
     <string name="my_coffee_cold_pressed">Cold-Pressed</string>
-    <string name="my_eyebrow_new">Neues Getränk</string>
     <string name="my_eyebrow_edit">Dein Rezept</string>
     <string name="my_name_placeholder">Dein Getränk</string>
     <string name="my_glass_empty">Wähle Kaffee oder Milch</string>
-    <string name="my_f_name">Name</string>
-    <string name="my_f_coffee">Kaffee</string>
-    <string name="my_f_milk">Milch</string>
-    <string name="my_f_ice">Eis</string>
-    <string name="my_f_cup">Zuerst in die Tasse</string>
-    <string name="my_f_finish">Zum Abschluss</string>
     <string name="my_name_hint">Sonntags-Flat-White</string>
     <string name="my_milk_none">Keine</string>
     <string name="my_milk_cold">Kalte Milch</string>
     <string name="my_less_milk">Weniger Milch</string>
     <string name="my_more_milk">Mehr Milch</string>
     <string name="my_milk_cold_note">Kalt eingegossen, ohne Schäumen.</string>
-    <string name="my_milk_jug_note">Das Kännchen schäumt %1$d bis %2$d ml.</string>
-    <string name="my_ice_no">Ohne Eis</string>
-    <string name="my_ice_yes">Auf Eis</string>
-    <string name="my_cup_hint">1 TL Vanillesirup</string>
-    <string name="my_finish_hint">Eine Prise Zimt obenauf</string>
     <string name="my_delete">Löschen</string>
     <string name="my_delete_sure">Zum Löschen erneut tippen</string>
-    <string name="my_why_name">Vergib zum Speichern einen Namen</string>
     <string name="my_why_parts">Wähle Kaffee oder Milch</string>
     <string name="my_cancel">Abbrechen</string>
     <string name="my_save">Getränk speichern</string>
@@ -1193,7 +995,6 @@
     <string name="my_s_froth_dairy">MILK TYPE auf Kuhmilch, Lanze ins Kännchen senken, START FROTH drücken.</string>
     <string name="my_s_froth_plant">MILK TYPE auf Pflanzlich, Lanze ins Kännchen senken, START FROTH drücken.</string>
     <string name="my_cold_first">vor dem Kaffee eingegossen</string>
-    <string name="my_nothing_yet">Noch nichts</string>
     <string name="my_name_to_save">Zum Speichern benennen</string>
     <plurals name="my_x_tsp">
         <item quantity="one">%1$d TL %2$s</item>
@@ -1253,7 +1054,6 @@
     <string name="src_community">Community</string>
     <string name="src_cafe">Café-Stil</string>
     <string name="src_ninja">Ninja-Seite</string>
-    <string name="mk_all">Alle</string>
     <string name="mk_mine">Deine</string>
     <string name="mk_hot_milk">Heiße Milch</string>
     <string name="mk_iced">Eiskalt</string>
@@ -1262,7 +1062,6 @@
     <string name="mk_no_coffee">Ohne Kaffee</string>
     <string name="menu_home">Menü</string>
     <string name="menu_inventory">Mein Vorrat</string>
-    <string name="inv_count">%1$d abgehakt</string>
     <string name="inv_edit">Vorrat bearbeiten</string>
     <string name="unlock_title">Nur eine Zutat entfernt</string>
     <string name="unlock_sub">Sortiert nach neuen Getränken pro Zutat</string>
@@ -1299,13 +1098,6 @@
     <string name="gem_use_coach">Coach-Vorschlag nutzen</string>
     <string name="gem_section">Gemini-Einschätzung</string>
     <string name="coach_m_flow_calm">%1$s g/s. Schmeckte ausgewogen und zählt damit zu deinem Bereich.</string>
-    <string name="usual_head">Dein Klassiker · letzte 30 Tage</string>
-    <string name="usual_try">Zum Probieren</string>
-    <string name="usual_count">%1$d×</string>
-    <string name="usual_meta_today">%1$d× · heute %2$s</string>
-    <string name="usual_meta_yesterday">%1$d× · gestern</string>
-    <string name="usual_meta_days">%1$d× · vor %2$d Tagen</string>
-    <string name="explore">Entdecken</string>
     <string name="menu_count_chip">Menü · %1$d</string>
 
     <!-- Ninja Luxe Café Mini (ES301) & Mini Plus (ES351/ES352) -->

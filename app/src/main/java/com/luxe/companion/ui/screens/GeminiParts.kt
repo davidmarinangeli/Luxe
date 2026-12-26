@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -45,15 +44,11 @@ import com.luxe.companion.gemini.Change
 import com.luxe.companion.gemini.Compare
 import com.luxe.companion.gemini.Lever
 import com.luxe.companion.gemini.ShotReading
-import com.luxe.companion.ui.components.H
-import com.luxe.companion.ui.components.Lab
 import com.luxe.companion.ui.components.LinkAction
 import com.luxe.companion.ui.components.NoteCard
 import com.luxe.companion.ui.components.Txt
-import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalLuxe
-import java.util.Locale
 
 /* The pieces Gemini's reading is drawn with (catalog on the canvas "Luxe · video guides and Gemini shot reading"). */
 
@@ -90,14 +85,6 @@ fun changeHead(c: Change, shot: ShotEntity): String = when (c.lever) {
     Lever.TEMP -> stringResource(R.string.coach_head_temp, toValue(c))
 }
 
-/** "Il prossimo … parte con …": the label of a change. */
-@Composable
-fun changeLabel(c: Change): String = when (c.lever) {
-    Lever.GRIND -> stringResource(R.string.coach_applies_grind, c.to.toIntOrNull() ?: 0)
-    Lever.STRENGTH -> stringResource(R.string.coach_applies_strength, toValue(c))
-    Lever.TEMP -> stringResource(R.string.coach_applies_temp, toValue(c))
-}
-
 /** The settings a change writes for the next guide of this drink (and coffee), as the coach's own step does. */
 fun changeSettings(c: Change, shot: ShotEntity): List<Pair<String, String>> {
     val scope = shot.beanId?.toString() ?: "none"
@@ -125,40 +112,7 @@ fun GemBadge(gem: GemState?) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Box(Modifier.size(6.dp).alpha(if (pulse) a else 1f).background(c.acc, CircleShape))
-        Txt(text, size = 12.sp, color = c.acc, weight = FontWeight.Bold, maxLines = 1)
-    }
-}
-
-/** Gemini disagrees: the coach's step and Gemini's side by side; the one selected is what "Salva e imposta" applies. */
-@Composable
-fun TwoWays(shot: ShotEntity, rule: Change?, ruleHead: String, gemini: Change, useGemini: Boolean, onUse: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().height(96.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        WayCard(stringResource(R.string.gem_way_manual), rule, ruleHead, shot, on = !useGemini, Modifier.weight(1f)) { onUse(false) }
-        WayCard(stringResource(R.string.gem_way_gemini), gemini, "", shot, on = useGemini, Modifier.weight(1f)) { onUse(true) }
-    }
-}
-
-@Composable
-private fun WayCard(label: String, change: Change?, fallback: String, shot: ShotEntity, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val c = LocalLuxe.current
-    val shape = RoundedCornerShape(18.dp)
-    Column(
-        modifier.fillMaxHeight().clip(shape).background(c.ink.copy(alpha = .05f))
-            .border(if (on) 2.dp else 1.dp, if (on) c.acc else c.edge, shape)
-            .alpha(if (on) 1f else .7f).press(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-    ) {
-        Lab(label, color = if (on) c.acc else c.mute)
-        if (change != null) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                H(fromValue(change, shot), 22.sp, color = c.mute, tabular = true, maxLines = 1)
-                Txt("→", size = 18.sp, color = c.acc, weight = FontWeight.Bold)
-                H(toValue(change), 22.sp, tabular = true, maxLines = 1)
-            }
-            Txt(leverWord(change.lever), size = 14.sp, color = c.mute, maxLines = 1)
-        } else {
-            Txt(fallback, size = 14.sp, color = c.ink, weight = FontWeight.SemiBold, maxLines = 2, lineHeight = 18.sp)
-        }
+        Txt(text, size = 12.sp, color = c.acc, weight = FontWeight.Bold, maxLines = 1, minSize = 9.5.sp)
     }
 }
 

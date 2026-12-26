@@ -12,8 +12,8 @@ import androidx.compose.ui.text.font.FontWeight
 import com.luxe.companion.R
 
 /**
- * Colour tokens translated one-to-one from design/luxe.css.
- * Names follow the CSS custom properties (--ink, --soft, ...).
+ * Colour tokens. Black glass ([DarkSteel]) for drinks and the guide, the machine's satin body ([NordicLight]) for the pages
+ * of Beans, Shots, Care and Settings: the page decides, there is no switch (owner, 2026-12-25).
  */
 @Immutable
 class LuxeColors(
@@ -67,11 +67,11 @@ val DarkSteel = LuxeColors(
     ink = Color(0xFFF2EFEA),
     soft = Color(0xFFC9CDD2),
     mute = Color(0xFFA9AEB4),
-    acc = Color(0xFFE8B26A),
-    fill = Color(0xFFE8B26A),
+    acc = Color(0xFFFFB14A),
+    fill = Color(0xFFFFB14A),
     onFill = Color(0xFF1A1408),
-    fillSh = Color(0xFFE8B26A).copy(alpha = .28f),
-    band = Color(0xFFE8B26A).copy(alpha = .4f),
+    fillSh = Color(0xFFFFB14A).copy(alpha = .28f),
+    band = Color(0xFFFFB14A).copy(alpha = .4f),
     glassA = white(.14f),
     glassB = white(.04f),
     glassBd = white(.14f),
@@ -92,10 +92,10 @@ val DarkSteel = LuxeColors(
     steelSh = Color.Black.copy(alpha = .55f),
     wisp = white(.5f),
     dim = Color.Black.copy(alpha = .42f),
-    bg0 = Color(0xFF30353A),
-    bg1 = Color(0xFF171A1D),
+    bg0 = Color(0xFF1D2023),
+    bg1 = Color(0xFF121416),
     bg1Stop = .46f,
-    bg2 = Color(0xFF0C0E10),
+    bg2 = Color(0xFF0F1012),
     sour = Color(0xFFDCCD62),
     bal = Color(0xFFE8B26A),
     bit = Color(0xFFB27A4A),
@@ -105,18 +105,18 @@ val DarkSteel = LuxeColors(
 
 val NordicLight = LuxeColors(
     isLight = true,
-    ink = Color(0xFF14171A),
-    soft = Color(0xFF3D444B),
-    mute = Color(0xFF555D66),
-    acc = Color(0xFF8A4F0C),
+    ink = Color(0xFF15191C),
+    soft = Color(0xFF2F363B),
+    mute = Color(0xFF4B5359),
+    acc = Color(0xFF7A4206),
     fill = Color(0xFFE0A04C),
     onFill = Color(0xFF1A1408),
     fillSh = Color(0xFFBE8232).copy(alpha = .3f),
     band = Color(0xFFC88228).copy(alpha = .42f),
-    glassA = white(.94f),
-    glassB = white(.52f),
-    glassBd = white(.95f),
-    line = ink(.1f),
+    glassA = white(.78f),
+    glassB = white(.70f),
+    glassBd = white(.55f),
+    line = ink(.16f),
     edge = ink(.3f),
     hover = white(.75f),
     faceA = Color(0xFFFFFFFF),
@@ -128,7 +128,7 @@ val NordicLight = LuxeColors(
     track = ink(.1f),
     tick = ink(.28f),
     tick2 = ink(.8f),
-    inv = Color(0xFF14171A),
+    inv = Color(0xFF17191B),
     onInv = Color(0xFFFFFFFF),
     steelSh = Color(0xFF283440).copy(alpha = .28f),
     wisp = Color(0xFF6E7882).copy(alpha = .55f),
@@ -141,7 +141,7 @@ val NordicLight = LuxeColors(
     bal = Color(0xFF9A5A12),
     bit = Color(0xFF6E4120),
     ok = Color(0xFF2F6B2A),
-    chip = ink(.06f),
+    chip = Color(0xFFDFE2E4),
 )
 
 val LocalLuxe = staticCompositionLocalOf { DarkSteel }

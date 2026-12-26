@@ -1,5 +1,9 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.LocalPortrait
+import com.luxe.companion.ui.components.LocalMenuPad
+import com.luxe.companion.ui.components.Sides
+import androidx.compose.ui.text.style.TextAlign
 import android.graphics.BitmapFactory
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
@@ -17,7 +21,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import com.luxe.companion.data.machine.CommunityAdvice
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.sin
@@ -36,7 +39,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -45,8 +47,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -111,7 +111,6 @@ import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.Lab
 import com.luxe.companion.ui.components.LuxeIcon
 import com.luxe.companion.ui.components.Txt
-import com.luxe.companion.ui.components.core
 import com.luxe.companion.ui.components.glass
 import com.luxe.companion.ui.components.press
 import androidx.compose.ui.semantics.contentDescription
@@ -122,7 +121,6 @@ import com.luxe.companion.ui.theme.LocalLuxe
 import com.luxe.companion.ui.theme.LocalMachineProfile
 import com.luxe.companion.ui.components.Gap
 import com.luxe.companion.ui.components.fadeBottom
-import java.util.Locale
 import kotlin.math.roundToInt
 
 /** Rate a shot and get one next step (manual first, community tip apart). */
@@ -130,6 +128,8 @@ import kotlin.math.roundToInt
 fun CoachScreen(
     vm: LuxeViewModel, shotId: Long, onSaved: () -> Unit, onGone: () -> Unit, startDetails: Boolean = false,
     onPuck: (() -> Unit)? = null, onSupport: (() -> Unit)? = null,
+    /** The taste just picked at the end of the guide: opens on the evaluation, saved with its button like any other. */
+    picked: Taste? = null,
 ) {
     val shots by vm.shots.collectAsState()
     val pucks by vm.pucks.collectAsState()
@@ -142,7 +142,7 @@ fun CoachScreen(
         return
     }
     val c = LocalLuxe.current
-    var pick by rememberSaveable(shotId) { mutableStateOf(shot.taste) }
+    var pick by rememberSaveable(shotId) { mutableStateOf(picked?.key ?: shot.taste) }
     val taste = Taste.of(pick)
     val bean = beans.firstOrNull { it.id == shot.beanId }
     val drink = MachineFacts.drink(shot.drinkId)
@@ -171,7 +171,7 @@ fun CoachScreen(
     val label = stringResource(R.string.coach_when, shotDrinkName(shot), if (just) stringResource(R.string.coach_just_now) else whenLabel(shot.atMillis))
     val reading = Coach.read(shot, shots)
     // Two steps: the question alone, then the evaluation slides in. A shot already rated opens on the evaluation.
-    var evaluated by rememberSaveable(shotId) { mutableStateOf(shot.taste != null) }
+    var evaluated by rememberSaveable(shotId) { mutableStateOf(picked != null || shot.taste != null) }
     var armed by remember(shotId) { mutableStateOf<String?>(null) }
     var details by rememberSaveable(shotId) { mutableStateOf(startDetails) }
     LaunchedEffect(armed) {
@@ -253,18 +253,17 @@ private fun Verdict(
     milestoneBalanced: Int? = null, onOpenSupport: () -> Unit = {}, onDismissSupport: () -> Unit = {},
 ) {
     val c = LocalLuxe.current
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    val portrait = LocalPortrait.current
+    Sides(leftWidth = 340.dp, gap = 16.dp, left = { box ->
         // The left keeps the shot's numbers (owner, 2026-12-16: the column felt empty without them); it scrolls under a
         // fade when the puck does not fit.
         val left = rememberScrollState()
         Column(
-            Modifier.width(340.dp).fillMaxHeight()
-                .then(if (left.canScrollForward) Modifier.fadeBottom(.88f) else Modifier)
-                .verticalScroll(left),
+            if (portrait) box else box.then(if (left.canScrollForward) Modifier.fadeBottom(.88f) else Modifier).verticalScroll(left),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(Modifier.rise(t, 0), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Txt(label, Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, color = c.soft, lineHeight = 18.sp, maxLines = 2)
+                Txt(label, Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, color = c.soft, lineHeight = 18.sp, maxLines = 2, minSize = 11.sp)
                 taste?.let { ShotTaste(it) }
                 LinkAction(stringResource(R.string.coach_change), arrow = false, onClick = onChange)
             }
@@ -276,17 +275,18 @@ private fun Verdict(
                 Txt(facts(shot, r), Modifier.rise(t, 2).padding(start = 4.dp), size = 14.sp, color = c.mute, maxLines = 2, lineHeight = 19.sp)
             }
         }
+    }, right = { box ->
         Column(
-            Modifier.weight(1f).fillMaxHeight().rise(t, 2).glass(24.dp).padding(horizontal = 20.dp, vertical = 16.dp),
+            box.rise(t, 2).glass(24.dp).padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Lab(stringResource(R.string.coach_next), Modifier.weight(1f), color = c.mute, maxLines = 1)
-                GemBadge(gem)
+                Lab(stringResource(R.string.coach_next), color = c.mute, maxLines = 1)
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { GemBadge(gem) }
             }
             val scroll = rememberScrollState()
             Column(
-                Modifier.weight(1f).fillMaxWidth()
+                if (portrait) Modifier.fillMaxWidth() else Modifier.weight(1f).fillMaxWidth()
                     .then(if (scroll.canScrollForward) Modifier.fadeBottom(.85f) else Modifier)
                     .verticalScroll(scroll),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -305,7 +305,7 @@ private fun Verdict(
                 Cta(saveLabel, Modifier.weight(1f), onClick = onSave)
             }
         }
-    }
+    })
 }
 
 /** The one number: flow on a g/s bar when the cup was weighed, else the main run on the seconds bar. */
@@ -484,8 +484,9 @@ private fun Details(
     onPuck: (() -> Unit)?,
 ) {
     val c = LocalLuxe.current
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(Modifier.width(340.dp).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+    val portrait = LocalPortrait.current
+    Sides(leftWidth = 340.dp, gap = 16.dp, left = { box ->
+        Column(if (portrait) box else box.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 BackButton(onBack)
                 Txt(label, Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, color = c.soft, maxLines = 2, lineHeight = 18.sp)
@@ -494,11 +495,12 @@ private fun Details(
             PuckTile(puck, puck != null && puck.id in vm.analysing, Modifier, { vm.reanalyse(it) }, onPuck)
             DeleteLink(onDelete = { vm.deleteShot(shot); onGone() })
         }
+    }, right = { box ->
         val scroll = rememberScrollState()
         Column(
-            Modifier.weight(1f).fillMaxHeight().glass(24.dp)
-                .then(if (scroll.canScrollForward) Modifier.fadeBottom(.85f) else Modifier)
-                .verticalScroll(scroll).padding(horizontal = 20.dp, vertical = 16.dp),
+            box.glass(24.dp)
+                .then(if (scroll.canScrollForward && !portrait) Modifier.fadeBottom(.85f) else Modifier)
+                .then(if (portrait) Modifier else Modifier.verticalScroll(scroll)).padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (taste != null && a != null) {
@@ -513,7 +515,7 @@ private fun Details(
                 GeminiPart(gem, beanInfo, bean?.name, onRetry = onRetry)
             }
         }
-    }
+    })
 }
 
 @Composable
@@ -562,13 +564,6 @@ private fun nextSettings(a: CoachAdvice, shot: ShotEntity): List<Pair<String, St
 }
 
 @Composable
-private fun nextLabel(a: CoachAdvice): String = when (a.step) {
-    CoachStep.STRENGTH -> stringResource(R.string.coach_applies_strength, a.strengthTo?.glyph ?: "")
-    CoachStep.TEMP -> stringResource(R.string.coach_applies_temp, a.tempTo?.label ?: "")
-    else -> stringResource(R.string.coach_applies_grind, a.grindTo ?: 0)
-}
-
-@Composable
 private fun s1(v: Double) = String.format(LocalAppLocale.current, "%.1f", v)
 
 /** Step 2's pieces rise in one after the other as the evaluation slides in. */
@@ -592,7 +587,7 @@ private fun Ask(label: String, r: Reading, pick: String?, armed: String?, onPick
     ).joinToString(" · ")
     val chosen = armed ?: pick
     Column(
-        Modifier.fillMaxSize(),
+        Modifier.fillMaxSize().padding(bottom = if (LocalPortrait.current) LocalMenuPad.current else 0.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
     ) {
@@ -610,15 +605,17 @@ private fun Ask(label: String, r: Reading, pick: String?, armed: String?, onPick
                 },
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Txt(stats, size = 15.sp, weight = FontWeight.SemiBold, color = c.soft, maxLines = 1)
-                H(stringResource(R.string.coach_ask_short), 46.sp)
+                Txt(stats, size = 15.sp, weight = FontWeight.SemiBold, color = c.soft, maxLines = 2, align = TextAlign.Center)
+                H(stringResource(R.string.coach_ask_short), if (LocalPortrait.current) 36.sp else 46.sp, align = TextAlign.Center)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
+        val cards: @Composable () -> Unit = {
             Taste.entries.forEachIndexed { i, tt ->
                 TasteCard(tt, phase, i, on = chosen == tt.key, dim = armed != null && armed != tt.key) { onPick(tt.key) }
             }
         }
+        if (LocalPortrait.current) Column(verticalArrangement = Arrangement.spacedBy(CARD_GAP)) { cards() }
+        else Row(horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) { cards() }
     }
 }
 
@@ -636,7 +633,7 @@ private fun TasteCard(t: Taste, phase: State<Float>, i: Int, on: Boolean, dim: B
     val shape = RoundedCornerShape(26.dp)
     Column(
         Modifier
-            .size(CARD_W, 190.dp)
+            .size(if (LocalPortrait.current) 300.dp else CARD_W, if (LocalPortrait.current) 158.dp else 190.dp)
             .offset(y = lift)
             .graphicsLayer { alpha = fade; scaleX = shrink; scaleY = shrink }
             .drawBehind {
@@ -916,12 +913,6 @@ private fun strengthRatio(s: Strength) = when (s) {
     Strength.ONE -> R.string.coach_ratio_1
     Strength.TWO -> R.string.coach_ratio_2
     Strength.THREE -> R.string.coach_ratio_3
-}
-
-private fun tempWord(t: BrewTemp) = when (t) {
-    BrewTemp.LO -> R.string.coach_temp_lo
-    BrewTemp.M -> R.string.coach_temp_m
-    BrewTemp.HI -> R.string.coach_temp_hi
 }
 
 /** The machine's options for one lever: the current one ringed ("adesso"), the one to set filled. [all] shows every tile as set. */

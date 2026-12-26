@@ -20,6 +20,9 @@ android {
     namespace = "com.luxe.companion"
     compileSdk = 36
 
+    // Our own pictures and clips of the machine (art/) are the web app's: one copy for both.
+    sourceSets["main"].assets.srcDir("../web/public")
+
     defaultConfig {
         applicationId = "com.luxe.companion"
         minSdk = 29
@@ -90,9 +93,11 @@ android {
                 test.systemProperty("luxe.relay.dir", project.property("relayDir").toString())
             }
             if (project.hasProperty("shots")) {
+                test.maxParallelForks = 2
                 test.systemProperty("luxe.shots", layout.buildDirectory.dir("shots").get().asFile.path)
                 // -Pscreens=beans,care renders only those screens of AllScreensShots.
                 project.findProperty("screens")?.let { test.systemProperty("luxe.screens", it.toString()) }
+                project.findProperty("lang")?.let { test.systemProperty("luxe.lang", it.toString()) }
                 test.outputs.upToDateWhen { false }
             }
         }

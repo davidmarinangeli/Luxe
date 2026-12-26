@@ -1,5 +1,8 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.LocalPortrait
+import com.luxe.companion.ui.components.Sides
+import com.luxe.companion.ui.components.tall
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -57,12 +60,12 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
 import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
 import com.luxe.companion.data.BrewPrefs
 import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
-import com.luxe.companion.ui.components.IconSpec
 import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.components.Lab
@@ -103,7 +106,7 @@ private const val FILTER_MONTHS = 2L
  * the first-time setup guide ([onSetup]).
  */
 @Composable
-fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}, onSettings: () -> Unit = {}, startHelp: String? = null, startBuy: Boolean = false) {
+fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}, startHelp: String? = null, startBuy: Boolean = false) {
     val c = LocalLuxe.current
     val locale = LocalAppLocale.current
     val s by vm.settings.collectAsState()
@@ -117,9 +120,17 @@ fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}, onSettings: () -> Un
     val today = LocalDate.now()
     val hd = s[CareKeys.HD]?.toIntOrNull()
 
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
+    val portrait = LocalPortrait.current
+    val setup: @Composable () -> Unit = {
+        // The setup guide follows the full-size manual (water filter, M+ flush): not for the Minis yet.
+        if (!LocalMachineProfile.current.isMini) Ghost(stringResource(R.string.care_setup), height = 44.dp, icon = Icons.Book, onClick = onSetup)
+    }
+    val jobs: @Composable (Modifier) -> Unit = { box ->
+        Column(box, verticalArrangement = Arrangement.spacedBy(if (portrait) 12.dp else 8.dp)) {
+            if (portrait) {
+                H(stringResource(R.string.care_title), 28.sp, maxLines = 1)
+                Txt(stringResource(R.string.care_lights), size = 15.sp, color = c.mute, lineHeight = 20.sp)
+            } else Row(
                 Modifier.fillMaxWidth().height(44.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -127,13 +138,9 @@ fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}, onSettings: () -> Un
                 H(stringResource(R.string.care_title), 26.sp, maxLines = 1)
                 Txt(
                     stringResource(R.string.care_lights), Modifier.weight(1f),
-                    size = 14.sp, color = c.mute, lineHeight = 18.sp, maxLines = 2, minSize = 12.sp,
+                    size = 14.sp, color = c.mute, lineHeight = 1.25.em, maxLines = 3, minSize = 10.sp,
                 )
-                // The setup guide follows the full-size manual (water filter, M+ flush): not for the Minis yet.
-                if (!LocalMachineProfile.current.isMini) {
-                    Ghost(stringResource(R.string.care_setup), height = 44.dp, icon = Icons.Book, onClick = onSetup)
-                }
-                Ghost(stringResource(R.string.nav_settings), height = 44.dp, icon = Icons.Dial, onClick = onSettings)
+                setup()
             }
 
             val fitted = s[CareKeys.FILTER]?.toLongOrNull()?.let { LocalDate.ofEpochDay(it) }
@@ -170,13 +177,16 @@ fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}, onSettings: () -> Un
             }
             LoggedCard(vm, s, CareKeys.CLEAN, R.string.care_clean, R.string.care_clean_how) { help = "clean" }
             LoggedCard(vm, s, CareKeys.DESCALE, R.string.care_descale, if (mini) R.string.care_descale_how_mini else R.string.care_descale_how) { help = "descale" }
+            if (portrait) setup()
             UpdateRow(s)
         }
+    }
 
-        /* ----- hidden menu ----- */
+    /* ----- hidden menu ----- */
+    val hidden: @Composable (Modifier) -> Unit = { box ->
         val profile = LocalMachineProfile.current
         Column(
-            Modifier.width(252.dp).fillMaxHeight().glass(24.dp).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+            box.glass(24.dp).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
         ) {
             CardHead(stringResource(R.string.care_menu), Modifier.height(36.dp)) {
                 RoundIcon(Icons.Help, stringResource(R.string.care_help), size = 36.dp, tint = c.acc) { help = "menu" }
@@ -186,8 +196,8 @@ fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}, onSettings: () -> Un
                 profile.isMini -> R.string.care_menu_hint_plus
                 else -> R.string.care_menu_hint
             }
-            Txt(stringResource(menuHint), Modifier.padding(top = 2.dp), size = 14.sp, color = c.soft, lineHeight = 18.sp, maxLines = 2, minSize = 12.sp)
-            Column(Modifier.weight(1f).padding(top = 6.dp)) {
+            Txt(stringResource(menuHint), Modifier.padding(top = 2.dp), size = 14.sp, color = c.soft, lineHeight = 18.sp, maxLines = 3, minSize = 11.sp)
+            Column(tall().padding(top = 6.dp)) {
                 fun cycle(key: String, options: List<String>, default: String) {
                     val cur = s[key] ?: default
                     vm.put(key, options[(options.indexOf(cur) + 1) % options.size])
@@ -216,6 +226,11 @@ fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}, onSettings: () -> Un
                 }
             }
         }
+    }
+    if (portrait) Sides(left = jobs, right = hidden)
+    else Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        jobs(Modifier.weight(1f).fillMaxHeight())
+        hidden(Modifier.width(252.dp).fillMaxHeight())
     }
 }
 
@@ -246,17 +261,20 @@ private fun ColumnScope.CareCard(
 ) {
     val c = LocalLuxe.current
     Row(
-        Modifier.weight(1f).fillMaxWidth().glass(22.dp).padding(start = 18.dp, end = 12.dp, top = 7.dp, bottom = 7.dp),
+        tall().fillMaxWidth().glass(22.dp).padding(start = 18.dp, end = 12.dp, top = if (LocalPortrait.current) 14.dp else 7.dp, bottom = if (LocalPortrait.current) 14.dp else 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                H(title, 18.sp, Modifier.weight(1f, fill = false), maxLines = 1, minSize = 15.sp)
+            if (LocalPortrait.current) {
+                H(title, 18.sp, maxLines = 1, minSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { status() }
+            } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                H(title, 18.sp, Modifier.weight(1f, fill = false), maxLines = 1, minSize = 12.sp)
                 status()
             }
             // Shrinks a little rather than lose the second line when the card is short.
-            Txt(how, Modifier.weight(1f, fill = false), size = 14.sp, color = c.soft, lineHeight = 1.25.em, maxLines = 2, minSize = 12.sp)
+            Txt(how, tall(fill = false), size = 14.sp, color = c.soft, lineHeight = 1.25.em, maxLines = if (LocalPortrait.current) 5 else 2, minSize = if (LocalPortrait.current) TextUnit.Unspecified else 10.5.sp)
         }
         RoundIcon(Icons.Help, stringResource(R.string.care_help), size = 48.dp, tint = c.acc, onClick = onHelp)
         DoneCheck(done, doneLabel, onDone)
@@ -297,7 +315,8 @@ private fun ColumnScope.LoggedCard(vm: LuxeViewModel, s: Map<String, String>, ke
             doneToday -> Tag(stringResource(R.string.ed_today), stringResource(R.string.care_st_done), valueColor = c.acc, height = 28.dp)
             else -> {
                 val ago = (today - last).toInt()
-                Tag(pluralStringResource(R.plurals.ed_days_ago, ago, ago), stringResource(R.string.care_st_done), height = 28.dp)
+                // On the dock the title sits on the same line and needs the room: "12 days ago" says it.
+                Tag(pluralStringResource(R.plurals.ed_days_ago, ago, ago), if (LocalPortrait.current) stringResource(R.string.care_st_done) else null, height = 28.dp)
             }
         }
     }
@@ -352,22 +371,23 @@ private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, s
     // What to buy opens in the phone's browser; the dock has none, so it shows a QR beside the steps.
     val gear = Gear.url(profile.model.id, locale.language)
     var buyQr by rememberSaveable { mutableStateOf(startBuy) }
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    val portrait = LocalPortrait.current
+    val steps0: @Composable (Modifier) -> Unit = { box ->
         Column(
-            Modifier.weight(1f).fillMaxHeight().glass(24.dp).padding(start = 22.dp, end = 18.dp, top = 16.dp, bottom = 14.dp),
+            box.glass(24.dp).padding(start = 22.dp, end = 18.dp, top = 16.dp, bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Lab(stringResource(R.string.care_help_from, profile.code))
-                    H(title, 26.sp, maxLines = 1)
+                    H(title, 26.sp, maxLines = if (portrait) 2 else 1)
                 }
                 if (key != null) LinkAction(stringResource(R.string.care_buy)) {
                     buyQr = !buyQr && (Kiosk.isOwner(ctx) || !Support.openInBrowser(ctx, gear))
                 }
             }
             Column(
-                Modifier.weight(1f).fadeBottom(.88f).verticalScroll(rememberScrollState()),
+                if (portrait) Modifier else Modifier.weight(1f).fadeBottom(.88f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 steps.forEachIndexed { i, t ->
@@ -389,9 +409,11 @@ private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, s
                 onClose()
             })
         }
+    }
+    val side: @Composable (Modifier) -> Unit = { fill ->
         if (buyQr) {
             Column(
-                Modifier.width(260.dp).fillMaxHeight().glass(24.dp).padding(18.dp),
+                fill.then(if (portrait) Modifier else Modifier.width(260.dp)).glass(24.dp).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -399,17 +421,22 @@ private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, s
                 Txt(stringResource(R.string.care_buy_qr), size = 16.sp, color = c.ink, lineHeight = 22.sp, maxLines = 4, minSize = 13.sp)
             }
         } else if (hasClip) {
-            Box(Modifier.width(300.dp).fillMaxHeight().clip(RoundedCornerShape(24.dp))) {
+            Box((if (portrait) fill.height(340.dp) else fill.width(300.dp)).clip(RoundedCornerShape(24.dp))) {
                 Clip("setup_06", profile.model, 660f, 792f, playing = true, modifier = Modifier.fillMaxSize())
             }
         }
         // Community layer, kept beside the manual's steps and labelled: the manual has no error codes
         // (tip from the owner's Reddit thread, 2026-12-15).
         if (topic == "clean" && !buyQr) {
-            Column(Modifier.width(260.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
+            Column(if (portrait) fill else fill.width(260.dp).verticalScroll(rememberScrollState())) {
                 NoteCard(stringResource(R.string.care_clean_tip), size = 15.sp)
             }
         }
+    }
+    if (portrait) Sides(left = steps0, right = side)
+    else Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        steps0(Modifier.weight(1f).fillMaxHeight())
+        side(Modifier.fillMaxHeight())
     }
 }
 
@@ -418,7 +445,7 @@ private fun ColumnScope.MenuRow(n: Int, label: Int, value: String, last: Boolean
     val c = LocalLuxe.current
     Row(
         Modifier
-            .weight(1f)
+            .then(if (LocalPortrait.current) Modifier.height(48.dp) else Modifier.weight(1f))
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.press(onClick = onClick) else Modifier)
             .drawBehind {
@@ -428,7 +455,7 @@ private fun ColumnScope.MenuRow(n: Int, label: Int, value: String, last: Boolean
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Txt("_h0$n", size = 14.sp, weight = FontWeight.SemiBold, color = c.mute, maxLines = 1)
-        Txt(stringResource(label), Modifier.weight(1f), size = 14.sp, color = c.ink, maxLines = 1, minSize = 12.sp)
+        Txt(stringResource(label), Modifier.weight(1f), size = 14.sp, color = c.ink, maxLines = 1, minSize = 10.5.sp)
         H(value, 16.sp, color = if (onClick != null) c.ink else c.mute, maxLines = 1)
     }
 }
@@ -467,15 +494,14 @@ private fun UpdateRow(s: Map<String, String>) {
     if (tokenExp != null) line = stringResource(R.string.upd_token_exp, roastLabel(tokenExp.toEpochDay())) + " · " + line
     val warn = state is UpdateState.Failed || state is UpdateState.Ready || state is UpdateState.Available || tokenExp != null
 
-    Row(
-        Modifier.fillMaxWidth().height(52.dp).glass(22.dp).padding(start = 18.dp, end = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+    val portrait = LocalPortrait.current
+    val words: @Composable (Modifier) -> Unit = { m ->
+        Column(m, verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Txt(stringResource(R.string.upd_title, BuildConfig.VERSION_NAME), size = 14.sp, weight = FontWeight.Bold, maxLines = 1)
-            Txt(line, size = 14.sp, color = if (warn) c.acc else c.mute, maxLines = 1, minSize = 11.sp)
+            Txt(line, size = if (portrait) 14.sp else 12.sp, color = if (warn) c.acc else c.mute, maxLines = if (portrait) 3 else 2, minSize = if (portrait) TextUnit.Unspecified else 11.sp)
         }
+    }
+    val action: @Composable () -> Unit = {
         val ready = (state as? UpdateState.Ready) ?: (state as? UpdateState.Failed)?.ready
         val available = state as? UpdateState.Available
         if (available != null) {
@@ -490,4 +516,10 @@ private fun UpdateRow(s: Map<String, String>) {
             ) { Updater.check(ctx) }
         }
     }
+    if (portrait) Column(Modifier.fillMaxWidth().glass(22.dp).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { words(Modifier); action() }
+    else Row(
+        Modifier.fillMaxWidth().height(52.dp).glass(22.dp).padding(start = 18.dp, end = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) { words(Modifier.weight(1f)); action() }
 }

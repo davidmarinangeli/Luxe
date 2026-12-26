@@ -3,12 +3,7 @@ package com.luxe.companion.ui.screens
 import android.graphics.RectF
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -33,7 +28,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -89,45 +83,14 @@ import com.luxe.companion.ui.components.CupPlace
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.QrCode
 import com.luxe.companion.ui.components.Txt
-import com.luxe.companion.ui.components.glass
 import com.luxe.companion.ui.components.isSnowSeason
 import com.luxe.companion.ui.components.press
+import com.luxe.companion.ui.components.LocalPortrait
+import com.luxe.companion.ui.components.LocalTopPad
 import com.luxe.companion.ui.theme.DarkSteel
 import com.luxe.companion.ui.theme.LocalLuxe
-import kotlin.math.PI
-import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-
-/**
- * Compact circular Home button showing a gift box with a roasted coffee bean gently popping out of the lid.
- */
-@Composable
-fun GiftBeanButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val c = LocalLuxe.current
-    val label = stringResource(R.string.support_cta)
-    val inf = rememberInfiniteTransition(label = "giftBean")
-    val phase by inf.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Restart),
-        label = "giftPhase",
-    )
-    // Gentle pop during the first ~30% of each cycle, resting smoothly in between.
-    val pop = if (phase < 0.32f) sin((phase / 0.32f) * PI).toFloat() else 0f
-
-    Box(
-        modifier
-            .size(46.dp)
-            .press(onClick = onClick)
-            .glass(CircleShape)
-            .border(1.dp, c.acc.copy(alpha = 0.38f + 0.25f * pop), CircleShape)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) {
-        GiftBeanGlyph(pop = pop, size = 24.dp)
-    }
-}
 
 /** Gift box with an amber coffee bean emerging from a slightly lifted lid. */
 @Composable
@@ -228,6 +191,7 @@ fun SupportScreen(
     snow: Boolean = remember { isSnowSeason() },
 ) {
     val c = LocalLuxe.current
+    val portrait = LocalPortrait.current
     val ctx = LocalContext.current
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
@@ -285,12 +249,10 @@ fun SupportScreen(
         // On snow the button keeps its dark core in both themes.
         val cutout = WindowInsets.displayCutout.asPaddingValues().calculateStartPadding(LayoutDirection.Ltr)
         val left = maxOf(64.dp, cutout + 24.dp)
-        Box(Modifier.offset(maxOf(20.dp, cutout + 8.dp), 20.dp)) { BackButton(onBack) }
+        Box(Modifier.offset(maxOf(20.dp, cutout + 8.dp), if (portrait) LocalTopPad.current + 16.dp else 20.dp)) { BackButton(onBack) }
         Box(
-            Modifier
-                .padding(start = left)
-                .size(minOf(w * .47f, 430.dp), (place.horizon - h.value * .09f).dp)
-                .padding(top = 72.dp)
+            (if (portrait) Modifier.offset(24.dp, place.wordsTop.dp).size(w - 48.dp, 190.dp)
+            else Modifier.padding(start = left).size(minOf(w * .47f, 430.dp), (place.horizon - h.value * .09f).dp).padding(top = 72.dp))
                 .onGloballyPositioned { words = rectOf(it) },
         ) {
             AnimatedContent(
@@ -298,17 +260,18 @@ fun SupportScreen(
             ) { a ->
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomStart) {
                     when (a) {
-                        Ask.HOME -> Words(R.string.support_title, R.string.support_body)
-                        Ask.THANKS -> Words(R.string.support_thanks_title, R.string.support_thanks_body)
+                        Ask.HOME -> Words(R.string.support_title, R.string.support_body, onSnow = portrait && snow)
+                        Ask.THANKS -> Words(R.string.support_thanks_title, R.string.support_thanks_body, onSnow = portrait && snow)
                         Ask.QR -> Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                            QrCode(Support.URL, 156.dp)
-                            Words(R.string.support_qr_title, R.string.support_qr_body, size = 28.sp)
+                            QrCode(Support.URL, if (portrait) 136.dp else 156.dp)
+                            Words(R.string.support_qr_title, R.string.support_qr_body, size = if (portrait) 22.sp else 28.sp, onSnow = portrait && snow)
                         }
                     }
                 }
             }
         }
-        Column(Modifier.offset(left, (place.horizon - 10).dp).width(300.dp)) {
+        val act = if (portrait) h.value - 130f else place.horizon - 10
+        Column(Modifier.offset(if (portrait) 24.dp else left, act.dp).width(if (portrait) w - 48.dp else 300.dp)) {
             CompositionLocalProvider(LocalLuxe provides if (snow) DarkSteel else c) {
                 Cta(
                     stringResource(
@@ -321,7 +284,7 @@ fun SupportScreen(
                     Modifier.fillMaxWidth().onGloballyPositioned {
                         // Inside the column: its own place plus the column's.
                         val at = rectOf(it)
-                        button = at.apply { offset(left.value, place.horizon - 10) }
+                        button = at.apply { offset(if (portrait) 24f else left.value, act) }
                     },
                 ) {
                     scene?.shake()
@@ -347,11 +310,12 @@ fun SupportScreen(
 }
 
 @Composable
-private fun Words(title: Int, body: Int, size: TextUnit = 36.sp) {
+/** [onSnow]: upright the words stand on the snow, so they are dark. */
+private fun Words(title: Int, body: Int, size: TextUnit = 36.sp, onSnow: Boolean = false) {
     val c = LocalLuxe.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        H(stringResource(title), size = size, maxLines = 2, minSize = 24.sp)
-        Txt(stringResource(body), size = 17.sp, color = if (c.isLight) Color(0xFF2F3840) else Color(0xFFD3D8DC), lineHeight = 24.sp, maxLines = 4, minSize = 14.sp)
+        H(stringResource(title), size = size, color = if (onSnow) Color(0xFF14171A) else c.ink, maxLines = 2, minSize = 24.sp)
+        Txt(stringResource(body), size = 17.sp, color = if (c.isLight || onSnow) Color(0xFF2F3840) else Color(0xFFD3D8DC), lineHeight = 24.sp, maxLines = 4, minSize = 14.sp)
     }
 }
 

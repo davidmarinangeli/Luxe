@@ -1,14 +1,11 @@
 package com.luxe.companion.ui.screens
 
-import androidx.compose.foundation.Image
+import com.luxe.companion.ui.components.LocalPortrait
+import com.luxe.companion.ui.components.Paged
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.platform.LocalContext
-import com.luxe.companion.data.machine.MachineModel
 import com.luxe.companion.data.machine.MachineProfile
 import com.luxe.companion.ui.components.Clip
 import com.luxe.companion.ui.components.ClipAssets
@@ -38,7 +35,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -200,9 +196,10 @@ fun SetupScreen(
         } else step++
     }
 
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    val portrait = LocalPortrait.current
+    Paged(leftWidth = 300.dp, topHeight = 270.dp, picture = { box ->
         /* ----- the stage ----- */
-        Box(Modifier.width(300.dp).fillMaxHeight().glass(24.dp)) {
+        Box(box.glass(24.dp)) {
             AnimatedContent(
                 step,
                 transitionSpec = { fadeIn(tween(320, delayMillis = 80)) togetherWith fadeOut(tween(140)) },
@@ -223,8 +220,9 @@ fun SetupScreen(
             }
         }
 
+    }, words = { box ->
         /* ----- the words ----- */
-        Column(Modifier.weight(1f).fillMaxHeight()) {
+        Column(box) {
             Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {
                 Lab(stringResource(R.string.ob_lab) + " · " + stringResource(R.string.ob_step_of, step + 1, STEPS.size), Modifier.weight(1f))
                 // Quiet way out: the guide can be reopened from Care.
@@ -251,19 +249,20 @@ fun SetupScreen(
                 Words(STEPS[i], hd = hd, filterDue = filterDue) { put(CareKeys.HD, it.toString()) }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                val half = if (portrait) Modifier.weight(1f) else Modifier.width(200.dp)
                 if (step == last) {
-                    Ghost(stringResource(R.string.ob_add_bean), Modifier.width(200.dp), icon = Icons.Plus) {
+                    Ghost(stringResource(R.string.ob_add_bean), half, icon = Icons.Plus) {
                         put(SETUP_DONE_KEY, today.toEpochDay().toString())
                         onAddBean()
                     }
-                    Cta(stringResource(R.string.ob_finish), Modifier.width(200.dp)) { forward() }
+                    Cta(stringResource(R.string.ob_finish), half) { forward() }
                 } else {
                     // The same back / forward row as the brew guide and the recipes.
                     BackNext(stringResource(R.string.ob_next), if (step > 0) { { step-- } } else null, { forward() })
                 }
             }
         }
-    }
+    })
 }
 
 /** One segment per step; tap a segment to jump there. */

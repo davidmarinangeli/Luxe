@@ -48,6 +48,12 @@ const SHAPE: Record<string, (t: number) => number> = {
   tumbler: (t) => .84 + .16 * t,
 };
 
+/** The free half-width inside the glass at height [t] above its floor, and that height, both in the glass's own units. */
+export const inside = ({ vessel, w, h }: GlassSpec, t: number) => {
+  const base = vessel === 'cup' ? h * .09 : h * .075;
+  return { half: (w / 2 - Math.max(1.5, w * .035)) * SHAPE[vessel](t), up: base + (h - base) * t };
+};
+
 export function GlassArt({ spec, scale = 1, fills, glowAt = -1, live = false, steam }: { spec: GlassSpec; scale?: number; fills?: number[]; glowAt?: number; pour?: boolean; live?: boolean; steam?: boolean }) {
   const [id] = useState(() => `ga${uid++}`);
   const q = usePour(spec.layers.map((_, i) => (fills ? Math.max(0, Math.min(1, fills[i])) : 1)), live);

@@ -1,5 +1,7 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.LocalPortrait
+import androidx.compose.foundation.verticalScroll
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -83,9 +84,10 @@ fun GuestScreen(vm: LuxeViewModel, startPin: Boolean = false, onDrink: (Drink) -
         )
         return
     }
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    val portrait = LocalPortrait.current
+    val hello: @Composable (Modifier) -> Unit = { box ->
         /* ----- left: welcome, note, the coffee and its settings ----- */
-        Column(Modifier.width(250.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(box, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             H(stringResource(R.string.guest_welcome), 34.sp, maxLines = 1, minSize = 24.sp)
             if (note.isNotEmpty()) NoteCard(note, size = 15.sp)
             Column(
@@ -108,9 +110,19 @@ fun GuestScreen(vm: LuxeViewModel, startPin: Boolean = false, onDrink: (Drink) -
                     Txt(stringResource(R.string.guest_locked), size = 13.sp, color = c.mute, maxLines = 1)
                 }
             }
-            Spacer(Modifier.weight(1f))
-            Ghost(stringResource(R.string.guest_host), height = 44.dp, icon = Icons.Lock) { pinOpen = true }
+            if (!portrait) {
+                Spacer(Modifier.weight(1f))
+                Ghost(stringResource(R.string.guest_host), height = 44.dp, icon = Icons.Lock) { pinOpen = true }
+            }
         }
+    }
+    if (portrait) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        hello(Modifier.fillMaxWidth())
+        Lab(stringResource(R.string.guest_pick), Modifier.padding(top = 6.dp))
+        GuestGrid(drinks, settings, Modifier.fillMaxWidth(), onDrink)
+        Ghost(stringResource(R.string.guest_host), Modifier.padding(top = 10.dp), height = 44.dp, icon = Icons.Lock) { pinOpen = true }
+    } else Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        hello(Modifier.width(250.dp).fillMaxHeight())
         /* ----- right: the host's drinks, two rows that scroll sideways ----- */
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Lab(stringResource(R.string.guest_pick))
@@ -124,9 +136,10 @@ private fun GuestGrid(drinks: List<Drink>, settings: Map<String, String>, modifi
     val gap = 12.dp
     BoxWithConstraints(modifier) {
         val density = LocalDensity.current
+        val portrait = LocalPortrait.current
         val rows = if (drinks.size <= 3) 1 else 2
-        val colW = if (drinks.size <= 6) (maxWidth - gap * 2) / 3 else (maxWidth - gap * 2) / 3.3f
-        val tileH = (maxHeight - gap * (rows - 1)) / rows
+        val colW = if (portrait) (maxWidth - gap) / 2 else if (drinks.size <= 6) (maxWidth - gap * 2) / 3 else (maxWidth - gap * 2) / 3.3f
+        val tileH = if (portrait) 190.dp else (maxHeight - gap * (rows - 1)) / rows
         val textW = with(density) { (colW - 28.dp).roundToPx() }
         val names = drinks.map { drinkName(it) }
         val specs = drinks.map { tileSpec(it, savedStrength(settings, it)).text }
@@ -137,6 +150,15 @@ private fun GuestGrid(drinks: List<Drink>, settings: Map<String, String>, modifi
         val tallest = drinks.maxOfOrNull { glassOf(it).h } ?: 1f
         val stage = tileH.value - 26f - (17f * 1.15f * nameLines) - (14f * 1.25f * specLines) - 24f
         val scale = ((stage - 14f) / tallest).coerceIn(.6f, 1.5f)
+        if (portrait) return@BoxWithConstraints Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            drinks.chunked(2).forEachIndexed { r, pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    pair.forEachIndexed { i, d ->
+                        DrinkTile(d, r * 2 + i, scale, nameOne ?: 16.sp, nameLines, specOne ?: 14.sp, specLines, Modifier.width(colW).height(tileH), strength = savedStrength(settings, d)) { onDrink(d) }
+                    }
+                }
+            }
+        }
         val columns = drinks.chunked(rows)
         Row(Modifier.fillMaxSize().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(gap)) {
             columns.forEachIndexed { ci, col ->
@@ -172,11 +194,7 @@ fun PinPad(check: (String) -> Boolean, onOk: () -> Unit, onCancel: () -> Unit) {
         Modifier.fillMaxSize().press(onClick = onCancel),
         contentAlignment = Alignment.Center,
     ) {
-        Row(
-            Modifier.glass(26.dp).press { }.padding(22.dp),
-            horizontalArrangement = Arrangement.spacedBy(26.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        val words: @Composable () -> Unit = {
             Column(Modifier.width(220.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 H(stringResource(R.string.guest_pin_title), 24.sp, maxLines = 1)
                 Txt(stringResource(R.string.guest_pin_body), size = 15.sp, color = c.soft, lineHeight = 20.sp)
@@ -193,6 +211,8 @@ fun PinPad(check: (String) -> Boolean, onOk: () -> Unit, onCancel: () -> Unit) {
                 Txt(if (wrong) stringResource(R.string.guest_pin_wrong) else " ", size = 14.sp, weight = FontWeight.Bold, color = c.acc)
                 Ghost(stringResource(R.string.ed_cancel), height = 44.dp, onClick = onCancel)
             }
+        }
+        val keys: @Composable () -> Unit = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("123", "456", "789", " 0<").forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -210,5 +230,8 @@ fun PinPad(check: (String) -> Boolean, onOk: () -> Unit, onCancel: () -> Unit) {
                 }
             }
         }
+        val card = Modifier.glass(26.dp).press { }.padding(22.dp)
+        if (LocalPortrait.current) Column(card, Arrangement.spacedBy(18.dp), Alignment.CenterHorizontally) { words(); keys() }
+        else Row(card, Arrangement.spacedBy(26.dp), Alignment.CenterVertically) { words(); keys() }
     }
 }

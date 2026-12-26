@@ -1,5 +1,11 @@
 package com.luxe.companion.ui.screens
 
+import androidx.compose.foundation.layout.widthIn
+import com.luxe.companion.ui.components.BeansSeg
+import com.luxe.companion.ui.components.LocalPortrait
+import com.luxe.companion.ui.components.LocalMenuPad
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -48,17 +54,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -85,14 +86,13 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 private enum class LogFilter(val label: Int) {
     ALL(R.string.log_all), ESPRESSO(R.string.log_espresso), MILK(R.string.log_milk), BEAN(R.string.log_bean)
 }
 
 @Composable
-fun LogScreen(vm: LuxeViewModel, onShot: (Long) -> Unit) {
+fun LogScreen(vm: LuxeViewModel, onCoffee: () -> Unit = {}, onShot: (Long) -> Unit) {
     val c = LocalLuxe.current
     val shots by vm.shots.collectAsState()
     val pucks by vm.pucks.collectAsState()
@@ -102,9 +102,12 @@ fun LogScreen(vm: LuxeViewModel, onShot: (Long) -> Unit) {
     var trend by rememberSaveable { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-            H(stringResource(R.string.log_title), 26.sp, Modifier.padding(end = 14.dp), maxLines = 1)
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        val portrait = LocalPortrait.current
+        val seg: @Composable () -> Unit = { BeansSeg(true, stringResource(R.string.seg_coffee), stringResource(R.string.seg_shots), onCoffee, {}) }
+        if (portrait) seg()
+        Row(Modifier.fillMaxWidth().height(50.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!portrait) seg()
+            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 LogFilter.entries.forEach { f ->
                     Pill(
                         stringResource(f.label), on = filter == f && !trend,
@@ -136,7 +139,7 @@ fun LogScreen(vm: LuxeViewModel, onShot: (Long) -> Unit) {
             label = "logView",
         ) { showTrend ->
             if (showTrend) {
-                DriftChart(vm, Modifier.fillMaxSize())
+                DriftChart(vm, Modifier.fillMaxSize().padding(bottom = if (LocalPortrait.current) LocalMenuPad.current else 0.dp))
             } else {
                 val list = shots.filter { s ->
                     when (filter) {
@@ -150,7 +153,7 @@ fun LogScreen(vm: LuxeViewModel, onShot: (Long) -> Unit) {
                     Box(Modifier.fillMaxSize().glass(24.dp), contentAlignment = Alignment.Center) {
                         Txt(
                             stringResource(if (shots.isEmpty()) R.string.log_empty else R.string.log_empty_filter),
-                            Modifier.width(440.dp),
+                            Modifier.padding(horizontal = 24.dp).widthIn(max = 440.dp),
                             size = 16.sp, color = c.soft, lineHeight = 23.sp,
                             align = androidx.compose.ui.text.style.TextAlign.Center,
                         )
@@ -165,7 +168,7 @@ fun LogScreen(vm: LuxeViewModel, onShot: (Long) -> Unit) {
                     LazyColumn(
                         Modifier.fillMaxSize().fadeBottom(),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 36.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = LocalMenuPad.current + 20.dp),
                     ) {
                         days.forEach { (day, dayShots) ->
                             item(key = "d$day") { DayHeader(dayLabel(day), stringResource(R.string.log_count, dayShots.size)) }
@@ -238,16 +241,7 @@ private fun ShotRow(s: ShotEntity, beanName: String?, puck: PuckEntity?, history
     val drink = MachineFacts.drink(s.drinkId)
     val recipe = MachineFacts.drink(s.recipeId)
     val reading = remember(s, history.size) { Coach.read(s, history) }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 74.dp)
-            .press(onClick = onClick)
-            .glass(20.dp)
-            .padding(start = 12.dp, end = 16.dp, top = 11.dp, bottom = 11.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val who: @Composable RowScope.() -> Unit = {
         Box(Modifier.width(52.dp).height(46.dp), contentAlignment = Alignment.Center) {
             (recipe ?: drink)?.let { d ->
                 val spec = glassOf(d)
@@ -268,6 +262,8 @@ private fun ShotRow(s: ShotEntity, beanName: String?, puck: PuckEntity?, history
             ).joinToString(" · ")
             Txt(meta, size = 14.sp, color = c.soft, maxLines = 2, lineHeight = 18.sp)
         }
+    }
+    val figures: @Composable () -> Unit = {
         val main = reading.mainS
         val locale = LocalAppLocale.current
         BigFigure(
@@ -299,6 +295,18 @@ private fun ShotRow(s: ShotEntity, beanName: String?, puck: PuckEntity?, history
             Modifier.width(84.dp),
             color = if (off) c.acc else c.ink,
         )
+    }
+    val card = Modifier.fillMaxWidth().press(onClick = onClick).glass(20.dp)
+    // Upright: the drink and its taste, then the numbers under them.
+    if (LocalPortrait.current) Column(card.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { who(); ShotTaste(Taste.of(s.taste)) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { figures() }
+    } else Row(
+        card.heightIn(min = 74.dp).padding(start = 12.dp, end = 16.dp, top = 11.dp, bottom = 11.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        who(); figures()
         Box(Modifier.width(132.dp), contentAlignment = Alignment.CenterEnd) { ShotTaste(Taste.of(s.taste)) }
     }
 }
@@ -323,8 +331,9 @@ private fun DriftChart(vm: LuxeViewModel, modifier: Modifier) {
 
     Column(modifier.glass(24.dp).padding(horizontal = 22.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val name = drinkId?.let { MachineFacts.drink(it) }?.let { drinkName(it) } ?: "—"
+        if (LocalPortrait.current) Lab(stringResource(R.string.drift_title, listOfNotNull(bean?.name, name).joinToString(" · ")))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Lab(stringResource(R.string.drift_title, listOfNotNull(bean?.name, name).joinToString(" · ")), Modifier.weight(1f))
+            if (!LocalPortrait.current) Lab(stringResource(R.string.drift_title, listOfNotNull(bean?.name, name).joinToString(" · ")), Modifier.weight(1f))
             Legend(c.acc, stringResource(R.string.drift_used), dashed = false)
             Box(Modifier.width(14.dp))
             Legend(c.mute, stringResource(R.string.drift_rec), dashed = true)

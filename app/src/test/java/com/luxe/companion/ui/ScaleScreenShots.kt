@@ -6,10 +6,6 @@ import android.graphics.Canvas
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -25,29 +21,26 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import com.luxe.companion.BrewSetup
 import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.TimerPhase
 import com.luxe.companion.data.db.BeanEntity
 import com.luxe.companion.data.db.LuxeDatabase
 import com.luxe.companion.data.db.SettingEntity
 import com.luxe.companion.data.db.ShotEntity
-import com.luxe.companion.data.machine.BrewTemp
 import com.luxe.companion.data.machine.MachineFacts
-import com.luxe.companion.data.machine.Strength
-import com.luxe.companion.ui.components.NavRail
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import com.luxe.companion.ui.components.AppFrame
+import com.luxe.companion.ui.components.MenuPill
+import com.luxe.companion.ui.components.Place
 import com.luxe.companion.ui.components.ScaleStage
-import com.luxe.companion.ui.components.Section
-import com.luxe.companion.ui.components.luxeBackground
-import com.luxe.companion.ui.screens.BrewScreen
-import com.luxe.companion.ui.screens.RecipeScreen
+import com.luxe.companion.ui.screens.GuideScreen
+import com.luxe.companion.ui.screens.StartScreen
+import com.luxe.companion.ui.screens.guideSteps
 import com.luxe.companion.ui.screens.SettingsScreen
-import com.luxe.companion.ui.screens.TimerScreen
-import com.luxe.companion.ui.theme.DarkSteel
 import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalMicGranted
 import com.luxe.companion.ui.theme.LuxeTheme
-import com.luxe.companion.ui.theme.NordicLight
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -65,7 +58,7 @@ import java.time.LocalDate
 
 /**
  * The scale on the app's real screens, in Italian, fed the readings a real one would send.
- * Only with -Pshots → app/build/shots/scale_<name>_<theme>.png.
+ * Only with -Pshots → app/build/shots/scale_<name>.png.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -75,7 +68,6 @@ class ScaleScreenShots {
     private val out = System.getProperty("luxe.shots")?.let { File(it) }
 
     private var screen by mutableStateOf("off")
-    private var light by mutableStateOf(false)
 
     private fun settle(ms: Long = 1200) {
         Snapshot.sendApplyNotifications()
@@ -87,7 +79,7 @@ class ScaleScreenShots {
         val view = rule.activity.window.decorView
         val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         rule.runOnUiThread { view.draw(Canvas(bmp)) }
-        File(out, "scale_${name}_${if (light) "light" else "dark"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(out, "scale_$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test fun everyMoment() {
@@ -111,6 +103,7 @@ class ScaleScreenShots {
         val single = MachineFacts.drink("espresso_single")!!
         fun set(name: String, v: Any?, type: Class<*>) =
             LuxeViewModel::class.java.getDeclaredMethod(name, type).apply { isAccessible = true }.invoke(vm, v)
+        val cortado = MachineFacts.drink("cr_cortado")!!
         var clock = 0L
         fun put(from: Double, to: Double, steps: Int, still: Int) = rule.runOnUiThread {
             for (i in 1..steps) hub.read(from + (to - from) * i / steps, false, clock.also { clock += 225 })
@@ -119,23 +112,20 @@ class ScaleScreenShots {
         rule.mainClock.autoAdvance = false
         rule.setContent {
             CompositionLocalProvider(LocalMicGranted provides true, LocalAppLocale provides java.util.Locale.ITALY) {
-                LuxeTheme(light) {
-                    Box(Modifier.size(829.dp, 393.dp).luxeBackground(if (light) NordicLight else DarkSteel)) {
-                        Row {
-                            NavRail(Section.DRINKS, emptyMap()) {}
-                            Box(Modifier.weight(1f).fillMaxHeight().padding(start = 10.dp, top = 16.dp, end = 20.dp, bottom = 16.dp)) {
+                val pages = screen == "settings"
+                LuxeTheme(pages) {
+                    Box(Modifier.fillMaxSize()) {
+                        AppFrame(pages, bleed = !pages, PaddingValues(start = 40.dp), under = pages, menu = { MenuPill(if (pages) Place.SETTINGS else Place.DRINKS, emptyMap(), emptySet(), false) {} }) {
                                 key(screen) {
                                     when (screen) {
-                                        "home" -> com.luxe.companion.ui.screens.MainScreen(vm, {}, {}, {})
-                                        "empty" -> BrewScreen(vm, single, {}, {}, startStep = 1)
-                                        "dose" -> BrewScreen(vm, single, {}, {}, startStep = 2)
-                                        "cup" -> BrewScreen(vm, single, {}, {}, startStep = 6)
-                                        "timer", "timer2" -> vm.setup?.let { TimerScreen(vm, it, {}, {}) }
-                                        "pour" -> RecipeScreen(vm, MachineFacts.drink("cr_cortado")!!, {}, {}, startStep = 4)
+                                        "home" -> StartScreen(vm, {}, {}, {}, {}, {})
+                                        "empty" -> GuideScreen(vm, single, {}, startStep = 0)
+                                        "dose" -> GuideScreen(vm, single, {}, startStep = 1)
+                                        "cup" -> GuideScreen(vm, single, {}, startStep = 5)
+                                        "pour" -> GuideScreen(vm, cortado, {}, startStep = guideSteps(cortado, emptyMap(), "none").steps.indexOfLast { it.weigh != null })
                                         "settings" -> SettingsScreen(vm, {}, {})
                                     }
                                 }
-                            }
                         }
                         ScaleStage(hub) { vm.put(LuxeViewModel.taughtKey(it), "1") }
                     }
@@ -143,8 +133,7 @@ class ScaleScreenShots {
             }
         }
         settle()
-        for (l in listOf(false, true)) {
-            light = l
+        run {
             rule.runOnUiThread { hub.pretend(false); vm.scaleForget(); vm.put("scale.taught.cup", ""); vm.put("scale.taught.glass", ""); vm.resetTimer() }
             screen = "home"; settle(3000)
             rule.runOnUiThread { hub.pretend(true) }
@@ -170,20 +159,19 @@ class ScaleScreenShots {
             put(481.4, 0.0, 2, 3); settle()
             screen = "cup"; settle(); shot("11_teach_cup")
             put(0.0, 214.0, 3, 4); settle(4000); shot("12_cup_row")
-            fun run(under: Boolean) {
+            fun run() {
                 rule.runOnUiThread {
-                    vm.startTimerFor(BrewSetup(single, 13, 12, Strength.TWO, BrewTemp.M))
                     set("setPhase", TimerPhase.RUNNING, TimerPhase::class.java)
                     hub.shotStarted()
                     set("setElapsedS", 25.6, Double::class.javaPrimitiveType!!)
                     set("setFirstDripS", 12.8, java.lang.Double::class.java)
                     set("setMainStartS", 10.4, java.lang.Double::class.java)
                 }
-                screen = if (under) "timer" else "timer2"; settle()
+                settle()
             }
             // Mostly the scale does not fit under the spouts: the cup is weighed after.
             put(214.0, 0.0, 2, 3)
-            run(under = false); shot("13_shot")
+            run(); shot("13_shot")
             rule.runOnUiThread {
                 set("setElapsedS", 33.1, Double::class.javaPrimitiveType!!)
                 hub.shotStopped()
@@ -198,9 +186,9 @@ class ScaleScreenShots {
             // Where it does fit, live.
             rule.runOnUiThread { vm.resetTimer() }
             org.junit.Assert.assertNull("every shot asks for its cup", hub.cup.cupG)
-            screen = "cup"; settle(); org.junit.Assert.assertTrue("asked again", hub.teaching)
+            screen = "home"; settle(); screen = "cup"; settle(); org.junit.Assert.assertTrue("asked again", hub.teaching)
             put(0.0, 214.0, 3, 4); settle(4000)
-            run(under = true)
+            run()
             put(214.0, 235.4, 50, 0); settle(700); shot("13_shot_live")
             put(235.4, 248.2, 20, 5)
             put(248.2, 0.0, 2, 3)
@@ -254,23 +242,15 @@ class ScaleScreenShots {
         rule.mainClock.autoAdvance = false
         var mail by mutableStateOf("")
         rule.setContent {
-            LuxeTheme(light) {
-                Box(Modifier.size(829.dp, 393.dp).luxeBackground(if (light) NordicLight else DarkSteel)) {
-                    Row {
-                        NavRail(Section.DRINKS, emptyMap()) {}
-                        Box(Modifier.weight(1f).fillMaxHeight().padding(start = 10.dp, top = 16.dp, end = 20.dp, bottom = 16.dp)) {
-                            CompositionLocalProvider(LocalAppLocale provides java.util.Locale.ITALY) {
-                                key(light) { com.luxe.companion.ui.screens.ScaleGuide(vm, check, mail) {} }
-                            }
-                        }
-                    }
+            LuxeTheme(true) {
+                AppFrame(satin = true, bleed = false, PaddingValues(start = 40.dp), menu = { MenuPill(Place.SETTINGS, emptyMap(), emptySet(), false) {} }) {
+                    CompositionLocalProvider(LocalAppLocale provides java.util.Locale.ITALY) { com.luxe.companion.ui.screens.ScaleGuide(vm, check, mail) {} }
                 }
             }
         }
         fun ui(block: () -> Unit) = rule.runOnUiThread(block)
         fun weight(tenths: Int) = byteArrayOf(0xac.toByte(), 5, 0, (tenths shr 8).toByte(), tenths.toByte(), 0, 0xca.toByte(), 1)
-        for (l in if (tag.isEmpty()) listOf(false, true) else listOf(false)) {
-            light = l
+        run {
             settle(); shot("30_start$tag")
             ui { check.look() }
             settle(13_000); shot("31_none$tag")
