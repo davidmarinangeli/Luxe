@@ -49,14 +49,14 @@ export function Start({ p, go }: { p: Profile; go: Go }) {
     .filter((d, i, a) => a.findIndex((x) => x.id === d.id) === i).slice(0, dock ? 14 : 5);
   const [id, setId] = useState(row[0]?.id);
   const d = row.find((x) => x.id === id) ?? row[0] ?? drinkById(p.drinks[0])!;
-  const bean = activeBean(), day = bean ? beanDay(bean) : null;
+  const bean = activeBean();
   const kinds = KINDS.filter(([c]) => c === 'menu' || drinksIn(c, p).length);
   const total = kinds.reduce((a, [c]) => a + (c === 'menu' ? menuDrinks(p).length : drinksIn(c, p).length), 0);
   return (
     <main class="home2">
       <BrewScene d={d} dark={useDark()} spot={homeSpot(dock)} />
       <div class="h2-words">
-        <p class="h2-hi"><span>{greeting()}</span>{bean ? <button onClick={() => go({ name: 'beans' })}><Icon name="Bean" size={15} /><span>{day != null ? t('h2_day', bean.name, day) : bean.name}</span></button> : null}<InstallChip where="top" /></p>
+        <p class="h2-hi"><span>{greeting()}</span>{bean ? <button onClick={() => go({ name: 'beans' })}><Icon name="Bean" size={15} /><span>{bean.name}</span></button> : null}<InstallChip where="top" /></p>
         <h1 class="h h2-name swap" key={d.id}>{drinkName(d)}</h1>
         <dl class="h2-facts swap" key={`${d.id}f`}>{facts(d, p).map(([k, v]) => <div><dt>{t(k)}</dt><dd>{v}</dd></div>)}</dl>
         <button class="steel-btn big" onClick={() => go({ name: 'guide', id: d.id })}><Icon name="Play" size={18} />{t('h2_start')}</button>

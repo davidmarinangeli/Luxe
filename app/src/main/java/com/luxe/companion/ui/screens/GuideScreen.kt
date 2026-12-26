@@ -353,9 +353,9 @@ fun GuideScreen(
     val extra: @Composable () -> Unit = {
         if (i == 0) {
             if (d.kind == DrinkKind.RECIPE) MissingBar(vm, d, settings)
-            if (d.kind == DrinkKind.RECIPE) Source(d, guest, onEdit)
         }
         if (gb.canSingle && (i == 0 || s.key == StepKey.BASKET) && !guest) Size2(gb.single) { vm.put(singleKey(d), if (it) "yes" else "no") }
+        if (i == 0 && d.kind == DrinkKind.RECIPE) Source(d, guest, onEdit)
         if (onGrind && base != null) GrindWindow(vm, base, settings, scope, guest)
         if (d.kind == DrinkKind.FILTER && i == FILTER_GRIND && !guest) Smoked(tone) { DoseStepper(settings["filter.dose.${d.id}"]?.toDoubleOrNull()) { vm.put("filter.dose.${d.id}", it) } }
         if (s.key == StepKey.SELECT && base != null && !guest) StrengthPick(vm, base, settings, scope)
@@ -405,22 +405,24 @@ fun GuideScreen(
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 Box(Modifier.fillMaxWidth()) {
                     picture(Modifier.fillMaxWidth().height(236.dp).fadeDown(tone.ground))
-                    Column(Modifier.padding(top = 214.dp, start = 20.dp, end = 20.dp)) { words() }
+                    Column(Modifier.padding(top = 214.dp, start = 16.dp, end = 16.dp)) { words() }
                 }
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) { extra() }
             }
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { foot() }
         } else {
-            picture(Modifier.fillMaxWidth().padding(top = LocalTopPad.current + 60.dp).height(maxOf(398.dp, screen * .6f)).fadeDown(tone.ground))
+            // The picture takes the room the words leave: no empty band on a tall phone, no words on the picture on a short one.
             Column(Modifier.fillMaxSize()) {
                 header()
                 // The intensity stands under the panel's picture, not on the buttons it talks about.
                 val under = s.key == StepKey.SELECT
-                if (under) Spacer(Modifier.weight(1f))
-                Column(Modifier.fillMaxWidth().padding(horizontal = if (under) 20.dp else 14.dp, vertical = 12.dp), horizontalAlignment = if (under) Alignment.Start else Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) { extra() }
-                if (!under) Spacer(Modifier.weight(1f))
-                Column(Modifier.padding(horizontal = 20.dp)) { words() }
-                Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp)) { ear() }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    picture(Modifier.fillMaxSize().fadeDown(tone.ground))
+                    if (!under) Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) { extra() }
+                }
+                if (under) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { extra() }
+                Column(Modifier.padding(horizontal = 16.dp).heightIn(max = screen * .44f).verticalScroll(rememberScrollState())) { words() }
+                Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp)) { ear() }
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { foot() }
             }
         }
@@ -428,14 +430,18 @@ fun GuideScreen(
         header()
         Box(Modifier.weight(1f).fillMaxWidth()) {
             picture(Modifier.fillMaxSize())
-            val side = maxOf(24.dp, LocalSidePad.current + 10.dp)
-            Column(Modifier.width((if (shotOpen) 440.dp else 376.dp) + side).fillMaxHeight().padding(start = side, top = 12.dp, bottom = 14.dp)) {
-                Column(Modifier.weight(1f).width(if (shotOpen) 420.dp else 352.dp).verticalScroll(rememberScrollState())) { words() }
+            val side = maxOf(16.dp, LocalSidePad.current + 8.dp)
+            // What a recipe misses and where it comes from stand under the words: the picture stays whole.
+            val near = i == 0 && d.kind == DrinkKind.RECIPE && !gb.canSingle
+            Column(Modifier.width((if (shotOpen) 436.dp else 368.dp) + side).fillMaxHeight().padding(start = side, top = 12.dp, bottom = 14.dp)) {
+                Column(Modifier.weight(1f).width(if (shotOpen) 420.dp else 352.dp).verticalScroll(rememberScrollState())) {
+                    words()
+                    if (near) Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { extra() }
+                }
                 Box(Modifier.width(352.dp).padding(top = 4.dp, bottom = 8.dp)) { ear() }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { foot() }
             }
-            Column(
-                // The first step's choices stay clear of the portafilter standing at the bottom.
+            if (!near) Column(
                 Modifier.align(if (i == 0 || s.key == StepKey.BASKET) Alignment.TopEnd else Alignment.BottomEnd).padding(horizontal = 18.dp, vertical = 16.dp).widthIn(max = 330.dp),
                 horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp),
             ) { extra() }
@@ -487,7 +493,7 @@ private fun Crumbs(d: Drink, steps: List<GStep>, i: Int, running: Boolean, taste
     Row(
         Modifier.fillMaxWidth().padding(top = LocalTopPad.current).height(if (portrait) 60.dp else 54.dp)
             .drawBehind { drawRect(tone.amber.copy(alpha = .9f), Offset(0f, size.height - 3.dp.toPx()), Size(size.width * part, 3.dp.toPx())) }
-            .padding(start = 12.dp),
+            .padding(start = if (portrait) 16.dp else 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         RoundLeave(onClose, cross = true, enabled = !running, label = stringResource(R.string.g_close))
@@ -820,7 +826,7 @@ private fun TasteStep(vm: LuxeViewModel, d: Drink, onBack: () -> Unit, onLater: 
             ),
         )
         Column(
-            if (portrait) Modifier.align(Alignment.BottomStart).padding(16.dp) else Modifier.align(Alignment.CenterStart).padding(start = maxOf(24.dp, LocalSidePad.current + 10.dp)).width(452.dp),
+            if (portrait) Modifier.align(Alignment.BottomStart).padding(16.dp) else Modifier.align(Alignment.CenterStart).padding(start = maxOf(16.dp, LocalSidePad.current + 8.dp)).width(452.dp),
         ) {
             H(stringResource(R.string.coach_ask_short), 27.sp, color = tone.ink, shadow = tone.shade)
             Txt(fact, Modifier.padding(top = 4.dp, bottom = 12.dp), size = 14.5.sp, color = tone.mute)

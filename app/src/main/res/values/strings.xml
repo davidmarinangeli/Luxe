@@ -1512,6 +1512,7 @@
     <string name="g_s_froth">Froth</string>
     <string name="g_s_pour">Pour</string>
     <string name="g_s_finish">Finish</string>
+    <string name="g_s_stir">Stir</string>
     <string name="g_s_glass">Glass</string>
     <string name="g_s_cup">Cup</string>
     <string name="g_s_size">Size</string>

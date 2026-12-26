@@ -400,7 +400,6 @@ fun UnlockScreen(vm: LuxeViewModel, onBack: () -> Unit, onInventory: () -> Unit)
     Column(Modifier.fillMaxSize().padding(bottom = if (portrait) LocalMenuPad.current else 0.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
             BackButton(onBack)
-            Spacer(Modifier.width(12.dp))
             H(stringResource(R.string.unlock_title), 26.sp, maxLines = 1)
             Spacer(Modifier.width(14.dp))
             if (!portrait) Txt(stringResource(R.string.unlock_sub), Modifier.weight(1f), size = 14.sp, color = c.mute, maxLines = 1, minSize = 12.sp)
@@ -471,7 +470,6 @@ fun InventoryScreen(vm: LuxeViewModel, onBack: () -> Unit, onBeans: () -> Unit) 
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
                 BackButton(onBack)
-                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     H(stringResource(R.string.inv_title), if (portrait) 24.sp else 22.sp, maxLines = 1)
                     Txt(stringResource(R.string.inv_sub), size = 14.sp, lineHeight = 16.sp, color = c.mute, maxLines = 2)
@@ -521,7 +519,7 @@ private fun TickChip(label: String, note: String?, on: Boolean, onTap: () -> Uni
     val shape = RoundedCornerShape(20.dp)
     Row(
         Modifier
-            .height(if (note != null) 48.dp else 40.dp)
+            .heightIn(min = if (note != null) 48.dp else 44.dp)
             .clip(shape)
             .combinedClickable(remember { MutableInteractionSource() }, null, onLongClick = onLong, onClick = onTap)
             .then(if (on) Modifier.background(c.inv) else Modifier.border(1.dp, c.line, shape))
@@ -534,7 +532,7 @@ private fun TickChip(label: String, note: String?, on: Boolean, onTap: () -> Uni
             contentAlignment = Alignment.Center,
         ) { if (on) LuxeIcon(Icons.Check, 16.dp, c.onFill) }
         Column {
-            Txt(label, size = 15.sp, weight = FontWeight.SemiBold, color = if (on) c.onInv else c.soft, maxLines = 1, minSize = 12.sp)
+            Txt(label, size = 15.sp, lineHeight = 17.sp, weight = FontWeight.SemiBold, color = if (on) c.onInv else c.soft, maxLines = 2, minSize = 12.sp)
             if (note != null) Txt(note, size = 12.sp, color = if (on) c.onInv.copy(alpha = .7f) else c.mute, maxLines = 1)
         }
     }
@@ -579,6 +577,8 @@ private fun NoteEditor(title: String, start: String, onSave: (String) -> Unit, o
     }
 }
 
-/** Round glass "back" button at the start of a sub-screen's header. */
+/** The way back at the start of a page's header: in the header when upright, in the frame's corner when lying (where every page has it). */
 @Composable
-internal fun BackButton(onBack: () -> Unit) = RoundLeave(onBack)
+internal fun BackButton(onBack: () -> Unit) {
+    if (LocalPortrait.current) RoundLeave(onBack, Modifier.padding(end = 12.dp)) else com.luxe.companion.ui.components.Leave(onBack = onBack)
+}

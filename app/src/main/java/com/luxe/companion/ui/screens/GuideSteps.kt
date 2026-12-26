@@ -74,7 +74,7 @@ private val SHORT = listOf(
     "_tamp$" to R.string.step_short_tamp, "^gs_wand_purge$" to R.string.g_s_ready, "^gs_wand_heat$|_temp$" to R.string.g_s_heat, "_clean$" to R.string.g_s_clean,
     "^gs_hw_go$" to R.string.h2_start, "^gs_froth_type$" to R.string.fact_milk, "^gs_froth_go$|^rs_froth$|stretch|_shake$" to R.string.g_s_froth, "jug" to R.string.rc_tag_jug,
     "coldbrew$|filter_classic$|filter_brew$|_brew$" to R.string.step_short_brew, "^gs_ice$" to R.string.g_s_ice, "pour$|strain$|tray$" to R.string.g_s_pour,
-    "milk$" to R.string.fact_milk, "top$|foam$|finish$|_mix$|_stir$" to R.string.g_s_finish, "_cup$|_tea$" to R.string.g_s_cup,
+    "milk$" to R.string.fact_milk, "_mix$|_stir$" to R.string.g_s_stir, "top$|foam$|finish$" to R.string.g_s_finish, "_cup$|_tea$" to R.string.g_s_cup,
     "glass$|paste$|sugar$|vanilla$|shaker$" to R.string.g_s_glass,
 ).map { (r, s) -> Regex(r) to s }
 

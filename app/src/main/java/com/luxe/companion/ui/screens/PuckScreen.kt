@@ -157,7 +157,7 @@ fun PuckScreen(vm: LuxeViewModel, afterShot: Boolean, forShot: Long? = null, onC
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         /* ----- header: back + title; the no-key snackbar on the right ----- */
         Box(Modifier.fillMaxWidth().height(52.dp)) {
-            Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
                 BackButton(onContinue)
                 H(stringResource(if (afterShot) R.string.pk_after_brew else R.string.pk_before_brew), 24.sp, maxLines = 1, minSize = 18.sp)
             }

@@ -174,7 +174,15 @@ fun CoachScreen(
     // Two steps: the question alone, then the evaluation slides in. A shot already rated opens on the evaluation.
     var evaluated by rememberSaveable(shotId) { mutableStateOf(picked != null || shot.taste != null) }
     var details by rememberSaveable(shotId) { mutableStateOf(startDetails) }
-    Leave { if (details) details = false else onBack() }
+    // Upright, which shot this is stands beside the way back.
+    val head: @Composable () -> Unit = {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Txt(label, Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, color = LocalLuxe.current.soft, lineHeight = 18.sp, maxLines = 2, minSize = 11.sp)
+            taste?.let { ShotTaste(it) }
+            LinkAction(stringResource(R.string.coach_change), arrow = false, onClick = { evaluated = false })
+        }
+    }
+    Leave(head.takeIf { evaluated && !details }) { if (details) details = false else onBack() }
     var armed by remember(shotId) { mutableStateOf<String?>(null) }
     LaunchedEffect(armed) {
         if (armed != null) {
@@ -264,7 +272,7 @@ private fun Verdict(
             if (portrait) box else box.then(if (left.canScrollForward) Modifier.fadeBottom(.88f) else Modifier).verticalScroll(left),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(Modifier.rise(t, 0), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!portrait) Row(Modifier.rise(t, 0), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Txt(label, Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, color = c.soft, lineHeight = 18.sp, maxLines = 2, minSize = 11.sp)
                 taste?.let { ShotTaste(it) }
                 LinkAction(stringResource(R.string.coach_change), arrow = false, onClick = onChange)

@@ -249,7 +249,7 @@ fun SupportScreen(
         // On snow the button keeps its dark core in both themes.
         val cutout = WindowInsets.displayCutout.asPaddingValues().calculateStartPadding(LayoutDirection.Ltr)
         val left = maxOf(64.dp, cutout + 24.dp)
-        Box(Modifier.offset(maxOf(20.dp, cutout + 8.dp), if (portrait) LocalTopPad.current + 16.dp else 20.dp)) { BackButton(onBack) }
+        Box(Modifier.offset(if (portrait) 16.dp else maxOf(10.dp, cutout + 8.dp), if (portrait) LocalTopPad.current + 14.dp else 20.dp)) { com.luxe.companion.ui.components.RoundLeave(onBack) }
         Box(
             (if (portrait) Modifier.offset(24.dp, place.wordsTop.dp).size(w - 48.dp, 190.dp)
             else Modifier.padding(start = left).size(minOf(w * .47f, 430.dp), (place.horizon - h.value * .09f).dp).padding(top = 72.dp))

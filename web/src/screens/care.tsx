@@ -148,11 +148,11 @@ function CareHelp({ p, topic, go }: { p: Profile; topic: CareTopic; go: Go }) {
   const code = p.code;
   return (
     <main class="page care-help">
+      <div class="title-row"><BackButton onClick={close} /><h1 class="h title">{title}</h1>
+        {topic !== 'menu' ? <LinkAction label={t('care_buy')} onClick={() => window.open(gearUrl(p.code.toLowerCase()), '_blank', 'noopener')} /> : null}</div>
       <div class="care-help-body">
         <section class="glass card help-steps">
           <Lab>{t('care_help_from', code)}</Lab>
-          <div class="title-row"><BackButton onClick={close} /><h1 class="h title">{title}</h1>
-            {topic !== 'menu' ? <LinkAction label={t('care_buy')} onClick={() => window.open(gearUrl(p.code.toLowerCase()), '_blank', 'noopener')} /> : null}</div>
           <div class="steps-scroll">
             {steps.map((s, i) => <div class="machine-step big"><NumberDisc n={i + 1} /><span>{s}</span></div>)}
           </div>

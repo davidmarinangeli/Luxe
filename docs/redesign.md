@@ -55,3 +55,21 @@ Every screen and state was looked at on the dock and on a phone. Rules that came
 - One way back at a time on a screen; inside a guide or an editor it is the same round arrow.
 - Nothing stands over the button it talks about: on a phone the intensity sits under the panel's picture.
 - Titles and counts are in the text colour. Amber stays for "touch this" and "listening".
+
+## The grid, 2026-12-26
+
+Second round of the audit (owner: "alignment, maximization of the space, respect of paddings, different phones with and without notch").
+Measured on the web: 38 screens on 14 devices. Every page now follows these rules; a page never writes its own margin.
+
+- **One side margin, 16.** Web: `--m`, with the notch and the rounded corners in `--ml` / `--mr` (`look.css`, "The grid"). Android: `PAGE`
+  in `Look.kt`. On an upright tablet the web's `--m` grows, so the page stays 640 wide in the middle.
+- **One way back, one place.** Upright: top left, with the page's title (or an editor's steps) beside it: `Leave(beside = …)` on Android.
+  Lying down: the corner beside the content, on Android at x = 10 because the camera is lower down.
+- **The guide's picture takes the room the words leave.** No fixed height: no empty band on a tall phone, no words on the picture on a short one.
+- **What floats has a ground.** The menu and the actions that stay in reach fade out what scrolls under them (`--fade`).
+- **Names wrap, they are not cut.** Two lines before an ellipsis.
+- **44 is the smallest thing to tap** on a phone.
+- **Two steps of one drink never share a name** ("Finish, Finish" became "Stir, Finish").
+
+Check it: `AllScreensShots` draws every screen on six Android screens (`dock`, `turned`, `wide`, `phone`, `short`, `tall`):
+`./gradlew testDebugUnitTest -Pshots -Pscreens=… --tests '*ShortShots*'`.

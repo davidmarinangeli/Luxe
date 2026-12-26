@@ -275,3 +275,73 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
 .h2-hi button { font-size: 13.5px; } .editor-head .ghost-btn, .log-row .rate { white-space: nowrap; }
 .guide2.hand .g2-extra.under .g2-strength { flex-flow: row wrap; align-items: center; }
 @container (min-width: 640px) and (orientation: landscape) { .h2-hi { width: 380px; } .editor-head .ghost-btn { padding: 0 14px; } }
+
+/* ---------- The grid (2026-12-26): one margin on every page, on every phone ----------
+   --m is the only side margin. --ml / --mr add the notch and the rounded corners, so a page never writes its own.
+   A page beside the menu starts --m after it. Anything that stays at the bottom has a ground of its own (--fade). */
+.box { --m: 16px; --ml: calc(var(--m) + var(--sa-l)); --mr: calc(var(--m) + var(--sa-r)); --fade: var(--g-rgb); }
+.graphite .box { --fade: 24 27 29; } .steelpage .box { --fade: 210 214 216; }
+.h2-words, .h2-more, .g2-card, .shot2, .g2-ear { padding-left: var(--m); padding-right: var(--m); }
+.h2-row { padding-left: var(--m); padding-right: var(--m); scroll-padding: 0 var(--m); }
+.g2-top { padding-left: var(--ml); } .g2-who { padding-right: var(--mr); }
+.leave { position: absolute; z-index: 8; left: var(--ml); top: calc(8px + var(--sa-t)); } .app.left .leave { left: var(--ml); }
+.tastes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.card-head .round-ic { width: 44px; height: 44px; margin: -4px -6px -4px 0; }
+.cr-fold { position: relative; } .cr-fold::after { content: ''; position: absolute; inset: -6px 0; }
+.sum-row { min-height: 56px; padding-top: 8px; padding-bottom: 8px; } .sum-row b { white-space: normal; overflow: visible; line-height: 1.25; }
+.care-help { gap: 12px; } .care-help .title-row .title { font-size: 24px; } .care-help .title-row .link-action { white-space: nowrap; }
+
+@media not ((min-width: 640px) and (orientation: landscape)) {
+  .menu-row { min-height: 44px; }
+  /* The menu floats: what scrolls under it fades out instead of showing around it. */
+  .app:has(> .nav2)::after { content: ''; position: fixed; z-index: 29; left: 0; right: 0; bottom: 0; height: calc(92px + var(--sa-b)); pointer-events: none; background: linear-gradient(rgb(var(--fade) / 0), rgb(var(--fade) / .94) 46%, rgb(var(--fade))); }
+  /* The same under an action that stays in reach. */
+  .page.mine:not(.summary) :is(.backnext, .mine-actions), .pk-actions { isolation: isolate; }
+  .page.mine:not(.summary) :is(.backnext, .mine-actions)::before, .pk-actions::before { content: ''; position: absolute; z-index: -1; inset: -26px calc(var(--m) * -1) calc(-13px - var(--sa-b)); pointer-events: none; background: linear-gradient(rgb(var(--fade) / 0), rgb(var(--fade) / .96) 34%); }
+  .pk-actions::before { border-radius: 0 0 22px 22px; }
+  /* A drink being made: its steps share the row of the way back. */
+  .app.left:has(> .page.mine:not(.summary):not(.import)) { padding-top: 0 !important; }
+  .page.mine:not(.summary):not(.import) { padding-top: calc(8px + var(--sa-t)); } .page.mine:not(.summary):not(.import) .mine-head { height: 44px; margin: 0 calc(var(--m) * -1) 0 56px; } .mine-pills { padding-right: var(--m); }
+  .app.left > .page { padding-top: 6px; } .app.left > .page.mine:not(.summary):not(.import) { padding-top: calc(8px + var(--sa-t)); }
+  /* The title of an editor stands beside the way back, like on every other page. */
+  .beans-edit .ed-title { position: fixed; z-index: 7; left: 76px; right: var(--m); top: calc(8px + var(--sa-t)); height: 44px; display: flex; align-items: center; font-size: 24px; }
+  /* The picture of a step takes exactly the room the words leave: no empty band on a tall phone, nothing covered on a small one. */
+  .guide2.hand:not(:has(.shot2)):not(:has(.taste2)) .g2-pic { order: 1; position: relative; inset: auto; top: auto; height: auto; flex: 1 1 0; min-height: 0; margin-bottom: -26px; mask-image: linear-gradient(180deg, #000 86%, transparent); }
+  .guide2.hand .g2-extra.under { order: 2; margin-top: 0; padding-left: var(--m); padding-right: var(--m); } .guide2.hand .g2-card { order: 3 !important; margin-top: 0; } .guide2.hand .g2-ear { order: 4 !important; } .guide2.hand .g2-foot { order: 5 !important; }
+  .g2-beats button { min-height: 44px; } .g2-back { width: 52px; height: 52px; }
+}
+@container (min-width: 640px) and (orientation: landscape) {
+  .box .app { padding: 0 0 0 calc(60px + var(--sa-l)); } .box .app.left { padding-left: calc(60px + var(--sa-l)) !important; }
+  .box .app > .page, .steelpage .page { padding-left: var(--m) !important; padding-right: var(--mr) !important; }
+  .box .app.bare:not(.left) > .page { padding-left: var(--ml) !important; } .box .app.left > .page { padding-left: 12px !important; }
+  .beans-seg { padding-left: var(--m); padding-right: var(--mr); }
+  .h2-words { padding-left: var(--m); } .h2-row { padding-left: var(--m); padding-right: calc(118px + var(--sa-r)); mask-image: linear-gradient(90deg, #000 calc(100% - 132px - var(--sa-r)), transparent calc(100% - 106px - var(--sa-r))); } .h2-all { right: var(--mr); }
+  .g2-card { padding-left: var(--ml); padding-right: 0; width: calc(368px + var(--sa-l)); } .g2-foot { left: var(--ml); bottom: max(14px, var(--sa-b)); } .g2-ear { left: var(--ml); padding: 0; }
+  .shot2 { padding-left: var(--ml); width: calc(412px + var(--sa-l)); } .t2-words { padding-left: var(--ml); width: calc(444px + var(--sa-l)); } .g2-extra { right: var(--mr); }
+  .tastes { max-width: 760px; }
+}
+@container (max-width: 345px) { .taste-card .head { font-size: 17px; } .taste-card { padding-left: 4px; padding-right: 4px; } }
+.g2-who { max-width: calc(200px + var(--sa-r)); } .care-title .tag { white-space: nowrap; }
+/* Beans | Shots already names the page: its title gives its row to the log. */
+.page.log .log-top h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@container (min-width: 640px) and (orientation: landscape) { .beans-seg + .page.log { padding-top: 0 !important; margin-top: -48px; } .page.log .log-top { padding-left: 190px; height: 46px; } .sum-row { min-height: 48px; } .page.mine.summary .mine-actions { padding-bottom: 0; } }
+@media not ((min-width: 640px) and (orientation: landscape)) { .page.mine.summary .mine-actions { flex-wrap: wrap; } .page.mine.summary .mine-actions .cta-ring { flex: 1 0 100%; } }
+@container (max-width: 345px) { .g2-more { gap: 0 14px; } .g2-more button { font-size: 13.5px; } .log-row .cup-art { display: none; } .care-card { padding-left: 14px; padding-right: 10px; gap: 6px; } }
+.tick-chip { height: auto; min-height: 44px; border-radius: 22px; } .tick-text b { white-space: normal; line-height: 1.15; }
+@container (min-width: 640px) and (orientation: landscape) {
+  /* What a recipe misses and where it comes from: above the parts, not on them. */
+  .g2-extra:has(.missing-bar, .g2-src) { top: 66px; bottom: auto; }
+}
+/* A tablet upright: the page keeps a readable width in the middle, its margins grow. */
+@media (min-width: 700px) and (orientation: portrait) {
+  .box { --m: max(16px, calc((100vw - 640px) / 2)); }
+  .box .app > .page, .steelpage .page, .beans-seg { padding-left: var(--m) !important; padding-right: var(--m) !important; } .g2-foot { padding-left: var(--m); padding-right: var(--m); }
+  .h2-go, .g2-foot .cta-ring { max-width: 420px; }
+}
+/* A computer or a tablet lying down: cards keep the height of their words, rows of drinks add up instead of stretching. */
+@media (min-width: 1000px) and (min-height: 600px) and (orientation: landscape) {
+  .care-card { flex: none; min-height: 104px; } .care-body { align-items: flex-start; }
+  .menu-cells { grid-template-rows: repeat(3, minmax(0, 104px)); } .menu-row { min-height: 38px; }
+  .mine-glass { width: 300px; } .mine-actions .cta-ring, .backnext .cta-ring { max-width: 420px; }
+}
+.inventory .sub-title .caption { white-space: normal; line-height: 1.2; }

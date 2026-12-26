@@ -87,7 +87,7 @@ internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, ma
     val c = LocalLuxe.current
     val ctx = LocalContext.current
     BackHandler(onBack = onDone)
-    Leave(onDone)
+    Leave(onBack = onDone)
     DisposableEffect(Unit) { onDispose { check.leave() } }
 
     var problem by remember { mutableStateOf<Int?>(null) }

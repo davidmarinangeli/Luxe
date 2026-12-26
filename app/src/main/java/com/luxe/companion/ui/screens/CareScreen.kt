@@ -330,7 +330,6 @@ private fun ColumnScope.LoggedCard(vm: LuxeViewModel, s: Map<String, String>, ke
  */
 @Composable
 private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, startBuy: Boolean = false, onClose: () -> Unit) {
-    Leave(onClose)
     val c = LocalLuxe.current
     val ctx = LocalContext.current
     val locale = LocalAppLocale.current
@@ -374,6 +373,7 @@ private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, s
     val gear = Gear.url(profile.model.id, locale.language)
     var buyQr by rememberSaveable { mutableStateOf(startBuy) }
     val portrait = LocalPortrait.current
+    Leave({ H(title, 24.sp, maxLines = 1, minSize = 16.sp) }, onClose)
     val steps0: @Composable (Modifier) -> Unit = { box ->
         Column(
             box.glass(24.dp).padding(start = 22.dp, end = 18.dp, top = 16.dp, bottom = 14.dp),
@@ -382,7 +382,7 @@ private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, s
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Lab(stringResource(R.string.care_help_from, profile.code))
-                    H(title, 26.sp, maxLines = if (portrait) 2 else 1)
+                    if (!portrait) H(title, 26.sp, maxLines = 1)
                 }
                 if (key != null) LinkAction(stringResource(R.string.care_buy)) {
                     buyQr = !buyQr && (Kiosk.isOwner(ctx) || !Support.openInBrowser(ctx, gear))

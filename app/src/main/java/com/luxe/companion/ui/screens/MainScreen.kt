@@ -134,7 +134,7 @@ fun MainScreen(
         val more = cats.canScrollForward
         // The way back to the counter is a round back button beside the chips, not a chip (owner, 2026-12-16: it read
         // like one more kind of drink).
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         BackButton(onBack)
         LazyRow(
             Modifier.weight(1f).height(52.dp)

@@ -59,7 +59,7 @@ export function Inventory({ go }: { go: Go }) {
           <FreshRing fraction={day == null ? 0 : day / BEAN_OK_DAYS} size={30} stale={day != null && day > BEAN_OK_DAYS} />
           <span class="hopper-text">
             <span class="lab">{t('inv_bean')}</span>
-            <b>{[b?.name ?? t('bean_none'), day != null ? t('bean_day_of', day, BEAN_OK_DAYS) : null].filter(Boolean).join(' · ')}</b>
+            <b>{b?.name ?? t('bean_none')}</b>
           </span>
           <Icon name="Arrow" size={16} />
         </button>

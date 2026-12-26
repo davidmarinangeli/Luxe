@@ -93,12 +93,41 @@ class PhoneShots : AllScreensShots() {
     @Test fun phone() = everyScreen(portrait = true)
 }
 
+/** The grid on other screens (2026-12-26): a short phone without a notch, a tall one with a camera hole, a short wide one, a notch at the right. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [29], qualifiers = "w393dp-h699dp-port-xhdpi")
+class ShortShots : AllScreensShots() {
+    @Test fun short() = everyScreen(portrait = true, "short", PaddingValues())
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [29], qualifiers = "w393dp-h875dp-port-xhdpi")
+class TallShots : AllScreensShots() {
+    @Test fun tall() = everyScreen(portrait = true, "tall", PaddingValues(top = 36.dp))
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [29], qualifiers = "w829dp-h466dp-land-xhdpi")
+class WideShots : AllScreensShots() {
+    @Test fun wide() = everyScreen(portrait = false, "wide", PaddingValues())
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [29], qualifiers = "w829dp-h393dp-land-xhdpi")
+class TurnedShots : AllScreensShots() {
+    @Test fun turned() = everyScreen(portrait = false, "turned", PaddingValues(end = 32.dp))
+}
+
 abstract class AllScreensShots {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val out = System.getProperty("luxe.shots")?.let { File(it) }
 
-    protected fun everyScreen(portrait: Boolean) {
+    protected fun everyScreen(portrait: Boolean, device: String = if (portrait) "phone" else "dock", cut: PaddingValues = if (portrait) PaddingValues(top = 28.dp) else PaddingValues(start = 32.dp)) {
         assumeTrue(out != null)
         System.getProperty("luxe.lang")?.let { org.robolectric.RuntimeEnvironment.setQualifiers("+$it") }
         out!!.mkdirs()
@@ -201,7 +230,7 @@ abstract class AllScreensShots {
                     if (screen == "shelf") LuxeTheme(false) { ShelfScreen(vm) }
                     else AppFrame(
                         satin, bleed = guide || base == "start" || base.startsWith("support"),
-                        cutout = if (portrait) PaddingValues(top = 28.dp) else PaddingValues(start = if (base.startsWith("support")) 0.dp else 32.dp),
+                        cutout = if (!portrait && base.startsWith("support")) PaddingValues() else cut,
                         onBack = leaving.back,
                         menu = if (bare || guide || leaving.back != null || place == Place.DRINKS && !base.startsWith("start") && base != "link_home") null else ({ split -> MenuPill(place, labels, setOf(Place.CARE), small = base == "start_scrolled", split) {} }),
                     ) {
@@ -314,7 +343,7 @@ abstract class AllScreensShots {
             val view = rule.activity.window.decorView
             val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
             rule.runOnUiThread { view.draw(Canvas(bmp)) }
-            File(out, "${if (portrait) "phone" else "dock"}_$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            File(out, "${device}_$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
         val screens = listOf(
             "start", "start_scrolled", "find_cold", "menu", "menu_all", "menu_end", "unlock", "inventory",

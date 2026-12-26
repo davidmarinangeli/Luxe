@@ -155,7 +155,7 @@ fun MyDrinkScreen(
         vm.saveMyDrink(clean)
         onSaved(clean.id)
     }
-    Leave { if (saved && page >= 0) page = -1 else onCancel() }
+    Leave({ if (page >= 0) Steps(MyPage.entries[page]) { page = it.ordinal } else Lab(stringResource(R.string.my_eyebrow_edit)) }) { if (saved && page >= 0) page = -1 else onCancel() }
     BackHandler(enabled = page > 0 || (page == 0 && saved)) { page = if (saved) -1 else page - 1 }
 
     var sharing by rememberSaveable { mutableStateOf(false) }
@@ -199,7 +199,7 @@ private fun Summary(
     val portrait = LocalPortrait.current
     Sides(leftWidth = 270.dp, gap = if (portrait) 12.dp else 16.dp, left = { box ->
         GlassPanel(d, null, if (portrait) box.height(270.dp) else box) {
-            Lab(stringResource(R.string.my_eyebrow_edit))
+            if (!portrait) Lab(stringResource(R.string.my_eyebrow_edit))
             H(d.name.ifBlank { stringResource(R.string.my_name_placeholder) }, 24.sp, maxLines = 2, minSize = 18.sp)
         }
     }, right = { box ->
@@ -301,13 +301,30 @@ private fun SummaryRow(dot: Color?, page: MyPage, value: String, onPage: (MyPage
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(14.dp).clip(CircleShape).background(dot ?: Color.Transparent).border(1.5.dp, if (dot == null) c.edge else Color.Transparent, CircleShape))
-        Lab(stringResource(page.res), Modifier.width(if (LocalPortrait.current) 92.dp else 116.dp))
-        H(value, 17.sp, Modifier.weight(1f), maxLines = 1, minSize = 13.sp)
+        Lab(stringResource(page.res), Modifier.width(if (LocalPortrait.current) 98.dp else 116.dp))
+        H(value, if (LocalPortrait.current) 16.sp else 17.sp, Modifier.weight(1f), maxLines = 2, minSize = 13.sp)
         Txt("›", size = 22.sp, color = c.mute)
     }
 }
 
 /* ------------------------------------------------------------------ the frame of a layer screen */
+
+/** The steps: tap any to jump there; done ones are ticked. Upright they stand beside the way back. */
+@Composable
+private fun Steps(page: MyPage, onPage: (MyPage) -> Unit) {
+    val portrait = LocalPortrait.current
+    Row(
+        Modifier.fillMaxWidth().height(44.dp).then(if (portrait) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        MyPage.entries.forEach { p ->
+            // Upright the open step stays in view.
+            val into = remember { BringIntoViewRequester() }
+            if (p == page) LaunchedEffect(page) { into.bringIntoView() }
+            Pill(stringResource(p.res), modifier = Modifier.bringIntoViewRequester(into), on = p == page, icon = if (p.ordinal < page.ordinal) Icons.Check else null) { onPage(p) }
+        }
+    }
+}
 
 @Composable
 private fun LayerPage(
@@ -321,20 +338,7 @@ private fun LayerPage(
 ) {
     val portrait = LocalPortrait.current
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        // The steps: tap any to jump there; done ones are ticked.
-        Row(
-            Modifier.fillMaxWidth().height(44.dp).then(if (portrait) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            if (!portrait) Spacer(Modifier.weight(1f))
-            MyPage.entries.forEach { p ->
-                // Upright the open step stays in view.
-                val into = remember { BringIntoViewRequester() }
-                if (p == page) LaunchedEffect(Unit) { into.bringIntoView() }
-                Pill(stringResource(p.res), modifier = Modifier.bringIntoViewRequester(into), on = p == page, icon = if (p.ordinal < page.ordinal) Icons.Check else null) { onPage(p) }
-            }
-            if (!portrait) Spacer(Modifier.weight(1f))
-        }
+        if (!portrait) Steps(page, onPage)
         val actions: @Composable () -> Unit = {
                 if (page == MyPage.NAME) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {

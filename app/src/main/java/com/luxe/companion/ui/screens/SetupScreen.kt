@@ -178,7 +178,7 @@ fun SetupScreen(vm: LuxeViewModel, onExit: () -> Unit, onAddBean: () -> Unit) {
 fun SetupScreen(
     settings: Map<String, String>, put: (String, String) -> Unit, onExit: () -> Unit, onAddBean: () -> Unit, startAt: Int = 0,
 ) {
-    Leave(onExit)
+    Leave(onBack = onExit)
     val c = LocalLuxe.current
     var step by rememberSaveable { mutableIntStateOf(startAt) }
     val hd = settings[CareKeys.HD]?.toIntOrNull()

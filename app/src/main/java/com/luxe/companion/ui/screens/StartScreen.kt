@@ -130,7 +130,7 @@ fun StartScreen(
                     horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically,
                 ) {
                     LuxeIcon(Icons.Bean, 15.dp, tone.ink)
-                    Txt(if (day != null) stringResource(R.string.h2_day, b.name, day) else b.name, size = 14.sp, weight = FontWeight.SemiBold, color = tone.ink, maxLines = 1, minSize = 11.sp)
+                    Txt(b.name, size = 14.sp, weight = FontWeight.SemiBold, color = tone.ink, maxLines = 1, minSize = 11.sp)
                 }
             }
         }
@@ -170,7 +170,7 @@ fun StartScreen(
     }
 
     if (!portrait) {
-        val side = LocalSidePad.current + 14.dp
+        val side = LocalSidePad.current + 8.dp
         Box(Modifier.fillMaxSize().background(tone.ground)) {
             BrewScene(d, Spots.home(false), Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to tone.ground.copy(alpha = .94f), .08f to tone.ground.copy(alpha = .94f), .34f to tone.ground.copy(alpha = .62f), .52f to Color.Transparent)))
@@ -189,10 +189,10 @@ fun StartScreen(
             BrewScene(d, Spots.home(true), Modifier.fillMaxWidth().height(high))
             Box(Modifier.fillMaxWidth().height(high).background(Brush.verticalGradient(0f to tone.ground.copy(alpha = .92f), .05f to tone.ground.copy(alpha = .88f), .15f to Color.Transparent, .4f to Color.Transparent, .68f to tone.ground, 1f to tone.ground)))
             Column(Modifier.padding(top = LocalTopPad.current + 14.dp)) {
-                Column(Modifier.padding(horizontal = 20.dp)) { hello(); Spacer(Modifier.height(252.dp)); drink() }
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { picks() }
-                H(stringResource(R.string.h2_find), 20.sp, Modifier.padding(start = 20.dp, top = 16.dp, bottom = 12.dp), color = tone.ink)
-                Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.padding(horizontal = 16.dp)) { hello(); Spacer(Modifier.height(252.dp)); drink() }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { picks() }
+                H(stringResource(R.string.h2_find), 20.sp, Modifier.padding(start = 16.dp, top = 16.dp, bottom = 12.dp), color = tone.ink)
+                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     (kinds.map { k -> k as Triple<Category?, List<String>, Int>? } + listOf(null)).chunked(2).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             pair.forEach { k -> if (k != null) KindTile(k.first, k.second.filter { p.supports(MachineFacts.drink(it)!!) }, k.third, news && k.first == null, Modifier.weight(1f)) { onFind(k.first) } else OwnTile(Modifier.weight(1f), onNewDrink) }

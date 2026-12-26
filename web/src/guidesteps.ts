@@ -31,7 +31,7 @@ const SHORT: [RegExp, string][] = [
   [/^gs_wand_purge$/, 'g_s_ready'], [/^gs_wand_heat$|_temp$/, 'g_s_heat'], [/_clean$/, 'g_s_clean'], [/^gs_hw_go$/, 'h2_start'],
   [/^gs_froth_type$/, 'fact_milk'], [/^gs_froth_go$|^rs_froth$|stretch|_shake$/, 'g_s_froth'], [/jug/, 'rc_tag_jug'],
   [/coldbrew$|filter_classic$|filter_brew$|_brew$/, 'step_short_brew'], [/^gs_ice$/, 'g_s_ice'], [/pour$|strain$|tray$/, 'g_s_pour'],
-  [/milk$/, 'fact_milk'], [/top$|foam$|finish$|_mix$|_stir$/, 'g_s_finish'], [/_cup$|_tea$/, 'g_s_cup'], [/glass$|paste$|sugar$|vanilla$|shaker$/, 'g_s_glass'],
+  [/milk$/, 'fact_milk'], [/_mix$|_stir$/, 'g_s_stir'], [/top$|foam$|finish$/, 'g_s_finish'], [/_cup$|_tea$/, 'g_s_cup'], [/glass$|paste$|sugar$|vanilla$|shaker$/, 'g_s_glass'],
 ];
 const shortOf = (k = '') => (k === 'gs_hw_temp' ? 'g_s_temp' : k === 'cs_shk_shake' || k === 'cs_em_shake' ? 'g_s_finish' : SHORT.find(([r]) => r.test(k))?.[1]);
 

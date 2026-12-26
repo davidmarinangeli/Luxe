@@ -383,19 +383,28 @@ fun BeansSeg(shots: Boolean, coffee: String, shotsLabel: String, onCoffee: () ->
 /* ---------- The page and its menu ---------- */
 
 /** A page of its own inside a place of the menu (an editor, a job of Care): it hides the menu and shows the way back. */
-class Leaving { var back by mutableStateOf<(() -> Unit)?>(null) }
+class Leaving {
+    var back by mutableStateOf<(() -> Unit)?>(null)
+    var beside by mutableStateOf<(@Composable () -> Unit)?>(null)
+}
 
 val LocalLeaving = staticCompositionLocalOf<Leaving?> { null }
 
-/** While this is on screen the page has the room to itself: no menu, one round button that does [onBack]. */
+/**
+ * While this is on screen the page has the room to itself: no menu, one round button that does [onBack]. Upright that button has a
+ * row of its own, so the page puts its title (or its steps) there: [beside].
+ */
 @Composable
-fun Leave(onBack: () -> Unit) {
+fun Leave(beside: (@Composable () -> Unit)? = null, onBack: () -> Unit) {
     val to = LocalLeaving.current ?: return
     val now by rememberUpdatedState(onBack)
-    androidx.compose.runtime.DisposableEffect(to) {
+    val near by rememberUpdatedState(beside)
+    val has = beside != null
+    androidx.compose.runtime.DisposableEffect(to, has) {
         val mine = { now() }
         to.back = mine
-        onDispose { if (to.back === mine) to.back = null }
+        to.beside = if (has) ({ near?.invoke() }) else null
+        onDispose { if (to.back === mine) { to.back = null; to.beside = null } }
     }
 }
 
@@ -428,24 +437,40 @@ fun AppFrame(satin: Boolean, bleed: Boolean, cutout: PaddingValues, onBack: (() 
     val side = if (menu != null || onBack != null) SIDE else start
     val edges = when {
         bleed -> PaddingValues()
-        portrait -> PaddingValues(start = 16.dp, top = top + if (menu == null && onBack != null) 62.dp else 14.dp, end = 16.dp)
-        else -> PaddingValues(start = max(if (side == SIDE) SIDE.value + 8f else 34f, start.value + 8f).dp, top = 16.dp, end = max(18f, end.value + 8f).dp, bottom = 16.dp)
+        portrait -> PaddingValues(start = PAGE, top = top + if (menu == null && onBack != null) 66.dp else 14.dp, end = PAGE)
+        else -> PaddingValues(start = max(if (side == SIDE) SIDE.value + 8f else 34f, start.value + 8f).dp, top = PAGE, end = max(PAGE.value, end.value + 8f).dp, bottom = PAGE)
     }
     Box(Modifier.fillMaxSize().then(if (satin) Modifier.satinPage() else Modifier.background(Tone.now.ground))) {
         CompositionLocalProvider(
-            LocalMenuPad provides if (portrait && menu != null) PILL_BELOW + 8.dp else 16.dp, LocalTopPad provides if (portrait && bleed) top else 0.dp,
+            LocalMenuPad provides if (portrait && menu != null) PILL_BELOW + 8.dp else PAGE, LocalTopPad provides if (portrait && bleed) top else 0.dp,
             LocalSidePad provides if (portrait || !bleed) 0.dp else max(side.value, start.value).dp,
         ) {
             Box(Modifier.fillMaxSize().padding(edges)) { content() }
+        }
+        // The menu floats: what scrolls under it fades out instead of showing around it.
+        if (portrait && menu != null) {
+            val ground = if (!satin) Tone.now.ground else if (com.luxe.companion.ui.theme.LocalLuxe.current.isLight) Color(0xFFD2D6D8) else Color(0xFF181B1D)
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(92.dp).background(Brush.verticalGradient(0f to ground.copy(alpha = 0f), .46f to ground.copy(alpha = .94f), 1f to ground)))
         }
         if (menu != null) Box(
             if (portrait) Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)
             else Modifier.align(Alignment.CenterStart).padding(start = 6.dp, top = 10.dp, bottom = 10.dp),
         ) { menu(start > 0.dp) }
-        else if (onBack != null) RoundLeave(onBack, Modifier.padding(start = if (portrait) 14.dp else 10.dp, top = if (portrait) top + 10.dp else 14.dp))
+        else if (onBack != null) {
+            val beside = LocalLeaving.current?.beside
+            if (portrait) Row(
+                Modifier.fillMaxWidth().padding(start = PAGE, end = PAGE, top = top + 14.dp).height(44.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RoundLeave(onBack)
+                if (beside != null) Box(Modifier.weight(1f)) { beside() }
+            } else RoundLeave(onBack, Modifier.padding(start = 10.dp, top = 20.dp))
+        }
     }
 }
 
+/** The one side margin of every page. */
+val PAGE = 16.dp
 private val PILL_W = 52.dp
 private val SIDE = 60.dp
 private val PILL_BELOW = 70.dp

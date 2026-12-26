@@ -517,7 +517,6 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
     val scanUi by vm.bagScan.collectAsState()
     var scanning by rememberSaveable { mutableStateOf(startScan) }
     // One way back: out of the photo first, then out of the form.
-    if (scanning) Leave { scanning = false } else if (canCancel) Leave(onDone)
     DisposableEffect(Unit) { onDispose { vm.clearBagScan() } }
     // A label read: its fields go in (the owner just asked for it); a name already typed on an edit stays.
     LaunchedEffect(scanUi?.seq, scanUi?.scan) {
@@ -543,6 +542,9 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
         is BeanEdit.Edit -> stringResource(R.string.ed_edit)
         is BeanEdit.Switch -> stringResource(R.string.ed_switch, e.bean.name)
     }
+    val portrait = LocalPortrait.current
+    if (scanning) Leave { scanning = false }
+    else if (canCancel) Leave({ H(title, 24.sp, maxLines = 1, minSize = 16.sp) }, onDone)
     val roastValue = if (roastKnown) roast else BeanEntity.ROAST_UNKNOWN
     val canSave = (e !is BeanEdit.New && e !is BeanEdit.Edit) || name.isNotBlank()
 
@@ -566,7 +568,6 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
         return
     }
 
-    val portrait = LocalPortrait.current
     val form: @Composable (Modifier) -> Unit = { box ->
         Column(
             box
@@ -576,10 +577,10 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
         ) {
             if (withMeta) {
                 // Header: title, the bag's photo (or its drawn badge) and "Scan the bag"; upright the title has its own line.
-                if (portrait) H(title, 24.sp, maxLines = 1)
+                if (portrait && !canCancel) H(title, 24.sp, maxLines = 1)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (!portrait) H(title, 18.sp, Modifier.weight(1f), maxLines = 2)
-                    BagThumb(photo, RoastLevel.of(level), 38.dp, 46.dp)
+                    if (!portrait) H(title, 18.sp, Modifier.weight(1f), maxLines = 2, minSize = 14.sp)
+                    if (portrait || photo != null) BagThumb(photo, RoastLevel.of(level), 38.dp, 46.dp)
                     ScanBagButton(vm, hasPhoto = photo != null, if (portrait) Modifier.weight(1f) else Modifier) { focus.clearFocus(); scanning = true }
                 }
                 val status = scanStatus(scanUi)
@@ -620,7 +621,7 @@ private fun Editor(vm: LuxeViewModel, e: BeanEdit, settings: Map<String, String>
                     Spacer(Modifier.height(if (portrait) 4.dp else 18.dp))
                 }
             } else {
-                H(title, 20.sp, maxLines = 2, minSize = 16.sp)
+                if (!portrait || !canCancel) H(title, 20.sp, maxLines = 2, minSize = 16.sp)
                 if (e is BeanEdit.Switch) {
                     H(e.bean.name, 26.sp, maxLines = 2)
                     Txt(stringResource(R.string.ed_switch_body), size = 16.sp, color = c.soft, lineHeight = 22.sp)

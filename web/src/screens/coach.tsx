@@ -234,6 +234,7 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
     const sub = [label, reading.mainS != null ? `${s1(reading.mainS)} s` : '', reading.yieldG != null ? t('value_g', num(reading.yieldG)) : ''].filter(Boolean).join(' · ');
     return (
       <main class="page ask">
+        <span class="leave"><BackButton onClick={() => (history.length > 1 ? history.back() : go({ name: 'log' }, true))} /></span>
         <p class="soft center ask-label">{sub}</p>
         <h1 class="h display center">{t('coach_ask_short')}</h1>
         <div class="tastes">

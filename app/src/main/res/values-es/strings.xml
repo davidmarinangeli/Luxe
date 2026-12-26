@@ -1512,6 +1512,7 @@
     <string name="g_s_froth">Espumar</string>
     <string name="g_s_pour">Verter</string>
     <string name="g_s_finish">Final</string>
+    <string name="g_s_stir">Remover</string>
     <string name="g_s_glass">Vaso</string>
     <string name="g_s_cup">Taza</string>
     <string name="g_s_size">Tamaño</string>
