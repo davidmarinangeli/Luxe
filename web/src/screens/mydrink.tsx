@@ -40,7 +40,7 @@ export function MyDrinkEditor({ p, id, page: startPage, go }: { p: Profile; id?:
       <header class="mine-head">
         <nav class="mine-pills">
           {PAGES.map((k, i) => (
-            <button class={`pill ${i === page ? 'on' : ''}`} onClick={() => setPage(i)}>{i < page ? `✓ ${t(k)}` : `${i + 1} · ${t(k)}`}</button>
+            <button class={`pill ${i === page ? 'on' : ''}`} onClick={() => setPage(i)}>{i < page ? `✓ ${t(k)}` : t(k)}</button>
           ))}
         </nav>
       </header>
