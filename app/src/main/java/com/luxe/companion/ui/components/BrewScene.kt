@@ -53,7 +53,8 @@ internal fun sceneDrink(s: GlassSpec, brown: Boolean): SceneDrink {
 
 /** Where the glass stands. A phone held upright keeps the words below it, the dock keeps them at its left. */
 object Spots {
-    fun home(portrait: Boolean) = { w: Float, h: Float -> if (portrait) Spot(w * .5f, min(290f, h * .39f), min(100f, w * .265f)) else Spot((w + min(w * .55f, 454f)) / 2, h * .655f, h * .275f) }
+    /** [foot]: where the words begin on an upright phone, [room]: how much is free above them. On a low phone the cup gives way. */
+    fun home(portrait: Boolean, foot: Float = 302f, room: Float = 252f) = { w: Float, h: Float -> if (portrait) Spot(w * .5f, min(290f, foot - 14f), min(min(100f, w * .265f), room * .4f)) else Spot((w + min(w * .55f, 454f)) / 2, h * .655f, h * .275f) }
     fun shot(portrait: Boolean) = { w: Float, h: Float -> if (portrait) Spot(w * .5f, h * .82f, min(h * .27f, w * .36f)) else Spot(w * .72f, h * .84f, h * .29f) }
     /** Once the shot is over the dock has the yield card at the right: the cup stands between it and the words. */
     val done = { w: Float, h: Float -> Spot(w * .535f, h * .84f, h * .27f) }

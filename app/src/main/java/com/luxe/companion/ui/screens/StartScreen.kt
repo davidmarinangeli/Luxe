@@ -38,6 +38,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import com.luxe.companion.ui.components.fitOneLine
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -50,7 +52,8 @@ import com.luxe.companion.R
 import com.luxe.companion.data.BrewPrefs
 import com.luxe.companion.data.Usual
 import com.luxe.companion.data.link.Linked
-import com.luxe.companion.data.machine.Category
+import com.luxe.companion.data.MenuKind
+import com.luxe.companion.data.Pantry
 import com.luxe.companion.data.machine.Drink
 import com.luxe.companion.data.machine.DrinkKind
 import com.luxe.companion.data.machine.MachineFacts
@@ -78,10 +81,11 @@ import com.luxe.companion.ui.components.glassOf
 import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.theme.LocalMachineProfile
 
-/** A kind's tile shows one or two of its drinks. */
+/** A kind's tile shows one or two of its drinks; the last one, every drink. */
 private val KINDS = listOf(
-    Category.ESPRESSO to listOf("espresso_double", "americano_double"), Category.COLD to listOf("filter_cold_brew"),
-    Category.COFFEE to listOf("filter_classic"), Category.MILK to listOf("froth_thick"), null to listOf("cr_caramel_macchiato", "cr_matcha_iced"),
+    MenuKind.ESPRESSO to listOf("espresso_double", "americano_double"), MenuKind.HOT_MILK to listOf("recipe_cappuccino", "recipe_latte"),
+    MenuKind.ICED to listOf("filter_cold_brew"), MenuKind.SWEET to listOf("cr_mocha"),
+    MenuKind.FILTER to listOf("filter_classic"), MenuKind.FROTH to listOf("froth_thick"), null to listOf("cr_caramel_macchiato", "cr_matcha_iced"),
 )
 
 /** Lying down the row goes on with these: a taste of every kind. */
@@ -92,11 +96,11 @@ private val SHELF = listOf(
 
 /**
  * First screen (owner, 2026-12-25): the machine, with your usual under its spouts. A recent one tapped takes its place; Start
- * makes it. On an upright phone every other drink follows below; on the dock it is one tap away ([onFind], null: the recipes).
+ * makes it. On an upright phone every other drink follows below; on the dock it is one tap away ([onFind], null: all of them).
  */
 @Composable
 fun StartScreen(
-    vm: LuxeViewModel, onStart: (Drink) -> Unit, onFind: (Category?) -> Unit, onBeans: () -> Unit, onNewDrink: () -> Unit, onSetup: () -> Unit,
+    vm: LuxeViewModel, onStart: (Drink) -> Unit, onFind: (MenuKind?) -> Unit, onBeans: () -> Unit, onNewDrink: () -> Unit, onSetup: () -> Unit,
     now: Long = System.currentTimeMillis(),
 ) {
     val portrait = LocalPortrait.current
@@ -115,8 +119,8 @@ fun StartScreen(
     var id by rememberSaveable { mutableStateOf<String?>(null) }
     val d = row.firstOrNull { it.id == id } ?: row.firstOrNull() ?: MachineFacts.SINGLE_ESPRESSO
     val news = remember(settings) { Linked.fresh(settings).isNotEmpty() }
-    val menu = menuDrinks()
-    val kinds = remember(p, menu.size) { KINDS.map { (c, ids) -> Triple(c, ids, c?.let { MachineFacts.drinksIn(it, p).size } ?: menu.size) }.filter { it.third > 0 } }
+    val every = allDrinks()
+    val kinds = remember(every) { KINDS.map { (k, ids) -> Triple(k, ids, every.count { k == null || Pantry.kind(it) == k }) }.filter { it.third > 0 } }
     val firstTime = shots.isEmpty() && settings[SETUP_DONE_KEY] == null && !p.isMini
 
     val hello: @Composable () -> Unit = {
@@ -156,13 +160,12 @@ fun StartScreen(
         }
     }
     val picks: @Composable () -> Unit = {
-        val usual = stringResource(R.string.h2_usual)
-        row.forEachIndexed { i, x -> PickTile(x, if (i == 0) usual else drinkName(x), x.id == d.id) { id = x.id } }
+        row.forEach { x -> PickTile(x, drinkName(x), x.id == d.id) { id = x.id } }
     }
     val all: @Composable () -> Unit = {
         Tile(false, Modifier.press { onFind(null) }.size(84.dp, 112.dp)) {
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                H(kinds.sumOf { it.third }.toString(), 28.sp, color = tone.ink, tabular = true, maxLines = 1)
+                H(every.size.toString(), 28.sp, color = tone.ink, tabular = true, maxLines = 1)
                 Txt(stringResource(R.string.h2_all), size = 13.5.sp, weight = FontWeight.SemiBold, color = tone.soft, align = TextAlign.Center, maxLines = 2, minSize = 11.sp)
             }
             if (news) NewsDot(Modifier.align(Alignment.TopEnd).padding(8.dp))
@@ -184,16 +187,21 @@ fun StartScreen(
         return
     }
     val high = LocalConfiguration.current.screenHeightDp.dp
+    // The drink, Start and the row of cups are above the menu on every phone: on a low one the picture gives way first.
+    val wide = with(LocalDensity.current) { (LocalConfiguration.current.screenWidthDp.dp - 32.dp).roundToPx() }
+    val name = if (fitOneLine(row.map { drinkName(it) }, wide, 34.sp, 34.sp) == null) 78.dp else 39.dp
+    val head = LocalTopPad.current + 50.dp
+    val room = (high - LocalMenuPad.current - head - name - 258.dp).coerceIn(150.dp, 252.dp)
     Column(Modifier.fillMaxSize().background(tone.ground).verticalScroll(rememberScrollState())) {
         Box {
-            BrewScene(d, Spots.home(true), Modifier.fillMaxWidth().height(high))
+            BrewScene(d, Spots.home(true, (head + room).value, room.value), Modifier.fillMaxWidth().height(high))
             Box(Modifier.fillMaxWidth().height(high).background(Brush.verticalGradient(0f to tone.ground.copy(alpha = .92f), .05f to tone.ground.copy(alpha = .88f), .15f to Color.Transparent, .4f to Color.Transparent, .68f to tone.ground, 1f to tone.ground)))
             Column(Modifier.padding(top = LocalTopPad.current + 14.dp)) {
-                Column(Modifier.padding(horizontal = 16.dp)) { hello(); Spacer(Modifier.height(252.dp)); drink() }
+                Column(Modifier.padding(horizontal = 16.dp)) { hello(); Spacer(Modifier.height(room)); drink() }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { picks() }
                 H(stringResource(R.string.h2_find), 20.sp, Modifier.padding(start = 16.dp, top = 16.dp, bottom = 12.dp), color = tone.ink)
                 Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    (kinds.map { k -> k as Triple<Category?, List<String>, Int>? } + listOf(null)).chunked(2).forEach { pair ->
+                    (kinds.map { k -> k as Triple<MenuKind?, List<String>, Int>? } + listOf(null)).chunked(2).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             pair.forEach { k -> if (k != null) KindTile(k.first, k.second.filter { p.supports(MachineFacts.drink(it)!!) }, k.third, news && k.first == null, Modifier.weight(1f)) { onFind(k.first) } else OwnTile(Modifier.weight(1f), onNewDrink) }
                             if (pair.size == 1) Spacer(Modifier.weight(1f))
@@ -234,14 +242,14 @@ private fun PickTile(d: Drink, name: String, on: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun KindTile(c: Category?, drinks: List<String>, count: Int, news: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun KindTile(c: MenuKind?, drinks: List<String>, count: Int, news: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val tone = Tone.now
     Tile(false, modifier.press(onClick = onClick).height(138.dp)) {
         Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 46.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
             drinks.forEach { id -> val s = glassOf(MachineFacts.drink(id)!!); DrinkGlass(s) }
         }
         Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-            H(stringResource(c?.nameRes ?: R.string.cat_recipes), 16.sp, Modifier.weight(1f), color = tone.ink, maxLines = 1, minSize = 12.sp)
+            H(stringResource(c?.nameRes ?: R.string.h2_all), 16.sp, Modifier.weight(1f), color = tone.ink, maxLines = 1, minSize = 12.sp)
             if (news) NewsDot(Modifier.offset(y = (-5).dp)) else Txt(count.toString(), size = 14.sp, color = tone.mute)
         }
     }

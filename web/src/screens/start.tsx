@@ -1,14 +1,14 @@
 // First screen: the machine, with your usual under its spouts. A recent one tapped takes its place; Start makes it.
 import { useState } from 'preact/hooks';
 import { t, num } from '../i18n';
-import { M, drinkById, drinkName, drinksIn, type Drink, type Profile } from '../machine';
+import { M, drinkById, drinkName, type Drink, type Profile } from '../machine';
 import { DrinkGlass, glassOf } from '../glass';
 import { activeBean, beanDay, get, mineKey, num0, picks, recKey, useStore } from '../store';
 import { Icon, useDock } from '../ui';
 import { greeting, outOf, type Go } from '../nav';
 import { baseMilk } from '../steps';
 import { guideBase } from '../guidesteps';
-import { menuDrinks } from '../pantry';
+import { allDrinks } from '../pantry';
 import { myDrinks, toDrink } from '../mine';
 import { hasFresh } from '../linked';
 import { InstallChip } from './install';
@@ -30,10 +30,10 @@ export function facts(d: Drink, p: Profile): [string, string][] {
   return out;
 }
 
-/** A kind's tile shows one or two of its drinks. */
+/** A kind's tile shows one or two of its drinks; the last one, every drink. */
 const KINDS: [string, string[]][] = [
-  ['espresso', ['espresso_double', 'americano_double']], ['cold', ['filter_cold_brew', 'filter_over_ice']],
-  ['coffee', ['filter_classic']], ['milk', ['froth_thick']], ['menu', ['cr_caramel_macchiato', 'cr_matcha_iced', 'recipe_latte']],
+  ['espresso', ['espresso_double', 'americano_double']], ['hot_milk', ['recipe_cappuccino', 'recipe_latte']], ['iced', ['filter_cold_brew', 'filter_over_ice']],
+  ['sweet', ['cr_mocha']], ['filter', ['filter_classic']], ['froth', ['froth_thick']], ['menu', ['cr_caramel_macchiato', 'cr_matcha_iced']],
 ];
 
 /** Lying down the row goes on with these: a taste of every kind. */
@@ -50,11 +50,13 @@ export function Start({ p, go }: { p: Profile; go: Go }) {
   const [id, setId] = useState(row[0]?.id);
   const d = row.find((x) => x.id === id) ?? row[0] ?? drinkById(p.drinks[0])!;
   const bean = activeBean();
-  const kinds = KINDS.filter(([c]) => c === 'menu' || drinksIn(c, p).length);
-  const total = kinds.reduce((a, [c]) => a + (c === 'menu' ? menuDrinks(p).length : drinksIn(c, p).length), 0);
+  const all = allDrinks(p);
+  const kinds = KINDS.map(([c, ids]) => ({ c, ids, n: c === 'menu' ? all.length : all.filter((x) => x.menuKind === c).length })).filter((k) => k.n);
+  // Room for the longest name of the row, so the picture stands still from cup to cup.
+  const long = row.some((x) => drinkName(x).length > 18);
   return (
-    <main class="home2">
-      <BrewScene d={d} dark={useDark()} spot={homeSpot(dock)} />
+    <main class={`home2 ${long ? 'long' : ''}`}>
+      <BrewScene d={d} dark={useDark()} spot={homeSpot(dock, long)} />
       <div class="h2-words">
         <p class="h2-hi"><span>{greeting()}</span>{bean ? <button onClick={() => go({ name: 'beans' })}><Icon name="Bean" size={15} /><span>{bean.name}</span></button> : null}<InstallChip where="top" /></p>
         <h1 class="h h2-name swap" key={d.id}>{drinkName(d)}</h1>
@@ -62,23 +64,23 @@ export function Start({ p, go }: { p: Profile; go: Go }) {
         <button class="steel-btn big" onClick={() => go({ name: 'guide', id: d.id })}><Icon name="Play" size={18} />{t('h2_start')}</button>
       </div>
       <div class={`h2-row ${dock ? 'lay' : ''}`} role="group" aria-label={t('h2_yours')}>
-        {row.map((x, i) => (
+        {row.map((x) => (
           <button class={`h2-pick ${x.id === d.id ? 'on' : ''}`} key={x.id} aria-pressed={x.id === d.id} onClick={() => setId(x.id)}>
             <DrinkGlass spec={glassOf(x)} scale={dock ? .72 : .82} />
-            <span>{i === 0 ? t('h2_usual') : drinkName(x)}</span>
+            <span class={drinkName(x).length > 16 ? 'long' : ''}>{drinkName(x)}</span>
           </button>
         ))}
       </div>
-      {dock ? <button class="h2-all" onClick={() => go({ name: 'home', cat: 'menu' })}><b>{total}</b><span>{t('h2_all')}</span>{hasFresh() ? <i class="news" /> : null}</button> : null}
+      {dock ? <button class="h2-all" onClick={() => go({ name: 'home', cat: 'menu' })}><b>{all.length}</b><span>{t('h2_all')}</span>{hasFresh() ? <i class="news" /> : null}</button> : null}
       {!dock ? (
         <section class="h2-more">
           <h2 class="h head">{t('h2_find')}</h2>
           <div class="h2-kinds">
-            {kinds.map(([c, ids]) => (
+            {kinds.map(({ c, ids, n }) => (
               <button onClick={() => go({ name: 'home', cat: c })}>
-                <span class="kg">{ids.filter((x) => p.drinks.includes(x)).slice(0, c === 'cold' ? 1 : 2).map((x) => <DrinkGlass spec={glassOf(drinkById(x)!)} scale={1} />)}</span>
-                <span class="kn">{t(c === 'menu' ? 'cat_recipes' : M.categories[c])}</span>
-                {c === 'menu' && hasFresh() ? <i class="news" /> : <span class="kc">{c === 'menu' ? menuDrinks(p).length : drinksIn(c, p).length}</span>}
+                <span class="kg">{ids.filter((x) => p.drinks.includes(x)).slice(0, c === 'iced' ? 1 : 2).map((x) => <DrinkGlass spec={glassOf(drinkById(x)!)} scale={1} />)}</span>
+                <span class="kn">{t(c === 'menu' ? 'h2_all' : M.menuKinds[c])}</span>
+                {c === 'menu' && hasFresh() ? <i class="news" /> : <span class="kc">{n}</span>}
               </button>
             ))}
             <button class="own" onClick={() => go({ name: 'mine' })}><span class="kg"><Icon name="Plus" size={26} /></span><span class="kn">{t('h2_own')}</span></button>

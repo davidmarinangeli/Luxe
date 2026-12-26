@@ -1,6 +1,6 @@
 // The Menu in Chromium, tapped as on a phone: `npm run build && npm run check:menu [-- out/dir]`.
-// A new owner sees every recipe, opens one that misses something, says "I have it", and comes back to the same shelf;
-// the switch, the kind chips and the cells at the end of My inventory do what they say. In every language no cell is
+// A new owner sees every drink, opens one that misses something, says "I have it", and comes back to the same page;
+// the search, the kinds, the switch and the cells at the end of what is at home do what they say. In every language no cell is
 // taller than its text allows. With a folder, a picture of the shelf in each language lands there.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -30,12 +30,11 @@ async function open(viewport, lang) {
 
 for (const [size, viewport] of Object.entries(sizes)) {
   const page = await open(viewport, 'en');
-  const counts = () => page.locator('.menu-switch b').allTextContents();
-  const on = () => page.locator('.menu-switch .on').textContent();
-  const [mine, all] = await counts();
-  check(`${size}: a new owner starts on every recipe`, (await on()).startsWith('All') && Number(all) > Number(mine), `${await on()}, ${mine} in the kitchen`);
-  // Every recipe and the "New drink" cell.
-  check(`${size}: one cell per recipe`, await page.locator('.menu-cell').count() === Number(all) + 1, await page.locator('.menu-cell').count());
+  const cells = page.locator('.menu-cell'), sw = page.locator('.onoff');
+  const on = () => sw.getAttribute('aria-checked');
+  const chip = (name) => page.locator('.find-bar .chip', { hasText: new RegExp(`^${name}$`) });
+  const all = await cells.count();
+  check(`${size}: a new owner starts on every drink`, await on() === 'false' && all > 50, `${all} cells`);
 
   const cell = page.locator('.menu-cell', { hasText: 'Spanish latte' });
   check(`${size}: a cell names what is missing`, (await cell.textContent()).includes('+ condensed milk'), await cell.textContent());
@@ -47,26 +46,39 @@ for (const [size, viewport] of Object.entries(sizes)) {
   check(`${size}: "I have it" clears the bar`, await page.locator('.missing-bar').count() === 0, await page.locator('.missing-bar').count());
   await page.goBack();
   await cell.waitFor();
-  check(`${size}: back on every recipe, more in the kitchen`, (await on()).startsWith('All') && Number((await counts())[0]) > Number(mine), await counts());
-  check(`${size}: the cell is no longer dimmed`, !(await cell.getAttribute('class')).includes('need'), await cell.getAttribute('class'));
+  check(`${size}: back on every drink, the cell no longer dimmed`, await on() === 'false' && !(await cell.getAttribute('class')).includes('need'), await cell.getAttribute('class'));
 
-  const last = page.locator('.kind-chip').last();
-  await last.tap();
-  await page.waitForTimeout(900);
-  check(`${size}: a kind chip jumps to its group`, await page.locator('.kind-chip.on').textContent() === await last.textContent(), await page.locator('.kind-chip.on').textContent());
-  if (out) await page.screenshot({ path: `${out}/${size}_jump.png` });
+  // By name, by what goes in it, without accents; the switch and the kinds step aside, the cross brings them back.
+  const field = page.locator('.find input');
+  await field.fill('cafe au');
+  check(`${size}: search finds a name without its accent`, (await cells.allTextContents()).some((c) => c.startsWith('Café au lait')), await cells.count());
+  await field.fill('matcha');
+  check(`${size}: search finds every matcha`, await cells.count() >= 4 && await sw.count() === 0, await cells.count());
+  await field.fill('zzz');
+  check(`${size}: nothing found is said`, await page.getByText('No drink matches').count() === 1, await cells.count());
+  await page.locator('.find button').tap();
+  check(`${size}: the cross empties it`, await cells.count() === all, await cells.count());
 
-  await page.evaluate(() => document.querySelector('.scr').scrollTo(0, 0));
-  await page.locator('.menu-switch button').first().tap();
+  await chip('Espresso').tap();
+  await page.locator('.big-tiles .tile').first().waitFor();
   await page.waitForTimeout(300);
-  check(`${size}: My inventory dims nothing`, await page.locator('.menu-cell.need').count() === 0, await page.locator('.menu-cell').count());
+  const tiles = page.locator('.big-tiles .tile');
+  check(`${size}: a kind with few drinks has big tiles`, await tiles.count() === 6 && (await tiles.first().boundingBox()).height > 90, `${await tiles.count()} of ${(await tiles.first().boundingBox()).height}px`);
+  const cut = await tiles.evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 2).length);
+  check(`${size}: no tile is cut`, cut === 0, cut);
+  if (out) await page.screenshot({ path: `${out}/${size}_espresso.png` });
+
+  await chip('All').tap();
+  await sw.tap();
+  await page.waitForTimeout(300);
+  check(`${size}: only what is at home dims nothing`, await on() === 'true' && await page.locator('.menu-cell.need').count() === 0 && await cells.count() < all, await cells.count());
   const every = page.locator('.menu-cell', { hasText: 'All recipes' });
   await every.scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
   if (out) await page.screenshot({ path: `${out}/${size}_mine_end.png` });
   await every.tap();
   await page.waitForTimeout(200);
-  check(`${size}: "All recipes" switches over`, (await on()).startsWith('All'), await on());
+  check(`${size}: "All recipes" switches it off`, await on() === 'false', await on());
   await page.context().close();
 }
 

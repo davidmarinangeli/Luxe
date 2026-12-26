@@ -1,15 +1,13 @@
-// The drinks: the first screen (start.tsx), and behind "Find another drink" a chip bar of kinds over their tiles.
+// The drinks: the first screen (start.tsx) and the page of every drink (menu.tsx), with the tile both guests and it use.
 import { t, num } from '../i18n';
-import { M, drinksIn, type Drink, type Profile, drinkName } from '../machine';
+import { M, drinkName, type Drink, type Profile } from '../machine';
 import { baseMilk } from '../steps';
 import { DrinkGlass, glassOf } from '../glass';
-import { get, useStore } from '../store';
+import { get } from '../store';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { BackButton, Chip, useDock, type IconName } from '../ui';
-import { have, menuDrinks, missing, showAll } from '../pantry';
-import { hasFresh } from '../linked';
+import { useDock } from '../ui';
 import { Start } from './start';
-import { Menu } from './menu';
+import { Drinks } from './menu';
 import { basketShort, glyph, outOf, type Go } from '../nav';
 
 /** "9 g → 22.5 ml", "108 ml · •••", "double · 150 ml milk": reflects saved strength & output ml. */
@@ -26,55 +24,28 @@ export function Spec({ d }: { d: Drink }) {
   const word = base?.includes('single') ? t('basket_single_short').toLowerCase() : base?.includes('double') ? t('basket_double_short').toLowerCase() : '';
   if (milk) return <>{word ? `${word} · ` : ''}<em>{t('rc_chip_milk', milk)}</em></>;
   if (d.community?.tag) return <>{t(d.community.tag)}</>;
-  if (d.froth) return <>{t(M.froths[d.froth])}</>;
+  if (d.froth) return <>{t('spec_froth')}</>;
   return <>{basketShort(d)}</>;
 }
 
-export function DrinkTile({ d, onClick, meta, i = 0, hero, scale }: { d: Drink; onClick: () => void; meta?: string; i?: number; hero?: boolean; scale?: number }) {
+export function DrinkTile({ d, onClick, i = 0, scale = 1, line }: { d: Drink; onClick: () => void; i?: number; scale?: number; line?: string | null }) {
   return (
-    <button class={`glass tile ${hero ? 'hero' : ''}`} style={{ animationDelay: `${i * 40}ms` }} onClick={onClick}>
-      <span class="tile-glass"><DrinkGlass spec={glassOf(d)} scale={scale ?? (hero ? 1.25 : 1)} /></span>
+    <button class={`glass tile ${line ? 'need' : ''}`} style={{ animationDelay: `${i * 40}ms` }} onClick={onClick}>
+      <span class="tile-glass"><DrinkGlass spec={glassOf(d)} scale={scale} /></span>
       <span class="tile-text">
         <span class="h name">{drinkName(d)}</span>
-        <span class="spec"><Spec d={d} /></span>
-        {meta ? <span class="caption meta">{meta}</span> : null}
+        <span class="spec">{line ?? <Spec d={d} />}</span>
       </span>
     </button>
   );
 }
-
-/** The kinds: the machine's own drinks by kind, then the Menu of composed drinks (recipes + community). */
-const EXPLORE: [string, IconName][] = [['espresso', 'Espresso'], ['cold', 'Cold'], ['coffee', 'Filter'], ['milk', 'Milk']];
 
 export function openDrink(d: Drink, go: Go) {
   go({ name: 'guide', id: d.id });
 }
 
 export function Home({ p, cat, go }: { p: Profile; cat?: string; go: Go }) {
-  useStore();
-  const h = have();
-  const menu = menuDrinks(p).filter((d) => showAll() || !missing(d, h).length);
-  if (!cat) return <Start p={p} go={go} />;
-  // Back to Home sits apart from the chips, top left like every other screen (David: it was lost among them).
-  const chips = (
-    <div class="cat-head">
-    <BackButton label={t('usual')} onClick={() => go({ name: 'home' }, true)} />
-    <nav class="cats">
-      {EXPLORE.filter(([c]) => drinksIn(c, p).length).map(([c, ic]) => (
-        <Chip label={t(M.categories[c])} icon={ic} on={cat === c} onClick={() => go({ name: 'home', cat: c }, true)} />
-      ))}
-      <Chip label={t('menu_home')} icon="Book" news={hasFresh()} count={menu.length} on={cat === 'menu'} onClick={() => go({ name: 'home', cat: 'menu' }, true)} />
-    </nav>
-    </div>
-  );
-  if (cat === 'menu') return <Menu p={p} go={go} chips={chips} />;
-  const list = drinksIn(cat, p);
-  return (
-    <main class="page home-cat">
-      {chips}
-      <Columns items={list} go={go} />
-    </main>
-  );
+  return cat ? <Drinks p={p} cat={cat} go={go} /> : <Start p={p} go={go} />;
 }
 
 /**

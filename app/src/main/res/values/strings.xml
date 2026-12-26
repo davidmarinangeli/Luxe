@@ -16,7 +16,6 @@
     <string name="cat_cold">Iced</string>
     <string name="cat_recipes">Recipes</string>
     <string name="bean_none">No coffee set</string>
-    <string name="usual">Your usual</string>
     <string name="grind">Grind</string>
     <string name="strength">Strength</string>
 
@@ -751,9 +750,6 @@
     <string name="spec_base_cold_brew">cold brew</string>
     <string name="spec_base_cocoa">cocoa</string>
     <string name="spec_community">Community</string>
-    <string name="community_count">%1$d recipes · swipe</string>
-    <string name="drinks_count">%1$d drinks · swipe</string>
-    <string name="community_more">Scroll right</string>
     <string name="day_today">Today</string>
     <string name="day_yesterday">Yesterday</string>
     <string name="log_count">%1$d shots</string>
@@ -1020,7 +1016,7 @@
 
     <!-- My inventory, Menu, Unlock (2026-12-15 redesign) -->
     <string name="inv_title">My inventory</string>
-    <string name="inv_sub">Tick what\'s in the kitchen. Long-press an item to add a brand or a note.</string>
+    <string name="inv_sub">Tick what\'s in the kitchen. The pencil adds a brand or a note.</string>
     <string name="inv_bean">Coffee in the hopper</string>
     <string name="inv_milks">Milks</string>
     <string name="inv_syrups">Syrups and sauces</string>
@@ -1060,7 +1056,6 @@
     <string name="mk_sweet">Sweet</string>
     <string name="mk_short">Short &amp; strong</string>
     <string name="mk_no_coffee">No coffee</string>
-    <string name="menu_home">Menu</string>
     <string name="menu_inventory">My inventory</string>
     <string name="inv_edit">Edit inventory</string>
     <string name="unlock_title">One item away</string>
@@ -1098,7 +1093,6 @@
     <string name="gem_use_coach">Use the coach\'s</string>
     <string name="gem_section">Gemini\'s reading</string>
     <string name="coach_m_flow_calm">%1$s g/s. It tasted balanced, so it counts toward your own range.</string>
-    <string name="menu_count_chip">Menu · %1$d</string>
 
     <!-- Ninja Luxe Café Mini (ES301) & Mini Plus (ES351/ES352) -->
     <string name="model_es301_name">Ninja Luxe Café Mini</string>
@@ -1491,7 +1485,6 @@
     <string name="h2_find">Find another drink</string>
     <string name="h2_all">All drinks</string>
     <string name="h2_own">Make your own</string>
-    <string name="h2_usual">Usual</string>
     <string name="h2_yours">Your drinks</string>
     <string name="h2_day">%1$s, day %2$d</string>
     <string name="fact_grind">Grind</string>
@@ -1613,4 +1606,9 @@
     <string name="wc_froth">Cold milk above the MIN line, wand down in the jug, enough water. It also waits until it is warm.</string>
     <string name="pk_off_title">Luxe can\'t read photos yet</string>
     <string name="pk_off_body">Google\'s AI looks at the puck and tells you if the water found a shortcut. It needs a key of your own, free from Google, once.</string>
+    <string name="find_hint">Search for a drink</string>
+    <string name="find_home">Only with what I have at home</string>
+    <string name="find_none">No drink matches your search.</string>
+    <string name="find_clear">Clear search</string>
+    <string name="mk_froth">Frothed milk</string>
 </resources>

@@ -67,7 +67,6 @@ import androidx.navigation.compose.rememberNavController
 import com.luxe.companion.data.Taste
 import com.luxe.companion.data.link.Linked
 import com.luxe.companion.data.machine.AppPrefs
-import com.luxe.companion.data.machine.Category
 import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.kiosk.DockLight
 import com.luxe.companion.kiosk.Kiosk
@@ -87,7 +86,8 @@ import com.luxe.companion.ui.screens.UnlockScreen
 import com.luxe.companion.ui.screens.CareScreen
 import com.luxe.companion.ui.screens.CoachScreen
 import com.luxe.companion.ui.screens.LogScreen
-import com.luxe.companion.ui.screens.MainScreen
+import com.luxe.companion.ui.screens.DrinksScreen
+import com.luxe.companion.data.MenuKind
 import com.luxe.companion.ui.screens.MyDrinkScreen
 import com.luxe.companion.ui.screens.OnboardingScreen
 import com.luxe.companion.ui.screens.PuckScreen
@@ -362,14 +362,14 @@ class MainActivity : ComponentActivity() {
                         composable("main") {
                             if (guestOn) GuestScreen(vm, onDrink = ::openDrink)
                             else StartScreen(
-                                vm, onStart = ::openDrink, onFind = { c -> nav.navigate("drinks/${c?.name ?: "MENU"}") }, onBeans = ::beansRoute,
+                                vm, onStart = ::openDrink, onFind = { k -> nav.navigate("drinks/${k?.name ?: "ALL"}") }, onBeans = ::beansRoute,
                                 onNewDrink = { nav.navigate("mydrink/new") }, onSetup = { nav.navigate("setup") },
                             )
                         }
                         composable("drinks/{kind}") { e ->
-                            MainScreen(
+                            DrinksScreen(
                                 vm, onDrink = ::openDrink, onBack = { nav.popBackStack() },
-                                startCategory = Category.entries.firstOrNull { it.name == e.arguments?.getString("kind") },
+                                start = MenuKind.entries.firstOrNull { it.name == e.arguments?.getString("kind") },
                                 onNewDrink = { nav.navigate("mydrink/new") },
                                 onInventory = { nav.navigate("inventory") { launchSingleTop = true } },
                                 onUnlock = { nav.navigate("unlock") { launchSingleTop = true } },

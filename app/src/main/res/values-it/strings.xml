@@ -16,7 +16,6 @@
     <string name="cat_cold">Freddi</string>
     <string name="cat_recipes">Ricette</string>
     <string name="bean_none">Nessun caffè in uso</string>
-    <string name="usual">Il tuo solito</string>
     <string name="grind">Macinatura</string>
     <string name="strength">Intensità</string>
 
@@ -752,9 +751,6 @@
     <string name="spec_base_cold_brew">cold brew</string>
     <string name="spec_base_cocoa">cacao</string>
     <string name="spec_community">Community</string>
-    <string name="community_count">%1$d ricette · scorri</string>
-    <string name="drinks_count">%1$d bevande · scorri</string>
-    <string name="community_more">Scorri a destra</string>
     <string name="day_today">Oggi</string>
     <string name="day_yesterday">Ieri</string>
     <string name="log_count">%1$d shot</string>
@@ -1020,7 +1016,7 @@
 
     <!-- La mia dispensa, Menu, Sblocca (redesign 2026-12-15) -->
     <string name="inv_title">La mia dispensa</string>
-    <string name="inv_sub">Spunta quello che hai in cucina. Tieni premuto per aggiungere una marca o una nota.</string>
+    <string name="inv_sub">Spunta quello che hai in cucina. La matita aggiunge una marca o una nota.</string>
     <string name="inv_bean">Caffè nella tramoggia</string>
     <string name="inv_milks">Latte</string>
     <string name="inv_syrups">Sciroppi e salse</string>
@@ -1060,7 +1056,6 @@
     <string name="mk_sweet">Golosi</string>
     <string name="mk_short">Corti e forti</string>
     <string name="mk_no_coffee">Senza caffè</string>
-    <string name="menu_home">Menu</string>
     <string name="menu_inventory">La mia dispensa</string>
     <string name="inv_edit">Modifica dispensa</string>
     <string name="unlock_title">A un ingrediente</string>
@@ -1098,7 +1093,6 @@
     <string name="gem_use_coach">Usa quella del coach</string>
     <string name="gem_section">La lettura di Gemini</string>
     <string name="coach_m_flow_calm">%1$s g/s. Era bilanciato, quindi conta per la tua fascia.</string>
-    <string name="menu_count_chip">Menu · %1$d</string>
 
     <!-- Ninja Luxe Café Mini (ES301) & Mini Plus (ES351/ES352) -->
     <string name="model_es301_name">Ninja Luxe Café Mini</string>
@@ -1491,7 +1485,6 @@
     <string name="h2_find">Cerca un\'altra bevanda</string>
     <string name="h2_all">Tutte</string>
     <string name="h2_own">Crea la tua</string>
-    <string name="h2_usual">Solito</string>
     <string name="h2_yours">Le tue bevande</string>
     <string name="h2_day">%1$s, giorno %2$d</string>
     <string name="fact_grind">Macinatura</string>
@@ -1613,4 +1606,9 @@
     <string name="wc_froth">Latte freddo sopra la linea MIN, lancia abbassata nel bricco, acqua a sufficienza. Aspetta anche di essere calda.</string>
     <string name="pk_off_title">Luxe non sa ancora leggere le foto</string>
     <string name="pk_off_body">L\'IA di Google guarda il puck e ti dice se l\'acqua ha trovato una scorciatoia. Serve una chiave tua, gratuita, una volta sola.</string>
+    <string name="find_hint">Cerca una bevanda</string>
+    <string name="find_home">Solo con quello che ho in casa</string>
+    <string name="find_none">Nessuna bevanda con questo nome.</string>
+    <string name="find_clear">Cancella la ricerca</string>
+    <string name="mk_froth">Latte montato</string>
 </resources>

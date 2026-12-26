@@ -33,9 +33,13 @@ export function BrewScene({ d, dark, spot, live, hand }: { d: Drink; dark: boole
 }
 
 /** Where the glass stands. A phone held upright keeps the words below it, the dock keeps them at its left. */
-export const homeSpot = (dock: boolean) => (w: number, h: number): Spot => dock
-  ? { x: (w + Math.min(w * .5, 390)) / 2, y: h * .655, unit: h * .275 }
-  : { x: w * .5, y: Math.min(290, h * .39), unit: Math.min(100, w * .265) };
+export const homeSpot = (dock: boolean, long = false) => (w: number, h: number): Spot => {
+  if (dock) return { x: (w + Math.min(w * .5, 390)) / 2, y: h * .655, unit: h * .275 };
+  const y = homeWords(h, long) - (long ? 194 : 158);
+  return { x: w * .5, y, unit: Math.min(100, w * .265, (y - 50) * .42) };
+};
+/** How far down the words of the first screen reach on an upright phone: the row of cups below them stays above the menu. */
+export const homeWords = (h: number, long: boolean) => Math.min(long ? 476 : 440, Math.max(long ? 356 : 320, h - 236));
 /** Under the question of how it tasted: the picture has the whole page on a phone. */
 export const tasteSpot = (dock: boolean) => dock ? shotSpot(true) : (w: number, h: number): Spot => ({ x: w * .5, y: h * .56, unit: Math.min(h * .19, w * .36) });
 export const shotSpot = (dock: boolean) => (w: number, h: number): Spot => dock

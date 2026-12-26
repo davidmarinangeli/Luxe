@@ -423,7 +423,7 @@ fun RoundLeave(onClick: () -> Unit, modifier: Modifier = Modifier, cross: Boolea
     ) { LuxeIcon(if (cross) Cross else Icons.Back, 19.dp, tone.ink) }
 }
 
-private val Cross = IconSpec(listOf("M6 6l12 12", "M18 6L6 18"), stroke = 2.2f)
+internal val Cross = IconSpec(listOf("M6 6l12 12", "M18 6L6 18"), stroke = 2.2f)
 
 /**
  * What every page sits in: its ground, its margins, and the menu or the way back. A lying phone has the menu standing at the

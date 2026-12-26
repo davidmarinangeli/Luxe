@@ -57,6 +57,13 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.offset
+import kotlin.math.roundToInt
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -642,5 +649,18 @@ fun LcdDigits(text: String, height: Dp, modifier: Modifier = Modifier, lit: Colo
                 } else drawPath(p, Color.White.copy(alpha = .045f))
             }
         }
+    }
+}
+
+/** On or off. On is the light pill, like everything else that is chosen. */
+@Composable
+fun OnOff(on: Boolean, label: String, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
+    val c = LocalLuxe.current
+    val at by animateFloatAsState(if (on) 1f else 0f, tween(200, easing = Out), label = "onOff")
+    Box(
+        modifier.press { onChange(!on) }.semantics { contentDescription = label; role = Role.Switch; toggleableState = ToggleableState(on) }.padding(vertical = 8.dp)
+            .size(56.dp, 32.dp).clip(CircleShape).background(androidx.compose.ui.graphics.lerp(c.track, c.inv, at)),
+    ) {
+        Box(Modifier.padding(4.dp).offset { IntOffset((24.dp.toPx() * at).roundToInt(), 0) }.size(24.dp).clip(CircleShape).background(androidx.compose.ui.graphics.lerp(c.ink, c.onInv, at)))
     }
 }

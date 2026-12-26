@@ -74,13 +74,16 @@ enum class RecipeSource(@StringRes val nameRes: Int) {
     NINJA(R.string.src_ninja),
 }
 
-/** The Menu's sections, in the selector column's order. A recipe sits in one. */
+/** What kind of drink: every one, the machine's own and the recipes, sits in one. In the order of the drinks page. */
 enum class MenuKind(@StringRes val nameRes: Int) {
     MINE(R.string.mk_mine),
+    ESPRESSO(R.string.cat_espresso),
     HOT_MILK(R.string.mk_hot_milk),
     ICED(R.string.mk_iced),
     SWEET(R.string.mk_sweet),
     SHORT(R.string.mk_short),
+    FILTER(R.string.cat_coffee),
+    FROTH(R.string.mk_froth),
     NO_COFFEE(R.string.mk_no_coffee),
 }
 
@@ -182,7 +185,13 @@ object Pantry {
 
     fun kind(d: Drink): MenuKind = when {
         d.mine != null -> MenuKind.MINE
-        else -> KIND[d.id] ?: if (d.froth != null) MenuKind.HOT_MILK else MenuKind.SWEET
+        else -> KIND[d.id] ?: when (d.category) {
+            Category.ESPRESSO -> MenuKind.ESPRESSO
+            Category.COLD -> MenuKind.ICED
+            Category.COFFEE -> MenuKind.FILTER
+            Category.MILK -> MenuKind.FROTH
+            else -> if (d.froth != null) MenuKind.HOT_MILK else MenuKind.SWEET
+        }
     }
 
     fun source(d: Drink): RecipeSource = when {
@@ -224,12 +233,8 @@ object Pantry {
     fun showAll(settings: Map<String, String>): Boolean =
         settings[ALL_KEY]?.let { it == "1" } ?: Ingredient.entries.none { it.key in settings }
 
-    /** How many recipes the Menu holds as it is set now. */
-    fun menuCount(drinks: List<Drink>, settings: Map<String, String>): Int =
-        if (showAll(settings)) drinks.size else have(settings).let { h -> drinks.count { missing(it, h).isEmpty() } }
-
     /**
-     * The Menu's groups by kind, inside each the drinks that lack the least first. "Yours" is always there, for its "New
+     * The drinks by kind, inside each kind those that lack the least first. "Yours" is always there, for its "New
      * drink" cell: first with drinks of one's own, last without.
      */
     fun groups(drinks: List<Drink>, have: Set<Ingredient>): List<Pair<MenuKind, List<Drink>>> {

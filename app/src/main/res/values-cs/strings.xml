@@ -16,7 +16,6 @@
     <string name="cat_cold">Ledové</string>
     <string name="cat_recipes">Recepty</string>
     <string name="bean_none">Žádná káva</string>
-    <string name="usual">Tvoje stálice</string>
     <string name="grind">Mletí</string>
     <string name="strength">Síla</string>
 
@@ -754,9 +753,6 @@
     <string name="spec_base_cold_brew">cold brew</string>
     <string name="spec_base_cocoa">kakao</string>
     <string name="spec_community">Komunita</string>
-    <string name="community_count">%1$d receptů · posuň</string>
-    <string name="drinks_count">%1$d nápojů · posuň</string>
-    <string name="community_more">Posuň doprava</string>
     <string name="day_today">Dnes</string>
     <string name="day_yesterday">Včera</string>
     <string name="log_count">%1$d shotů</string>
@@ -1025,7 +1021,7 @@
 
     <!-- Moje zásoby, Menu, Odemčení -->
     <string name="inv_title">Moje zásoby</string>
-    <string name="inv_sub">Odškrtni, co máš v kuchyni. Dlouhým podržením přidáš značku nebo poznámku.</string>
+    <string name="inv_sub">Odškrtni, co máš v kuchyni. Tužka přidá značku nebo poznámku.</string>
     <string name="inv_bean">Káva v zásobníku</string>
     <string name="inv_milks">Mléka</string>
     <string name="inv_syrups">Sirupy a omáčky</string>
@@ -1065,7 +1061,6 @@
     <string name="mk_sweet">Sladké</string>
     <string name="mk_short">Krátké &amp; silné</string>
     <string name="mk_no_coffee">Bez kávy</string>
-    <string name="menu_home">Menu</string>
     <string name="menu_inventory">Moje zásoby</string>
     <string name="inv_edit">Upravit zásoby</string>
     <string name="unlock_title">Stačí jedna položka</string>
@@ -1103,7 +1098,6 @@
     <string name="gem_use_coach">Použít návrh kouče</string>
     <string name="gem_section">Pohled Gemini</string>
     <string name="coach_m_flow_calm">%1$s g/s. Chutnalo vyváženě, takže se počítá do tvého pásma.</string>
-    <string name="menu_count_chip">Menu · %1$d</string>
 
     <!-- Ninja Luxe Café Mini (ES301) & Mini Plus (ES351/ES352) -->
     <string name="model_es301_name">Ninja Luxe Café Mini</string>
@@ -1497,7 +1491,6 @@
     <string name="h2_find">Najít jiný nápoj</string>
     <string name="h2_all">Vše</string>
     <string name="h2_own">Vlastní nápoj</string>
-    <string name="h2_usual">Obvyklý</string>
     <string name="h2_yours">Tvoje nápoje</string>
     <string name="h2_day">%1$s, den %2$d</string>
     <string name="fact_grind">Mletí</string>
@@ -1619,4 +1612,9 @@
     <string name="wc_froth">Studené mléko nad ryskou MIN, tryska dole v konvičce, dost vody. Taky čeká, až se zahřeje.</string>
     <string name="pk_off_title">Luxe zatím neumí číst fotky</string>
     <string name="pk_off_body">AI od Googlu se podívá na puk a řekne, jestli si voda našla zkratku. Potřebuje tvůj vlastní klíč, zdarma a jen jednou.</string>
+    <string name="find_hint">Hledat nápoj</string>
+    <string name="find_home">Jen z toho, co mám doma</string>
+    <string name="find_none">Žádný nápoj neodpovídá.</string>
+    <string name="find_clear">Smazat hledání</string>
+    <string name="mk_froth">Mléčná pěna</string>
 </resources>

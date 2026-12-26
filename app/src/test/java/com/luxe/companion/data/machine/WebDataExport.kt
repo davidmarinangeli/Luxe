@@ -57,8 +57,8 @@ class WebDataExport {
             })
         }
         // The Menu (Pantry): its kind, where it comes from, and what it needs (each need: any of these ingredients).
+        put("menuKind", Pantry.kind(d).name.lowercase())
         if (d.category == Category.RECIPES || d.category == Category.COMMUNITY) {
-            put("menuKind", Pantry.kind(d).name.lowercase())
             put("source", Pantry.source(d).name.lowercase())
             put("needs", JSONArray(Pantry.needs(d).map { n -> JSONArray(n.alts.map { it.id }) }))
             // Parity check for the web's own glass and step code (glass.tsx, POURS in brew.tsx): layer count and the

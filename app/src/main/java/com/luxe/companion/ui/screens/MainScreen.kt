@@ -1,58 +1,26 @@
 package com.luxe.companion.ui.screens
 
-import com.luxe.companion.ui.components.LocalPortrait
-import com.luxe.companion.ui.components.LocalMenuPad
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import com.luxe.companion.ui.components.CtaKnob
 import com.luxe.companion.ui.components.drinkName
-import kotlinx.coroutines.launch
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -61,25 +29,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.luxe.companion.LuxeViewModel
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
 import com.luxe.companion.R
 import com.luxe.companion.data.db.BeanEntity
-import com.luxe.companion.data.machine.Category
-import com.luxe.companion.data.link.Linked
-import com.luxe.companion.data.Pantry
 import com.luxe.companion.data.machine.Drink
 import com.luxe.companion.data.machine.DrinkKind
 import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.data.machine.Strength
 import com.luxe.companion.ui.components.DrinkGlass
-import com.luxe.companion.ui.components.IconSpec
-import com.luxe.companion.ui.components.Icons
-import com.luxe.companion.ui.components.Lab
-import com.luxe.companion.ui.components.Pill
 import com.luxe.companion.ui.components.TileName
 import com.luxe.companion.ui.components.Txt
-import com.luxe.companion.ui.components.fitOneLine
 import com.luxe.companion.ui.components.glass
 import com.luxe.companion.ui.components.glassOf
 import com.luxe.companion.ui.components.press
@@ -92,86 +58,6 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
-
-private val CategoryIcons = mapOf(
-    Category.ESPRESSO to Icons.Espresso,
-    Category.COFFEE to Icons.Filter,
-    Category.MILK to Icons.Milk,
-    Category.COLD to Icons.Cold,
-    Category.RECIPES to Icons.Book,
-    Category.COMMUNITY to Icons.People,
-    Category.MINE to Icons.Edit,
-)
-
-fun categoryIcon(c: Category): IconSpec = CategoryIcons.getValue(c)
-
-/** The Explore groups of Home, in the owner's order (2026-12-15): Espresso, Iced, Filter & water, Milk; Menu last. */
-private val EXPLORE = listOf(Category.ESPRESSO, Category.COLD, Category.COFFEE, Category.MILK)
-
-/**
- * Every drink the machine makes, by kind, and the Menu of composed ones: what the first screen opens to find another drink.
- * One chip bar over the whole width, Menu last. [startCategory] null opens the Menu.
- */
-@Composable
-fun MainScreen(
-    vm: LuxeViewModel, onDrink: (Drink) -> Unit, onBack: () -> Unit,
-    startCategory: Category? = null, onNewDrink: () -> Unit = {},
-    onInventory: () -> Unit = {}, onUnlock: () -> Unit = {},
-) {
-    val settings by vm.settings.collectAsState()
-    val profile = LocalMachineProfile.current
-    val categories = remember(profile) { EXPLORE.filter { MachineFacts.drinksIn(it, profile).isNotEmpty() } }
-    var category by rememberSaveable { mutableStateOf(startCategory ?: Category.ESPRESSO) }
-    var menu by rememberSaveable { mutableStateOf(startCategory == null) }
-    if (category !in categories) category = categories.firstOrNull() ?: Category.ESPRESSO
-    val news = remember(settings) { Linked.fresh(settings).isNotEmpty() }
-    val menuAll = menuDrinks()
-    val menuCount = remember(menuAll, settings) { Pantry.menuCount(menuAll, settings) }
-
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val cats = rememberLazyListState()
-        val back = cats.canScrollBackward
-        val more = cats.canScrollForward
-        // The way back to the counter is a round back button beside the chips, not a chip (owner, 2026-12-16: it read
-        // like one more kind of drink).
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        BackButton(onBack)
-        LazyRow(
-            Modifier.weight(1f).height(52.dp)
-                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    drawContent()
-                    val edge = 48.dp.toPx() / size.width
-                    drawRect(
-                        Brush.horizontalGradient(
-                            0f to (if (back) Color.Transparent else Color.Black), edge to Color.Black,
-                            1f - edge to Color.Black, 1f to (if (more) Color.Transparent else Color.Black),
-                        ),
-                        blendMode = BlendMode.DstIn,
-                    )
-                },
-            state = cats,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            items(categories.size) { i ->
-                val cat = categories[i]
-                Pill(stringResource(cat.nameRes), on = !menu && cat == category, icon = categoryIcon(cat)) { category = cat; menu = false }
-            }
-            item { Pill(stringResource(R.string.menu_count_chip, menuCount), on = menu, icon = Icons.Book, news = news) { menu = true } }
-        }
-        }
-        val drinks = MachineFacts.drinksIn(category, profile)
-        // Upright the grid is two wide and scrolls. Lying down it holds 6 tiles; a longer list (ES701 espresso: + ristretto and lungo) swipes sideways.
-        if (menu) {
-            MenuPanel(vm, Modifier.fillMaxWidth().weight(1f), onDrink, onInventory, onUnlock, onNewDrink)
-        } else if (drinks.size > 6 && !LocalPortrait.current) {
-            CommunityRow(drinks, settings, Modifier.fillMaxWidth().weight(1f), onDrink, recipes = false)
-        } else {
-            DrinkGrid(drinks, category, null, settings, Modifier.fillMaxWidth().weight(1f), onDrink)
-        }
-    }
-}
 
 internal fun greeting(): Int = when (LocalTime.now().hour) {
     in 5..11 -> R.string.greet_morning
@@ -204,149 +90,24 @@ fun FreshRing(fraction: Float, size: androidx.compose.ui.unit.Dp = 32.dp, stale:
     }
 }
 
-/**
- * Three by two drink tiles. The names (and the spec lines) of one grid share one size and one line count,
- * taken from the longest text, so every tile has the same layout (owner, 2026-12-09).
- */
+/** A tile's cup (or sign) over its words, or beside them where the tile is wide and low ([cup] = the width of its place). */
 @Composable
-private fun DrinkGrid(drinks: List<Drink>, category: Category, usualId: String?, settings: Map<String, String>, modifier: Modifier, onDrink: (Drink) -> Unit) {
-    val gap = 12.dp
-    val pad = 14.dp
-    BoxWithConstraints(modifier) {
-        val density = LocalDensity.current
-        val portrait = LocalPortrait.current
-        val across = if (portrait) 2 else 3
-        val tileW = (maxWidth - gap * (across - 1)) / across
-        val textW = with(density) { (tileW - pad * 2).roundToPx() }
-        val names = drinks.map { drinkName(it) }
-        val specs = drinks.map { tileSpec(it, savedStrength(settings, it)).text }
-        val nameOne = fitOneLine(names, textW, 17.sp, 15.sp)
-        val nameSize = nameOne ?: 16.sp
-        val nameLines = if (nameOne != null) 1 else 2
-        val specOne = fitOneLine(specs, textW, 14.sp, 13.sp, heading = false)
-        val specSize = specOne ?: 14.sp
-        val specLines = if (specOne != null) 1 else 2
-        val textH = (nameSize.value * 1.15f * nameLines).dp + 3.dp + (specSize.value * 1.25f * specLines).dp
-        val tileH = if (portrait) 150.dp + textH else (maxHeight - gap) / 2
-        // Room left for the glass, the steam above it and the floor glow under it.
-        val stage = tileH - 12.dp - 14.dp - textH - 6.dp
-        val tallest = drinks.maxOfOrNull { glassOf(it).h } ?: 1f
-        val scale = ((stage.value - 14f) / tallest).coerceIn(.6f, 1.5f)
-        Column(if (portrait) Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalMenuPad.current) else Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap)) {
-            for (r in 0 until if (portrait) (drinks.size + 1) / 2 else 2) {
-                Row(Modifier.fillMaxWidth().height(tileH), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    for (col in 0 until across) {
-                        val i = r * across + col
-                        val d = drinks.getOrNull(i)
-                        val cell = Modifier.weight(1f).fillMaxHeight()
-                        // Keyed by category so every switch replays the staggered entrance and the pour.
-                        if (d != null) {
-                            key(category, d.id) {
-                                DrinkTile(d, i, scale, nameSize, nameLines, specSize, specLines, cell, usual = d.id == usualId, strength = savedStrength(settings, d)) { onDrink(d) }
-                            }
-                        } else {
-                            Spacer(cell)
-                        }
-                    }
-                }
-            }
-        }
+internal fun TileFrame(modifier: Modifier, cup: Dp, glass: @Composable BoxScope.() -> Unit, words: @Composable ColumnScope.() -> Unit) {
+    if (cup > 0.dp) Row(modifier.padding(start = 6.dp, end = 14.dp, top = 12.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(cup).fillMaxHeight(), contentAlignment = Alignment.Center) { Box(content = glass) }
+        Column(Modifier.weight(1f), content = words)
+    } else Column(modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 14.dp)) {
+        Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = 12.dp), content = glass)
+        Column(content = words)
     }
 }
 
-/**
- * The community recipes as a sideways row: columns of two tiles, the next column peeking at the right edge,
- * both edges fading while there is more that way, a steel knob that pages on, and a progress bar with a count.
- */
+/** The line under a drink's name: whose it is when it just came from another phone, what the kitchen lacks for it, else its sizes. */
 @Composable
-private fun CommunityRow(drinks: List<Drink>, settings: Map<String, String>, modifier: Modifier, onDrink: (Drink) -> Unit, recipes: Boolean = true) {
-    val c = LocalLuxe.current
-    val gap = 12.dp
-    val pad = 14.dp
-    val state = rememberLazyListState()
-    val scope = rememberCoroutineScope()
-    val columns = drinks.chunked(2)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-            val density = LocalDensity.current
-            // 3.4 columns in view: the fourth one, cut, shows it goes on.
-            val tileW = (maxWidth - gap * 3) / 3.4f
-            val textW = with(density) { (tileW - pad * 2).roundToPx() }
-            val names = drinks.map { drinkName(it) }
-            val specs = drinks.map { tileSpec(it, savedStrength(settings, it)).text }
-            val nameOne = fitOneLine(names, textW, 17.sp, 15.sp)
-            val nameSize = nameOne ?: 16.sp
-            val nameLines = if (nameOne != null) 1 else 2
-            val specOne = fitOneLine(specs, textW, 14.sp, 13.sp, heading = false)
-            val specSize = specOne ?: 14.sp
-            val specLines = if (specOne != null) 1 else 2
-            val tileH = (maxHeight - gap) / 2
-            val textH = (nameSize.value * 1.15f * nameLines).dp + 3.dp + (specSize.value * 1.25f * specLines).dp
-            val stage = tileH - 12.dp - 14.dp - textH - 6.dp
-            val tallest = drinks.maxOfOrNull { glassOf(it).h } ?: 1f
-            val scale = ((stage.value - 14f) / tallest).coerceIn(.4f, 1.25f)
-            val back = state.canScrollBackward
-            val more = state.canScrollForward
-            LazyRow(
-                Modifier.fillMaxSize()
-                    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-                    .drawWithContent {
-                        drawContent()
-                        val edge = 64.dp.toPx() / size.width
-                        drawRect(
-                            Brush.horizontalGradient(
-                                0f to (if (back) Color.Transparent else Color.Black), edge to Color.Black,
-                                1f - edge * 1.6f to Color.Black, 1f to (if (more) Color.Transparent else Color.Black),
-                            ),
-                            blendMode = BlendMode.DstIn,
-                        )
-                    },
-                state = state,
-                horizontalArrangement = Arrangement.spacedBy(gap),
-            ) {
-                itemsIndexed(columns, key = { _, col -> col.first().id }) { ci, col ->
-                    Column(Modifier.width(tileW).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
-                        col.forEachIndexed { k, d ->
-                            DrinkTile(
-                                d, (ci * 2 + k) % 8, scale, nameSize, nameLines, specSize, specLines,
-                                Modifier.fillMaxWidth().weight(1f),
-                                strength = savedStrength(settings, d),
-                            ) { onDrink(d) }
-                        }
-                        if (col.size == 1) Spacer(Modifier.weight(1f))
-                    }
-                }
-            }
-            if (more) {
-                val desc = stringResource(R.string.community_more)
-                Box(
-                    Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).size(52.dp)
-                        .semantics { contentDescription = desc }
-                        .press { scope.launch { state.animateScrollBy(with(density) { (tileW + gap).toPx() } * 3f) } },
-                    contentAlignment = Alignment.Center,
-                ) { CtaKnob(52.dp) }
-            }
-        }
-        // How far along, and how many: the bar fills as the row scrolls.
-        val progress by remember {
-            derivedStateOf {
-                val info = state.layoutInfo
-                val total = info.totalItemsCount.coerceAtLeast(1)
-                val seen = info.visibleItemsInfo.lastOrNull()?.let { last ->
-                    val cut = (last.offset + last.size - info.viewportEndOffset).coerceAtLeast(0)
-                    last.index + 1 - cut.toFloat() / last.size.coerceAtLeast(1)
-                } ?: 0f
-                (seen / total).coerceIn(0f, 1f)
-            }
-        }
-        Row(Modifier.fillMaxWidth().height(22.dp).padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(c.track)) {
-                Box(Modifier.fillMaxHeight().fillMaxWidth(progress).clip(RoundedCornerShape(2.dp)).background(c.fill))
-            }
-            Spacer(Modifier.width(14.dp))
-            Txt(stringResource(if (recipes) R.string.community_count else R.string.drinks_count, drinks.size), size = 14.sp, color = c.soft, maxLines = 1)
-        }
-    }
+internal fun tileLine(d: Drink, needs: String?, from: String?, strength: Strength = d.defaultStrength): AnnotatedString = when {
+    from != null -> AnnotatedString(stringResource(R.string.link_from, from.ifBlank { stringResource(R.string.link_a_phone) }))
+    needs != null -> AnnotatedString("+ $needs")
+    else -> tileSpec(d, strength)
 }
 
 @Composable
@@ -359,12 +120,13 @@ internal fun DrinkTile(
     specSize: TextUnit,
     specLines: Int,
     modifier: Modifier,
-    usual: Boolean = false,
     strength: Strength = drink.defaultStrength,
-    /** Small top-left label. */
-    eyebrow: String? = null,
-    /** Quiet third line (Home's usual: "18× · today 8:10"). */
-    meta: String? = null,
+    /** What the kitchen lacks for it: dimmed, and named in place of the sizes. */
+    needs: String? = null,
+    /** Came from another phone and not opened here yet: whose it is. */
+    from: String? = null,
+    /** Not 0: the width of the cup's place beside the words, instead of over them. */
+    cup: Dp = 0.dp,
     onClick: () -> Unit,
 ) {
     val c = LocalLuxe.current
@@ -375,7 +137,7 @@ internal fun DrinkTile(
         delay(50L * index)
         enter.animateTo(1f, spring(dampingRatio = .75f, stiffness = Spring.StiffnessLow))
     }
-    Column(
+    TileFrame(
         modifier
             .graphicsLayer {
                 alpha = enter.value.coerceIn(0f, 1f) * if (unsupported) .48f else 1f
@@ -385,26 +147,20 @@ internal fun DrinkTile(
                 scaleY = s
             }
             .press(onClick = onClick)
-            .glass(24.dp)
-            .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 14.dp),
+            .glass(24.dp),
+        cup,
+        glass = {
+            DrinkGlass(glassOf(drink), scale, Modifier.align(Alignment.BottomCenter).alpha(if (needs != null) .42f else 1f))
+            if (from != null) com.luxe.companion.ui.components.NewsDot(Modifier.align(Alignment.TopEnd))
+        },
     ) {
-        Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = 12.dp), contentAlignment = Alignment.BottomCenter) {
-            DrinkGlass(glassOf(drink), scale)
-            // The drink made most often lost its hero card (2026-12-12); its tile says so instead.
-            if (usual) Lab(stringResource(R.string.usual), Modifier.align(Alignment.TopStart), color = c.acc)
-            else if (eyebrow != null) Lab(eyebrow, Modifier.align(Alignment.TopStart), color = c.mute)
-        }
-        TileName(drinkName(drink), nameSize, nameLines)
+        TileName(drinkName(drink), nameSize, nameLines, Modifier.alpha(if (needs != null) .72f else 1f))
         Spacer(Modifier.height(3.dp))
         Txt(
-            if (unsupported) AnnotatedString(stringResource(R.string.my_base_unsupported)) else tileSpec(drink, strength),
+            if (unsupported) AnnotatedString(stringResource(R.string.my_base_unsupported)) else tileLine(drink, needs, from, strength),
             size = specSize, color = c.soft, weight = FontWeight.Medium,
             lineHeight = specSize * 1.25f, maxLines = specLines,
         )
-        if (meta != null) {
-            Spacer(Modifier.height(4.dp))
-            Txt(meta, size = 14.sp, color = c.mute, maxLines = 1, minSize = 12.sp)
-        }
     }
 }
 

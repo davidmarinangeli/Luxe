@@ -41,7 +41,8 @@ import com.luxe.companion.ui.screens.StartScreen
 import com.luxe.companion.ui.screens.CareScreen
 import com.luxe.companion.ui.screens.CoachScreen
 import com.luxe.companion.ui.screens.LogScreen
-import com.luxe.companion.ui.screens.MainScreen
+import com.luxe.companion.ui.screens.DrinksScreen
+import com.luxe.companion.data.MenuKind
 import com.luxe.companion.ui.screens.MyDrinkScreen
 import com.luxe.companion.ui.screens.MyPage
 import com.luxe.companion.ui.screens.PuckScreen
@@ -251,12 +252,16 @@ abstract class AllScreensShots {
                                         com.luxe.companion.ui.screens.ShareDrinkSheet(MY_LATTE, if (screen == "link_share_first") null else "David") {}
                                     }
                                     "link_home" -> StartScreen(vm, {}, {}, {}, {}, {})
-                                    "link_menu" -> MainScreen(vm, {}, {}, startCategory = null, {}, {}, {})
+                                    "link_menu" -> DrinksScreen(vm, {}, {})
                                     "guest_home" -> com.luxe.companion.ui.screens.GuestScreen(vm) {}
                                     "guest_pin" -> com.luxe.companion.ui.screens.GuestScreen(vm, startPin = true) {}
                                     "guest_brew" -> GuideScreen(vm, single, {}, startStep = 1)
                                     "guest_recipe" -> GuideScreen(vm, MachineFacts.drink("recipe_cappuccino")!!, {}, startStep = 6)
-                                    "find_cold" -> MainScreen(vm, {}, {}, startCategory = Category.COLD, {}, {}, {})
+                                    "find_cold" -> DrinksScreen(vm, {}, {}, MenuKind.ICED)
+                                    "find_espresso" -> DrinksScreen(vm, {}, {}, MenuKind.ESPRESSO)
+                                    "find_sweet" -> DrinksScreen(vm, {}, {}, MenuKind.SWEET)
+                                    "find_mine" -> DrinksScreen(vm, {}, {}, MenuKind.MINE)
+                                    "find_search" -> DrinksScreen(vm, {}, {}, startQuery = "van")
                                     "mine_new" -> MyDrinkScreen(vm, null, {}, {}, {})
                                     "mine_edit" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_LATTE)
                                     "mine_coffee" -> MyDrinkScreen(vm, null, {}, {}, {}, start = MY_LATTE, startPage = MyPage.COFFEE)
@@ -314,7 +319,7 @@ abstract class AllScreensShots {
                                     "care_wrong" -> CareScreen(vm, startHelp = "wrong")
                                     "care_wrong_coffee" -> CareScreen(vm, startHelp = "wrong:2")
                                     "care_menu" -> CareScreen(vm, startHelp = "menu")
-                                    "menu", "menu_all", "menu_end" -> MainScreen(vm, {}, {}, startCategory = null, {}, {}, {})
+                                    "menu", "menu_all", "menu_end" -> DrinksScreen(vm, {}, {})
                                     "unlock" -> com.luxe.companion.ui.screens.UnlockScreen(vm, {}) {}
                                     "inventory" -> com.luxe.companion.ui.screens.InventoryScreen(vm, {}) {}
                                     "puck", "puck_cam", "puck_after", "puck_receiving", "puck_nokey" -> {
@@ -349,7 +354,7 @@ abstract class AllScreensShots {
             File(out, "${device}_$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
         val screens = listOf(
-            "start", "start_scrolled", "find_cold", "menu", "menu_all", "menu_end", "unlock", "inventory",
+            "start", "start_scrolled", "find_cold", "find_espresso", "find_sweet", "find_mine", "find_search", "menu", "menu_all", "menu_end", "unlock", "inventory",
             "g_espresso_single_0", "g_espresso_single_1", "g_espresso_single_2", "g_espresso_single_3", "g_espresso_single_4", "g_espresso_single_5", "timer", "timer_done", "g_espresso_single_6",
             "g_recipe_cappuccino_1", "g_recipe_cappuccino_7", "g_recipe_cappuccino_9", "g_mine_0", "g_iced_1", "g_filter_classic_1", "g_froth_thin_1", "g_americano_double_4",
             "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name",

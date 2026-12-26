@@ -48,6 +48,7 @@ export const Icons = {
   Mic: { p: ['M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z', 'M5.5 11a6.5 6.5 0 0 0 13 0', 'M12 17.5V21'], s: 2 },
   Thermo: { p: ['M10 4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0z', 'M12 10v6'], s: 2 },
   Help: { p: ['M9.2 9.2a2.9 2.9 0 1 1 4.3 2.5c-.9.5-1.5 1.1-1.5 2.1v.6', 'M12 17.6v.01'], s: 2.4 },
+  Search: { p: ['M10.8 4a6.8 6.8 0 1 0 0 13.6a6.8 6.8 0 0 0 0-13.6z', 'M15.8 15.8L20 20'], s: 2 },
   ShoppingList: { p: ['M9 3.5h6v3H9z', 'M15 5h3v16H6V5h3', 'M9 11h.01M12 11h4M9 15h.01M12 15h4'], s: 1.9 },
   Water: { p: ['M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z'], s: 2 },
   Leaf: { p: ['M5 19c0-9 6-14 15-14 0 9-5 15-14 15', 'M5 19l7-7'], s: 2 },
@@ -111,7 +112,7 @@ export function Tag({ children, onClick, amber, cycle }: { children: ComponentCh
 
 export function Chip({ label, icon, on, onClick, count, news }: { label: string; icon?: IconName; on?: boolean; onClick: () => void; count?: number; news?: boolean }) {
   return (
-    <button class={`chip ${on ? 'on' : ''}`} onClick={onClick}>
+    <button class={`chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={onClick}>
       {icon ? <span class="chip-ic"><Icon name={icon} size={16} /></span> : null}
       {count != null ? <span class="count">{count}</span> : null}<span>{label}</span>{news ? <i class="news" /> : null}
     </button>
@@ -247,4 +248,9 @@ export function EarRow({ text, heard, level }: { text: string; heard: boolean; l
 /** The one way back from a sub-screen: a round glass button with an arrow, top left (as in the guides' header). */
 export function BackButton({ onClick, label }: { onClick?: () => void; label?: string }) {
   return <button class="round-ic glass back-btn" aria-label={label ?? t('rc_back')} onClick={(e) => { e.stopPropagation(); (onClick ?? (() => history.back()))(); }}><Icon name="Back" size={18} /></button>;
+}
+
+/** On or off. On is the light pill, like everything else that is chosen. */
+export function OnOff({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
+  return <button class={`onoff ${on ? 'on' : ''}`} role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}><i /></button>;
 }
