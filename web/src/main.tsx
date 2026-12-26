@@ -7,6 +7,7 @@ import { bootGuestFromHash } from './guest';
 import { listenForFirstTap } from './sound';
 import { startLink } from './linked';
 import './styles.css';
+import './look.css';
 
 // A host's countertop QR (#guest=…): the host's menu in an in-memory sandbox, before anything reads the store.
 bootGuestFromHash();

@@ -49,8 +49,9 @@ export function Menu({ p, go, chips }: { p: Profile; go: Go; chips: ComponentChi
   useEffect(() => {
     const ro = new ResizeObserver(sync);
     if (row.current) ro.observe(row.current);
-    addEventListener('scroll', sync, { passive: true });
-    return () => { ro.disconnect(); removeEventListener('scroll', sync); cancelAnimationFrame(frame.current); frame.current = 0; };
+    const page = row.current?.closest('.scr'); // the page's own scroll box
+    page?.addEventListener('scroll', sync, { passive: true });
+    return () => { ro.disconnect(); page?.removeEventListener('scroll', sync); cancelAnimationFrame(frame.current); frame.current = 0; };
   }, [dock, every]);
   // The lit chip follows the list into view.
   useEffect(() => {

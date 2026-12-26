@@ -25,7 +25,7 @@ export function MyDrinkEditor({ p, id, page: startPage, go }: { p: Profile; id?:
   // -1 = the summary (saved drinks only).
   const [page, setPage] = useState(startPage ?? (existing ? -1 : 0));
   const saved = !!existing;
-  const save = () => { const c = saveMine(d); go({ name: 'recipe', id: c.id }, true); };
+  const save = () => { const c = saveMine(d); go({ name: 'guide', id: c.id }, true); };
   const close = () => (saved && page >= 0 ? setPage(-1) : history.back());
 
   if (page < 0) {
@@ -163,7 +163,7 @@ export function ImportDrink({ p, code, go }: { p: Profile; code: string; go: Go 
   const steps = recipeSteps(dr, espressoBase(dr), baseMilk(dr), null, 'M', p);
   const base = d.base ? drinkById(d.base) : undefined;
   const missing = d.base && !p.drinks.includes(d.base) ? t('my_import_unsupported', base ? drinkName(base) : d.base) : null;
-  const add = () => { const c = saveMine({ ...d, id: newId() }); go({ name: 'recipe', id: c.id }, true); };
+  const add = () => { const c = saveMine({ ...d, id: newId() }); go({ name: 'guide', id: c.id }, true); };
   return (
     <main class="page mine summary import">
       <div class="mine-body">

@@ -8,9 +8,8 @@ export const CLOCK_KEY = 'app.clock'; // 'auto' | '12' | '24'
 export type Route =
   | { name: 'setup' }
   | { name: 'home'; cat?: string }
-  | { name: 'brew'; id: string; from?: string; step?: number }
-  | { name: 'recipe'; id: string; step?: number }
-  | { name: 'timer'; id: string; from?: string }
+  /** A drink from its first step to its taste; [shot]: the shot it already timed. Old links say brew, recipe or timer. */
+  | { name: 'guide' | 'brew' | 'recipe' | 'timer'; id: string; step?: number; shot?: number }
   | { name: 'coach'; shot: number; details?: boolean }
   | { name: 'log' }
   | { name: 'beans'; edit?: 'new' | 'bag' | 'edit' | 'switch'; id?: number; scanned?: boolean }

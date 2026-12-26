@@ -14,14 +14,14 @@ const browser = await chromium.launch();
 let fail = 0;
 const check = (what, ok, got) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}: ${got}`); if (!ok) fail++; };
 
-for (const [size, viewport, lang, theme] of [['phone', { width: 393, height: 852 }, 'it', 'dark'], ['dock', { width: 829, height: 393 }, 'en', 'light']]) {
+for (const [size, viewport, lang] of [['phone', { width: 393, height: 852 }, 'it'], ['dock', { width: 829, height: 393 }, 'en']]) {
   const it = lang === 'it';
   const ctx = await browser.newContext({ viewport, isMobile: true, hasTouch: true, locale: 'en-GB', deviceScaleFactor: out ? 2 : 1 });
-  await ctx.addInitScript(([l, th]) => Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': l, theme: th }).forEach(([k, v]) => localStorage.setItem(k, v)), [lang, theme]);
+  await ctx.addInitScript((l) => Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': l }).forEach(([k, v]) => localStorage.setItem(k, v)), lang);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => check('page error', false, e.message));
-  await page.goto('http://localhost:4193/Luxe/#' + encodeURIComponent(JSON.stringify({ name: 'timer', id: 'espresso_single' })));
-  await page.locator('.timer-left, main').first().waitFor();
+  await page.goto('http://localhost:4193/Luxe/#' + encodeURIComponent(JSON.stringify({ name: 'guide', id: 'espresso_single', step: 5 })));
+  await page.locator('.g2-foot').first().waitFor();
   await page.getByRole('button', { name: it ? 'Avvia' : 'Start', exact: true }).click();
   await page.waitForTimeout(400);
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
@@ -31,7 +31,7 @@ for (const [size, viewport, lang, theme] of [['phone', { width: 393, height: 852
   const type = async (s) => { await field.tap(); await page.waitForTimeout(80); await page.keyboard.type(s); await page.waitForTimeout(60); };
 
   await type('41,3');
-  if (out) await page.screenshot({ path: `${out}/${size}_weight_${theme}.png` });
+  if (out) await page.screenshot({ path: `${out}/${size}_weight.png` });
   check(`${size}: typed with a comma, saved while typing`, (await saved()).yieldMl === 41.3, (await saved()).yieldMl);
   await page.keyboard.press('Enter');
   check(`${size}: Enter closes it, in the app's own separator`, await field.inputValue() === (it ? '41,3' : '41.3'), await field.inputValue());
@@ -50,11 +50,11 @@ for (const [size, viewport, lang, theme] of [['phone', { width: 393, height: 852
   await page.waitForTimeout(400); const d = await now();
   check(`${size}: holding + speeds up and stops on release`, b > a && c - b > b - a && d - c <= 0.5, [a, b, c, d]);
 
-  await page.locator('.link-action').tap();
+  await page.locator('.yield .link-action').tap();
   const dose = page.locator('.weight-field input').nth(1);
   await dose.tap(); await page.waitForTimeout(80); await page.keyboard.type('9.4');
-  if (out) await page.screenshot({ path: `${out}/${size}_weight_dose_${theme}.png` });
-  await page.locator('.timer-next button').tap(); // straight to the taste, keyboard still open
+  if (out) await page.screenshot({ path: `${out}/${size}_weight_dose.png` });
+  await page.locator('.g2-foot .steel-btn').tap(); // straight to the taste, keyboard still open
   await page.waitForTimeout(300);
   check(`${size}: dose kept when leaving at once`, (await saved()).doseG === 9.4 && (await saved()).yieldMl === d, JSON.stringify([(await saved()).doseG, (await saved()).yieldMl]));
   await ctx.close();

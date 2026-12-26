@@ -37,16 +37,6 @@ export function GiftBeanGlyph({ size = 22 }: { size?: number }) {
   );
 }
 
-/** Compact circular Home top-bar button with the animated gift+bean glyph. */
-export function GiftBeanButton({ onClick }: { onClick: () => void }) {
-  if (!supportUrl()) return null;
-  return (
-    <button class="round-ic glass gift-btn" onClick={onClick} aria-label={t('support_cta')} title={t('support_cta')}>
-      <GiftBeanGlyph size={20} />
-    </button>
-  );
-}
-
 /** Dismissible milestone pill on Coach Verdict after the 3rd balanced shot. */
 export function SupportMilestonePill({ balancedCount, go }: { balancedCount: number; go: Go }) {
   const [gone, setGone] = useState(false);

@@ -42,7 +42,7 @@ const built = spawnSync('npx', ['vite', 'build', '--outDir', join(dir, 'site')],
 ok(built.status === 0, 'web app built');
 await start('npx', ['wrangler', 'dev', '--port', '8798', '--inspector-port', '0', '--persist-to', join(dir, 'relay')], join(root, 'relay'), 'Ready on');
 await start('npx', ['vite', 'preview', '--port', '4182', '--strictPort', '--outDir', join(dir, 'site')], join(root, 'web'), '4182');
-await start('./gradlew', ['testDebugUnitTest', '--tests', '*LinkTest.dockForTheWebCheck', `-Prelay=${RELAY}`, `-PrelayDir=${dir}`, '--console=plain'], root);
+await start('./gradlew', [':app:testDebugUnitTest', '--tests', '*LinkTest.dockForTheWebCheck', `-Prelay=${RELAY}`, `-PrelayDir=${dir}`, '--console=plain'], root);
 await until('the dock offers a QR and a code', () => dock()?.qr && dock()?.code, 300_000);
 console.log(`     QR ${dock().qr.length} characters`);
 
@@ -77,8 +77,8 @@ await until('and lists the phone', () => dock()?.phones.includes('Sara|1'));
 await say('new');
 await a.getByRole('button', { name: 'Open Luxe' }).click();
 await until('a drink made on the dock reaches the phone', () => a.has('mydrink.my_dock2'));
-await a.locator('.explore-chip .news').waitFor();
-await a.locator('.explore-chip', { hasText: 'Menu' }).click();
+await a.locator('.nav2 .due').waitFor();
+await a.locator('.h2-kinds button:has(.news)').click();
 await a.getByText('Dock mocha').waitFor();
 await a.shot('2-dot');
 await a.getByText('Dock mocha').click();

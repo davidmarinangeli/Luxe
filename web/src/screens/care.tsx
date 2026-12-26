@@ -96,7 +96,6 @@ export function Care({ p, topic, go }: { p: Profile; topic?: CareTopic; go: Go }
           <header class="care-head">
             <h1 class="h title">{t('care_title')}</h1>
             <p class="caption">{t('care_lights')}</p>
-            <Ghost icon="Dial" label={t('nav_settings')} onClick={() => go({ name: 'setup' })} />
           </header>
           {/* Neither Mini guide lists a water filter, so the Minis get no filter card (VERIFY). */}
           {p.isMini ? null : <CareCard title={t('care_filter')}

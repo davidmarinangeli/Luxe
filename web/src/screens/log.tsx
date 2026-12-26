@@ -7,6 +7,7 @@ import { shots, useStore } from '../store';
 import { DrinkGlass, glassOf } from '../glass';
 import { Chip } from '../ui';
 import { dayLabel, hm, s1, type Go } from '../nav';
+import { BeansSeg } from './beansseg';
 import { TasteChip, shotName } from './coach';
 
 const isMilk = (s: Shot) => !!s.recipeId;
@@ -19,7 +20,7 @@ export function Log({ p, go, top }: { p: Profile; go: Go; top?: preact.Component
   const days: [string, Shot[]][] = [];
   list.forEach((s) => { const k = dayLabel(s.atMillis); const last = days[days.length - 1]; if (last?.[0] === k) last[1].push(s); else days.push([k, [s]]); });
   return (
-    <main class="page log">
+    <><BeansSeg on="log" go={go} /><main class="page log">
       <header class="log-top">
         <h1 class="h title">{t('log_title')}</h1>
         {top}
@@ -53,6 +54,6 @@ export function Log({ p, go, top }: { p: Profile; go: Go; top?: preact.Component
           })}
         </section>
       ))}
-    </main>
+    </main></>
   );
 }

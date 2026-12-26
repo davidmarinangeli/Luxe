@@ -1,6 +1,6 @@
 // Screenshots of the real web build: `npm run build && npm run shots [-- out/dir]`.
 // Starts `vite preview`, seeds a lived-in log (like AllScreensShots on the phone), opens each screen by its hash
-// route and writes PNGs: dark and light, portrait phone (393×852) and the dock's landscape (829×393).
+// route and writes PNGs: portrait phone (393×852) and the dock's landscape (829×393).
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -67,7 +67,7 @@ const screens = {
   guest_pin: { name: 'guest' },
   menu: { name: 'home', cat: 'menu' },
   menu_all: { name: 'home', cat: 'menu' },
-  recipe_needs: { name: 'recipe', id: 'cr_pumpkin_cream', step: 0 },
+  recipe_needs: { name: 'guide', id: 'cr_pumpkin_cream', step: 0 },
   home_iced: { name: 'home', cat: 'cold' },
   unlock: { name: 'unlock' },
   mine_new: { name: 'mine' },
@@ -76,20 +76,22 @@ const screens = {
   mine_glass: { name: 'mine', id: 'my_b', page: 2 },
   mine_top: { name: 'mine', id: 'my_b', page: 3 },
   mine_name: { name: 'mine', page: 4 },
-  mine_recipe: { name: 'recipe', id: 'my_c', step: 0 },
+  mine_recipe: { name: 'guide', id: 'my_c', step: 0 },
   inventory: { name: 'inventory' },
-  brew: { name: 'brew', id: 'espresso_single' },
-  brew_tamp: { name: 'brew', id: 'espresso_single', step: 2 },
-  brew_basket: { name: 'brew', id: 'espresso_single', step: 0 },
-  brew_grind: { name: 'brew', id: 'espresso_single', step: 1 },
-  brew_lock: { name: 'brew', id: 'espresso_single', step: 3 },
-  brew_select: { name: 'brew', id: 'espresso_single', step: 4 },
-  brew_grind: { name: 'brew', id: 'espresso_single', step: 1 },
-  recipe: { name: 'recipe', id: 'recipe_flat_white', step: 0 },
-  aulait_fill: { name: 'recipe', id: 'recipe_cafe_au_lait', step: 3 },
-  timer: { name: 'timer', id: 'espresso_single' },
-  timer_run: { name: 'timer', id: 'espresso_single' },
-  timer_done: { name: 'timer', id: 'espresso_single' },
+  brew_basket: { name: 'guide', id: 'espresso_single', step: 0 },
+  brew_grind: { name: 'guide', id: 'espresso_single', step: 1 },
+  brew_start: { name: 'guide', id: 'espresso_single', step: 1 },
+  brew_tamp: { name: 'guide', id: 'espresso_single', step: 2 },
+  brew_lock: { name: 'guide', id: 'espresso_single', step: 3 },
+  brew_select: { name: 'guide', id: 'espresso_single', step: 4 },
+  timer: { name: 'guide', id: 'espresso_single', step: 5 },
+  timer_run: { name: 'guide', id: 'espresso_single', step: 5 },
+  timer_done: { name: 'guide', id: 'espresso_single', step: 5 },
+  taste: { name: 'guide', id: 'recipe_latte', step: 9, shot: 7 },
+  recipe: { name: 'guide', id: 'recipe_flat_white', step: 0 },
+  recipe_jug: { name: 'guide', id: 'recipe_flat_white', step: 6 },
+  recipe_froth: { name: 'guide', id: 'recipe_flat_white', step: 7 },
+  recipe_pour: { name: 'guide', id: 'recipe_flat_white', step: 8 },
   coach_ask: { name: 'coach', shot: 7 },
   coach_bitter: { name: 'coach', shot: 6 },
   coach_details: { name: 'coach', shot: 6, details: true },
@@ -110,7 +112,7 @@ const screens = {
   support_july: { name: 'support' },
 };
 const allSizes = {
-  phone: { width: 393, height: 852 }, dock: { width: 829, height: 393 },
+  phone: { width: 393, height: 852 }, small: { width: 360, height: 640 }, tablet: { width: 820, height: 1180 }, desk: { width: 1440, height: 900 }, dock: { width: 829, height: 393 },
   // iPhones on their side, with the safe-area insets iOS reports (notch on one side, the same inset mirrored on the
   // other, home bar at the bottom). Chromium has no notch, so the insets are set on the --sa-* properties instead.
   // They run as mobile, so the viewport tag (fit.ts) scales the dock's layout down to them as on the phone.
@@ -123,8 +125,8 @@ const allSizes = {
 const sizes = Object.fromEntries((process.env.SHOTS_SIZES ?? 'phone,dock').split(',').map((k) => [k, allSizes[k]]));
 
 const browser = await chromium.launch();
-for (const [size, { sa, mobile, ...viewport }] of Object.entries(sizes)) for (const theme of ['dark', 'light']) {
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, locale: 'en-GB', colorScheme: theme,
+await Promise.all(Object.entries(sizes).map(async ([size, { sa, mobile, ...viewport }]) => {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: Number(process.env.SHOTS_DPR ?? 2), locale: 'en-GB', 
     ...(mobile ? { isMobile: true, hasTouch: true, screen: viewport } : {}) });
   // On 'interactive', before the app's module runs (fit.ts reads the insets at start, as iOS gives them at once).
   if (sa) await ctx.addInitScript((sa) => document.addEventListener('readystatechange', () => {
@@ -134,7 +136,7 @@ for (const [size, { sa, mobile, ...viewport }] of Object.entries(sizes)) for (co
     document.head.append(st);
   }), sa);
   // Every screen starts from the same seeded log (a timed shot on one page must not show up in the next one's log).
-  await ctx.addInitScript((s) => { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); sessionStorage.setItem('seeded', '1'); } }, { ...seed, theme });
+  await ctx.addInitScript((s) => { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); sessionStorage.setItem('seeded', '1'); } }, seed);
   for (const [name, route] of Object.entries(screens)) {
     if (only && !only.includes(name)) continue;
     const page = await ctx.newPage();
@@ -163,7 +165,7 @@ for (const [size, { sa, mobile, ...viewport }] of Object.entries(sizes)) for (co
       if (name === 'timer_done') await page.getByRole('button', { name: 'Stop', exact: true }).click();
       await page.clock.runFor(200);
     }
-    if (name === 'link_type' || name === 'link_on') await page.locator('.link-card').evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 160));
+    if (name === 'link_type' || name === 'link_on') await page.locator('.link-card').evaluate((e) => document.querySelector('.scr').scrollTo(0, e.getBoundingClientRect().top + document.querySelector('.scr').scrollTop - 160));
     if (name === 'link_share') await page.getByText(/^(Share|Condividi)$/).first().click();
     if (name === 'guest_pin') await page.locator('.top-actions button').click();
     if (name === 'support_thanks') {
@@ -172,14 +174,14 @@ for (const [size, { sa, mobile, ...viewport }] of Object.entries(sizes)) for (co
       await page.locator('.sup-act button').click();
       await page.waitForTimeout(500);
     }
-    await page.waitForTimeout(name.startsWith('brew_') ? 3000 : name.startsWith('support') && name !== 'support_thanks' ? 5000 : 1200);
-    await page.screenshot({ path: `${out}/${size}_${name}_${theme}.png` });
-    if (process.env.SHOTS_LOG) console.log(size, name, theme, await page.evaluate(() => [innerWidth, visualViewport.scale, document.documentElement.scrollWidth, document.documentElement.scrollHeight]));
+    await page.waitForTimeout(name === 'brew_start' ? 8000 : name.startsWith('brew_') ? 3000 : name.startsWith('support') && name !== 'support_thanks' ? 5000 : 1200);
+    await page.screenshot({ path: `${out}/${size}_${name}.png` });
+    if (process.env.SHOTS_LOG) console.log(size, name, await page.evaluate(() => [innerWidth, visualViewport.scale, document.querySelector('.scr').scrollWidth, document.querySelector('.scr').scrollHeight]));
     if (name.startsWith('guest_')) await page.evaluate(() => localStorage.removeItem('guest.on'));
     await page.close();
   }
   await ctx.close();
-}
+}));
 await browser.close();
 server.kill();
 console.log(`shots in ${out}/`);
