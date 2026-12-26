@@ -10,6 +10,7 @@ import { Ear, type EarState } from './ear';
 import { MAIN_MIN_MS, pumpRun } from './pump';
 import { linkBefore } from './puck';
 import { chime } from './sound';
+import { countShot } from './count';
 
 /** Half-second rounding of the window edges, as the phone writes them. */
 const half = (v: number) => num(Math.round(v * 2) / 2);
@@ -127,6 +128,7 @@ export function useShot({ d, p, active, recipeId, initial, onSaved }: { d: Drink
     });
     if (recipeId) addMade(recipeId);
     linkBefore(saved.id);
+    void countShot();
     setShot(saved);
     onSaved(saved);
   };

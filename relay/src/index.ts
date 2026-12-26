@@ -1,8 +1,17 @@
 // The relay between a Luxe dock and its phones. It keeps opaque, encrypted rows and hands them over; the key never
 // reaches it (docs/linked-phones.md). Room = one dock and its phones. Pair = one short code, alive for ten minutes.
+// Beside it, the web app's visit totals (tally.ts).
 import { DurableObject } from 'cloudflare:workers';
+import { Tally, counted, rightKey } from './tally';
+import { PAGE, PAGE_HEADERS } from './page';
+export { Tally };
 
-interface Env { ROOM: DurableObjectNamespace<Room>; PAIR: DurableObjectNamespace<Pair>; SLOW: RateLimit; ROOM_RATE: RateLimit }
+interface Env {
+  ROOM: DurableObjectNamespace<Room>; PAIR: DurableObjectNamespace<Pair>; SLOW: RateLimit; ROOM_RATE: RateLimit;
+  TALLY: DurableObjectNamespace<Tally>; COUNT_RATE: RateLimit;
+  /** The password of the numbers page, a repository secret. Without it nobody can read them. */
+  STATS_KEY?: string;
+}
 
 const OFFER_MS = 10 * 60_000;
 const IDLE_ROOM_MS = 400 * 86_400_000;
@@ -40,7 +49,10 @@ async function sha(text: string) {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method === 'OPTIONS') return reply({});
-    const m = /^\/v1\/(room|pair)\/([A-Za-z0-9_-]{16,64})\/([a-z]+)$/.exec(new URL(req.url).pathname);
+    const path = new URL(req.url).pathname;
+    if (path === '/stats' && req.method === 'GET') return new Response(PAGE, { headers: PAGE_HEADERS });
+    if ((path === '/v1/count' || path === '/v1/stats') && req.method === 'POST') return totals(path === '/v1/count', req, env);
+    const m = /^\/v1\/(room|pair)\/([A-Za-z0-9_-]{16,64})\/([a-z]+)$/.exec(path);
     if (!m || req.method !== 'POST') return reply({ error: 'not_found' }, 404);
     try {
       const [, kind, id, op] = m;
@@ -70,6 +82,28 @@ export default {
     }
   },
 } satisfies ExportedHandler<Env>;
+
+/** One more visit, or (with the password) every day's totals. The address only feeds the rate limit, which keeps no record. */
+async function totals(add: boolean, req: Request, env: Env): Promise<Response> {
+  try {
+    const { success } = await (add ? env.COUNT_RATE : env.SLOW).limit({ key: req.headers.get('CF-Connecting-IP') ?? 'local' });
+    if (!success) return reply({ error: 'slow_down' }, 429);
+    const tally = env.TALLY.get(env.TALLY.idFromName('web'));
+    if (!add) {
+      const given = /^Bearer (.+)$/.exec(req.headers.get('Authorization') ?? '')?.[1] ?? '';
+      if (!(await rightKey(given, env.STATS_KEY))) return reply({ error: env.STATS_KEY ? 'wrong_key' : 'no_key_set' }, 403);
+      return reply({ today: new Date().toISOString().slice(0, 10), rows: await tally.read() });
+    }
+    const text = await req.text();
+    const keys = text.length > 200 ? null : counted(text);
+    if (!keys) return reply({ error: 'bad' }, 400);
+    await tally.add(keys);
+    return reply({});
+  } catch (e) {
+    console.error(e);
+    return reply({ error: 'failed' }, 500);
+  }
+}
 
 /** Refusals cross the object's boundary as values: a thrown class would lose its type. */
 type Out = { status: number; body: string };
