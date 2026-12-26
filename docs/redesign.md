@@ -73,3 +73,17 @@ Measured on the web: 38 screens on 14 devices. Every page now follows these rule
 
 Check it: `AllScreensShots` draws every screen on six Android screens (`dock`, `turned`, `wide`, `phone`, `short`, `tall`):
 `./gradlew testDebugUnitTest -Pshots -Pscreens=… --tests '*ShortShots*'`.
+
+## One of each, 2026-12-26
+
+What the owner picked from the 49 findings of the second round.
+
+- **Eight text sizes:** 12, 14, 16, 18, 20, 24, 28, 34. There were 22. A figure of 40 and up is a picture of a number and free. A test on each
+  side refuses any other size. A text may still shrink to fit its place (`minSize`).
+- **One look for what is picked:** the whole tile turns light on the dark theme and dark on the light one, and what stands on it follows
+  (`Pick` hands it the other theme's colours). A tile that holds a picture gets a rim in the same colour. Amber is for what to touch next and for listening.
+- **One line of steps** (`StepLine`): the steps made fold into one tick, the open one is large, the next ones wait beside it, an amber line below.
+  The guide, the drink editor, the first setup and the welcome all use it, and it holds the way out.
+- **One page for every drink:** a search field, one row of kinds, one switch. Few drinks in a kind = bigger tiles.
+- **"How was it?"** exists once, with the guide's look.
+- The dock (Mi A2 Lite) keeps using all of its low screen, by its own layout and not by sizes other phones inherit.

@@ -51,8 +51,8 @@ for (const [size, viewport] of [['dock', { width: 829, height: 393 }], ['phone',
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${out}/${size}_puck_empty_dark.png` });
   const jpeg = Buffer.from(await page.evaluate(drawPuck), 'base64');
-  // 1. No key: the check is off and says what it needs.
-  check(`${size}: off without a key`, await page.getByRole('button', { name: 'Take photo' }).isDisabled() && asked == null, 'photo button off, Gemini not called');
+  // 1. No key: no photo button that leads nowhere, the page says why and offers the key.
+  check(`${size}: says why without a key`, await page.getByText('read photos yet').isVisible() && !(await page.getByRole('button', { name: 'Take photo' }).count()) && asked == null, 'no photo button, Gemini not called');
   // 2. With a key: Gemini's class is saved.
   await page.evaluate(() => localStorage.setItem('gemini.key', 'test-key-123'));
   await page.goto('about:blank');

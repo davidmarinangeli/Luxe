@@ -3,7 +3,7 @@
 // opens its screen. Left on every layer screen: the glass, with the layer being edited lit.
 import { vesselOf } from '../glassart';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { t, num } from '../i18n';
+import { currentLang, t, num } from '../i18n';
 import { M, drinkById, drinkName, type Drink, type Profile } from '../machine';
 import { DrinkGlass, myGlass } from '../glass';
 import { EXTRAS, cap, deleteMine, extra, extraText, findMine, fromShareCode, hasMilk, layers, newId, saveMine, shareUrl, toDrink, why, type Extra, type MyDrink } from '../mine';
@@ -15,6 +15,8 @@ import { baseMilk, espressoBase, recipeSteps } from '../steps';
 import { BackLink, BackNext, Cta, Ghost, Icon, Lab, LinkAction, RoundButton, StepLine, useDock } from '../ui';
 import type { Go } from '../nav';
 
+/** A word of the app inside a sentence: small letters, but German keeps its nouns. */
+const inside = (k: string) => (currentLang() === 'de' ? t(k) : t(k).toLowerCase());
 const PAGES = ['my_step_coffee', 'my_step_milk', 'my_step_glass', 'my_step_top', 'my_step_name'];
 const KINDS: [string | null, string][] = [[null, 'my_coffee_none'], ['espresso_', 'my_coffee_espresso'], ['americano_', 'my_coffee_americano'], ['cold_pressed_', 'my_coffee_cold_pressed']];
 const SIZES: [string, string][] = [['single', 'basket_single_short'], ['double', 'basket_double_short'], ['quad', 'basket_luxe_short']];
@@ -55,7 +57,7 @@ export function MyDrinkEditor({ p, id, page: startPage, go }: { p: Profile; id?:
               <Cta label={t('my_save')} disabled={!!w} onClick={save} />
             </div>
           ) : (
-            <BackNext backLabel={t('my_back')} next={t('my_next', t(PAGES[page + 1]).toLowerCase())}
+            <BackNext backLabel={t('my_back')} next={t('my_next', inside(PAGES[page + 1]))}
               onBack={page > 0 || saved ? () => setPage(page - 1) : undefined} onNext={() => setPage(page + 1)} />
           )}
         </section>
@@ -363,9 +365,9 @@ function NamePage({ d, set }: { d: MyDrink; set: (m: MyDrink) => void }) {
 
 const coffeeLine = (d: MyDrink) => { const b = drinkById(d.base); return b ? drinkName(b) : t('my_coffee_none'); };
 const milkLine = (d: MyDrink) => !hasMilk(d) ? t('my_milk_none') : [
-  cap(d.froth ? t(M.froths[d.froth]) : t('my_milk_cold')), t('value_ml', String(d.milk)).replace(' ', ' '), d.plant ? t('my_plant').toLowerCase() : null,
+  cap(d.froth ? t(M.froths[d.froth]) : t('my_milk_cold')), t('value_ml', String(d.milk)).replace(' ', ' '), d.plant ? inside('my_plant') : null,
 ].filter(Boolean).join(' · ');
-const glassLine = (d: MyDrink) => cap([...d.cup.map(extraText).filter(Boolean), ...(d.ice ? [t('my_x_ice').toLowerCase()] : [])].join(' · ')) || t('my_x_nothing');
+const glassLine = (d: MyDrink) => cap([...d.cup.map(extraText).filter(Boolean), ...(d.ice ? [inside('my_x_ice')] : [])].join(' · ')) || t('my_x_nothing');
 const topLine = (d: MyDrink) => cap(d.top.map(extraText).filter(Boolean).join(' · ')) || t('my_x_nothing');
 
 /** "18 g → 45 ml" for an espresso, "216 ml" for an americano. */

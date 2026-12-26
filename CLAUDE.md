@@ -45,7 +45,7 @@ everything is still open.
   Theme setting `theme` = auto | light | dark. The app turns with the phone (`LocalPortrait`); a device-owner dock stays in landscape.
 - Pictures are painted, no 3D (owner, 2026-12-26): `BrewScene.kt` over `CoffeeScene.kt` for machine, cup and coffee (twin: `coffeescene.ts`), `PaintedStep.kt` for the
   thing to touch. Its shapes come from the web: change `web/src/screens/painted.tsx`, then `npm run companion` writes `assets/painted.json`.
-- `StartScreen.kt` is the first screen, `GuideScreen.kt` + `GuideSteps.kt` the one guide for drinks, recipes, own drinks and froth, with the
+- `StartScreen.kt` is the first screen (`DrinksScreen.kt` behind its kinds), `GuideScreen.kt` + `GuideSteps.kt` the one guide for drinks, recipes, own drinks and froth, with the
   shot and the yield card inside it. `BrewParts.kt`, `RecipeSteps.kt`, `WeighParts.kt` hold what is left of the old BrewScreen, RecipeScreen and
   TimerScreen: notes below about those three describe rules and data that still hold, not the layout. The log is Beans → Shots.
 - Pictures of every screen: `./gradlew testDebugUnitTest -Pshots -Pscreens=start,g_<drink>_<step>,care,onb_1 -Plang=de --tests '*DockShots*' --tests
@@ -93,14 +93,13 @@ everything is still open.
 - ES701 Pro temperatures (2026-12-22, Reddit report, `docs/es701-pro-facts.md`): like the Minis, brew temperature is the
   TEMP/STRENGTH button (hold 3 s), _h06 is froth temperature, _h07 hardness, no _h08. Key on `profile.hasTempButton`, not
   `isMini`, for anything about these codes. ES501 still VERIFY. Renders `-Pscreens=m701eu_care,…`.
-- Menu "B · Shelf" (2026-12-21, owner chose B on https://claude.ai/artifact/49RW3VBjnAep4ys38vW38c; `MenuPanel` in
-  `MenuScreen.kt`, web `screens/menu.tsx`): switch "My inventory N | All N" (setting `menu.all` "1"/"0"; unset = All while no
-  `inv.<id>` key exists, and the first opening of the Menu stores that), round inventory button, kind chips. Compact cells
-  (glass left), three rows of 232 dp columns, one list on a phone; fewest missing first (`Pantry.groups` / `menuGroups`).
-  A recipe missing something is dimmed, names it ("+ condensed milk") and still opens; the recipe shows `MissingBar`
-  ("Needs … · I have it", never for guests). My inventory ends with two "One item away" cells and "All recipes". No "can
-  make" badge. Checks: `PantryTest`, `pantry.test.ts`, `npm run check:menu` (taps + every language fits); renders
-  `menu,menu_all,menu_end`.
+- Drinks page (2026-12-26, owner: "perfect"; replaces the Menu "B · Shelf" of 2026-12-21; `DrinksScreen.kt`, `Pantry.kt`, web
+  `screens/menu.tsx`, `pantry.ts`): one page for every drink, the machine's own too. A search field (name or ingredient, from the start
+  of a word), one row of kinds (`MenuKind`; every drink sits in exactly one), one switch "Only with what I have at home" (setting
+  `menu.all`), round pantry button. A kind with few drinks gets big tiles (`BigTiles`), else three rows lying down, one list upright.
+  A recipe missing something is dimmed, names it and still opens; the recipe shows `MissingBar`. No "can make" badge. A brand is
+  written with the small pencil in the pantry, never a long press. Checks: `PantryTest`, `pantry.test.ts`, `npm run check:menu`,
+  `check:inventory`; renders `menu,find_espresso,find_sweet,unlock,inventory`.
 - Log + coach (`LogScreen.kt`, `CoachScreen.kt`, rules in `data/Coach.kt`): timer → "Valuta il
   gusto" → coach for that shot; any log row reopens it. Coach order from the manual: match
   recommended grind → strength → _h06, one step at a time (it looks at earlier shots of the same
@@ -519,6 +518,11 @@ everything is still open.
   guide's picture takes the room the words leave, names wrap. `AllScreensShots` draws six screens: dock, turned, wide, phone, short, tall.
   Design audit 2026-12-26: a step's picture shows what its sentence names (`artsOf` / `picsOf`, same table; `hand` in the scene = the glass alone or a
   steel jug pouring), the lock step's handle is 30 drawn frames (`Turning`), one way back per screen, amber only for "touch this" and "listening".
+  Owner's picks 2026-12-26: eight text sizes (12 14 16 18 20 24 28 34, figures from 40 free; `TypeScaleTest`, `typescale.test.ts` refuse others);
+  one look for what is picked (`Pick`, `pickRim`, web `.choice.on` / `.machine.sel`: the tile turns light on dark, dark on light; amber never
+  means "selected"); one line of steps, `StepLine` (`Leave(steps = …)`) in guide, drink editor, first setup and welcome. Care's jobs have worded buttons,
+  the codes sit behind "Hidden menu", "Something wrong?" (`care_wrong`) goes from a light, a noise or the taste to what to do. Settings start
+  with what changes most; language, machine and the app update come last. The puck page without a key says why and offers the key.
   Page scroll is `.scr`, not the window. Renders `npm run shots` (`SHOTS_SIZES=small,phone,tablet,desk,dock,iphone`).
 
 ## Read first

@@ -59,6 +59,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.TextUnit
@@ -300,7 +301,7 @@ private fun JobButton(label: String, modifier: Modifier, on: Boolean = false, on
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (on) LuxeIcon(Icons.Check, 16.dp, c.onInv)
-        Txt(label, size = 14.sp, weight = FontWeight.SemiBold, color = if (on) c.onInv else c.ink, maxLines = 1, minSize = 10.5.sp)
+        Txt(label, size = 14.sp, weight = FontWeight.SemiBold, color = if (on) c.onInv else c.ink, maxLines = 2, minSize = 12.sp, lineHeight = 15.sp, align = TextAlign.Center)
     }
 }
 

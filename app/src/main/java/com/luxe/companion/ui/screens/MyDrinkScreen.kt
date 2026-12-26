@@ -98,6 +98,7 @@ import com.luxe.companion.ui.components.myGlass
 import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.theme.DmSans
 import com.luxe.companion.ui.theme.Jakarta
+import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalLuxe
 import com.luxe.companion.ui.theme.LocalMachineProfile
 
@@ -331,7 +332,7 @@ private fun LayerPage(
                     }
                 } else {
                     val next = MyPage.entries[page.ordinal + 1]
-                    BackNext(stringResource(R.string.my_next, stringResource(next.res).lowercase()), onBack, onNext)
+                    BackNext(stringResource(R.string.my_next, inside(next.res)), onBack, onNext)
                 }
         }
         // Upright: the glass above, the choices scroll under it, the buttons stay at the thumb.
@@ -627,6 +628,10 @@ private fun RowScope.Choice(label: String, sub: String?, on: Boolean, labelSize:
 
 /* ------------------------------------------------------------------ lines */
 
+/** A word of the app inside a sentence: small letters, but German keeps its nouns ("Weiter: Ins Glas", "Eis"). */
+@Composable
+private fun inside(res: Int): String = stringResource(res).let { if (LocalAppLocale.current.language == "de") it else it.lowercase() }
+
 @Composable
 private fun coffeeLine(d: MyDrink): String = d.base?.let { MachineFacts.drink(it) }?.let { com.luxe.companion.ui.components.drinkName(it) }
     ?: stringResource(R.string.my_coffee_none)
@@ -635,11 +640,11 @@ private fun coffeeLine(d: MyDrink): String = d.base?.let { MachineFacts.drink(it
 private fun milkLine(d: MyDrink): String = if (!d.hasMilk) stringResource(R.string.my_milk_none) else listOfNotNull(
     (d.froth?.let { stringResource(it.nameRes) } ?: stringResource(R.string.my_milk_cold)).replaceFirstChar { it.uppercase() },
     stringResource(R.string.value_ml, d.milkMl.toString()).replace(' ', ' '),
-    if (d.plant) stringResource(R.string.my_plant).lowercase() else null,
+    if (d.plant) inside(R.string.my_plant) else null,
 ).joinToString(" · ")
 
 @Composable
-private fun glassLine(d: MyDrink): String = (d.cup.map { extraText(it) }.filter { it.isNotEmpty() } + listOfNotNull(if (d.ice) stringResource(R.string.my_x_ice).lowercase() else null))
+private fun glassLine(d: MyDrink): String = (d.cup.map { extraText(it) }.filter { it.isNotEmpty() } + listOfNotNull(if (d.ice) inside(R.string.my_x_ice) else null))
     .joinToString(" · ").replaceFirstChar { it.uppercase() }.ifEmpty { stringResource(R.string.my_x_nothing) }
 
 @Composable
