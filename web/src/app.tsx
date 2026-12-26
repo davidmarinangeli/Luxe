@@ -125,7 +125,7 @@ export function App() {
       {route.name === 'setup' && (
         <Setup model={model} region={region} lang={lang} onLang={switchLang} onRegion={setRegion}
           onPick={(m) => { const first = !model; setModel(m); if (first) go({ name: 'home' }, true); }}
-          onDone={model ? () => go({ name: 'home' }, true) : undefined}
+          at={route.at} onDone={model ? () => go({ name: 'home' }, true) : undefined}
           onOpenClock={() => { go({ name: 'home' }, true); setShelf(true); }}
           onSupport={() => go({ name: 'support' })} go={go}
           onGuest={() => go({ name: 'guest' }, true)}
@@ -150,6 +150,8 @@ export function App() {
 function Setup(props: {
   model: string; region: string; lang: Lang; onLang: (l: Lang) => void; onRegion: (r: string) => void;
   onPick: (m: string) => void; onDone?: () => void; onOpenClock: () => void; onSupport: () => void; onGuest: () => void; wakeSupported: boolean; go: Go;
+  /** Opened for one card: the puck check sends here for the key. */
+  at?: 'ai';
 }) {
   const [msg, setMsg] = useState('');
   const curIsMini = M.models.find((m) => m.id === props.model)?.isMini ?? false;
@@ -170,15 +172,17 @@ function Setup(props: {
   };
   const restore = (f?: File) => { if (f) f.text().then((txt) => { const n = restoreJson(txt); setMsg(n == null ? t('web_import_bad') : t('web_imported', n)); }); };
   const inst = useInstall();
-  return (
-    <main class="page setup">
-      {props.onDone ? <h1 class="h title">{t('set_title')}</h1> : <><div class="lab">{t('onb_eyebrow')}</div><h1 class="h title">{t('onb_machine_title')}</h1></>}
-      <div class="segmented lang-seg">
-        {LANGS.map((l) => (
-          <button class={props.lang === l ? 'on' : ''} onClick={() => props.onLang(l)}>{t(`onb_lang_${l}`)}</button>
-        ))}
-      </div>
-      {props.onDone ? <div class="lab">{t('onb_machine_title')}</div> : null}
+  const mine = M.models.find((m) => m.id === props.model);
+  const [openMachine, setOpenMachine] = useState(false);
+  const languages = (
+    <div class="segmented lang-seg">
+      {LANGS.map((l) => (
+        <button class={props.lang === l ? 'on' : ''} onClick={() => props.onLang(l)}>{t(`onb_lang_${l}`)}</button>
+      ))}
+    </div>
+  );
+  const machine = (
+    <>
       <div class="segmented">
         <button class={!familyMini ? 'on' : ''} onClick={() => { setFamilyMini(false); if (props.model && curIsMini) pick('es601'); }}>{t('onb_family_full')}</button>
         <button class={familyMini ? 'on' : ''} onClick={() => { setFamilyMini(true); if (props.model && !curIsMini) pick('es351'); }}>{t('onb_family_mini')}</button>
@@ -199,51 +203,72 @@ function Setup(props: {
           <button class={props.region === r ? 'on' : ''} onClick={() => props.onRegion(r)}>{t(`region_${r}_short`)}</button>
         ))}
       </div>
-      {props.onDone ? (
-        <>
-          <ThemeCard />
-          {!standalone() ? (
-            <section class="glass card">
-              <Lab>{t('web_install')}</Lab>
-              <p class="soft">{ios() ? t('web_install_ios') : t('web_install_android')}</p>
-              {inst.can ? <Ghost icon="Arrow" label={t('web_install_go')} onClick={() => void inst.install()} /> : null}
-            </section>
-          ) : null}
-          <LinkCard go={props.go} />
-          <DockCard onOpenClock={props.onOpenClock} wakeSupported={props.wakeSupported} />
-          <AudioCard />
-          <AiCard />
-          <GuestCard p={profileOf(props.model || 'es601', props.region)} model={props.model || 'es601'} region={props.region}
-            onStart={() => { set(GUEST_ON, 'on'); props.onGuest(); }} />
+    </>
+  );
+  if (!props.onDone) return (
+    <main class="page setup">
+      <div class="lab">{t('onb_eyebrow')}</div><h1 class="h title">{t('onb_machine_title')}</h1>
+      {languages}
+      {machine}
+    </main>
+  );
+  // What people change most comes first (owner, 2026-12-26); what is set once, or read once, comes last.
+  return (
+    <main class="page setup settings">
+      <h1 class="h title">{t('set_title')}</h1>
+      <div class="set-cards">
+        <ThemeCard />
+        <AudioCard />
+        <LinkCard go={props.go} />
+        <GuestCard p={profileOf(props.model || 'es601', props.region)} model={props.model || 'es601'} region={props.region}
+          onStart={() => { set(GUEST_ON, 'on'); props.onGuest(); }} />
+        <AiCard at={props.at === 'ai'} />
+        <DockCard onOpenClock={props.onOpenClock} wakeSupported={props.wakeSupported} />
+        {!standalone() ? (
           <section class="glass card">
-            <Lab>{t('web_backup')}</Lab>
-            <p class="soft">{t('web_backup_body')}</p>
-            <div class="row">
-              <Ghost icon="Arrow" label={t('web_export')} onClick={save} />
-              <label class="ghost-btn glass file"><Icon name="Refresh" size={18} /><span>{t('web_import')}</span>
-                <input type="file" accept="application/json,.json" hidden onChange={(e) => restore((e.target as HTMLInputElement).files?.[0])} />
-              </label>
-            </div>
-            {msg ? <p class="caption">{msg}</p> : null}
+            <Lab>{t('web_install')}</Lab>
+            <p class="soft">{ios() ? t('web_install_ios') : t('web_install_android')}</p>
+            {inst.can ? <Ghost icon="Arrow" label={t('web_install_go')} onClick={() => void inst.install()} /> : null}
           </section>
-          <CountCard />
-          <SupportCard onOpen={props.onSupport} />
-          <div class="backnext"><Cta wide label={t('web_done')} onClick={props.onDone} /></div>
-        </>
-      ) : null}
+        ) : null}
+        <section class="glass card"><Lab>{t('set_lang')}</Lab>{languages}</section>
+        <section class="glass card set-machine">
+          <Lab>{t('set_tab_machine')}</Lab>
+          <div class="setting-row">
+            <span><b class="h">{mine ? t(mine.name) : ''}</b><small>{mine?.code}, {t(`region_${props.region}_short`)}</small></span>
+            <button class="ghost-btn glass" aria-expanded={openMachine} onClick={() => setOpenMachine(!openMachine)}><span>{t(openMachine ? 'my_close' : 'coach_change')}</span></button>
+          </div>
+          {openMachine ? machine : null}
+        </section>
+        <section class="glass card">
+          <Lab>{t('web_backup')}</Lab>
+          <p class="soft">{t('web_backup_body')}</p>
+          <div class="row">
+            <Ghost icon="Arrow" label={t('web_export')} onClick={save} />
+            <label class="ghost-btn glass file"><Icon name="Refresh" size={18} /><span>{t('web_import')}</span>
+              <input type="file" accept="application/json,.json" hidden onChange={(e) => restore((e.target as HTMLInputElement).files?.[0])} />
+            </label>
+          </div>
+          {msg ? <p class="caption">{msg}</p> : null}
+        </section>
+        <CountCard />
+        <SupportCard onOpen={props.onSupport} />
+      </div>
     </main>
   );
 }
 
 /** Gemini AI (Settings on the phone): the owner's own free key, kept in this browser and sent only to Google. */
-function AiCard() {
+function AiCard({ at }: { at: boolean }) {
+  const card = useRef<HTMLElement>(null);
+  useEffect(() => { if (at) { card.current?.scrollIntoView({ block: 'start' }); card.current?.querySelector('input')?.focus({ preventScroll: true }); } }, [at]);
   const [key, setKey] = useSetting(GEMINI_KEY, '');
   const [shot, setShot] = useSetting(AI_SHOT, 'on');
   const [text, setText] = useState('');
   const [test, setTest] = useState<string | null>(null);
   const has = key.trim() !== '';
   return (
-    <section class="glass card">
+    <section class="glass card" ref={card}>
       <Lab>{t('set_ai_sec')}</Lab>
       <p class="soft">{t(has ? 'set_ai_key_set' : 'set_ai_key_unset')}</p>
       <div class="pk-key-edit">

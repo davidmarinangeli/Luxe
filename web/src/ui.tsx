@@ -91,11 +91,6 @@ export function LinkAction({ label, onClick, back }: { label: string; onClick: (
   return <button class={`link-action ${back ? 'back' : ''}`} onClick={onClick}>{back ? <Icon name="Back" size={16} /> : null}<span>{label}</span></button>;
 }
 
-/** Snackbar (Snackbar on the phone): a glass bar at the top of a screen saying why something is off and what to do. */
-export function Snackbar({ children }: { children: preact.ComponentChildren }) {
-  return <div class="snack glass" role="status"><span class="bang">!</span>{children}</div>;
-}
-
 /** One step back inside a guide or an editor: the same round arrow as in the brew guide. */
 export const BackLink = ({ label, onClick }: { label: string; onClick: () => void }) => <button class="g2-back" aria-label={label} onClick={onClick}><Icon name="Back" size={20} /></button>;
 

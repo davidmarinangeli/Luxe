@@ -284,7 +284,7 @@ function ShotPanel({ live, d, guest, go }: { live: LiveShot; d: Drink; guest: bo
       {done && !guest ? (
         <div class="sh-links">
           {geminiKey() ? <button class="g2-pill" onClick={() => go({ name: 'puck', shot: shot!.id })}><Icon name="Camera" size={18} /><span>{t('check_puck')}</span></button>
-            : <LinkAction label={t('web_pk_needs_key_short')} onClick={() => go({ name: 'setup' })} />}
+            : <LinkAction label={t('web_pk_needs_key_short')} onClick={() => go({ name: 'setup', at: 'ai' })} />}
           <button class="g2-pill" onClick={live.reset}><Icon name="Refresh" size={17} /><span>{t('timer_new')}</span></button>
         </div>
       ) : null}
