@@ -30,6 +30,7 @@ import { Support, supportUrl } from './screens/support';
 import { GuestCard, GuestHome } from './screens/guest';
 import { GUEST_ON, IDLE_MS, guestActive, visitingHost } from './guest';
 import { set } from './store';
+import { COUNT } from './count';
 
 /** The satin pages: your things. Everything about a drink stays on black glass, where the machine is. */
 const LIGHT: Route['name'][] = ['beans', 'log', 'coach', 'care', 'setup', 'pair'];
@@ -218,6 +219,7 @@ function Setup(props: {
             </div>
             {msg ? <p class="caption">{msg}</p> : null}
           </section>
+          <CountCard />
           <SupportCard onOpen={props.onSupport} />
           <div class="backnext"><Cta wide label={t('web_done')} onClick={props.onDone} /></div>
         </>
@@ -249,6 +251,22 @@ function AiCard() {
           {['off', 'on'].map((v) => <button class={(shot === 'off' ? 'off' : 'on') === v ? 'on' : ''} onClick={() => setShot(v)}>{t(`set_${v}`)}</button>)}
         </div>
       </div>
+    </section>
+  );
+}
+
+/** The anonymous visit count (count.ts) and its switch. */
+function CountCard() {
+  const [on, setOn] = useSetting(COUNT, 'on');
+  return (
+    <section class="glass card">
+      <div class="setting-row">
+        <span>{t('web_count')}</span>
+        <div class="segmented fill">
+          {['off', 'on'].map((v) => <button class={(on === 'off' ? 'off' : 'on') === v ? 'on' : ''} aria-pressed={(on === 'off' ? 'off' : 'on') === v} onClick={() => setOn(v)}>{t(`set_${v}`)}</button>)}
+        </div>
+      </div>
+      <p class="caption">{t('web_count_body')}</p>
     </section>
   );
 }

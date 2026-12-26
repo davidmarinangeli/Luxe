@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Passes encrypted changes between a Luxe dock and its phones",
   "scripts": {
-    "dev": "wrangler dev --port 8799",
+    "dev": "wrangler dev --port 8799 --var STATS_KEY:local-only",
     "deploy": "wrangler deploy",
     "check": "tsc",
     "test": "node test.mjs"

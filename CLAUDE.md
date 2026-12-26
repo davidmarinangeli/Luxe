@@ -490,6 +490,11 @@ everything is still open.
   agrees, else the coach's short reason), Gemini's other idea in one amber line with "Use it", then "Details" + Cta.
   `Details` holds the 4 tiles, puck, delete, the coach's full reading, notes, next hint and Gemini's whole reading
   (causes, tip, retry). Renders `coach_bitter`, `coach_bitter_differ`, `coach_details`.
+- Visit count, web only (2026-12-26, owner asked for analytics before the next posts; `web/src/count.ts`, `relay/src/tally.ts`): the browser sends
+  one word a day (`new|back|week|month|known`, a source for `new`) and `shot` on a day with a shot; the relay keeps only totals per UTC day. No id,
+  no cookie; off with `count.on` = "off" (Settings), DNT or GPC, and never sent off the real host or in a host's guest menu. Never add anything
+  that could tell one visitor from another: the README promises it. The numbers: `<relay>/stats` (`relay/src/page.ts`), password = repository
+  secret `STATS_KEY`, uploaded by relay.yml. Post links with `?from=reddit` / `?from=linkedin`: apps often hide where a visitor came from.
 - **New look and one guide, web** (owner approved the prototype 2026-12-25; decisions in `docs/redesign.md`). The web has it; the phone app follows, so until then
   the notes above on rail, light/dark switch, "Anello liquido", brew guide, recipe screen and timer describe **Android only**. Web:
   `src/look.css` (satin material, menu pill, first screen, guide; after `styles.css`), `screens/start.tsx` (usual big, recents: a tap moves one into the big spot,

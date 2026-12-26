@@ -58,4 +58,21 @@ await ok(`${pair}/answer`, { box: 'Ym94' }, mine);
 assert.equal((await ok(`${pair}/box`)).box, 'Ym94');
 await ok(`${pair}/close`, {}, mine);
 await no(404, `${pair}/look`);
+// The visit totals. Against the published relay only what adds nothing to them.
+await no(400, 'count', { open: 'someone' });
+await no(400, 'count', { open: 'new', from: 'x'.repeat(300) });
+await no(400, 'count', 'nonsense');
+await no(403, 'stats', {}, 'not-the-password');
+await no(403, 'stats');
+if (!process.argv[2]) {
+  const read = async () => Object.fromEntries((await ok('stats', {}, 'local-only')).rows.map(([, word, n]) => [word, n]));
+  const was = await read(), more = (now, k) => (now[k] ?? 0) - (was[k] ?? 0);
+  await ok('count', { open: 'new', from: 'reddit' });
+  await ok('count', { open: 'new', from: 'https://example.com/private' }); // an unknown place is left out
+  await ok('count', { open: 'back', from: 'reddit' });
+  await ok('count', { shot: 1 });
+  const now = await read();
+  assert.deepEqual(['new', 'back', 'shot', 'from:reddit'].map((k) => more(now, k)), [2, 1, 1, 1]);
+  assert.ok(Object.keys(now).every((k) => /^(new|back|week|month|known|shot|from:[a-z]+)$/.test(k)));
+}
 console.log('relay ok');
