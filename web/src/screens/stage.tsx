@@ -1,7 +1,9 @@
 // The machine's brew group with the drink standing on its shelf: the picture is the 3D machine, the drink is drawn
 // from its layers, so any recipe (custom ones too) stands in the same light.
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { DrinkGlass, glassOf } from '../glass';
 import type { Drink } from '../machine';
+import { fall, fallPath, SPOUTS } from '../spouts';
 import { useDock } from '../ui';
 
 export const art = (n: string) => `${import.meta.env.BASE_URL}art/${n}`;
@@ -10,12 +12,23 @@ const noCoffee = (d: Drink) => d.kind === 'froth' || d.id === 'hot_water' || /ma
 
 export function Stage({ d, fills, glowAt, stream }: { d: Drink; fills?: number[]; glowAt?: number; stream?: boolean }) {
   const o = useDock() ? 'l' : 'p';
-  const spec = glassOf(d);
+  const spec = glassOf(d), s = SPOUTS[o], box = useRef<HTMLDivElement>(null);
+  // The glass grows with the picture, so it stays under the spouts on any screen.
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const fit = () => { if (el.clientWidth) el.style.setProperty('--gs', String(s.scale * el.clientWidth / s.w)); };
+    fit();
+    const seen = new ResizeObserver(fit);
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [o]);
   return (
     <div class={`stage ${o} ${!fills && spec.layers.length > 2 ? 'brief' : ''}`}>
-      <div class="stage-in">
+      <div class="stage-in" ref={box}>
         <img src={art(`stage_${o}.jpg`)} alt="" />
-        {(stream ?? !fills) && !noCoffee(d) ? <><i class="stream a" /><i class="stream b" /></> : null}
+        {(stream ?? !fills) && !noCoffee(d) ? <svg class="streams" viewBox={`0 0 ${s.w} ${s.h}`} preserveAspectRatio="none" aria-hidden="true">
+          {[s.left, s.right].map((x) => fallPath(fall(spec, s, x))).map((p) => <><path d={p} pathLength={1} /><path class="lit" d={p} pathLength={1} /></>)}
+        </svg> : null}
         <span class="stage-cup" style={{ '--gw': spec.w, '--gh': spec.h } as any}><DrinkGlass spec={spec} scale={1} fills={fills} glowAt={glowAt} live /></span>
       </div>
     </div>

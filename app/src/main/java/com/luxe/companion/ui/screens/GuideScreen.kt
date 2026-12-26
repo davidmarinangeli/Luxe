@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -319,7 +320,7 @@ fun GuideScreen(
         return
     }
 
-    val picture: @Composable (Modifier) -> Unit = { m -> Picture(vm, s.beats.getOrNull(beat)?.pic ?: Pic.GLASS, d, fills, glow, stream = running && (main ?: 0.0) > 3.4, shooting = shotOpen, m) }
+    val picture: @Composable (Modifier) -> Unit = { m -> Picture(vm, s.beats.getOrNull(beat)?.pic ?: Pic.GLASS, d, fills, glow, stream = running && (main ?: 0.0) > 3.4, up = if (running) .52f else if (shotOpen) .72f else .62f, m) }
     val clipName = STEP_CLIPS.getOrNull(s.key.ordinal)
     val ctx = LocalContext.current
     val clipRev = ClipAssets.revision
@@ -540,7 +541,9 @@ private enum class Look(val file: String, val clip: Boolean, val loop: Boolean, 
  * drink on the shelf when there is none; the basket, the lock and the jug are the same on all.
  */
 @Composable
-private fun Picture(vm: LuxeViewModel, pic: Pic, d: Drink, fills: List<Float>, glow: Int, stream: Boolean, shooting: Boolean, modifier: Modifier) {
+private fun Picture(vm: LuxeViewModel, pic: Pic, d: Drink, fills: List<Float>, glow: Int, stream: Boolean, up: Float, modifier: Modifier) {
+    // Upright, the spouts stay in view while the coffee runs.
+    val slid by animateFloatAsState(up, tween(600, easing = Out), label = "up")
     val p = LocalMachineProfile.current
     val own = p.model == MachineModel.ES601
     val controls = pic in setOf(Pic.WHEEL, Pic.PANEL, Pic.SELECT, Pic.FROTH, Pic.FROTH_GO) || (pic == Pic.TAMP && p.hasIntegratedTamper)
@@ -552,7 +555,7 @@ private fun Picture(vm: LuxeViewModel, pic: Pic, d: Drink, fills: List<Float>, g
     Crossfade(if (photo != null && spot != null) "photo" else show?.name ?: "stage", modifier, tween(450, easing = Out), label = "picture") { k ->
         when (k) {
             "photo" -> if (photo != null && spot != null) GuidePhotoView(photo, spot, Modifier.fillMaxSize(), animate = !rememberCalm())
-            "stage" -> Stage(d, Modifier.fillMaxSize(), fills, glow, stream, up = if (shooting) .72f else .62f)
+            "stage" -> Stage(d, Modifier.fillMaxSize(), fills, glow, stream, up = slid)
             else -> Look.valueOf(k).let { l -> CloseUp(l.file, l.clip, l.loop, l.touch, l.up, Modifier.fillMaxSize()) }
         }
     }

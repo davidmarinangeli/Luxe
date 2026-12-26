@@ -144,6 +144,13 @@ class GlassSpec(
         Vessel.TUMBLER -> .08f
         else -> 0f
     }
+
+    /** The free half-width of the glass at [up] above its floor: straight walls (as [glassPath] draws them), then the round corner. */
+    fun inside(up: Float): Float {
+        val low = w / 2 * (1 - taper)
+        if (up < radius) return low - radius * (1 - kotlin.math.sqrt(up / radius)).let { it * it }
+        return low + w / 2 * taper * (up - radius) / (h - radius)
+    }
 }
 
 /** A drink's name: the one the owner typed for their own drinks, else the string resource. */

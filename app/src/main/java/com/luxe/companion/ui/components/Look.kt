@@ -1,14 +1,5 @@
 package com.luxe.companion.ui.components
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.os.SystemClock
@@ -21,6 +12,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,8 +22,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,9 +38,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,13 +64,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RadialGradientShader
 import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -82,13 +84,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.luxe.companion.data.machine.Drink
 import com.luxe.companion.data.machine.DrinkKind
+import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sign
 
 /*
@@ -343,13 +348,12 @@ fun Stage(d: Drink, modifier: Modifier = Modifier, fills: List<Float>? = null, g
     val portrait = LocalPortrait.current
     Framed("stage", up, modifier) { w, h ->
         val spec = remember(d.id, d.mine) { glassOf(d) }
-        // As tall as the drink is on the shelf: the pictures are drawn for a 393 dp wide phone and a 393 dp high dock.
-        val k = if (portrait) 1.95f * (w.value / 393f) else 1.72f * (h.value / 393f)
-        val sx = w * (if (portrait) .501f else .671f)
-        val sy = h * (if (portrait) .766f else .862f)
-        if (stream && !noCoffee(d)) (if (portrait) listOf(.444f, .544f) else listOf(.6435f, .691f)).forEach { x ->
-            Stream(Modifier.absoluteOffset(w * x, h * (if (portrait) .514f else .402f)).size(w * (if (portrait) .014f else .0072f), h * (if (portrait) .22f else .42f)), brief = fills == null)
-        }
+        // As tall as the drink is on the shelf.
+        val at = if (portrait) Spouts.Upright else Spouts.Dock
+        val k = at.scale * (w.value / at.w)
+        val sx = w * (at.cx / at.w)
+        val sy = h * (at.floor / at.h)
+        if (stream && !noCoffee(d)) Streams(spec, at, brief = fills == null)
         val gw = (spec.outerW * k).dp
         val gh = (spec.h * k).dp
         // The handle hangs out on the right: the cup itself stays under the spouts.
@@ -359,23 +363,53 @@ fun Stage(d: Drink, modifier: Modifier = Modifier, fills: List<Float>? = null, g
     }
 }
 
-/** Coffee falling from a spout: a short pour ([brief]) or as long as it is shown. */
+/**
+ * Where the coffee leaves the portafilter in one of our pictures of the machine, and the middle of the shelf under it, in dp on the
+ * size the picture is drawn for ([w] x [h]); [scale] is the glass's scale there. Mirrored by web `spouts.ts`.
+ */
+class Spouts(val w: Float, val h: Float, val left: Float, val right: Float, val y: Float, val cx: Float, val floor: Float, val scale: Float) {
+    class Fall(val x: Float, val y: Float, val bend: Float, val inX: Float, val end: Float)
+
+    /** A stream from the spout opening at [x]: it falls in one soft curve, leaning in where the glass is narrower than the spouts are apart. */
+    fun fall(spec: GlassSpec, x: Float): Fall {
+        val off = min(abs(x - cx) / scale, spec.inside(spec.h * LAND) - FREE)
+        val end = floor - spec.h * LAND * scale
+        return Fall(x, y, y + (end - y) * BEND, cx + sign(x - cx) * off * scale, end)
+    }
+
+    companion object {
+        /** The streams land this high above the floor (a share of the glass), this far from the wall (its own units). */
+        private const val LAND = .08f
+        private const val FREE = 3f
+        /** How far down the stream still hangs straight under the spout. */
+        private const val BEND = .15f
+        val Dock = Spouts(829f, 393f, 829 * .6237f, 829 * .7195f, 393 * .403f, 829 * .671f, 393 * .862f, 1.72f)
+        private const val TALL = 393f * 16 / 9
+        val Upright = Spouts(393f, TALL, 393 * .403f, 393 * .599f, TALL * .516f, 393 * .501f, TALL * .766f, 1.95f)
+    }
+}
+
+/** Coffee falling from both spouts: a short pour ([brief]) or as long as it is shown. */
 @Composable
-private fun Stream(modifier: Modifier, brief: Boolean) {
+private fun Streams(spec: GlassSpec, s: Spouts, brief: Boolean) {
     val t = remember { androidx.compose.animation.core.Animatable(0f) }
     androidx.compose.runtime.LaunchedEffect(brief) { t.animateTo(1f, tween(if (brief) 1500 else 300, easing = if (brief) LinearEasing else Out)) }
-    Box(
-        modifier.graphicsLayer {
-            val v = t.value
-            transformOrigin = TransformOrigin(.5f, 0f)
-            if (brief) {
-                scaleY = (v / .26f).coerceAtMost(1f)
-                val end = ((v - .74f) / .26f).coerceIn(0f, 1f)
-                scaleX = 1f - .8f * end
-                alpha = 1f - end
-            } else scaleY = v
-        }.background(Brush.horizontalGradient(0f to Color(0xFF2A1408), .45f to Color(0xFF8A4A1C), 1f to Color(0xFF3A1C0B)), RoundedCornerShape(bottomStart = 9.dp, bottomEnd = 9.dp)),
-    )
+    Canvas(Modifier.fillMaxSize()) {
+        val k = size.width / s.w
+        val v = t.value
+        val down = if (brief) (v / .26f).coerceAtMost(1f) else v
+        val alpha = if (brief) 1f - ((v - .74f) / .26f).coerceIn(0f, 1f) else 1f
+        listOf(s.left, s.right).map { s.fall(spec, it) }.forEach { f ->
+            val path = Path().apply {
+                moveTo(f.x * k, f.y * k)
+                quadraticTo(f.x * k, f.bend * k, f.inX * k, f.end * k)
+            }
+            clipRect(bottom = (f.y + (f.end - f.y) * down) * k) {
+                drawPath(path, Color(0xFF35190A), alpha, Stroke(6f * k))
+                drawPath(path, Color(0xFF8A4A1C), alpha, Stroke(2.4f * k))
+            }
+        }
+    }
 }
 
 /** Where a control sits on our pictures, in parts of the picture: centre, width, and wider than high for the grind dial. */
