@@ -267,7 +267,6 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
 .guide2.hand .g2-extra.under { position: relative; top: auto; left: auto; right: auto; margin-top: auto; padding: 0 20px 10px; align-items: flex-start; } .guide2.hand .g2-extra.under .g2-strength { align-items: flex-start; }
 .guide2.hand:has(.g2-extra.under) .g2-card { margin-top: 0; order: 1; } .guide2.hand:has(.g2-extra.under) .g2-ear { order: 2; } .guide2.hand:has(.g2-extra.under) .g2-foot { order: 3; }
 @container (min-width: 640px) and (orientation: landscape) {
-  .editor .roast-picker { flex-wrap: nowrap; } .editor .roast-val { min-width: 84px; } .editor .roast-picker .chip { white-space: nowrap; padding: 0 14px; }
   .g2-card { padding-top: 14px; } .g2-beats button { padding-top: 4px; padding-bottom: 4px; min-height: 34px; line-height: 1.28; }
   .guide2.dock:has(.g2-ear .g2-pill) .g2-ear { left: 170px; bottom: 74px; } .guide2.dock:has(.g2-ear .g2-pill) .g2-ear .g2-pill { min-height: 40px; }
 }
@@ -285,7 +284,6 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
 .h2-row { padding-left: var(--m); padding-right: var(--m); scroll-padding: 0 var(--m); }
 .g2-top { padding-left: var(--ml); } .g2-who { padding-right: var(--mr); }
 .leave { position: absolute; z-index: 8; left: var(--ml); top: calc(8px + var(--sa-t)); } .app.left .leave { left: var(--ml); }
-.tastes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .card-head .round-ic { width: 44px; height: 44px; margin: -4px -6px -4px 0; }
 .cr-fold { position: relative; } .cr-fold::after { content: ''; position: absolute; inset: -6px 0; }
 .sum-row { min-height: 56px; padding-top: 8px; padding-bottom: 8px; } .sum-row b { white-space: normal; overflow: visible; line-height: 1.25; }
@@ -318,9 +316,7 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
   .h2-words { padding-left: var(--m); } .h2-row { padding-left: var(--m); padding-right: calc(118px + var(--sa-r)); mask-image: linear-gradient(90deg, #000 calc(100% - 132px - var(--sa-r)), transparent calc(100% - 106px - var(--sa-r))); } .h2-all { right: var(--mr); }
   .g2-card { padding-left: var(--ml); padding-right: 0; width: calc(368px + var(--sa-l)); } .g2-foot { left: var(--ml); bottom: max(14px, var(--sa-b)); } .g2-ear { left: var(--ml); padding: 0; }
   .shot2 { padding-left: var(--ml); width: calc(412px + var(--sa-l)); } .t2-words { padding-left: var(--ml); width: calc(444px + var(--sa-l)); } .g2-extra { right: var(--mr); }
-  .tastes { max-width: 760px; }
 }
-@container (max-width: 345px) { .taste-card .head { font-size: 17px; } .taste-card { padding-left: 4px; padding-right: 4px; } }
 .g2-who { max-width: calc(200px + var(--sa-r)); } .care-title .tag { white-space: nowrap; }
 /* Beans | Shots already names the page: its title gives its row to the log. */
 .page.log .log-top h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -349,3 +345,4 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
 .rb.glass, .menu-card .round-ic, .care-body .round-ic { position: relative; } .rb.glass::after, .care-body .round-ic::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
 /* A machine's code is a label, not something to touch. */
 .model-card .code, button > .code { color: var(--mute); }
+.t2-cards b { display: flex; align-items: center; gap: 4px; }

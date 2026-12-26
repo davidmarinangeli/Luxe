@@ -269,6 +269,7 @@ abstract class AllScreensShots {
                                     "beans" -> BeansScreen(vm) {}
                                     "beans_bag" -> BeansScreen(vm, startIn = "bag") {}
                                     "beans_new" -> BeansScreen(vm, startIn = "new") {}
+                                    "beans_added" -> BeansScreen(vm, startIn = "added") {}
                                     "beans_edit" -> BeansScreen(vm, startIn = "edit") {}
                                     "beans_known" -> BeansScreen(vm, startIn = "bag_code") {}
                                     // The bag scanned: label read (fields filled) / no Gemini key (photo only).
@@ -350,7 +351,7 @@ abstract class AllScreensShots {
             "g_espresso_single_0", "g_espresso_single_1", "g_espresso_single_2", "g_espresso_single_3", "g_espresso_single_4", "g_espresso_single_5", "timer", "timer_done", "g_espresso_single_6",
             "g_recipe_cappuccino_1", "g_recipe_cappuccino_7", "g_recipe_cappuccino_9", "g_mine_0", "g_iced_1", "g_filter_classic_1", "g_froth_thin_1", "g_americano_double_4",
             "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name",
-            "beans", "beans_bag", "beans_new", "beans_edit", "beans_scan", "beans_nokey", "beans_code", "beans_code_unknown", "beans_known", "beans_photo", "beans_photo_dock",
+            "beans", "beans_bag", "beans_new", "beans_added", "beans_edit", "beans_scan", "beans_nokey", "beans_code", "beans_code_unknown", "beans_known", "beans_photo", "beans_photo_dock",
             "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details",
             "onb_0", "onb_1", "onb_2", "onb_3", "care", "care_buy", "care_filter", "care_clean", "care_menu", "settings_0", "settings_1", "settings_2", "settings_3", "settings_5",
             "puck", "puck_cam", "puck_after", "puck_receiving", "puck_nokey", "setup", "setup_first", "shelf", "support", "support_qr", "support_july",

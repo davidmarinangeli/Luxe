@@ -7,7 +7,7 @@ import { num, t, tp } from '../i18n';
 import { M, drinkName, type Drink, type Profile } from '../machine';
 import { guideBase, guideSteps, type Art, type GStep } from '../guidesteps';
 import { addMade, get, mineKey, num0, recKey, set, shots, tempKey, updateShot, useSetting, useStore } from '../store';
-import { TEMPS, read, target, type Shot, type Taste as TasteId } from '../coach';
+import { TEMPS, read, target, type Shot } from '../coach';
 import { useShot, type LiveShot } from '../shot';
 import { EarRow, Icon, LcdDigits, LinkAction, RoundButton, useDock } from '../ui';
 import { ClipOverlay, GuidePhoto, brewClip, brewSpot } from '../guide';
@@ -22,8 +22,9 @@ import { MissingBar } from './menu';
 import { YieldCard } from './weigh';
 import { Rich } from './rich';
 import { useDark } from '../theme';
-import { BrewScene, doneSpot, shotSpot, tasteSpot } from './brewscene';
+import { BrewScene, doneSpot, shotSpot } from './brewscene';
 import { PaintedStep } from './painted';
+import { TasteAsk } from './taste';
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** The brew guide's step (1 basket … 6 brew) a picture belongs to: Ninja's photos and clips are filed by it. */
@@ -297,22 +298,12 @@ function Rolling({ n }: { n: number }) {
   return <span class="roll">{String(n).split('').map((c, k, a) => <span class="roll-d" key={a.length - k}><b style={{ transform: `translateY(${-10 * Number(c)}%)` }}>{'0123456789'.split('').map((x) => <i>{x}</i>)}</b></span>)}<span class="sr">{n}</span></span>;
 }
 
-const TASTES: TasteId[] = ['sour', 'balanced', 'bitter'];
 /** The last step: how it tasted. One tap opens the coach on its verdict for this shot. */
 function Taste({ d, shot, go, onBack }: { d: Drink; shot: Shot; go: Go; onBack: () => void }) {
-  const dark = useDark();
-  const facts: ComponentChildren = [`${s1(read(shot, shots()).mainS ?? shot.seconds)} s`, shot.yieldMl != null ? t('value_g', num(shot.yieldMl)) : null].filter(Boolean).join(', ');
+  const fact = [`${s1(read(shot, shots()).mainS ?? shot.seconds)} s`, shot.yieldMl != null ? t('value_g', num(shot.yieldMl)) : null].filter(Boolean).join(', ');
   return (
-    <section class="taste2">
-      <BrewScene d={d} dark={dark} spot={tasteSpot(useDock())} live={{ fills: glassOf(d).layers.map(() => 1), flow: false }} />
-      <div class="t2-words">
-        <h1 class="h g2-title">{t('coach_ask_short')}</h1>
-        <p class="t2-fact">{facts}</p>
-        <div class="t2-cards">{TASTES.map((k) => (
-          <button onClick={() => { updateShot(shot.id, { taste: k }); go({ name: 'coach', shot: shot.id }, true); }}><b>{t(`taste_${k}`)}</b><span>{t(`coach_feel_${k}`)}</span></button>
-        ))}</div>
-        <div class="g2-foot in"><button class="g2-back" aria-label={t('brew_back')} onClick={onBack}><Icon name="Back" size={20} /></button><button class="g2-skip" onClick={() => go({ name: 'home' }, true)}>{t('sh_later')}</button></div>
-      </div>
-    </section>
+    <TasteAsk d={d} fact={fact} onTaste={(k) => { updateShot(shot.id, { taste: k }); go({ name: 'coach', shot: shot.id }, true); }}>
+      <div class="g2-foot in"><button class="g2-back" aria-label={t('brew_back')} onClick={onBack}><Icon name="Back" size={20} /></button><button class="g2-skip" onClick={() => go({ name: 'home' }, true)}>{t('sh_later')}</button></div>
+    </TasteAsk>
   );
 }

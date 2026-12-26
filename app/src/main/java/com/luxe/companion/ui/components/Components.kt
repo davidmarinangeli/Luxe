@@ -313,6 +313,8 @@ fun Pill(
     modifier: Modifier = Modifier,
     /** Something new inside: a small amber dot after the label. */
     news: Boolean = false,
+    /** Room beside a label without a sign: less where the pill shares a tight row. */
+    pad: Dp = 18.dp,
     onClick: () -> Unit,
 ) {
     val c = LocalLuxe.current
@@ -327,7 +329,7 @@ fun Pill(
             .press(onClick = onClick)
             .height(44.dp)
             .then(if (on) Modifier.clip(shape).background(bg) else Modifier.glass(shape))
-            .padding(start = if (hasLead) 5.dp else 18.dp, end = if (hasLead) 14.dp else 18.dp),
+            .padding(start = if (hasLead) 5.dp else pad, end = if (hasLead) 14.dp else pad),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -337,7 +339,7 @@ fun Pill(
                 else H(badge!!, 14.sp, color = glyph, tabular = true, maxLines = 1)
             }
         }
-        Txt(label, size = 15.sp, weight = FontWeight.SemiBold, color = fg, maxLines = 1, minSize = 13.sp)
+        Txt(label, size = 15.sp, weight = FontWeight.SemiBold, color = fg, maxLines = 1, minSize = 12.sp)
         if (news) NewsDot()
     }
 }

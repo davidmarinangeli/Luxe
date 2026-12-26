@@ -373,7 +373,7 @@ private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, s
     val gear = Gear.url(profile.model.id, locale.language)
     var buyQr by rememberSaveable { mutableStateOf(startBuy) }
     val portrait = LocalPortrait.current
-    Leave({ H(title, 24.sp, maxLines = 1, minSize = 16.sp) }, onClose)
+    Leave({ H(title, 24.sp, maxLines = 1, minSize = 16.sp) }, onBack = onClose)
     val steps0: @Composable (Modifier) -> Unit = { box ->
         Column(
             box.glass(24.dp).padding(start = 22.dp, end = 18.dp, top = 16.dp, bottom = 14.dp),

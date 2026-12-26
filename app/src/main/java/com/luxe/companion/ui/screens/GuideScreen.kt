@@ -43,7 +43,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -71,10 +70,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
@@ -813,10 +809,21 @@ private fun WeighBox(vm: LuxeViewModel, setup: BrewSetup?, live: Boolean, weighi
 /** The last step: how it tasted. One tap opens the coach on its verdict for this shot. */
 @Composable
 private fun TasteStep(vm: LuxeViewModel, d: Drink, onBack: () -> Unit, onLater: () -> Unit, onTaste: (Taste) -> Unit) {
-    val tone = Tone.now
-    val portrait = LocalPortrait.current
     val main = shotMain(vm, vm.setup?.drink) ?: vm.elapsedS
     val fact = listOfNotNull("${sec(main)} s", if (vm.yieldTouched || vm.yieldWeighed) stringResource(R.string.value_g, num(vm.yieldMl)) else null).joinToString(", ")
+    TasteAsk(d, fact, null, onTaste) {
+        Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            RoundLeave(onBack, label = stringResource(R.string.brew_back))
+            Box(Modifier.press(onClick = onLater).height(48.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) { Txt(stringResource(R.string.sh_later), size = 15.sp, weight = FontWeight.SemiBold, color = Tone.now.ink) }
+        }
+    }
+}
+
+/** "How was it?": the cup and three answers. The one question of the app, at the end of the guide and for a shot opened from the log. */
+@Composable
+internal fun TasteAsk(d: Drink, fact: String, now: Taste?, onTaste: (Taste) -> Unit, foot: @Composable () -> Unit = {}) {
+    val tone = Tone.now
+    val portrait = LocalPortrait.current
     Box(Modifier.fillMaxSize()) {
         BrewScene(d, Spots.taste(portrait), Modifier.fillMaxSize(), remember(d.id) { glassOf(d).layers.map { 1f } })
         Box(
@@ -829,22 +836,22 @@ private fun TasteStep(vm: LuxeViewModel, d: Drink, onBack: () -> Unit, onLater: 
             if (portrait) Modifier.align(Alignment.BottomStart).padding(16.dp) else Modifier.align(Alignment.CenterStart).padding(start = maxOf(16.dp, LocalSidePad.current + 8.dp)).width(452.dp),
         ) {
             H(stringResource(R.string.coach_ask_short), 27.sp, color = tone.ink, shadow = tone.shade)
-            Txt(fact, Modifier.padding(top = 4.dp, bottom = 12.dp), size = 14.5.sp, color = tone.mute)
+            Txt(fact, Modifier.padding(top = 4.dp, bottom = 12.dp), size = 14.5.sp, color = tone.mute, lineHeight = 19.sp)
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
                     Triple(Taste.SOUR, R.string.taste_sour, R.string.coach_feel_sour), Triple(Taste.BALANCED, R.string.taste_balanced, R.string.coach_feel_balanced),
                     Triple(Taste.BITTER, R.string.taste_bitter, R.string.coach_feel_bitter),
                 ).forEach { (t, name, feel) ->
                     SatinTile(Modifier.weight(1f).fillMaxHeight().heightIn(min = 108.dp), onClick = { onTaste(t) }) {
-                        H(stringResource(name), 16.sp, color = Color(0xFF14171A), maxLines = 1, minSize = 12.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            H(stringResource(name), 16.sp, Modifier.weight(1f, fill = false), color = Color(0xFF14171A), maxLines = 1, minSize = 12.sp)
+                            if (t == now) LuxeIcon(Icons.Check, 16.dp, Color(0xFF14171A))
+                        }
                         Txt(stringResource(feel), size = 13.5.sp, lineHeight = 17.sp, color = Color(0xFF33393E))
                     }
                 }
             }
-            Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                RoundLeave(onBack, label = stringResource(R.string.brew_back))
-                Box(Modifier.press(onClick = onLater).height(48.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) { Txt(stringResource(R.string.sh_later), size = 15.sp, weight = FontWeight.SemiBold, color = tone.ink) }
-            }
+            foot()
         }
     }
 }

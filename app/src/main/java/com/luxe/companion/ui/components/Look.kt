@@ -386,6 +386,8 @@ fun BeansSeg(shots: Boolean, coffee: String, shotsLabel: String, onCoffee: () ->
 class Leaving {
     var back by mutableStateOf<(() -> Unit)?>(null)
     var beside by mutableStateOf<(@Composable () -> Unit)?>(null)
+    /** The page is a picture from edge to edge, like the guide, whatever its place in the app. */
+    var room by mutableStateOf(false)
 }
 
 val LocalLeaving = staticCompositionLocalOf<Leaving?> { null }
@@ -395,16 +397,17 @@ val LocalLeaving = staticCompositionLocalOf<Leaving?> { null }
  * row of its own, so the page puts its title (or its steps) there: [beside].
  */
 @Composable
-fun Leave(beside: (@Composable () -> Unit)? = null, onBack: () -> Unit) {
+fun Leave(beside: (@Composable () -> Unit)? = null, room: Boolean = false, onBack: () -> Unit) {
     val to = LocalLeaving.current ?: return
     val now by rememberUpdatedState(onBack)
     val near by rememberUpdatedState(beside)
     val has = beside != null
-    androidx.compose.runtime.DisposableEffect(to, has) {
+    androidx.compose.runtime.DisposableEffect(to, has, room) {
         val mine = { now() }
         to.back = mine
         to.beside = if (has) ({ near?.invoke() }) else null
-        onDispose { if (to.back === mine) { to.back = null; to.beside = null } }
+        to.room = room
+        onDispose { if (to.back === mine) { to.back = null; to.beside = null; to.room = false } }
     }
 }
 
@@ -430,6 +433,9 @@ private val Cross = IconSpec(listOf("M6 6l12 12", "M18 6L6 18"), stroke = 2.2f)
 @Composable
 fun AppFrame(satin: Boolean, bleed: Boolean, cutout: PaddingValues, onBack: (() -> Unit)? = null, menu: (@Composable (split: Boolean) -> Unit)?, content: @Composable () -> Unit) {
     val portrait = LocalPortrait.current
+    val room = LocalLeaving.current?.room == true
+    @Suppress("NAME_SHADOWING") val satin = satin && !room
+    @Suppress("NAME_SHADOWING") val bleed = bleed || room
     val top = cutout.calculateTopPadding()
     val start = cutout.calculateStartPadding(LayoutDirection.Ltr)
     val end = cutout.calculateEndPadding(LayoutDirection.Ltr) // in reverse landscape (cable on the left) the notch is at the right

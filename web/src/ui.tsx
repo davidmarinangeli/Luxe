@@ -150,14 +150,6 @@ export function FromTo({ from, to, word }: { from: string; to: string; word: str
   );
 }
 
-/** Steel knob with the taste's wave: sour jagged, balanced round, bitter a heavy dip. */
-export function TasteKnob({ taste }: { taste: string }) {
-  const d = taste === 'sour' ? 'M6 15 L9 9 L12 14 L15 8 L18 13' : taste === 'balanced' ? 'M5 13 C8 6 10 6 12 12 S16 18 19 11' : 'M5 10 C9 10 10 16 13 16 S17 12 19 12';
-  return (
-    <span class="knob steel"><span class="knob-core"><svg width="44" height="44" viewBox="3 3 18 18"><path d={d} fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></span></span>
-  );
-}
-
 /** Segments lit per digit: a (top), b (top right), c, d (bottom), e, f (top left), g (middle). */
 const SEGMENTS: Record<string, string> = { '0': 'abcdef', '1': 'bc', '2': 'abdeg', '3': 'abcdg', '4': 'bcfg', '5': 'acdfg', '6': 'acdefg', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg', '-': 'g', ' ': '' };
 

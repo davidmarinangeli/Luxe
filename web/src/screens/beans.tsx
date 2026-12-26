@@ -103,7 +103,7 @@ function CurrentBean({ p, bean, onEdit }: { p: Profile; bean: Bean | null; onEdi
   const meta = beanMeta(bean.id);
   return (
     <section class="glass card current-bean">
-      <div class="card-head"><Lab>{t('beans_current')}</Lab><button class="round-ic glass" aria-label={t('beans_edit')} onClick={onEdit}><Icon name="Edit" size={18} /></button></div>
+      <div class="card-head bean-head"><Lab>{t('beans_current')}</Lab><button class="round-ic glass" aria-label={t('beans_edit')} onClick={onEdit}><Icon name="Edit" size={18} /></button></div>
       <div class="bean-hero">
         <BagThumb meta={meta} w={44} h={54} />
         <div class="bean-hero-text"><h2 class="h head-lg">{bean.name}</h2><MetaLine meta={meta} /></div>
@@ -121,8 +121,8 @@ function CurrentBean({ p, bean, onEdit }: { p: Profile; bean: Bean | null; onEdi
         </div>
       </div>
       <div class="grow" />
-      <Lab>{codes(p, t('beans_temp'))}</Lab>
-      <Segmented fill items={TEMPS} at={Math.max(0, TEMPS.indexOf(temp))} onPick={(i) => set(tempKey(sc), TEMPS[i])} />
+      <div class="bean-temp"><Lab>{codes(p, t('beans_temp'))}</Lab>
+        <Segmented fill items={TEMPS} at={Math.max(0, TEMPS.indexOf(temp))} onPick={(i) => set(tempKey(sc), TEMPS[i])} /></div>
       <p class="caption">{t(p.hasTempButton ? 'brew_temp_how_button' : 'beans_temp_hint')}</p>
     </section>
   );
@@ -149,11 +149,11 @@ function GrindGrid({ p, bean, go }: { p: Profile; bean: Bean | null; go: Go }) {
     <section class="glass card grind-grid">
       <div class="card-head"><Lab>{t('beans_grind')}</Lab><span class="legend"><Icon name="Dial" size={15} />{t('beans_legend_machine')}</span></div>
       {settled != null && settled < SETTLING_SHOTS ? <p class="note-card inline">{t('beans_settling_short', settled, SETTLING_SHOTS)}</p> : null}
-      <div class="gg" style={{ gridTemplateColumns: `repeat(${cols.length}, 1fr)` }}>
-        {cols.map(([, label]) => <span class="gg-col">{t(label)}</span>)}
+      <div class="gg" style={{ gridTemplateColumns: `var(--gg-name) repeat(${cols.length}, minmax(0, 1fr))` }}>
+        <span />{cols.map(([, label]) => <span class="gg-col">{t(label)}</span>)}
         {fams.map(([name, kind]) => (
           <>
-            <span class="gg-fam" style={{ gridColumn: `1 / span ${cols.length}` }}>{t(name)}</span>
+            <span class="gg-fam">{t(name)}</span>
             {cols.map(([basket]) => {
               const d = drinkAt(kind, basket);
               if (!d) return <span />;
@@ -203,6 +203,8 @@ function Editor({ p, kind, bean, canCancel, scanned, go }: { p: Profile; scanned
   const startTemp = (kind === 'edit' && bean ? get(tempKey(scopeOf(bean.id))) : get(tempKey('none'))) ?? 'M';
   const [temp, setTemp] = useState(startTemp);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // A coffee added next to others: once it is saved, what to do at the machine.
+  const [added, setAdded] = useState(false);
   // What the bag says (new / edit): roaster, roast level, origin, notes, photo.
   const withMeta = kind === 'new' || kind === 'edit';
   const meta0 = kind === 'edit' && bean ? beanMeta(bean.id) : {};
@@ -254,6 +256,7 @@ function Editor({ p, kind, bean, canCancel, scanned, go }: { p: Profile; scanned
     if (kind === 'new') {
       const id = addBean(name, roastValue, temp, M.drinks.filter((d) => ['espresso', 'americano', 'cold_pressed'].includes(d.kind)).map((d) => d.id), p.grindMax);
       saveMeta(id, meta);
+      if (canCancel) { setAdded(true); return; }
     } else if (kind === 'bag') newBag(bean!, roastValue);
     else if (kind === 'edit') {
       editBean(bean!, name, roastValue);
@@ -278,84 +281,93 @@ function Editor({ p, kind, bean, canCancel, scanned, go }: { p: Profile; scanned
       </div>
     </div>
   );
-  return (
-    <main class="page beans-edit">
-      <div class="edit-body">
-        <section class="glass card editor">
-          {withMeta ? (
-            <>
-              <div class="editor-head">
-                <h1 class="h ed-title grow">{title}</h1>
-                <BagThumb meta={{ ...meta0, roastLevel: level }} photo={photo ?? photoSrc(meta0)} w={38} h={46} />
-                <input ref={file} type="file" accept="image/*" capture="environment" hidden onChange={picked} />
-                <Ghost icon="Camera" label={t(photo || photoSrc(meta0) ? 'scan_again' : 'scan_bag')} disabled={!!bag?.busy} onClick={() => file.current?.click()} />
+  const machine = (last?: boolean) => (
+    <section class={`glass card side-panel ${last ? 'alone' : ''}`}>
+      {last ? <h1 class="h title">{t('steps_title')}</h1> : <Lab>{t('steps_title')}</Lab>}
+      {steps.map((k, i) => <div class="machine-step"><NumberDisc n={i + 1} /><span>{t(k)}</span></div>)}
+      <div class="grow" />
+      <p class="note-card inline">{t(kind === 'bag' ? 'steps_settle_short' : 'steps_settle_h04')}</p>
+      {last ? <Cta wide label={t('rc_done')} onClick={done} /> : null}
+    </section>
+  );
+  if (added) return <main class="page beans-edit"><h1 class="h ed-title">{title}</h1>{machine(true)}</main>;
+  const remove = () => { if (confirmDelete) { deleteBean(bean!); done(); } else setConfirmDelete(true); };
+  // A new bag of the coffee in use starts here, as one line: its own page explains the rest.
+  const newBagLink = kind === 'edit' && bean?.active
+    ? <button class="link-action new-bag" onClick={() => go({ name: 'beans', edit: 'bag', id: bean.id }, true)}>{t('beans_new_bag')}</button> : null;
+  if (withMeta) {
+    // Lying down everything is in view: title and actions on one line, the fields in two columns. Upright one column,
+    // the actions under it.
+    return (
+      <main class="page beans-edit">
+        <section class="glass card editor full">
+          <div class="editor-head">
+            <BagThumb meta={{ ...meta0, roastLevel: level }} photo={photo ?? photoSrc(meta0)} w={38} h={46} />
+            <h1 class={`h ed-title grow ${confirmDelete ? 'armed' : ''}`}>{title}</h1>
+            {confirmDelete ? <b class="amber-text ed-sure lying">{t('ed_delete_confirm')}</b> : null}
+            {kind === 'edit' ? <button class={`round-ic glass lying ${confirmDelete ? 'amber-text' : ''}`} aria-label={t('ed_delete')} onClick={remove}><Icon name="Trash" size={18} /></button> : null}
+            <span class="lying">{newBagLink}</span>
+            <input ref={file} type="file" accept="image/*" capture="environment" hidden onChange={picked} />
+            <Ghost icon="Camera" label={t(photo || photoSrc(meta0) ? 'scan_again' : 'scan_bag')} disabled={!!bag?.busy} onClick={() => file.current?.click()} />
+            <span class="lying ed-save"><Cta label={cta} onClick={save} disabled={!canSave} /></span>
+          </div>
+          {status ? <p class={`caption scan-status ${bag?.busy || bag?.scan ? 'amber-text' : ''}`}>{t(status)}</p> : null}
+          <div class="editor-fields">
+            <div class="ed-col">
+              <label class="field"><Lab>{t('ed_name')}</Lab>
+                <input class="name-input" value={name} maxLength={32} placeholder={t('ed_name_hint')} autocapitalize="words"
+                  onInput={(e) => setName((e.target as HTMLInputElement).value)} />
+              </label>
+              {roastField}
+              <div class="field"><Lab>{t('ed_roast_level')}</Lab>
+                <div class="chips">
+                  {ROAST_LEVELS.map((r) => <button class={`chip ${level === r ? 'on' : ''}`} onClick={() => pickLevel(level === r ? null : r)}>{t(`roast_${r}`)}</button>)}
+                </div>
               </div>
-              {status ? <p class={`caption scan-status ${bag?.busy || bag?.scan ? 'amber-text' : ''}`}>{t(status)}</p> : null}
-              <div class="editor-fields fade-bottom">
-                <label class="field"><Lab>{t('ed_name')}</Lab>
-                  <input class="name-input" value={name} maxLength={32} placeholder={t('ed_name_hint')} autocapitalize="words"
-                    onInput={(e) => setName((e.target as HTMLInputElement).value)} />
-                </label>
-                {roastField}
-                <div class="field"><Lab>{t('ed_roast_level')}</Lab>
-                  <div class="chips">
-                    {ROAST_LEVELS.map((r) => <button class={`chip ${level === r ? 'on' : ''}`} onClick={() => pickLevel(level === r ? null : r)}>{t(`roast_${r}`)}</button>)}
-                  </div>
-                </div>
-                <div class="field"><Lab>{codes(p, t('beans_temp'))}</Lab>
-                  <Segmented fill items={TEMPS} at={Math.max(0, TEMPS.indexOf(temp))} onPick={(i) => { setTemp(TEMPS[i]); setFromRoast(false); }} />
-                  {fromRoast ? <span class="caption">{t('ed_temp_from_roast', temp)}</span> : null}
-                </div>
+            </div>
+            <div class="ed-col">
+              <div class="field"><Lab>{fromRoast ? t('ed_temp_from_roast', temp) : codes(p, t('beans_temp'))}</Lab>
+                <Segmented fill items={TEMPS} at={Math.max(0, TEMPS.indexOf(temp))} onPick={(i) => { setTemp(TEMPS[i]); setFromRoast(false); }} />
+              </div>
+              <div class="ed-two">
                 <label class="field"><Lab>{t('ed_roaster')}</Lab>
                   <input class="meta-input" value={roaster} maxLength={ROASTER_MAX} placeholder={t('ed_roaster_hint')} onInput={(e) => setRoaster((e.target as HTMLInputElement).value)} />
                 </label>
                 <label class="field"><Lab>{t('ed_origin')}</Lab>
                   <input class="meta-input" value={origin} maxLength={ORIGIN_MAX} placeholder={t('ed_origin_hint')} onInput={(e) => setOrigin((e.target as HTMLInputElement).value)} />
                 </label>
-                <label class="field"><Lab>{t('ed_notes')}</Lab>
-                  <input class="meta-input" value={notes} maxLength={NOTES_MAX} placeholder={t('ed_notes_hint')} onInput={(e) => setNotes((e.target as HTMLInputElement).value)} />
-                </label>
               </div>
-            </>
-          ) : (
-            <>
-              <h1 class="h ed-title">{title}</h1>
-              {kind === 'switch' ? (
-                <>
-                  <h2 class="h title">{bean!.name}</h2>
-                  <p class="soft">{t('ed_switch_body')}</p>
-                </>
-              ) : <>{scanned ? <p class="soft">{t('scan_known')}</p> : null}{roastField}</>}
-            </>
-          )}
-          {withMeta ? null : <div class="grow" />}
-          <div class="edit-actions">
-            {kind === 'edit' ? (
-              <button class={`link-action back del ${confirmDelete ? 'armed' : ''}`} onClick={() => { if (confirmDelete) { deleteBean(bean!); done(); } else setConfirmDelete(true); }}>
-                <Icon name="Trash" size={18} />{t(confirmDelete ? 'ed_delete_confirm' : 'ed_delete')}
-              </button>
-            ) : null}
-            {canCancel ? <Ghost label={t('ed_cancel')} onClick={done} /> : null}
-            <Cta label={cta} onClick={save} disabled={!canSave} />
+              <label class="field"><Lab>{t('ed_notes')}</Lab>
+                <input class="meta-input" value={notes} maxLength={NOTES_MAX} placeholder={t('ed_notes_hint')} onInput={(e) => setNotes((e.target as HTMLInputElement).value)} />
+              </label>
+            </div>
           </div>
+          <div class="edit-actions upright"><Cta label={cta} onClick={save} disabled={!canSave} /></div>
+          {kind === 'edit' ? (
+            <div class="ed-more upright">
+              <button class={`link-action back del ${confirmDelete ? 'armed' : ''}`} onClick={remove}><Icon name="Trash" size={18} />{t(confirmDelete ? 'ed_delete_confirm' : 'ed_delete')}</button>
+              {newBagLink}
+            </div>
+          ) : null}
         </section>
-        {kind === 'edit' && bean?.active ? (
-          <section class="glass card side-panel">
-            <Lab>{t('beans_new_bag')}</Lab>
-            <p class="soft">{t('ed_bag_panel_body')}</p>
-            <p class="note-card inline">{t('steps_settle_short')}</p>
-            <div class="grow" />
-            <Ghost wide label={t('beans_new_bag')} onClick={() => go({ name: 'beans', edit: 'bag', id: bean.id }, true)} />
-          </section>
-        ) : null}
-        {kind !== 'edit' ? (
-          <section class="glass card side-panel">
-            <Lab>{t('steps_title')}</Lab>
-            {steps.map((k, i) => <div class="machine-step"><NumberDisc n={i + 1} /><span>{t(k)}</span></div>)}
-            <div class="grow" />
-            <p class="note-card inline">{t(kind === 'bag' ? 'steps_settle_short' : 'steps_settle_h04')}</p>
-          </section>
-        ) : null}
+      </main>
+    );
+  }
+  return (
+    <main class="page beans-edit">
+      <div class="edit-body">
+        <section class="glass card editor">
+          <h1 class="h ed-title">{title}</h1>
+          {kind === 'switch' ? (
+            <>
+              <h2 class="h title">{bean!.name}</h2>
+              <p class="soft">{t('ed_switch_body')}</p>
+            </>
+          ) : <>{scanned ? <p class="soft">{t('scan_known')}</p> : null}{roastField}</>}
+          <div class="grow" />
+          <div class="edit-actions"><Cta label={cta} onClick={save} disabled={!canSave} /></div>
+        </section>
+        {machine()}
       </div>
     </main>
   );
