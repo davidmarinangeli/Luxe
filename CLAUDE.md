@@ -281,7 +281,7 @@ everything is still open.
   debug keystore from secret `DEBUG_KEYSTORE`) and publishes release `build-<N>` with `luxe-<N>.apk`; versionCode
   = commit count (`git rev-list --count HEAD`, versionName `0.1.<N>`). The phone reads `releases/latest` with a
   fine-grained read token (`github.token` in `local.properties` → `BuildConfig.UPDATE_TOKEN`, secret `UPDATE_TOKEN`
-  in CI) every 4 h from the idle loop and on Cura → "Cerca aggiornamenti", downloads to `cacheDir/update`,
+  in CI) every 4 h from the idle loop and in Impostazioni → "Cerca aggiornamenti", downloads to `cacheDir/update`,
   installs with PackageInstaller (silent as device owner) only while the shelf shows and no shot runs, or on
   "Installa ora". Keys `update.checked|pending|done|failed|tokenExp`. Since 2026-12-19 (issue #20, Play Protect "harmful app"): no `REQUEST_INSTALL_PACKAGES`; only the device-owner dock
   downloads and installs (Android waives the permission for a device owner); any other phone gets "Download", which opens the
