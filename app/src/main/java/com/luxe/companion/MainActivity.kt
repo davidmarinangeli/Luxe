@@ -93,6 +93,7 @@ import com.luxe.companion.ui.screens.OnboardingScreen
 import com.luxe.companion.ui.screens.PuckScreen
 import com.luxe.companion.ui.screens.SETUP_DONE_KEY
 import com.luxe.companion.ui.screens.SettingsScreen
+import com.luxe.companion.ui.screens.SettingsTab
 import com.luxe.companion.ui.screens.SupportScreen
 import com.luxe.companion.ui.screens.SetupScreen
 import com.luxe.companion.ui.screens.ShelfScreen
@@ -128,7 +129,8 @@ private const val STEP = 140
 /** Between two places of the menu nothing slides. */
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.sideways() = initialState.destination.route !in MENU_ROUTES || targetState.destination.route !in MENU_ROUTES
 
-private val MENU_ROUTES = setOf("", "main", "beans", "log", "care", "settings")
+private val MENU_ROUTES = setOf("", "main", "beans", "log", "care", SETTINGS_ROUTE)
+private const val SETTINGS_ROUTE = "settings?tab={tab}"
 
 /** Default idle duration before shelf mode (dim clock). */
 private const val SHELF_AFTER_MS = 10 * 60_000L
@@ -269,7 +271,7 @@ class MainActivity : ComponentActivity() {
                 val place = when {
                     route == "beans" || route == "log" || route.startsWith("coach/") -> Place.BEANS
                     route == "care" -> Place.CARE
-                    route == "settings" || route == "support" -> Place.SETTINGS
+                    route == SETTINGS_ROUTE || route == "support" -> Place.SETTINGS
                     else -> Place.DRINKS
                 }
                 val satin = place != Place.DRINKS && route != "support"
@@ -297,8 +299,8 @@ class MainActivity : ComponentActivity() {
                 fun logRoute() {
                     nav.navigate("log") { launchSingleTop = true }
                 }
-                fun settingsRoute() {
-                    nav.navigate("settings") { launchSingleTop = true }
+                fun settingsRoute(tab: Int = SettingsTab.APP) {
+                    nav.navigate("settings?tab=$tab") { launchSingleTop = true }
                 }
                 fun supportRoute() {
                     nav.navigate("support") { launchSingleTop = true }
@@ -377,7 +379,7 @@ class MainActivity : ComponentActivity() {
                             val d = MachineFacts.drink(e.arguments?.getString("id"))
                             if (d == null) LaunchedEffect(Unit) { home() }
                             else GuideScreen(
-                                vm, d, onLeave = ::home, onPuck = { after -> nav.navigate("puck/$after") }, onSettings = ::settingsRoute,
+                                vm, d, onLeave = ::home, onPuck = { after -> nav.navigate("puck/$after") }, onSettings = { settingsRoute(SettingsTab.AI) },
                                 onCoach = { shot, taste -> home(); nav.navigate("coach/$shot?taste=${taste.key}") }, onEdit = { x -> nav.navigate("mydrink/${x.id}") },
                             )
                         }
@@ -403,11 +405,14 @@ class MainActivity : ComponentActivity() {
                                 onSetup = { nav.navigate("setup") },
                             )
                         }
-                        composable("settings") {
+                        composable(
+                            SETTINGS_ROUTE, arguments = listOf(navArgument("tab") { type = NavType.IntType; defaultValue = SettingsTab.APP }),
+                        ) { e ->
                             SettingsScreen(
                                 vm,
                                 onRerunOnboarding = { forceOnboarding = true },
                                 onSupport = ::supportRoute,
+                                startTab = e.arguments?.getInt("tab") ?: SettingsTab.APP,
                             )
                         }
                         composable("support") {
@@ -420,7 +425,7 @@ class MainActivity : ComponentActivity() {
                         ) { e ->
                             PuckScreen(
                                 vm, afterShot = e.arguments?.getString("after") == "true", onContinue = { nav.popBackStack() },
-                                forShot = e.arguments?.getString("shot")?.toLongOrNull(),
+                                forShot = e.arguments?.getString("shot")?.toLongOrNull(), onKey = { settingsRoute(SettingsTab.AI) },
                             )
                         }
                         composable("log") {

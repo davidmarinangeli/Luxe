@@ -10,7 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableStateOf
@@ -18,10 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import com.luxe.companion.ui.components.BackNext
-import com.luxe.companion.ui.components.CardHead
 import com.luxe.companion.ui.components.Clip
 import com.luxe.companion.ui.components.ClipAssets
 import com.luxe.companion.ui.theme.LocalAppLocale
@@ -36,8 +32,12 @@ import com.luxe.companion.ui.components.QrCode
 import com.luxe.companion.data.Gear
 import com.luxe.companion.data.Support
 import com.luxe.companion.kiosk.Kiosk
-import com.luxe.companion.ui.components.RoundIcon
 import com.luxe.companion.ui.components.fadeBottom
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.runtime.mutableIntStateOf
+import com.luxe.companion.ui.components.LocalMenuPad
+import com.luxe.companion.ui.components.Segmented
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -111,127 +111,140 @@ fun CareScreen(vm: LuxeViewModel, onSetup: () -> Unit = {}, startHelp: String? =
     val c = LocalLuxe.current
     val locale = LocalAppLocale.current
     val s by vm.settings.collectAsState()
-    // A job's "?" opens its page: the manual's steps, the clip when Ninja's video has one (owner, 2026-12-12).
+    // "How to" opens a job's page: the manual's steps, the clip when Ninja's video has one (owner, 2026-12-12).
     var help by rememberSaveable { mutableStateOf(startHelp) }
     help?.let { topic ->
-        CareHelp(vm, s, topic, startBuy) { help = null }
+        if (topic.startsWith("wrong")) WrongPage(topic.substringAfter(':', "0").toInt(), open = { help = it }) { help = null }
+        else CareHelp(vm, s, topic, startBuy) { help = null }
         return
     }
-    val bean by vm.activeBean.collectAsState()
     val today = LocalDate.now()
-    val hd = s[CareKeys.HD]?.toIntOrNull()
-
     val portrait = LocalPortrait.current
-    val setup: @Composable () -> Unit = {
-        // The setup guide follows the full-size manual (water filter, M+ flush): not for the Minis yet.
-        if (!LocalMachineProfile.current.isMini) Ghost(stringResource(R.string.care_setup), height = 44.dp, icon = Icons.Book, onClick = onSetup)
-    }
-    val jobs: @Composable (Modifier) -> Unit = { box ->
-        Column(box, verticalArrangement = Arrangement.spacedBy(if (portrait) 12.dp else 8.dp)) {
-            if (portrait) {
-                H(stringResource(R.string.care_title), 28.sp, maxLines = 1)
-                Txt(stringResource(R.string.care_lights), size = 15.sp, color = c.mute, lineHeight = 20.sp)
-            } else Row(
-                Modifier.fillMaxWidth().height(44.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                H(stringResource(R.string.care_title), 26.sp, maxLines = 1)
-                Txt(
-                    stringResource(R.string.care_lights), Modifier.weight(1f),
-                    size = 14.sp, color = c.mute, lineHeight = 1.25.em, maxLines = 3, minSize = 10.sp,
-                )
-                setup()
-            }
+    // Neither Mini guide (ES301UK, ES350UK) lists a water filter, so the Minis get no filter card (VERIFY).
+    val mini = LocalMachineProfile.current.isMini
 
-            val fitted = s[CareKeys.FILTER]?.toLongOrNull()?.let { LocalDate.ofEpochDay(it) }
-            val due = fitted?.plusMonths(FILTER_MONTHS)
-            val late = due != null && today.isAfter(due)
-            val filterToday = fitted == today
-            // Neither Mini guide (ES301UK, ES350UK) lists a water filter, so the Minis get no filter card (VERIFY).
-            val mini = LocalMachineProfile.current.isMini
-            if (!mini) CareCard(
-                title = stringResource(R.string.care_filter),
-                how = when {
-                    fitted == null -> stringResource(R.string.care_filter_none)
-                    late -> stringResource(R.string.care_filter_late, roastLabel(fitted.toEpochDay(), locale))
-                    else -> stringResource(R.string.care_filter_on, roastLabel(fitted.toEpochDay(), locale))
-                },
-                done = filterToday,
-                doneLabel = stringResource(R.string.care_replaced_today),
-                onDone = { toggleToday(vm, s, CareKeys.FILTER) },
-                onHelp = { help = "filter" },
-            ) {
-                if (fitted != null && due != null) {
-                    val total = (due.toEpochDay() - fitted.toEpochDay()).toFloat()
-                    val used = ((today.toEpochDay() - fitted.toEpochDay()) / total).coerceIn(0f, 1f)
-                    val w by animateFloatAsState(used, tween(900), label = "filter")
-                    FreshRing(w, size = 22.dp, stale = late)
-                    Tag(
-                        roastLabel(due.toEpochDay(), locale),
-                        stringResource(if (late) R.string.care_st_expired else R.string.care_st_change),
-                        valueColor = if (late) c.acc else c.ink, height = 28.dp,
-                    )
-                } else {
-                    Tag("—", stringResource(R.string.care_st_fitted), valueColor = c.mute, height = 28.dp)
-                }
-            }
-            LoggedCard(vm, s, CareKeys.CLEAN, R.string.care_clean, R.string.care_clean_how) { help = "clean" }
-            LoggedCard(vm, s, CareKeys.DESCALE, R.string.care_descale, if (mini) R.string.care_descale_how_mini else R.string.care_descale_how) { help = "descale" }
-            if (portrait) setup()
-            UpdateRow(s)
-        }
-    }
-
-    /* ----- hidden menu ----- */
-    val hidden: @Composable (Modifier) -> Unit = { box ->
-        val profile = LocalMachineProfile.current
-        Column(
-            box.glass(24.dp).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+    val jobs: @Composable (CardBox) -> Unit = { box ->
+        val fitted = s[CareKeys.FILTER]?.toLongOrNull()?.let { LocalDate.ofEpochDay(it) }
+        val due = fitted?.plusMonths(FILTER_MONTHS)
+        val late = due != null && today.isAfter(due)
+        val filterToday = fitted == today
+        if (!mini) CareCard(
+            box,
+            title = stringResource(R.string.care_filter),
+            how = when {
+                fitted == null -> stringResource(R.string.care_filter_none)
+                late -> stringResource(R.string.care_filter_late, roastLabel(fitted.toEpochDay(), locale))
+                else -> stringResource(R.string.care_filter_on, roastLabel(fitted.toEpochDay(), locale))
+            },
+            done = filterToday,
+            doneLabel = stringResource(R.string.care_replaced_today),
+            onDone = { toggleToday(vm, s, CareKeys.FILTER) },
+            onHelp = { help = "filter" },
         ) {
-            CardHead(stringResource(R.string.care_menu), Modifier.height(36.dp)) {
-                RoundIcon(Icons.Help, stringResource(R.string.care_help), size = 36.dp) { help = "menu" }
-            }
-            val menuHint = when {
-                profile.model == MachineModel.ES301 -> R.string.care_menu_hint_es301
-                profile.isMini -> R.string.care_menu_hint_plus
-                else -> R.string.care_menu_hint
-            }
-            Txt(stringResource(menuHint), Modifier.padding(top = 2.dp), size = 14.sp, color = c.soft, lineHeight = 18.sp, maxLines = 3, minSize = 11.sp)
-            Column(tall().padding(top = 6.dp)) {
-                fun cycle(key: String, options: List<String>, default: String) {
-                    val cur = s[key] ?: default
-                    vm.put(key, options[(options.indexOf(cur) + 1) % options.size])
-                }
-                MenuRow(1, R.string.h01, s[CareKeys.h(1)] ?: "ON") { cycle(CareKeys.h(1), listOf("ON", "OFF"), "ON") }
-                MenuRow(2, R.string.h02, s[CareKeys.h(2)] ?: "OFF") { cycle(CareKeys.h(2), listOf("OFF", "ON"), "OFF") }
-                MenuRow(3, R.string.h03, s[CareKeys.h(3)] ?: "ON") { cycle(CareKeys.h(3), listOf("ON", "OFF"), "ON") }
-                MenuRow(4, R.string.h04, "NO")
-                MenuRow(5, R.string.h05, "NO")
-                val hardness: () -> Unit = { vm.put(CareKeys.HD, (((hd ?: -1) + 1) % 6).toString()) }
-                val frothTemp: () -> Unit = { cycle(CareKeys.h(7), listOf("LO", "M", "HI"), "M") }
-                if (profile.hasTempButton) {
-                    // Minis and ES701 (ES301UK / ES350UK / ES701UK guides): _h06 froth temperature, _h07 hardness,
-                    // _h08 froth volume (Mini Plus only). Brew temperature is the TEMP/STRENGTH button. The froth temperature keeps its
-                    // full-size key, so switching machines does not lose it.
-                    val plus = profile.isMini && profile.frothMode == FrothMode.AUTO
-                    MenuRow(6, R.string.h07, s[CareKeys.h(7)] ?: "M", onClick = frothTemp)
-                    MenuRow(7, R.string.h08, hd?.let { "hd $it" } ?: "—", last = !plus, onClick = hardness)
-                    if (plus) {
-                        MenuRow(8, R.string.h_froth_volume, s[CareKeys.h(8)] ?: "OFF", last = true) { cycle(CareKeys.h(8), listOf("OFF", "ON"), "OFF") }
-                    }
-                } else {
-                    MenuRow(6, R.string.h06, BrewPrefs.temp(s, BrewPrefs.scope(bean)).label)
-                    MenuRow(7, R.string.h07, s[CareKeys.h(7)] ?: "M", onClick = frothTemp)
-                    MenuRow(8, R.string.h08, hd?.let { "hd $it" } ?: "—", last = true, onClick = hardness)
-                }
+            if (fitted != null && due != null) {
+                val total = (due.toEpochDay() - fitted.toEpochDay()).toFloat()
+                val used = ((today.toEpochDay() - fitted.toEpochDay()) / total).coerceIn(0f, 1f)
+                val w by animateFloatAsState(used, tween(900), label = "filter")
+                FreshRing(w, size = 22.dp, stale = late)
+                Tag(
+                    roastLabel(due.toEpochDay(), locale),
+                    stringResource(if (late) R.string.care_st_expired else R.string.care_st_change),
+                    valueColor = if (late) c.acc else c.ink, height = 28.dp,
+                )
+            } else {
+                Tag("—", stringResource(R.string.care_st_fitted), valueColor = c.mute, height = 28.dp)
             }
         }
+        LoggedCard(box, vm, s, CareKeys.CLEAN, R.string.care_clean, R.string.care_clean_how) { help = "clean" }
+        LoggedCard(box, vm, s, CareKeys.DESCALE, R.string.care_descale, if (mini) R.string.care_descale_how_mini else R.string.care_descale_how) { help = "descale" }
     }
-    if (portrait) Sides(left = jobs, right = hidden)
-    else Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        jobs(Modifier.weight(1f).fillMaxHeight())
-        hidden(Modifier.width(252.dp).fillMaxHeight())
+    // Everything that is not a job: one row each, with words.
+    val rows: @Composable (CardBox) -> Unit = { box ->
+        CareRow(box, stringResource(R.string.wrong), stringResource(R.string.wrong_sub)) { help = "wrong" }
+        CareRow(box, stringResource(R.string.care_menu), stringResource(R.string.care_menu_sub)) { help = "menu" }
+        // The setup guide follows the full-size manual (water filter, M+ flush): not for the Minis yet.
+        if (!mini) CareRow(box, stringResource(R.string.care_setup), stringResource(R.string.care_setup_sub), onClick = onSetup)
+    }
+    if (portrait) Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalMenuPad.current),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        H(stringResource(R.string.care_title), 28.sp, maxLines = 1)
+        Txt(stringResource(R.string.care_lights), size = 15.sp, color = c.mute, lineHeight = 20.sp)
+        jobs { Modifier.fillMaxWidth() }
+        rows { Modifier.fillMaxWidth() }
+    } else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            H(stringResource(R.string.care_title), 26.sp, maxLines = 1)
+            Txt(stringResource(R.string.care_lights), Modifier.weight(1f).padding(bottom = 3.dp), size = 15.sp, color = c.mute, maxLines = 1, minSize = 12.sp)
+        }
+        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { jobs { Modifier.weight(1f).fillMaxHeight() } }
+        Row(Modifier.fillMaxWidth().height(76.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) { rows { Modifier.weight(1f).fillMaxHeight() } }
+    }
+}
+
+/** Where a card stands: a share of the row on the dock, the whole width upright. */
+private typealias CardBox = @Composable () -> Modifier
+
+/** A page of Care that is not a job: its name, what is in it, and the whole row to tap. */
+@Composable
+private fun CareRow(box: CardBox, title: String, sub: String, onClick: () -> Unit) {
+    val c = LocalLuxe.current
+    Row(
+        box().press(onClick = onClick).glass(20.dp).padding(start = 18.dp, end = 12.dp, top = if (LocalPortrait.current) 14.dp else 0.dp, bottom = if (LocalPortrait.current) 14.dp else 0.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            H(title, 17.sp, maxLines = 1, minSize = 13.sp)
+            Txt(sub, size = 14.sp, color = c.mute, lineHeight = 18.sp, maxLines = 2, minSize = 12.sp)
+        }
+        LuxeIcon(Icons.Chevron, 18.dp, c.mute)
+    }
+}
+
+/** The hidden menu as it is set on this machine: a tap on a row notes the value just set there. */
+@Composable
+private fun HiddenMenu(vm: LuxeViewModel, s: Map<String, String>, box: Modifier) {
+    val c = LocalLuxe.current
+    val bean by vm.activeBean.collectAsState()
+    val hd = s[CareKeys.HD]?.toIntOrNull()
+    val profile = LocalMachineProfile.current
+    Column(box.glass(24.dp).padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 4.dp)) {
+        val menuHint = when {
+            profile.model == MachineModel.ES301 -> R.string.care_menu_hint_es301
+            profile.isMini -> R.string.care_menu_hint_plus
+            else -> R.string.care_menu_hint
+        }
+        Txt(stringResource(menuHint), Modifier.padding(top = 2.dp), size = 14.sp, color = c.soft, lineHeight = 18.sp, maxLines = 3, minSize = 11.sp)
+        Column(tall().padding(top = 6.dp)) {
+            fun cycle(key: String, options: List<String>, default: String) {
+                val cur = s[key] ?: default
+                vm.put(key, options[(options.indexOf(cur) + 1) % options.size])
+            }
+            MenuRow(1, R.string.h01, s[CareKeys.h(1)] ?: "ON") { cycle(CareKeys.h(1), listOf("ON", "OFF"), "ON") }
+            MenuRow(2, R.string.h02, s[CareKeys.h(2)] ?: "OFF") { cycle(CareKeys.h(2), listOf("OFF", "ON"), "OFF") }
+            MenuRow(3, R.string.h03, s[CareKeys.h(3)] ?: "ON") { cycle(CareKeys.h(3), listOf("ON", "OFF"), "ON") }
+            MenuRow(4, R.string.h04, "NO")
+            MenuRow(5, R.string.h05, "NO")
+            val hardness: () -> Unit = { vm.put(CareKeys.HD, (((hd ?: -1) + 1) % 6).toString()) }
+            val frothTemp: () -> Unit = { cycle(CareKeys.h(7), listOf("LO", "M", "HI"), "M") }
+            if (profile.hasTempButton) {
+                // Minis and ES701 (ES301UK / ES350UK / ES701UK guides): _h06 froth temperature, _h07 hardness,
+                // _h08 froth volume (Mini Plus only). Brew temperature is the TEMP/STRENGTH button. The froth temperature keeps its
+                // full-size key, so switching machines does not lose it.
+                val plus = profile.isMini && profile.frothMode == FrothMode.AUTO
+                MenuRow(6, R.string.h07, s[CareKeys.h(7)] ?: "M", onClick = frothTemp)
+                MenuRow(7, R.string.h08, hd?.let { "hd $it" } ?: "—", last = !plus, onClick = hardness)
+                if (plus) {
+                    MenuRow(8, R.string.h_froth_volume, s[CareKeys.h(8)] ?: "OFF", last = true) { cycle(CareKeys.h(8), listOf("OFF", "ON"), "OFF") }
+                }
+            } else {
+                MenuRow(6, R.string.h06, BrewPrefs.temp(s, BrewPrefs.scope(bean)).label)
+                MenuRow(7, R.string.h07, s[CareKeys.h(7)] ?: "M", onClick = frothTemp)
+                MenuRow(8, R.string.h08, hd?.let { "hd $it" } ?: "—", last = true, onClick = hardness)
+            }
+        }
     }
 }
 
@@ -247,11 +260,12 @@ private fun toggleToday(vm: LuxeViewModel, s: Map<String, String>, key: String) 
 }
 
 /**
- * One care job: title and its status chip, how to do it (manual), then "?" for its page and a round check
- * that marks it done today (amber once done; tap again to undo).
+ * One care job: title and status, how to do it (manual), then two buttons that say what they do: its page, and "done
+ * today" (filled once done; tap again to undo).
  */
 @Composable
-private fun ColumnScope.CareCard(
+private fun CareCard(
+    box: CardBox,
     title: String,
     how: String,
     done: Boolean,
@@ -261,49 +275,43 @@ private fun ColumnScope.CareCard(
     status: @Composable RowScope.() -> Unit,
 ) {
     val c = LocalLuxe.current
-    Row(
-        tall().fillMaxWidth().glass(22.dp).padding(start = 18.dp, end = 12.dp, top = if (LocalPortrait.current) 14.dp else 7.dp, bottom = if (LocalPortrait.current) 14.dp else 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (LocalPortrait.current) {
-                H(title, 18.sp, maxLines = 1, minSize = 12.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { status() }
-            } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                H(title, 18.sp, Modifier.weight(1f, fill = false), maxLines = 1, minSize = 12.sp)
-                status()
-            }
-            // Shrinks a little rather than lose the second line when the card is short.
-            Txt(how, tall(fill = false), size = 14.sp, color = c.soft, lineHeight = 1.25.em, maxLines = if (LocalPortrait.current) 5 else 2, minSize = if (LocalPortrait.current) TextUnit.Unspecified else 10.5.sp)
+    val portrait = LocalPortrait.current
+    Column(box().glass(22.dp).padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        H(title, 18.sp, Modifier.padding(start = 4.dp), maxLines = 1, minSize = 13.sp)
+        Row(Modifier.padding(start = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { status() }
+        // Shrinks a little rather than lose its last line when the card is short.
+        Txt(how, tall().padding(start = 4.dp), size = 14.sp, color = c.soft, lineHeight = 1.3.em, maxLines = 6, minSize = if (portrait) TextUnit.Unspecified else 11.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            JobButton(stringResource(R.string.care_help), Modifier.weight(1f), onClick = onHelp)
+            JobButton(doneLabel, Modifier.weight(1f), done, onDone)
         }
-        RoundIcon(Icons.Help, stringResource(R.string.care_help), size = 48.dp, tint = c.acc, onClick = onHelp)
-        DoneCheck(done, doneLabel, onDone)
     }
 }
 
-/** Round check: glass while to do, amber filled once done today. */
+/** Half a card wide; [on]: the job was done today, with a tick. */
 @Composable
-private fun DoneCheck(done: Boolean, label: String, onClick: () -> Unit) {
+private fun JobButton(label: String, modifier: Modifier, on: Boolean = false, onClick: () -> Unit) {
     val c = LocalLuxe.current
-    val fill by animateFloatAsState(if (done) 1f else 0f, tween(260), label = "done")
-    Box(
-        Modifier
-            .press(onClick = onClick)
-            .size(56.dp)
-            .then(if (done) Modifier.clip(CircleShape).background(c.fill.copy(alpha = fill)) else Modifier.glass(CircleShape))
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) { LuxeIcon(Icons.Check, 24.dp, if (done) c.onFill else c.ink) }
+    Row(
+        modifier.press(onClick = onClick).height(44.dp)
+            .then(if (on) Modifier.clip(RoundedCornerShape(22.dp)).background(c.fill) else Modifier.glass(22.dp))
+            .padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (on) LuxeIcon(Icons.Check, 16.dp, c.onFill)
+        Txt(label, size = 14.sp, weight = FontWeight.SemiBold, color = if (on) c.onFill else c.ink, maxLines = 1, minSize = 10.5.sp)
+    }
 }
 
 @Composable
-private fun ColumnScope.LoggedCard(vm: LuxeViewModel, s: Map<String, String>, key: String, title: Int, how: Int, onHelp: () -> Unit) {
+private fun LoggedCard(box: CardBox, vm: LuxeViewModel, s: Map<String, String>, key: String, title: Int, how: Int, onHelp: () -> Unit) {
     val c = LocalLuxe.current
     val last = s[key]?.toLongOrNull()
     val today = LocalDate.now().toEpochDay()
     val doneToday = last == today
     CareCard(
+        box,
         title = stringResource(title),
         how = stringResource(how),
         done = doneToday,
@@ -316,8 +324,7 @@ private fun ColumnScope.LoggedCard(vm: LuxeViewModel, s: Map<String, String>, ke
             doneToday -> Tag(stringResource(R.string.ed_today), stringResource(R.string.care_st_done), valueColor = c.acc, height = 28.dp)
             else -> {
                 val ago = (today - last).toInt()
-                // On the dock the title sits on the same line and needs the room: "12 days ago" says it.
-                Tag(pluralStringResource(R.plurals.ed_days_ago, ago, ago), if (LocalPortrait.current) stringResource(R.string.care_st_done) else null, height = 28.dp)
+                Tag(pluralStringResource(R.plurals.ed_days_ago, ago, ago), stringResource(R.string.care_st_done), height = 28.dp)
             }
         }
     }
@@ -326,7 +333,7 @@ private fun ColumnScope.LoggedCard(vm: LuxeViewModel, s: Map<String, String>, ke
 /**
  * A job's page: the manual's steps, numbered, and the clip from Ninja's video where it has one (only the
  * water filter: the "Getting started" video shows no cleaning or descaling). The main action marks the
- * job done today, or just closes the hidden-menu page.
+ * job done today. The hidden menu's page also holds its rows.
  */
 @Composable
 private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, startBuy: Boolean = false, onClose: () -> Unit) {
@@ -401,13 +408,13 @@ private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, s
             }
             val doneToday = key != null && s[key]?.toLongOrNull() == LocalDate.now().toEpochDay()
             val label = when {
-                key == null -> stringResource(R.string.care_help_ok)
                 doneToday -> stringResource(R.string.care_help_ok)
                 topic == "filter" -> stringResource(R.string.care_replaced_today)
                 else -> stringResource(R.string.care_done_today)
             }
-            BackNext(label, onBack = null, onNext = {
-                if (key != null && !doneToday) toggleToday(vm, s, key)
+            // The hidden menu has nothing to mark as done: the back button is enough.
+            if (key != null) BackNext(label, onBack = null, onNext = {
+                if (!doneToday) toggleToday(vm, s, key)
                 onClose()
             })
         }
@@ -435,10 +442,89 @@ private fun CareHelp(vm: LuxeViewModel, s: Map<String, String>, topic: String, s
             }
         }
     }
-    if (portrait) Sides(left = steps0, right = side)
+    if (topic == "menu") Sides(share = .46f, left = { HiddenMenu(vm, s, it) }, right = steps0)
+    else if (portrait) Sides(left = steps0, right = side)
     else Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         steps0(Modifier.weight(1f).fillMaxHeight())
         side(Modifier.fillMaxHeight())
+    }
+}
+
+/** What the machine shows or does, and what to do about it. [title] is a string, or [word] the machine's own light. */
+private class Trouble(val title: Int?, val fix: Int, val word: String? = null, val page: String? = null)
+
+private fun troubles(mini: Boolean) = listOf(
+    R.string.wrong_lights to listOf(
+        Trouble(null, if (mini) R.string.wl_water_mini else R.string.wl_water, "ADD WATER"),
+        Trouble(null, R.string.wl_beans, "ADD BEANS"),
+        Trouble(null, R.string.wl_install, "INSTALL"),
+        Trouble(null, R.string.wl_tamp, "TAMP"),
+        Trouble(null, R.string.wl_rinse, "RINSE"),
+        Trouble(null, R.string.wl_purge, "PURGE"),
+        Trouble(null, R.string.wl_clean, "CLEAN", "clean"),
+        Trouble(null, R.string.wl_descale, "DESCALE", "descale"),
+        Trouble(R.string.wl_off_t, R.string.wl_off),
+    ),
+    R.string.wrong_noises to listOf(
+        Trouble(R.string.wn_loud_t, R.string.wn_loud),
+        Trouble(R.string.wn_grind_t, R.string.wn_grind),
+        Trouble(R.string.wn_pump_t, R.string.wn_pump),
+        Trouble(R.string.wn_steam_t, R.string.wn_steam),
+    ),
+    R.string.wrong_coffee to listOf(
+        Trouble(R.string.wc_none_t, R.string.wc_none),
+        Trouble(R.string.wc_slow_t, R.string.wc_slow),
+        Trouble(R.string.wc_fast_t, R.string.wc_fast),
+        Trouble(R.string.wc_leak_t, R.string.wc_leak),
+        Trouble(R.string.wc_crema_t, R.string.wc_crema),
+        Trouble(R.string.wc_cold_t, R.string.wc_cold, page = "menu"),
+        Trouble(R.string.wc_taste_t, R.string.wc_taste),
+        Trouble(R.string.wc_froth_t, R.string.wc_froth),
+    ),
+)
+
+/**
+ * "Something wrong?" (owner, 2026-12-26): what the machine shows, sounds like or pours, and the manual's answer beside it.
+ * All answers are open: no tap between the problem and the fix. [open] leads to the page that does the job.
+ */
+@Composable
+private fun WrongPage(start: Int, open: (String) -> Unit, onClose: () -> Unit) {
+    val c = LocalLuxe.current
+    val portrait = LocalPortrait.current
+    var tab by rememberSaveable { mutableIntStateOf(start) }
+    val groups = troubles(LocalMachineProfile.current.isMini)
+    Leave({ H(stringResource(R.string.wrong), 24.sp, maxLines = 1, minSize = 16.sp) }, onBack = onClose)
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (!portrait) H(stringResource(R.string.wrong), 26.sp, maxLines = 1)
+            Segmented(groups.map { stringResource(it.first) }, tab, Modifier.weight(1f), fill = true) { tab = it }
+        }
+        val scroll = remember(tab) { ScrollState(0) }
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(bottom = if (portrait) LocalMenuPad.current else 4.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            groups[tab].second.chunked(if (portrait) 1 else 2).forEach { row ->
+                Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { x ->
+                        Row(
+                            Modifier.weight(1f).fillMaxHeight()
+                                .then(if (x.page != null) Modifier.press { open(x.page) } else Modifier)
+                                .glass(18.dp).padding(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 13.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                H(x.word ?: stringResource(x.title!!), 17.sp)
+                                Txt(stringResource(x.fix), size = 15.sp, color = c.soft, lineHeight = 21.sp)
+                            }
+                            if (x.page != null) LuxeIcon(Icons.Chevron, 18.dp, c.acc)
+                        }
+                    }
+                    if (row.size == 1 && !portrait) Box(Modifier.weight(1f))
+                }
+            }
+        }
     }
 }
 
@@ -469,9 +555,17 @@ private fun versionLabel(code: Int) = BuildConfig.VERSION_NAME.substringBeforeLa
 private fun clock(ms: Long): String =
     formatClockTime(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalTime(), LocalAppLocale.current, LocalClock24h.current)
 
-/** App version and updates: "Cerca aggiornamenti", plus what the 4-hour check found. */
+/** An update that needs the owner: a new version to download or install, one that failed, a token about to expire. */
 @Composable
-private fun UpdateRow(s: Map<String, String>) {
+internal fun updateNews(s: Map<String, String>): Boolean {
+    val state by Updater.state.collectAsState()
+    val expiring = s[UpdateKeys.TOKEN_EXP]?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.isBefore(LocalDate.now().plusDays(30)) == true
+    return expiring || state is UpdateState.Failed || state is UpdateState.Ready || state is UpdateState.Available || state is UpdateState.Downloading || state is UpdateState.Installing
+}
+
+/** App version and updates (Settings, App): "Cerca aggiornamenti", plus what the 4-hour check found. */
+@Composable
+internal fun UpdateRow(s: Map<String, String>) {
     val c = LocalLuxe.current
     val ctx = LocalContext.current
     val state by Updater.state.collectAsState()

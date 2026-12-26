@@ -600,9 +600,7 @@
     <string name="pk_same_wifi">Teléfono en el mismo Wi-Fi (desactiva datos móviles/VPN si falla) · %1$s</string>
     <string name="pk_no_wifi">La base no está en Wi-Fi: subida por QR no disponible.</string>
     <string name="pk_this_phone">Usar la cámara de este teléfono</string>
-    <string name="pk_nokey_bar">La revisión de pastilla necesita una clave de Gemini: la calidad de foto sola no basta. Gratis en Google AI Studio.</string>
     <string name="pk_key_add">Añadir clave</string>
-    <string name="pk_qr_off">El QR aparecerá en cuanto introduzcas la clave.</string>
     <string name="pk_hint_qr_cam">Escanea el QR con otro teléfono o usa la cámara de este.</string>
     <string name="pk_hint_qr">Escanea el QR con tu teléfono.</string>
     <string name="pk_receiving">Recibiendo la foto…</string>
@@ -614,7 +612,6 @@
     <string name="pk_verdict">Diagnóstico</string>
     <string name="pk_analysing">Analizando…</string>
     <string name="pk_rules">Heurística de la comunidad y Gemini: el manual no da reglas sobre pastillas.</string>
-    <string name="pk_key_hint">Pega la clave API</string>
     <string name="pk_key_save">Guardar</string>
 
     <!-- Filter / froth / hot water guides (manual) -->
@@ -1572,4 +1569,48 @@
     <string name="sh_was_long">Salió lento</string>
     <string name="sh_done">Shot listo</string>
     <string name="sh_later">Valorar luego</string>
+    <string name="care_menu_sub">Pitidos, modo Eco, temperatura, dureza</string>
+    <string name="care_setup_sub">La máquina, de la caja a lista</string>
+    <string name="wrong">¿Algo va mal?</string>
+    <string name="wrong_sub">Una luz, un ruido, un café raro</string>
+    <string name="wrong_lights">Una luz</string>
+    <string name="wrong_noises">Un ruido</string>
+    <string name="wrong_coffee">El café</string>
+    <string name="wl_water">Llena el depósito al menos hasta el mínimo y encájalo bien. La cesta Luxe pide 533 ml.</string>
+    <string name="wl_water_mini">Llena el depósito al menos hasta el mínimo y encájalo bien.</string>
+    <string name="wl_beans">La tolva está vacía: echa café en grano.</string>
+    <string name="wl_install">Indica la pieza que falta o no encaja: portafiltro, embudo, tolva o jarra. Quítala y vuelve a ponerla.</string>
+    <string name="wl_tamp">Parpadea tras moler: prensa el café y encaja el portafiltro.</string>
+    <string name="wl_rinse">Se enfría tras una bebida caliente. Quita el portafiltro y pon debajo una taza de 355 ml o más. Para evitarlo, haz antes las bebidas frías.</string>
+    <string name="wl_purge">La lanza necesita limpieza: retira la jarra y pulsa PURGE.</string>
+    <string name="wl_clean">Toca el ciclo de limpieza, unos 6 minutos.</string>
+    <string name="wl_descale">Hay cal dentro. Lleva unos 90 minutos: elige un momento tranquilo.</string>
+    <string name="wl_off_t">Todo apagado</string>
+    <string name="wl_off">Normal: se apaga sola a los 20 minutos. Pulsa POWER.</string>
+    <string name="wn_loud_t">El molinillo hace mucho ruido</string>
+    <string name="wn_loud">Usa solo café en grano, nunca frío ni congelado.</string>
+    <string name="wn_grind_t">Muele un momento sola</string>
+    <string name="wn_grind">Normal tras un gran cambio de molienda: evita que el molinillo se atasque.</string>
+    <string name="wn_pump_t">La bomba suena, para y vuelve</string>
+    <string name="wn_pump">Normal: el primer golpe moja el café y unos segundos después sale el espresso.</string>
+    <string name="wn_steam_t">Un soplo de vapor de la lanza</string>
+    <string name="wn_steam">Normal: se limpia sola cada vez que la bajas.</string>
+    <string name="wc_none_t">No sale nada</string>
+    <string name="wc_none">Mira primero el agua. Si sigue igual, muele más grueso. Si no basta, descalcifica.</string>
+    <string name="wc_slow_t">Solo caen gotas</string>
+    <string name="wc_slow">Molienda demasiado fina: más gruesa. Enjuaga también la cesta, puede estar obstruida.</string>
+    <string name="wc_fast_t">Sale a chorro</string>
+    <string name="wc_fast">Muele más fino y prensa hasta que el tamper toque el embudo.</string>
+    <string name="wc_leak_t">Se sale por el borde</string>
+    <string name="wc_leak">Limpia el café del borde y gira el portafiltro hasta el candado. Si sigue, la junta está gastada.</string>
+    <string name="wc_crema_t">Sin crema</string>
+    <string name="wc_crema">Primero café fresco: hasta 20 días desde el tueste. Luego muele más fino y prensa más.</string>
+    <string name="wc_cold_t">No está bien caliente</string>
+    <string name="wc_cold">Haz un doble solo con agua en la taza que usarás. Después sube la temperatura.</string>
+    <string name="wc_taste_t">Amargo o ácido</string>
+    <string name="wc_taste">Pon la molienda que recomienda la máquina. Tras el café, di cómo estaba y Luxe te da el siguiente paso.</string>
+    <string name="wc_froth_t">La leche no espuma</string>
+    <string name="wc_froth">Leche fría por encima de MIN, lanza dentro de la jarra, agua suficiente. También espera a calentarse.</string>
+    <string name="pk_off_title">Luxe aún no sabe leer fotos</string>
+    <string name="pk_off_body">La IA de Google mira la pastilla y te dice si el agua encontró un atajo. Necesita una clave tuya, gratis y una sola vez.</string>
 </resources>

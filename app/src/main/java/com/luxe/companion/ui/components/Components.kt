@@ -511,6 +511,8 @@ object Icons {
     val Play = IconSpec(listOf("M8 5.5v13l11-6.5z"), filled = true)
     val Arrow = IconSpec(listOf("M5 12h14M13 6l6 6-6 6"), stroke = 2.4f)
     val Back = IconSpec(listOf("M19 12H5M11 6l-6 6 6 6"), stroke = 2.2f)
+    /** The row leads to a page of its own. */
+    val Chevron = IconSpec(listOf("M9.5 5.5L16 12l-6.5 6.5"), stroke = 2.2f)
     // Chip icons from the proposal A boards (stroke 2 at 18 dp).
     val Espresso = IconSpec(listOf("M4 8h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z", "M17 10h1.5a2.5 2.5 0 0 1 0 5H17"), stroke = 2f)
     val Filter = IconSpec(listOf("M5 5h14l-5 7v6l-4 2v-8z"), stroke = 2f)

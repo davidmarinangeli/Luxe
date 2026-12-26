@@ -600,9 +600,7 @@
     <string name="pk_same_wifi">Handy im selben Wi-Fi (ggf. mobile Daten/VPN aus) · %1$s</string>
     <string name="pk_no_wifi">Dock nicht im Wi-Fi: QR-Upload nicht verfügbar.</string>
     <string name="pk_this_phone">Kamera dieses Geräts nutzen</string>
-    <string name="pk_nokey_bar">Der Puck-Check braucht einen Gemini-Schlüssel: Bildqualität allein sagt nichts aus. Kostenlos über Google AI Studio.</string>
     <string name="pk_key_add">Schlüssel hinzufügen</string>
-    <string name="pk_qr_off">Der QR-Code erscheint, sobald der Schlüssel hinterlegt ist.</string>
     <string name="pk_hint_qr_cam">QR mit einem anderen Handy scannen oder die Kamera dieses Geräts nutzen.</string>
     <string name="pk_hint_qr">QR mit deinem Handy scannen.</string>
     <string name="pk_receiving">Empfange Foto…</string>
@@ -614,7 +612,6 @@
     <string name="pk_verdict">Urteil</string>
     <string name="pk_analysing">Analysiere…</string>
     <string name="pk_rules">Community-Heuristik &amp; Gemini: Das Handbuch enthält keine Puck-Regeln.</string>
-    <string name="pk_key_hint">API-Schlüssel einfügen</string>
     <string name="pk_key_save">Speichern</string>
 
     <!-- Filter / froth / hot water guides (manual) -->
@@ -1572,4 +1569,48 @@
     <string name="sh_was_long">Lang gelaufen</string>
     <string name="sh_done">Shot fertig</string>
     <string name="sh_later">Später bewerten</string>
+    <string name="care_menu_sub">Töne, Eco-Modus, Temperatur, Wasserhärte</string>
+    <string name="care_setup_sub">Die Maschine, von der Kiste bis startklar</string>
+    <string name="wrong">Stimmt etwas nicht?</string>
+    <string name="wrong_sub">Eine Leuchte, ein Geräusch, ein seltsamer Kaffee</string>
+    <string name="wrong_lights">Leuchte</string>
+    <string name="wrong_noises">Geräusch</string>
+    <string name="wrong_coffee">Kaffee</string>
+    <string name="wl_water">Tank mindestens bis zur Min-Linie füllen und fest einsetzen. Das Luxe-Sieb braucht 533 ml.</string>
+    <string name="wl_water_mini">Tank mindestens bis zur Min-Linie füllen und fest einsetzen.</string>
+    <string name="wl_beans">Der Bohnenbehälter ist leer: ganze Bohnen einfüllen.</string>
+    <string name="wl_install">Nennt das Teil, das fehlt oder nicht richtig sitzt: Siebträger, Trichter, Bohnenbehälter oder Kännchen. Abnehmen und neu einsetzen.</string>
+    <string name="wl_tamp">Blinkt nach dem Mahlen: Kaffee tampern, dann den Siebträger einsetzen.</string>
+    <string name="wl_rinse">Sie kühlt nach einem heißen Getränk ab. Siebträger abnehmen, Tasse ab 355 ml unterstellen. Kalte Getränke zuerst machen, dann entfällt es.</string>
+    <string name="wl_purge">Die Dampflanze will gereinigt werden: Kännchen wegnehmen und PURGE drücken.</string>
+    <string name="wl_clean">Zeit für den Reinigungszyklus, etwa 6 Minuten.</string>
+    <string name="wl_descale">Innen sitzt Kalk. Es dauert etwa 90 Minuten, also in Ruhe einplanen.</string>
+    <string name="wl_off_t">Alles ist aus</string>
+    <string name="wl_off">Normal: Sie schaltet sich nach 20 Minuten ab. POWER drücken.</string>
+    <string name="wn_loud_t">Das Mahlwerk ist sehr laut</string>
+    <string name="wn_loud">Nur ganze Bohnen verwenden, nie kalt oder gefroren.</string>
+    <string name="wn_grind_t">Sie mahlt kurz von allein</string>
+    <string name="wn_grind">Normal nach einer großen Änderung des Mahlgrads: So verklemmt nichts.</string>
+    <string name="wn_pump_t">Die Pumpe brummt, stoppt, brummt wieder</string>
+    <string name="wn_pump">Normal: Der erste Stoß befeuchtet den Kaffee, Sekunden später startet der Shot.</string>
+    <string name="wn_steam_t">Ein Dampfstoß aus der Lanze</string>
+    <string name="wn_steam">Normal: Sie reinigt sich jedes Mal selbst, wenn du sie herunterdrückst.</string>
+    <string name="wc_none_t">Es kommt nichts</string>
+    <string name="wc_none">Zuerst das Wasser prüfen. Sonst gröber mahlen. Hilft das nicht: entkalken.</string>
+    <string name="wc_slow_t">Es tropft nur</string>
+    <string name="wc_slow">Zu fein gemahlen: gröber stellen. Auch das Sieb spülen, die Löcher können verstopft sein.</string>
+    <string name="wc_fast_t">Es schießt heraus</string>
+    <string name="wc_fast">Feiner mahlen und tampern, bis der Tamper den Trichter berührt.</string>
+    <string name="wc_leak_t">Es läuft am Rand vorbei</string>
+    <string name="wc_leak">Kaffee vom Rand wischen und den Siebträger ganz bis zum Schloss drehen. Leckt es weiter, ist die Dichtung verschlissen.</string>
+    <string name="wc_crema_t">Keine Crema</string>
+    <string name="wc_crema">Zuerst frische Bohnen: bis 20 Tage nach der Röstung. Dann feiner mahlen und fester tampern.</string>
+    <string name="wc_cold_t">Er ist nicht heiß genug</string>
+    <string name="wc_cold">Einen doppelten Shot nur mit Wasser in deine Tasse laufen lassen. Dann die Brühtemperatur erhöhen.</string>
+    <string name="wc_taste_t">Bitter oder sauer</string>
+    <string name="wc_taste">Stell den empfohlenen Mahlgrad ein. Sag nach dem Shot, wie er war: Luxe nennt dir den nächsten Schritt.</string>
+    <string name="wc_froth_t">Die Milch schäumt nicht</string>
+    <string name="wc_froth">Kalte Milch über der MIN-Linie, Lanze im Kännchen, genug Wasser. Sie wartet auch, bis sie warm ist.</string>
+    <string name="pk_off_title">Luxe kann noch keine Fotos lesen</string>
+    <string name="pk_off_body">Googles KI sieht sich den Puck an und sagt dir, ob das Wasser eine Abkürzung gefunden hat. Dafür brauchst du einmalig einen eigenen, kostenlosen Schlüssel.</string>
 </resources>

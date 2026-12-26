@@ -317,12 +317,12 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
   .g2-card { padding-left: var(--ml); padding-right: 0; width: calc(368px + var(--sa-l)); } .g2-foot { left: var(--ml); bottom: max(14px, var(--sa-b)); } .g2-ear { left: var(--ml); padding: 0; }
   .shot2 { padding-left: var(--ml); width: calc(412px + var(--sa-l)); } .t2-words { padding-left: var(--ml); width: calc(444px + var(--sa-l)); } .g2-extra { right: var(--mr); }
 }
-.g2-who { max-width: calc(200px + var(--sa-r)); } .care-title .tag { white-space: nowrap; }
+.g2-who { max-width: calc(200px + var(--sa-r)); } 
 /* Beans | Shots already names the page: its title gives its row to the log. */
 .page.log .log-top h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @container (min-width: 640px) and (orientation: landscape) { .beans-seg + .page.log { padding-top: 0 !important; margin-top: -48px; } .page.log .log-top { padding-left: 190px; height: 46px; } .sum-row { min-height: 48px; } .page.mine.summary .mine-actions { padding-bottom: 0; } }
 @media not ((min-width: 640px) and (orientation: landscape)) { .page.mine.summary .mine-actions { flex-wrap: wrap; } .page.mine.summary .mine-actions .cta-ring { flex: 1 0 100%; } }
-@container (max-width: 345px) { .g2-more { gap: 0 14px; } .g2-more button { font-size: 13.5px; } .log-row .cup-art { display: none; } .care-card { padding-left: 14px; padding-right: 10px; gap: 6px; } }
+@container (max-width: 345px) { .g2-more { gap: 0 14px; } .g2-more button { font-size: 13.5px; } .log-row .cup-art { display: none; } }
 .tick-chip { height: auto; min-height: 44px; border-radius: 22px; } .tick-text b { white-space: normal; line-height: 1.15; }
 @container (min-width: 640px) and (orientation: landscape) {
   /* What a recipe misses and where it comes from: above the parts, not on them. */
@@ -336,8 +336,8 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
 }
 /* A computer or a tablet lying down: cards keep the height of their words, rows of drinks add up instead of stretching. */
 @media (min-width: 1000px) and (min-height: 600px) and (orientation: landscape) {
-  .care-card { flex: none; min-height: 104px; } .care-body { align-items: flex-start; }
-  .menu-cells { grid-template-rows: repeat(3, minmax(0, 104px)); } .menu-row { min-height: 38px; }
+  .care-body, .care-jobs { flex: none; } .care-card { min-height: 200px; }
+  .menu-cells { grid-template-rows: repeat(3, minmax(0, 104px)); } .menu-row { min-height: 52px; } .care-help-body { flex: none; }
   .mine-glass { width: 300px; } .mine-actions .cta-ring, .backnext .cta-ring { max-width: 420px; }
 }
 .inventory .sub-title .caption { white-space: normal; line-height: 1.2; }

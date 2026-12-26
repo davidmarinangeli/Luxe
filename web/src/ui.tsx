@@ -23,6 +23,7 @@ export const Icons = {
   Play: { p: ['M8 5.5v13l11-6.5z'], s: 1.6, fill: true },
   Arrow: { p: ['M5 12h14M13 6l6 6-6 6'], s: 2.4 },
   Back: { p: ['M19 12H5M11 6l-6 6 6 6'], s: 2.2 },
+  Chevron: { p: ['M9.5 5.5L16 12l-6.5 6.5'], s: 2.2 },
   Espresso: { p: ['M4 8h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z', 'M17 10h1.5a2.5 2.5 0 0 1 0 5H17'], s: 2 },
   Filter: { p: ['M5 5h14l-5 7v6l-4 2v-8z'], s: 2 },
   Milk: { p: ['M7 3h10l-1.5 18h-7z', 'M8 9h8'], s: 2 },

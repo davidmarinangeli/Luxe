@@ -601,9 +601,7 @@
     <string name="pk_same_wifi">Telefono sulla stessa Wi-Fi, non sui dati mobili · %1$s</string>
     <string name="pk_no_wifi">Il dock non è sul Wi-Fi: niente QR per ora.</string>
     <string name="pk_this_phone">Usa la fotocamera di questo telefono</string>
-    <string name="pk_nokey_bar">Il controllo del puck richiede una chiave Gemini: la sola qualità della foto non dice nulla. Gratis da Google AI Studio.</string>
-    <string name="pk_key_add">Aggiungi</string>
-    <string name="pk_qr_off">Il QR compare quando c\'è la chiave.</string>
+    <string name="pk_key_add">Aggiungi la chiave</string>
     <string name="pk_hint_qr_cam">Inquadra il QR con un altro telefono, o usa la fotocamera di questo.</string>
     <string name="pk_hint_qr">Inquadra il QR con il telefono.</string>
     <string name="pk_receiving">Ricevo la foto…</string>
@@ -615,7 +613,6 @@
     <string name="pk_verdict">Verdetto</string>
     <string name="pk_analysing">Analizzo…</string>
     <string name="pk_rules">Regole community e Gemini: il manuale non giudica il puck.</string>
-    <string name="pk_key_hint">Incolla la chiave API</string>
     <string name="pk_key_save">Salva</string>
 
     <!-- Filter / froth / hot water guides (manual) -->
@@ -1572,4 +1569,48 @@
     <string name="sh_was_long">È uscito piano</string>
     <string name="sh_done">Shot finito</string>
     <string name="sh_later">Valuta dopo</string>
+    <string name="care_menu_sub">Suoni, modalità Eco, temperatura, durezza</string>
+    <string name="care_setup_sub">La macchina, dalla scatola a pronta</string>
+    <string name="wrong">Qualcosa non va?</string>
+    <string name="wrong_sub">Una spia, un rumore, un caffè strano</string>
+    <string name="wrong_lights">Una spia</string>
+    <string name="wrong_noises">Un rumore</string>
+    <string name="wrong_coffee">Il caffè</string>
+    <string name="wl_water">Riempi il serbatoio almeno fino al minimo e spingilo bene in sede. Il filtro Luxe vuole 533 ml.</string>
+    <string name="wl_water_mini">Riempi il serbatoio almeno fino al minimo e spingilo bene in sede.</string>
+    <string name="wl_beans">Il contenitore è vuoto: versa caffè in grani.</string>
+    <string name="wl_install">Dice il pezzo che manca o è fuori sede: portafiltro, imbuto, contenitore dei grani o bricco. Toglilo e rimettilo.</string>
+    <string name="wl_tamp">Lampeggia dopo la macina: pressa il caffè, poi aggancia il portafiltro.</string>
+    <string name="wl_rinse">Si raffredda dopo una bevanda calda. Togli il portafiltro e metti sotto una tazza da almeno 355 ml. Per evitarlo, fai prima le bevande fredde.</string>
+    <string name="wl_purge">La lancia va pulita: togli il bricco e premi PURGE.</string>
+    <string name="wl_clean">È ora del ciclo di pulizia, circa 6 minuti.</string>
+    <string name="wl_descale">C\'è calcare dentro. Servono circa 90 minuti: scegli un momento tranquillo.</string>
+    <string name="wl_off_t">È tutto spento</string>
+    <string name="wl_off">Normale: si spegne da sola dopo 20 minuti. Premi POWER.</string>
+    <string name="wn_loud_t">La macina è molto rumorosa</string>
+    <string name="wn_loud">Usa solo caffè in grani, mai freddo o congelato.</string>
+    <string name="wn_grind_t">Macina un attimo da sola</string>
+    <string name="wn_grind">Normale dopo un grande cambio di macinatura: evita che la macina si blocchi.</string>
+    <string name="wn_pump_t">La pompa parte, si ferma e riparte</string>
+    <string name="wn_pump">Normale: il primo colpo bagna il caffè, qualche secondo dopo parte l\'espresso.</string>
+    <string name="wn_steam_t">Uno sbuffo di vapore dalla lancia</string>
+    <string name="wn_steam">Normale: si pulisce da sola ogni volta che la abbassi.</string>
+    <string name="wc_none_t">Non esce niente</string>
+    <string name="wc_none">Guarda prima l\'acqua. Se non cambia, macina più grosso. Se non basta, decalcifica.</string>
+    <string name="wc_slow_t">Escono solo gocce</string>
+    <string name="wc_slow">La macinatura è troppo fine: vai più grosso. Sciacqua anche il filtro, i fori possono essere chiusi.</string>
+    <string name="wc_fast_t">Esce troppo in fretta</string>
+    <string name="wc_fast">Macina più fine e pressa finché il pressino tocca l\'imbuto.</string>
+    <string name="wc_leak_t">Perde dai bordi</string>
+    <string name="wc_leak">Pulisci il bordo dal caffè e gira il portafiltro fino al lucchetto. Se continua, la guarnizione è consumata.</string>
+    <string name="wc_crema_t">Niente crema</string>
+    <string name="wc_crema">Prima di tutto grani freschi: entro 20 giorni dalla tostatura. Poi macina più fine e pressa di più.</string>
+    <string name="wc_cold_t">Non è abbastanza caldo</string>
+    <string name="wc_cold">Fai un doppio di sola acqua nella tazza che userai. Poi alza la temperatura del caffè.</string>
+    <string name="wc_taste_t">Amaro o acido</string>
+    <string name="wc_taste">Metti la macinatura che consiglia la macchina. Dopo lo shot, di\' com\'era: Luxe ti dà il prossimo passo.</string>
+    <string name="wc_froth_t">Il latte non monta</string>
+    <string name="wc_froth">Latte freddo sopra la linea MIN, lancia abbassata nel bricco, acqua a sufficienza. Aspetta anche di essere calda.</string>
+    <string name="pk_off_title">Luxe non sa ancora leggere le foto</string>
+    <string name="pk_off_body">L\'IA di Google guarda il puck e ti dice se l\'acqua ha trovato una scorciatoia. Serve una chiave tua, gratuita, una volta sola.</string>
 </resources>

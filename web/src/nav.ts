@@ -13,7 +13,7 @@ export type Route =
   | { name: 'coach'; shot: number; details?: boolean }
   | { name: 'log' }
   | { name: 'beans'; edit?: 'new' | 'bag' | 'edit' | 'switch'; id?: number; scanned?: boolean }
-  | { name: 'care'; topic?: 'filter' | 'clean' | 'descale' | 'menu' }
+  | { name: 'care'; topic?: 'filter' | 'clean' | 'descale' | 'menu' | 'wrong' }
   | { name: 'inventory' }
   | { name: 'unlock' }
   | { name: 'mine'; id?: string; page?: number }

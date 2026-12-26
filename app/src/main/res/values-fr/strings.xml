@@ -600,9 +600,7 @@
     <string name="pk_same_wifi">Téléphone sur le même Wi-Fi (coupe données mobiles/VPN si bloqué) · %1$s</string>
     <string name="pk_no_wifi">Le dock n\'est pas en Wi-Fi : envoi QR indisponible.</string>
     <string name="pk_this_phone">Utiliser l\'appareil photo de ce téléphone</string>
-    <string name="pk_nokey_bar">L\'analyse galette nécessite une clé Gemini : la qualité photo seule ne suffit pas. Gratuite sur Google AI Studio.</string>
     <string name="pk_key_add">Ajouter clé</string>
-    <string name="pk_qr_off">Le QR apparaît une fois la clé saisie.</string>
     <string name="pk_hint_qr_cam">Scanne le QR avec un autre téléphone, ou utilise la caméra de celui-ci.</string>
     <string name="pk_hint_qr">Scanne le QR avec ton téléphone.</string>
     <string name="pk_receiving">Réception de la photo…</string>
@@ -614,7 +612,6 @@
     <string name="pk_verdict">Verdict</string>
     <string name="pk_analysing">Analyse…</string>
     <string name="pk_rules">Heuristiques communauté &amp; Gemini : le manuel ne donne aucune règle sur la galette.</string>
-    <string name="pk_key_hint">Colle la clé API</string>
     <string name="pk_key_save">Enregistrer</string>
 
     <!-- Filter / froth / hot water guides (manual) -->
@@ -1572,4 +1569,48 @@
     <string name="sh_was_long">Coulé lentement</string>
     <string name="sh_done">Shot terminé</string>
     <string name="sh_later">Noter plus tard</string>
+    <string name="care_menu_sub">Bips, mode Éco, température, dureté</string>
+    <string name="care_setup_sub">La machine, du carton à prête</string>
+    <string name="wrong">Un souci ?</string>
+    <string name="wrong_sub">Un voyant, un bruit, un café bizarre</string>
+    <string name="wrong_lights">Un voyant</string>
+    <string name="wrong_noises">Un bruit</string>
+    <string name="wrong_coffee">Le café</string>
+    <string name="wl_water">Remplis le réservoir au moins jusqu\'au minimum et enfonce-le bien. Le panier Luxe demande 533 ml.</string>
+    <string name="wl_water_mini">Remplis le réservoir au moins jusqu\'au minimum et enfonce-le bien.</string>
+    <string name="wl_beans">La trémie est vide : verse du café en grains.</string>
+    <string name="wl_install">Nomme la pièce absente ou mal en place : porte-filtre, entonnoir, trémie ou pichet. Retire-la et remets-la.</string>
+    <string name="wl_tamp">Clignote après la mouture : tasse le café, puis verrouille le porte-filtre.</string>
+    <string name="wl_rinse">Elle refroidit après une boisson chaude. Retire le porte-filtre et place une tasse d\'au moins 355 ml. Pour l\'éviter, prépare d\'abord les boissons froides.</string>
+    <string name="wl_purge">La buse veut être nettoyée : retire le pichet et appuie sur PURGE.</string>
+    <string name="wl_clean">C\'est l\'heure du cycle de nettoyage, environ 6 minutes.</string>
+    <string name="wl_descale">Il y a du calcaire. Compte environ 90 minutes : choisis un moment calme.</string>
+    <string name="wl_off_t">Tout est éteint</string>
+    <string name="wl_off">Normal : elle s\'éteint seule après 20 minutes. Appuie sur POWER.</string>
+    <string name="wn_loud_t">Le moulin est très bruyant</string>
+    <string name="wn_loud">Uniquement du café en grains, jamais froid ni congelé.</string>
+    <string name="wn_grind_t">Elle moud un instant toute seule</string>
+    <string name="wn_grind">Normal après un grand changement de mouture : cela évite de bloquer le moulin.</string>
+    <string name="wn_pump_t">La pompe ronronne, s\'arrête, puis repart</string>
+    <string name="wn_pump">Normal : la première impulsion mouille le café, l\'espresso suit quelques secondes après.</string>
+    <string name="wn_steam_t">Un jet de vapeur de la buse</string>
+    <string name="wn_steam">Normal : elle se nettoie seule chaque fois que tu l\'abaisses.</string>
+    <string name="wc_none_t">Rien ne coule</string>
+    <string name="wc_none">Vérifie d\'abord l\'eau. Sinon, mouds plus gros. Si ça ne suffit pas, détartre.</string>
+    <string name="wc_slow_t">Seulement des gouttes</string>
+    <string name="wc_slow">Mouture trop fine : va plus gros. Rince aussi le panier, ses trous peuvent être bouchés.</string>
+    <string name="wc_fast_t">Ça coule trop vite</string>
+    <string name="wc_fast">Mouds plus fin et tasse jusqu\'à ce que le tamper touche l\'entonnoir.</string>
+    <string name="wc_leak_t">Ça fuit sur les bords</string>
+    <string name="wc_leak">Essuie le bord et tourne le porte-filtre jusqu\'au cadenas. Si ça fuit encore, le joint est usé.</string>
+    <string name="wc_crema_t">Pas de crema</string>
+    <string name="wc_crema">D\'abord des grains frais : 20 jours après torréfaction au plus. Puis mouds plus fin et tasse plus.</string>
+    <string name="wc_cold_t">Il n\'est pas assez chaud</string>
+    <string name="wc_cold">Lance un double à l\'eau seule dans ta tasse. Puis monte la température d\'extraction.</string>
+    <string name="wc_taste_t">Amer ou acide</string>
+    <string name="wc_taste">Mets la mouture que la machine recommande. Après l\'espresso, dis comment il était : Luxe te donne l\'étape suivante.</string>
+    <string name="wc_froth_t">Le lait ne mousse pas</string>
+    <string name="wc_froth">Lait froid au-dessus de MIN, buse dans le pichet, assez d\'eau. Elle attend aussi d\'être chaude.</string>
+    <string name="pk_off_title">Luxe ne sait pas encore lire les photos</string>
+    <string name="pk_off_body">L\'IA de Google regarde la galette et te dit si l\'eau a pris un raccourci. Il lui faut ta propre clé, gratuite, une seule fois.</string>
 </resources>

@@ -603,9 +603,7 @@
     <string name="pk_same_wifi">Telefon na stejné Wi-Fi (při blokaci vypni mobilní data/VPN) · %1$s</string>
     <string name="pk_no_wifi">Dok není na Wi-Fi: nahrání přes QR není dostupné.</string>
     <string name="pk_this_phone">Použít foťák tohoto telefonu</string>
-    <string name="pk_nokey_bar">Kontrola puku vyžaduje klíč Gemini: samotná kvalita fotky nestačí. Zdarma v Google AI Studio.</string>
     <string name="pk_key_add">Přidat klíč</string>
-    <string name="pk_qr_off">QR kód se zobrazí po zadání klíče.</string>
     <string name="pk_hint_qr_cam">Naskenuj QR jiným telefonem, nebo použij foťák tohoto telefonu.</string>
     <string name="pk_hint_qr">Naskenuj QR kód svým telefonem.</string>
     <string name="pk_receiving">Přijímám fotku…</string>
@@ -617,7 +615,6 @@
     <string name="pk_verdict">Verdikt</string>
     <string name="pk_analysing">Analyzuji…</string>
     <string name="pk_rules">Komunitní heuristiky &amp; Gemini: manuál pravidla pro puk neuvádí.</string>
-    <string name="pk_key_hint">Vlož API klíč</string>
     <string name="pk_key_save">Uložit</string>
 
     <!-- Průvodce filtrem / pěněním / horkou vodou (manuál) -->
@@ -1578,4 +1575,48 @@
     <string name="sh_was_long">Teklo dlouho</string>
     <string name="sh_done">Shot hotový</string>
     <string name="sh_later">Ohodnotit později</string>
+    <string name="care_menu_sub">Zvuky, eco režim, teplota, tvrdost</string>
+    <string name="care_setup_sub">Stroj, z krabice až po první kávu</string>
+    <string name="wrong">Něco nehraje?</string>
+    <string name="wrong_sub">Kontrolka, zvuk, divná káva</string>
+    <string name="wrong_lights">Kontrolka</string>
+    <string name="wrong_noises">Zvuk</string>
+    <string name="wrong_coffee">Káva</string>
+    <string name="wl_water">Naplň nádržku aspoň po minimum a pevně ji zasuň. Košík Luxe potřebuje 533 ml.</string>
+    <string name="wl_water_mini">Naplň nádržku aspoň po minimum a pevně ji zasuň.</string>
+    <string name="wl_beans">Zásobník je prázdný: nasyp celá zrna.</string>
+    <string name="wl_install">Ukazuje díl, který chybí nebo nesedí: páka, trychtýř, zásobník nebo konvička. Sundej ho a nasaď znovu.</string>
+    <string name="wl_tamp">Bliká po mletí: upěchuj kávu a nasaď páku.</string>
+    <string name="wl_rinse">Chladne po horkém nápoji. Sundej páku a dej dolů hrnek aspoň 355 ml. Když uděláš studené nápoje první, odpadne to.</string>
+    <string name="wl_purge">Tryska chce vyčistit: odlož konvičku a stiskni PURGE.</string>
+    <string name="wl_clean">Čas na čisticí cyklus, asi 6 minut.</string>
+    <string name="wl_descale">Uvnitř je vodní kámen. Trvá to asi 90 minut, vyber si klidnou chvíli.</string>
+    <string name="wl_off_t">Všechno zhaslo</string>
+    <string name="wl_off">Normální: po 20 minutách se sama vypne. Stiskni POWER.</string>
+    <string name="wn_loud_t">Mlýnek je hodně hlasitý</string>
+    <string name="wn_loud">Používej jen celá zrna, nikdy studená ani mražená.</string>
+    <string name="wn_grind_t">Chvilku mele sama od sebe</string>
+    <string name="wn_grind">Normální po velké změně hrubosti: brání to zaseknutí mlýnku.</string>
+    <string name="wn_pump_t">Čerpadlo bručí, ztichne a bručí znovu</string>
+    <string name="wn_pump">Normální: první impuls kávu navlhčí, za pár vteřin začne espresso.</string>
+    <string name="wn_steam_t">Z trysky syknula pára</string>
+    <string name="wn_steam">Normální: čistí se sama pokaždé, když ji sklopíš.</string>
+    <string name="wc_none_t">Nic neteče</string>
+    <string name="wc_none">Nejdřív zkontroluj vodu. Pak mel hruběji. Když to nepomůže, odvápni.</string>
+    <string name="wc_slow_t">Jen kape</string>
+    <string name="wc_slow">Příliš jemné mletí: přidej na hrubosti. Propláchni i košík, může mít ucpané otvory.</string>
+    <string name="wc_fast_t">Teče moc rychle</string>
+    <string name="wc_fast">Mel jemněji a pěchuj, dokud pěchovadlo nedosedne na trychtýř.</string>
+    <string name="wc_leak_t">Protéká kolem okraje</string>
+    <string name="wc_leak">Otři kávu z okraje a dotoč páku až k zámku. Když teče dál, je opotřebené těsnění.</string>
+    <string name="wc_crema_t">Žádná crema</string>
+    <string name="wc_crema">Hlavně čerstvá zrna: do 20 dnů od pražení. Pak mel jemněji a víc pěchuj.</string>
+    <string name="wc_cold_t">Není dost horká</string>
+    <string name="wc_cold">Pusť dvojité espresso jen s vodou do hrnku, který použiješ. Pak zvyš teplotu extrakce.</string>
+    <string name="wc_taste_t">Hořká nebo kyselá</string>
+    <string name="wc_taste">Nastav hrubost, kterou stroj doporučuje. Po espressu řekni, jaké bylo, a Luxe ti dá další krok.</string>
+    <string name="wc_froth_t">Mléko nepění</string>
+    <string name="wc_froth">Studené mléko nad ryskou MIN, tryska dole v konvičce, dost vody. Taky čeká, až se zahřeje.</string>
+    <string name="pk_off_title">Luxe zatím neumí číst fotky</string>
+    <string name="pk_off_body">AI od Googlu se podívá na puk a řekne, jestli si voda našla zkratku. Potřebuje tvůj vlastní klíč, zdarma a jen jednou.</string>
 </resources>

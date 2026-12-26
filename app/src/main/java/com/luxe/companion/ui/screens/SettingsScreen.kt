@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -81,11 +83,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** The tabs, by the number a link to one of them uses; they stand in the order people need them ([SHOWN]). */
+object SettingsTab {
+    const val MACHINE = 0; const val APP = 1; const val AI = 2; const val GUEST = 3; const val PHONES = 4
+    val SHOWN = listOf(APP, PHONES, GUEST, AI, MACHINE)
+}
+
 /**
- * Dedicated Settings screen: Machine & region, App & audio sensing, AI (Gemini) & Dock/Kiosk mode.
+ * Settings, what people change most first (owner, 2026-12-26): the app itself, then phones and guests, then what is set
+ * once (Gemini and the dock, the machine). The same order inside each tab.
  */
 @Composable
-fun SettingsScreen(vm: LuxeViewModel, onRerunOnboarding: () -> Unit, onSupport: () -> Unit = {}, startTab: Int = 0) {
+fun SettingsScreen(vm: LuxeViewModel, onRerunOnboarding: () -> Unit, onSupport: () -> Unit = {}, startTab: Int = SettingsTab.APP) {
     val settings by vm.settings.collectAsState()
     var tab by rememberSaveable { mutableIntStateOf(startTab) }
 
@@ -108,23 +117,22 @@ fun SettingsScreen(vm: LuxeViewModel, onRerunOnboarding: () -> Unit, onSupport: 
                 Modifier.weight(1f).horizontalScroll(tabs),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                (listOf(R.string.set_tab_machine, R.string.set_tab_app, R.string.set_tab_ai, R.string.set_tab_guest) +
-                    (if (vm.link.available || startTab == 4) listOf(R.string.set_tab_phones) else emptyList()))
-                    .forEachIndexed { i, res ->
-                        val into = remember { BringIntoViewRequester() }
-                        if (tab == i) LaunchedEffect(Unit) { into.bringIntoView() }
-                        Pill(stringResource(res), on = tab == i, modifier = Modifier.bringIntoViewRequester(into)) { tab = i }
-                    }
+                val names = listOf(R.string.set_tab_machine, R.string.set_tab_app, R.string.set_tab_ai, R.string.set_tab_guest, R.string.set_tab_phones)
+                SettingsTab.SHOWN.filter { it != SettingsTab.PHONES || vm.link.available || startTab == it }.forEach { i ->
+                    val into = remember { BringIntoViewRequester() }
+                    if (tab == i) LaunchedEffect(Unit) { into.bringIntoView() }
+                    Pill(stringResource(names[i]), on = tab == i, modifier = Modifier.bringIntoViewRequester(into)) { tab = i }
+                }
             }
         }
 
         /* ----- tab content ----- */
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
-                0 -> MachineTab(vm, settings)
-                1 -> AppAudioTab(vm, settings, onSupport) { scaleGuide = true }
-                2 -> AiDockTab(vm, settings, onRerunOnboarding)
-                3 -> GuestTab(vm, settings)
+                SettingsTab.MACHINE -> MachineTab(vm, settings)
+                SettingsTab.APP -> AppAudioTab(vm, settings, onSupport) { scaleGuide = true }
+                SettingsTab.AI -> AiDockTab(vm, settings, onRerunOnboarding)
+                SettingsTab.GUEST -> GuestTab(vm, settings)
                 else -> PhonesTab(vm)
             }
         }
@@ -315,6 +323,7 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: () -> Unit, onScale: () -> Unit) {
     val c = LocalLuxe.current
@@ -324,66 +333,80 @@ private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: ()
         Modifier.fillMaxSize().fadeBottom(.92f).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        // An update that waits for the owner comes before everything; otherwise it is the last line but the test tools.
+        val news = updateNews(s)
+        if (news) UpdateRow(s)
         val themes = listOf("auto", "light", "dark")
-        SettingRow(stringResource(R.string.set_theme)) {
-            Segmented(
-                listOf(stringResource(R.string.set_units_auto), stringResource(R.string.set_theme_light), stringResource(R.string.set_theme_dark)),
-                themes.indexOf(s[AppPrefs.THEME]).coerceAtLeast(0), Modifier.width(260.dp), fill = true,
-            ) { vm.put(AppPrefs.THEME, themes[it]) }
+        Two(
+            {
+                SettingRow(stringResource(R.string.set_theme)) {
+                    Segmented(
+                        listOf(stringResource(R.string.set_units_auto), stringResource(R.string.set_theme_light), stringResource(R.string.set_theme_dark)),
+                        themes.indexOf(s[AppPrefs.THEME]).coerceAtLeast(0), if (LocalPortrait.current) Modifier.fillMaxWidth() else Modifier.width(240.dp), fill = true,
+                    ) { vm.put(AppPrefs.THEME, themes[it]) }
+                }
+            },
+            { ToggleRow(stringResource(R.string.set_sounds), AppPrefs.soundsOn(s)) { vm.setSounds(it) } },
+        )
+
+        /* ----- what Luxe listens to ----- */
+        if (!micGranted) SettingRow(stringResource(R.string.set_mic_perm)) {
+            Ghost(stringResource(R.string.set_mic_off), height = 44.dp, icon = Icons.Mic, onClick = requestMic)
         }
+        Two(
+            { ToggleRow(stringResource(R.string.set_audio_pump), AppPrefs.audioPumpOn(s)) { vm.put(AppPrefs.AUDIO_PUMP, if (it) "on" else "off") } },
+            { ToggleRow(stringResource(R.string.set_audio_grind), AppPrefs.audioGrindOn(s)) { vm.put(AppPrefs.AUDIO_GRIND, if (it) "on" else "off") } },
+        )
+        Two(
+            { ToggleRow(stringResource(R.string.set_audio_beep), AppPrefs.audioBeepOn(s)) { vm.put(AppPrefs.AUDIO_BEEP, if (it) "on" else "off") } },
+            { ScaleSetting(vm, s, onScale) },
+        )
 
         val langCodes = listOf("system", "en", "it", "de", "cs", "es", "pt", "fr")
-        val langIdx = langCodes.indexOf(s[AppPrefs.LANG]).let { if (it < 0) 0 else it }
+        val langIdx = langCodes.indexOf(s[AppPrefs.LANG]).coerceAtLeast(0)
         SettingRow(stringResource(R.string.set_lang)) {
-            Segmented(
-                listOf(stringResource(R.string.set_lang_sys), "EN", "IT", "DE", "CS", "ES", "PT", "FR"),
-                langIdx,
-            ) { vm.put(AppPrefs.LANG, langCodes[it]) }
-        }
-
-        val clockIdx = when (s[AppPrefs.CLOCK]) { "12" -> 1; "24" -> 2; else -> 0 }
-        SettingRow(stringResource(R.string.set_clock)) {
-            Segmented(
-                listOf(stringResource(R.string.set_units_auto), stringResource(R.string.set_clock_12), stringResource(R.string.set_clock_24)),
-                clockIdx,
-                Modifier.width(260.dp),
-                fill = true,
-            ) { vm.put(AppPrefs.CLOCK, listOf("auto", "12", "24")[it]) }
-        }
-
-        val appCtx = LocalContext.current
-        SettingRow(stringResource(R.string.set_clock_system_hint)) {
-            Ghost(stringResource(R.string.set_clock_system), height = 38.dp, icon = Icons.Clock) {
-                runCatching {
-                    appCtx.startActivity(
-                        android.content.Intent(android.provider.Settings.ACTION_DATE_SETTINGS)
-                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
+            // Eight choices never fit one line of an upright phone: they wrap.
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                (listOf(stringResource(R.string.set_lang_sys)) + langCodes.drop(1).map { it.uppercase() }).forEachIndexed { i, name ->
+                    Pill(name, on = i == langIdx, pad = 14.dp) { vm.put(AppPrefs.LANG, langCodes[i]) }
                 }
             }
         }
 
-        ScaleSetting(vm, s, onScale)
-        ToggleRow(stringResource(R.string.set_sounds), AppPrefs.soundsOn(s)) { vm.setSounds(it) }
-
-        Lab(stringResource(R.string.set_audio_sec), Modifier.padding(top = 6.dp))
-
-        SettingRow(stringResource(R.string.set_mic_perm)) {
-            if (micGranted) {
-                Txt(stringResource(R.string.set_mic_ok), size = 15.sp, weight = FontWeight.Bold, color = c.acc)
-            } else {
-                Ghost(stringResource(R.string.set_mic_off), height = 38.dp, icon = Icons.Mic, onClick = requestMic)
-            }
+        val clockIdx = when (s[AppPrefs.CLOCK]) { "12" -> 1; "24" -> 2; else -> 0 }
+        val appCtx = LocalContext.current
+        Two(
+            {
+                SettingRow(stringResource(R.string.set_clock)) {
+                    Segmented(
+                        listOf(stringResource(R.string.set_units_auto), stringResource(R.string.set_clock_12), stringResource(R.string.set_clock_24)),
+                        clockIdx,
+                        if (LocalPortrait.current) Modifier.fillMaxWidth() else Modifier.width(190.dp),
+                        fill = true,
+                    ) { vm.put(AppPrefs.CLOCK, listOf("auto", "12", "24")[it]) }
+                }
+            },
+            {
+                SettingRow(stringResource(R.string.set_clock_system_hint)) {
+                    Ghost(stringResource(R.string.set_clock_system), height = 44.dp, icon = Icons.Clock) {
+                        runCatching {
+                            appCtx.startActivity(
+                                android.content.Intent(android.provider.Settings.ACTION_DATE_SETTINGS)
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    }
+                }
+            },
+        )
+        if (Support.enabled) SettingRow(stringResource(R.string.support_settings_hint)) {
+            Ghost(stringResource(R.string.support_cta), height = 44.dp, icon = Icons.Bean, onClick = onSupport)
         }
+        if (!news) UpdateRow(s)
 
-        ToggleRow(stringResource(R.string.set_audio_pump), AppPrefs.audioPumpOn(s)) {
-            vm.put(AppPrefs.AUDIO_PUMP, if (it) "on" else "off")
-        }
-        ToggleRow(stringResource(R.string.set_audio_grind), AppPrefs.audioGrindOn(s)) {
-            vm.put(AppPrefs.AUDIO_GRIND, if (it) "on" else "off")
-        }
-        ToggleRow(stringResource(R.string.set_audio_beep), AppPrefs.audioBeepOn(s)) {
-            vm.put(AppPrefs.AUDIO_BEEP, if (it) "on" else "off")
+        /* ----- test tools ----- */
+        if (com.luxe.companion.BuildConfig.APPLICATION_ID.endsWith(".test")) {
+            ToggleRow(stringResource(R.string.scale_set_demo), s[LuxeViewModel.SCALE_DEMO] == "on") { vm.put(LuxeViewModel.SCALE_DEMO, if (it) "on" else "off") }
         }
         ToggleRow(stringResource(R.string.set_audio_debug), AppPrefs.audioProbeSaveOn(s)) {
             vm.put(PumpProbe.SETTING, if (it) "on" else "off")
@@ -411,12 +434,6 @@ private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: ()
                         }
                     },
                 )
-            }
-        }
-        if (Support.enabled) {
-            Lab(stringResource(R.string.support_sec), Modifier.padding(top = 6.dp))
-            SettingRow(stringResource(R.string.support_settings_hint)) {
-                Ghost(stringResource(R.string.support_cta), height = 38.dp, icon = Icons.Bean, onClick = onSupport)
             }
         }
         Spacer(Modifier.height(LocalMenuPad.current))
@@ -723,15 +740,22 @@ private fun ScaleSetting(vm: LuxeViewModel, s: Map<String, String>, onCheck: () 
             else -> Ghost(stringResource(R.string.scale_set_pair), height = 38.dp, icon = Icons.Scale, onClick = onCheck)
         }
     }
-    if (com.luxe.companion.BuildConfig.APPLICATION_ID.endsWith(".test")) {
-        ToggleRow(stringResource(R.string.scale_set_demo), s[LuxeViewModel.SCALE_DEMO] == "on") { vm.put(LuxeViewModel.SCALE_DEMO, if (it) "on" else "off") }
-    }
 }
 
 @Composable
 private fun Lineup(content: @Composable (Modifier) -> Unit) {
     if (LocalPortrait.current) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { content(Modifier.fillMaxWidth()) }
     else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { content(Modifier.weight(1f)) }
+}
+
+/** Two short settings side by side on the dock, one under the other upright. */
+@Composable
+private fun Two(a: @Composable () -> Unit, b: @Composable () -> Unit) {
+    if (LocalPortrait.current) { a(); b() }
+    else Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.weight(1f).fillMaxHeight(), propagateMinConstraints = true) { a() }
+        Box(Modifier.weight(1f).fillMaxHeight(), propagateMinConstraints = true) { b() }
+    }
 }
 
 /** A line of the settings: what it is, and the choice. */

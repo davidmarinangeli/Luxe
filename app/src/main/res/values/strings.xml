@@ -600,9 +600,7 @@
     <string name="pk_same_wifi">Phone on same Wi-Fi (disable mobile data/VPN if blocked) · %1$s</string>
     <string name="pk_no_wifi">Dock is not on Wi-Fi: QR upload unavailable.</string>
     <string name="pk_this_phone">Use this phone\'s camera</string>
-    <string name="pk_nokey_bar">Puck check needs a Gemini key: photo quality alone says nothing. Free from Google AI Studio.</string>
     <string name="pk_key_add">Add key</string>
-    <string name="pk_qr_off">The QR appears once the key is in.</string>
     <string name="pk_hint_qr_cam">Scan the QR with another phone, or use this phone\'s camera.</string>
     <string name="pk_hint_qr">Scan the QR with your phone.</string>
     <string name="pk_receiving">Receiving the photo…</string>
@@ -614,7 +612,6 @@
     <string name="pk_verdict">Verdict</string>
     <string name="pk_analysing">Analysing…</string>
     <string name="pk_rules">Community heuristics &amp; Gemini: the manual gives no puck rules.</string>
-    <string name="pk_key_hint">Paste API key</string>
     <string name="pk_key_save">Save</string>
 
     <!-- Filter / froth / hot water guides (manual) -->
@@ -1572,4 +1569,48 @@
     <string name="sh_was_long">Ran long</string>
     <string name="sh_done">Shot done</string>
     <string name="sh_later">Rate it later</string>
+    <string name="care_menu_sub">Beeps, eco mode, temperature, hardness</string>
+    <string name="care_setup_sub">The machine, from the box to ready</string>
+    <string name="wrong">Something wrong?</string>
+    <string name="wrong_sub">A light, a noise, a strange coffee</string>
+    <string name="wrong_lights">A light</string>
+    <string name="wrong_noises">A noise</string>
+    <string name="wrong_coffee">The coffee</string>
+    <string name="wl_water">Fill the tank at least to its minimum line and push it firmly into place. The Luxe basket needs 533 ml.</string>
+    <string name="wl_water_mini">Fill the tank at least to its minimum line and push it firmly into place.</string>
+    <string name="wl_beans">The hopper is empty: pour in whole beans.</string>
+    <string name="wl_install">It names the part that is missing or not seated: portafilter, funnel, hopper or jug. Take it off and put it back.</string>
+    <string name="wl_tamp">It flashes after grinding: press the coffee down, then lock the portafilter in.</string>
+    <string name="wl_rinse">It cools down after a hot drink. Take the portafilter off and put a cup of at least 355 ml underneath. To avoid it, make cold drinks first.</string>
+    <string name="wl_purge">The steam wand wants cleaning: take the jug away and press PURGE.</string>
+    <string name="wl_clean">Time for the cleaning cycle, about 6 minutes.</string>
+    <string name="wl_descale">There is limescale inside. It takes about 90 minutes, so pick a quiet moment.</string>
+    <string name="wl_off_t">Everything is off</string>
+    <string name="wl_off">Normal: it switches itself off after 20 minutes. Press POWER.</string>
+    <string name="wn_loud_t">The grinder is very loud</string>
+    <string name="wn_loud">Use whole beans only, never cold or frozen.</string>
+    <string name="wn_grind_t">It grinds for a moment on its own</string>
+    <string name="wn_grind">Normal after a big change of grind: it keeps the grinder from jamming.</string>
+    <string name="wn_pump_t">The pump hums, stops, hums again</string>
+    <string name="wn_pump">Normal: the first push wets the coffee, a few seconds later the shot begins.</string>
+    <string name="wn_steam_t">A puff of steam from the wand</string>
+    <string name="wn_steam">Normal: it cleans itself every time you push it down.</string>
+    <string name="wc_none_t">Nothing comes out</string>
+    <string name="wc_none">Check the water first. Still nothing: grind coarser. If that doesn\'t help, descale.</string>
+    <string name="wc_slow_t">Only a few drops</string>
+    <string name="wc_slow">The grind is too fine: go coarser. Rinse the basket too, its holes may be blocked.</string>
+    <string name="wc_fast_t">It gushes out</string>
+    <string name="wc_fast">Grind finer, and press until the tamper meets the funnel.</string>
+    <string name="wc_leak_t">It leaks around the edge</string>
+    <string name="wc_leak">Wipe the coffee off the rim and turn the portafilter all the way to the lock. If it keeps leaking, the seal is worn.</string>
+    <string name="wc_crema_t">No crema</string>
+    <string name="wc_crema">Fresh beans first: within 20 days of roasting. Then grind finer and press harder.</string>
+    <string name="wc_cold_t">It isn\'t hot enough</string>
+    <string name="wc_cold">Run a double shot with only water, into the cup you\'ll use. Then raise the coffee temperature.</string>
+    <string name="wc_taste_t">Bitter or sour</string>
+    <string name="wc_taste">Set the grind the machine recommends. After a shot, say how it tasted and Luxe tells you the next step.</string>
+    <string name="wc_froth_t">The milk won\'t froth</string>
+    <string name="wc_froth">Cold milk above the MIN line, wand down in the jug, enough water. It also waits until it is warm.</string>
+    <string name="pk_off_title">Luxe can\'t read photos yet</string>
+    <string name="pk_off_body">Google\'s AI looks at the puck and tells you if the water found a shortcut. It needs a key of your own, free from Google, once.</string>
 </resources>

@@ -99,6 +99,8 @@ const screens = {
   log: { name: 'log' },
   beans: { name: 'beans' },
   care: { name: 'care' },
+  care_menu: { name: 'care', topic: 'menu' },
+  care_wrong: { name: 'care', topic: 'wrong' },
   care_clean: { name: 'care', topic: 'clean' },
   beans_edit: { name: 'beans', edit: 'edit', id: 1 },
   beans_new: { name: 'beans', edit: 'new' },
