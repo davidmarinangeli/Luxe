@@ -336,7 +336,7 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
 @media (min-width: 700px) and (orientation: portrait) {
   .box { --m: max(16px, calc((100vw - 640px) / 2)); }
   .box .app > .page, .steelpage .page, .beans-seg { padding-left: var(--m) !important; padding-right: var(--m) !important; } .g2-foot { padding-left: var(--m); padding-right: var(--m); }
-  .h2-go, .g2-foot .cta-ring { max-width: 420px; }
+  .h2-go, .g2-foot .cta-ring { max-width: 420px; } .beans-edit .ed-title { left: calc(var(--m) + 60px); }
 }
 /* A computer or a tablet lying down: cards keep the height of their words, rows of drinks add up instead of stretching. */
 @media (min-width: 1000px) and (min-height: 600px) and (orientation: landscape) {
@@ -345,3 +345,7 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
   .mine-glass { width: 300px; } .mine-actions .cta-ring, .backnext .cta-ring { max-width: 420px; }
 }
 .inventory .sub-title .caption { white-space: normal; line-height: 1.2; }
+/* Small round buttons keep their size and gain reach: 44 to the finger. */
+.rb.glass, .menu-card .round-ic, .care-body .round-ic { position: relative; } .rb.glass::after, .care-body .round-ic::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
+/* A machine's code is a label, not something to touch. */
+.model-card .code, button > .code { color: var(--mute); }
