@@ -389,7 +389,7 @@ internal fun DrinkTile(
             .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 14.dp),
     ) {
         Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = 12.dp), contentAlignment = Alignment.BottomCenter) {
-            DrinkGlass(glassOf(drink), scale = scale, delayMs = 160L + 70L * index)
+            DrinkGlass(glassOf(drink), scale)
             // The drink made most often lost its hero card (2026-12-12); its tile says so instead.
             if (usual) Lab(stringResource(R.string.usual), Modifier.align(Alignment.TopStart), color = c.acc)
             else if (eyebrow != null) Lab(eyebrow, Modifier.align(Alignment.TopStart), color = c.mute)

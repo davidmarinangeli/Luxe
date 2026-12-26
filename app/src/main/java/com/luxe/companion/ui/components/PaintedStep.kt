@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.core.content.res.ResourcesCompat
 import com.luxe.companion.R
+import com.luxe.companion.data.machine.Basket
 import com.luxe.companion.ui.theme.LocalLuxe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -57,23 +58,24 @@ private fun roomColour(name: String, dark: Boolean): Int = when (name) {
 private val Turn = CubicBezierEasing(.5f, 0f, .2f, 1f)
 private val Push = CubicBezierEasing(.4f, 0f, .2f, 1f)
 
-/** Where a moving part is [t] seconds in: shift, width (around x = 200) and how solid it is. The same keyframes as in look.css. */
-private class Pose(val dx: Float = 0f, val dy: Float = 0f, val sx: Float = 1f, val alpha: Float = 1f)
+/** Where a moving part is [t] seconds in: shift, width (around x = 250), height (around y = 246) and how solid it is. The same keyframes as in look.css. */
+private class Pose(val dx: Float = 0f, val dy: Float = 0f, val sx: Float = 1f, val sy: Float = 1f, val alpha: Float = 1f)
 
 /** From 0 to 1 between [a] and [b] of a round of [s] seconds. */
 private fun round(t: Float, s: Float, a: Float, b: Float, ease: Easing = Out): Float = ease.transform((((t % s) / s - a) / (b - a)).coerceIn(0f, 1f))
 
 private fun pose(move: String, t: Float, dy: Float): Pose = when (move) {
     "pw-drop" -> Pose(dy = -110 * (1 - round(t, 3.2f, 0f, .42f)), alpha = round(t, 3.2f, 0f, .12f))
+    "pw-fit" -> Pose(dy = if (t % 4f < .32f) -104 + 12 * round(t, 4f, 0f, .08f) else -92 * (1 - round(t, 4f, .42f, .68f)), alpha = round(t, 4f, 0f, .08f))
+    "pw-heap" -> Pose(sy = if (t % 2.6f / 2.6f < .99f) 1 - .84f * round(t, 2.6f, .28f, .55f, Push) else 1f)
     "pw-press" -> (t % 2.6f / 2.6f).let { k -> Pose(dy = if (k < .8f) -60 + 62 * round(t, 2.6f, .1f, .55f, Push) else 2 - 62 * round(t, 2.6f, .8f, 1f, Push)) }
     "pw-lift" -> round(t, 3f, .15f, .6f).let { Pose(dy = -104 * it, alpha = 1 - it) }
     "pw-in" -> Pose(alpha = Out.transform((t / .5f).coerceAtMost(1f)))
     "pw-slide" -> Pose(dx = -120 * (1 - Out.transform((t / 1.1f).coerceAtMost(1f))))
     "pw-set" -> Pose(dy = 96 * (1 - round(t, 3.4f, 0f, .5f)), alpha = round(t, 3.4f, 0f, .14f))
-    "pw-low" -> Pose(dy = 34f)
-    "pw-seat" -> Pose(dy = 34 * (1 - round(t, 3.4f, 0f, .22f)))
-    "pw-cap0" -> Pose(dx = -128f)
-    "pw-cap" -> Pose(dx = -128 * (1 - round(t, 3.4f, .24f, .66f, Turn)))
+    "pw-low" -> Pose(dy = 44f)
+    "pw-seat" -> Pose(dy = 44 * (1 - round(t, 3.4f, 0f, .22f)))
+    "pw-cap" -> round(t, 3.4f, .24f, .66f, Turn).let { Pose(dx = -226 * (1 - it), dy = 20 * (1 - it), sx = .1f + .9f * it) }
     "pw-shaft" -> Pose(sx = 1 - .95f * round(t, 3.4f, .24f, .66f, Turn))
     "ring" -> (t / 1.1f % 2f).let { Pose(alpha = .45f + .55f * androidx.compose.animation.core.FastOutSlowInEasing.transform(if (it < 1) it else 2 - it)) }
     "up" -> Pose(dy = dy)
@@ -81,7 +83,7 @@ private fun pose(move: String, t: Float, dy: Float): Pose = when (move) {
 }
 
 /** Moving parts seen standing still when animations are off, and in screenshots. */
-private fun settled(move: String, dy: Float): Pose = when (move) { "pw-low", "pw-cap0", "up" -> pose(move, 0f, dy); "pw-shaft" -> Pose(sx = .05f); else -> Pose() }
+private fun settled(move: String, dy: Float): Pose = when (move) { "pw-low", "up" -> pose(move, 0f, dy); "pw-fit" -> Pose(dy = -92f); "pw-shaft" -> Pose(sx = .05f); else -> Pose() }
 
 /**
  * One painted picture of the guide, read from assets/painted.json. The drawings live in web/src/screens/painted.tsx and
@@ -121,7 +123,7 @@ internal class Painting(private val low: RectF, private val wide: RectF, private
                 if (at.alpha * a <= 0f) return
                 c.save()
                 c.translate(at.dx, at.dy)
-                if (at.sx != 1f) c.scale(at.sx, 1f, 200f, 0f)
+                if (at.sx != 1f || at.sy != 1f) c.scale(at.sx, at.sy, 250f, 246f)
                 p.clip?.let { c.clipPath(it) }
                 p.parts.forEach { draw(c, it, t, mine, rec, a * at.alpha) }
                 c.restore()
@@ -226,14 +228,14 @@ internal class Painting(private val low: RectF, private val wide: RectF, private
 }
 
 /** The painted pictures by name, and how many sentences have one of their own. */
-internal val PAINTED = mapOf("wheel" to 1, "panel" to 1, "select" to 2, "froth" to 1, "frothgo" to 1, "basket" to 3, "tamp" to 3, "lock" to 2, "jug" to 1)
+internal val PAINTED = mapOf("wheel" to 1, "panel" to 1, "select" to 2, "froth" to 1, "frothgo" to 1, "basket" to 3, "basketsingle" to 1, "basketluxe" to 1, "tamp" to 3, "lock" to 2, "jug" to 1)
 
 /**
  * What to touch, painted with the light and metal of the brew scene. [art] follows the lit sentence ([beat]); [mine] and [rec]
  * stand in the machine's window. The web's twin is PaintedStep in web/src/screens/painted.tsx.
  */
 @Composable
-fun PaintedStep(art: String, beat: Int, mine: Int, rec: Int?, modifier: Modifier = Modifier) {
+fun PaintedStep(art: String, beat: Int, mine: Int, rec: Int?, modifier: Modifier = Modifier, basket: Basket? = null) {
     val ctx = LocalContext.current
     val upright = LocalPortrait.current
     val dark = !LocalLuxe.current.isLight
@@ -243,7 +245,9 @@ fun PaintedStep(art: String, beat: Int, mine: Int, rec: Int?, modifier: Modifier
     BoxWithConstraints(modifier.clipToBounds().background(androidx.compose.ui.graphics.Color(roomColour("room", dark)))) {
         val w = (maxWidth.value * density).roundToInt()
         val h = (maxHeight.value * density).roundToInt()
-        val name = art + beat.coerceAtMost((PAINTED[art] ?: 1) - 1)
+        // The basket to fit is drawn in its own size; once in, all three look the same.
+        val own = if (art == "basket" && beat == 0) when (basket) { Basket.SINGLE -> "single"; Basket.LUXE -> "luxe"; else -> "" } else ""
+        val name = art + own + beat.coerceAtMost((PAINTED[art] ?: 1) - 1)
         val ready by produceState<Pair<Painting, android.graphics.Bitmap>?>(null, name, w, h, dark, mine, rec) {
             value = withContext(Dispatchers.Default) {
                 val p = Painting.load(ctx, name, dark)

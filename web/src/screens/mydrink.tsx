@@ -1,6 +1,7 @@
 // Write down a drink the way you like it (MyDrinkScreen on the phone). A new drink walks the layers one screen each
 // (coffee → milk → in the glass → on top → name); a saved one opens on its summary, where each layer is a row that
 // opens its screen. Left on every layer screen: the glass, with the layer being edited lit.
+import { vesselOf } from '../glassart';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t, num } from '../i18n';
 import { M, drinkById, drinkName, type Drink, type Profile } from '../machine';
@@ -204,15 +205,15 @@ function GlassPanel({ d, page, eyebrow }: { d: MyDrink; page: number | null; eye
   const spec = myGlass(d);
   const ls = layers(d);
   const lit = page === 0 ? ls.indexOf('COFFEE') : page === 1 ? ls.indexOf('MILK') : page === 2 ? ls.indexOf('CUP') : -1;
-  const outerW = spec.vessel === 'cup' || spec.vessel === 'mug' ? spec.w * 1.26 : spec.w;
-  const k = Math.max(.4, Math.min((box.h - 20) / (spec.h + 35), (box.w - 20) / outerW, (dock ? 200 : 150) / outerW));
+  const v = vesselOf(spec), high = 46 * v.h * (spec.toppings?.length ? 1.3 : 1.05) + 7;
+  const k = Math.max(.4, Math.min((box.h - 12) / high, (box.w - 24) / (46 * v.h * v.ratio), dock ? 4 : 3));
   const line = page == null ? null : page === 0 ? coffeeLine(d) : page === 1 ? milkLine(d) + (hasMilk(d) && d.ice && !d.froth ? '\n' + t('my_cold_first') : '')
     : page === 2 ? glassLine(d) : page === 3 ? topLine(d) : [coffeeLine(d), milkLine(d)].join(' · ');
   return (
     <aside class={`glass mine-glass ${page == null ? 'sum' : ''}`}>
       {page == null ? <><span class="lab amber">{eyebrow ?? t('my_eyebrow_edit')}</span><h1 class="h title">{d.name || t('my_name_placeholder')}</h1></> : null}
       <div class="mine-stage" ref={ref}>
-        {any ? <DrinkGlass key={JSON.stringify(spec)} spec={spec} scale={k} fills={spec.layers.map(() => 1)} glowAt={lit} pour={false} />
+        {any ? <DrinkGlass spec={spec} scale={k} lit={lit} />
           : <span class="caption">{t('my_glass_empty')}</span>}
       </div>
       {line != null ? <p class="caption mine-line">{line}</p> : null}

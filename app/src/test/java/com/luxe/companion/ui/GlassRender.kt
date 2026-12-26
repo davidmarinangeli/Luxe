@@ -46,8 +46,7 @@ class GlassRender {
                 Box(Modifier.size(400.dp), contentAlignment = Alignment.BottomCenter) {
                     androidx.compose.runtime.key(id) {
                         val spec = glassOf(MachineFacts.drink(id)!!)
-                        val scale = minOf(300f / spec.h, 300f / spec.outerW)
-                        DrinkGlass(spec, scale, Modifier.padding(bottom = 30.dp), pour = false)
+                        DrinkGlass(spec, 3.6f, Modifier.padding(bottom = 30.dp))
                     }
                 }
             }

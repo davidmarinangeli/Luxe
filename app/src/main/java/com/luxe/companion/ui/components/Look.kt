@@ -125,6 +125,7 @@ class Tone(
     val shade: androidx.compose.ui.graphics.Shadow?,
 ) {
     companion object {
+        val dark get() = Dark
         private val Dark = Tone(
             Color(0xFF0F1012), Color.White, Color(0xFFDFE1E3), Color(0xFFA9AEB4), Color.White, Color(0xD114171A), Color(0x9E4A5056), Color(0xED181B1E), Amber,
             androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = .6f), Offset(0f, 2f), 12f),
@@ -171,10 +172,10 @@ private fun light(cx: Float, cy: Float, rx: Float, ry: Float, vararg stops: Pair
     )
 }
 
-private val SatinSheet = light(.12f, -.4f, 1.3f, 2.6f, 0f to Color(0xFFECEEEF), .62f to Color(0xFFCFD2D4), 1f to Color(0xFFC5C9CB))
 internal val SatinButton = light(.18f, -.9f, 1.2f, 3f, 0f to Color.White, .58f to Color(0xFFDFE2E3), 1f to Color(0xFFD2D6D8))
 private val SatinPaper = light(.1f, -.1f, 1.2f, .9f, 0f to Color(0xFFF3F4F5), .6f to Color(0xFFDCDFE1), 1f to Color(0xFFD0D4D6))
 private val GraphitePaper = light(.1f, -.1f, 1.2f, .9f, 0f to Color(0xFF33383C), .55f to Color(0xFF1F2326), 1f to Color(0xFF171A1C))
+private val GraphiteSheet = Brush.linearGradient(listOf(Color(0xFF434A4F), Color(0xFF2B3034), Color(0xFF24292C)))
 private val PaleSheet = Brush.verticalGradient(listOf(Color(0xFFFAFBFB), Color(0xFFF1F3F4)))
 
 /** The blasted grain, laid over a satin fill. */
@@ -305,7 +306,7 @@ class MenuShrink : NestedScrollConnection {
 @Composable
 fun MenuPill(current: Place?, labels: Map<Place, String>, due: Set<Place>, small: Boolean, split: Boolean = false, onSecret: () -> Unit = {}, onSelect: (Place) -> Unit) {
     val pale = com.luxe.companion.ui.theme.LocalLuxe.current.isLight
-    val fill = if (pale) PaleSheet else SatinSheet
+    val fill = if (pale) PaleSheet else GraphiteSheet
     if (LocalPortrait.current) {
         val w by animateFloatAsState(if (small) 1f else 0f, tween(320, easing = Out), label = "small")
         BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 10.dp), contentAlignment = Alignment.BottomCenter) {
@@ -347,18 +348,20 @@ fun MenuPill(current: Place?, labels: Map<Place, String>, due: Set<Place>, small
 
 @Composable
 private fun PillPlace(p: Place, label: String, on: Boolean, due: Boolean, words: Float, modifier: Modifier, onClick: () -> Unit) {
+    val pale = com.luxe.companion.ui.theme.LocalLuxe.current.isLight
+    val ink = if (pale) Color(0xFF1B1F22) else Color(0xFFE3E6E8)
     val icon = when (p) { Place.DRINKS -> Icons.Cup; Place.BEANS -> Icons.Bean; Place.CARE -> Icons.Drop; Place.SETTINGS -> Icons.Dial }
     Column(
-        modifier.press(onClick = onClick).clip(RoundedCornerShape(23.dp)).background(if (on) Pressed else Color.Transparent).semantics { contentDescription = label },
+        modifier.press(onClick = onClick).clip(RoundedCornerShape(23.dp)).background(if (!on) Color.Transparent else if (pale) Pressed else Color(0xFF121416)).semantics { contentDescription = label },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         Box {
-            LuxeIcon(icon, 22.dp, if (on) Amber else Color(0xFF1B1F22))
+            LuxeIcon(icon, 22.dp, if (on) Amber else ink)
             if (due) Box(Modifier.align(Alignment.TopEnd).absoluteOffset(x = 7.dp, y = (-3).dp).size(10.dp).background(Due, CircleShape))
         }
         if (words > .02f) Txt(
             label, Modifier.padding(top = 1.dp * words, start = 2.dp, end = 2.dp).height(16.dp * words).alpha(((words - .5f) * 2f).coerceIn(0f, 1f)),
-            size = 12.5.sp, weight = FontWeight.SemiBold, color = if (on) Color.White else Color(0xFF1B1F22), maxLines = 1, minSize = 9.5.sp, align = TextAlign.Center,
+            size = 12.5.sp, weight = FontWeight.SemiBold, color = if (on) Color.White else ink, maxLines = 1, minSize = 9.5.sp, align = TextAlign.Center,
         )
     }
 }

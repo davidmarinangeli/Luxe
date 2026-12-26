@@ -307,8 +307,7 @@ private fun RecipeCell(drink: Drink, needs: String?, from: String?, modifier: Mo
     CellFrame(modifier, onClick, glass = {
         if (from != null) com.luxe.companion.ui.components.NewsDot(Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 5.dp))
         DrinkGlass(
-            spec, minOf(.72f, 44f / spec.h), Modifier.align(Alignment.BottomCenter).alpha(if (needs != null) .42f else 1f),
-            steam = false, glow = false, pour = false,
+            spec, .62f, Modifier.align(Alignment.BottomCenter).alpha(if (needs != null) .42f else 1f),
         )
     }) {
         H(drinkName(drink), 16.sp, color = if (needs != null) c.soft else c.ink, maxLines = 2, minSize = 13.sp)

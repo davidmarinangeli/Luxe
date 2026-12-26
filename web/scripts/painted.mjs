@@ -68,10 +68,12 @@ function walk(node, inh, out) {
 
 const pics = {}, BEATS = { wheel: 1, panel: 1, select: 2, froth: 1, frothgo: 1, basket: 3, tamp: 3, lock: 2, jug: 1 };
 grads = {};
-for (const [art, n] of Object.entries(BEATS)) for (let beat = 0; beat < n; beat++) {
+// Each basket has its own size while it is being fitted.
+const ALL = [...Object.entries(BEATS).flatMap(([art, n]) => Array.from({ length: n }, (_, beat) => [`${art}${beat}`, art, beat])), ['basketsingle0', 'basket', 0, 'single'], ['basketluxe0', 'basket', 0, 'luxe']];
+for (const [name, art, beat, basket] of ALL) {
   const shapes = {}; let k;
-  for (const low of [true, false]) { clips = {}; k = []; walk({ type: PaintedStep, props: { art, beat, low, mine: -1, rec: -2 } }, { opacity: 1 }, k); shapes[low ? 'low' : 'wide'] = view; }
-  pics[`${art}${beat}`] = { ...shapes, k };
+  for (const low of [true, false]) { clips = {}; k = []; walk({ type: PaintedStep, props: { art, beat, low, mine: -1, rec: -2, basket } }, { opacity: 1 }, k); shapes[low ? 'low' : 'wide'] = view; }
+  pics[name] = { ...shapes, k };
 }
 const file = new URL('../../app/src/main/assets/painted.json', import.meta.url);
 writeFileSync(file, JSON.stringify({ grads, pics }));

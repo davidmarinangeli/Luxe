@@ -119,7 +119,7 @@ function DrinkCell({ d, needs, dock, onClick }: { d: Drink; needs: string | null
   return (
     <button class={`glass menu-cell ${needs ? 'need' : ''}`} onClick={onClick}>
       {from ? <i class="news" /> : null}
-      <span class="menu-glass"><DrinkGlass spec={spec} scale={Math.min(.72, (dock ? 44 : 48) / spec.h)} steam={false} /></span>
+      <span class="menu-glass"><DrinkGlass spec={spec} scale={dock ? .6 : .66} /></span>
       <span class="menu-text"><b class={`h ${name.length > 28 ? 'long' : ''}`}>{name}</b><span class={line && line.length > 30 ? 'long' : ''}>{line ?? <Spec d={d} />}</span></span>
     </button>
   );

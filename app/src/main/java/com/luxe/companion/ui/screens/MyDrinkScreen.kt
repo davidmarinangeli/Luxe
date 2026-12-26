@@ -87,7 +87,9 @@ import com.luxe.companion.ui.components.LinkAction
 import com.luxe.companion.ui.components.Liquid
 import com.luxe.companion.ui.components.Pill
 import com.luxe.companion.ui.components.RoundButton
-import com.luxe.companion.ui.components.StagedGlass
+import com.luxe.companion.ui.components.DrinkGlass
+import com.luxe.companion.ui.components.GLASS_UNIT
+import com.luxe.companion.ui.components.sceneDrink
 import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.glass
 import com.luxe.companion.ui.components.myGlass
@@ -386,8 +388,9 @@ private fun GlassPanel(d: MyDrink, page: MyPage?, modifier: Modifier, header: @C
                     MyPage.GLASS -> layers.indexOf(MyLayer.CUP)
                     else -> -1
                 }
-                val k = minOf((maxHeight.value - 30f) / spec.h, (maxWidth.value - 20f) / spec.outerW, 200f / spec.outerW).coerceAtLeast(.4f)
-                StagedGlass(spec, k, spec.layers.map { 1f }, lit, Modifier.padding(bottom = 8.dp))
+                val v = remember(spec) { sceneDrink(spec, brown = false) }
+                val high = GLASS_UNIT * v.h * (if (spec.toppings.isEmpty()) 1.05f else 1.3f) + 7
+                DrinkGlass(spec, minOf((maxHeight.value - 12f) / high, (maxWidth.value - 24f) / (GLASS_UNIT * v.h * v.ratio), 4f).coerceAtLeast(.4f), lit = lit)
             } else {
                 Txt(stringResource(R.string.my_glass_empty), Modifier.padding(bottom = 40.dp), size = 15.sp, color = c.mute, align = TextAlign.Center)
             }

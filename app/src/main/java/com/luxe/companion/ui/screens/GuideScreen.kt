@@ -121,6 +121,8 @@ import com.luxe.companion.ui.components.Out
 import com.luxe.companion.ui.components.RoundButton
 import com.luxe.companion.ui.components.SatinTile
 import com.luxe.companion.ui.components.ScaleRow
+import com.luxe.companion.ui.components.RiseNow
+import com.luxe.companion.ui.components.ShotRise
 import com.luxe.companion.ui.components.SteelButton
 import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.Weighing
@@ -146,7 +148,6 @@ fun GuideScreen(
     vm: LuxeViewModel, d: Drink, onLeave: () -> Unit, onPuck: (after: Boolean) -> Unit = {}, onCoach: (shot: Long, taste: Taste) -> Unit = { _, _ -> },
     onEdit: (Drink) -> Unit = {}, onSettings: () -> Unit = {}, startStep: Int = 0,
 ) {
-    val tone = Tone.now
     val portrait = LocalPortrait.current
     val profile = LocalMachineProfile.current
     val micGranted = LocalMicGranted.current
@@ -177,6 +178,9 @@ fun GuideScreen(
     val running = vm.phase == TimerPhase.RUNNING && ours
     val shot = vm.phase == TimerPhase.DONE && ours
     val shotOpen = s?.key == StepKey.BREW && (running || shot)
+    // The coffee is the ground of the shot: dark, whatever the pages are.
+    val pale = com.luxe.companion.ui.theme.LocalLuxe.current.isLight && !shotOpen
+    val tone = if (shotOpen) Tone.dark else Tone.now
     fun jump(n: Int) { i = n }
     val last = i == steps.lastIndex
     fun next() {
@@ -330,7 +334,9 @@ fun GuideScreen(
         return
     }
 
-    val picture: @Composable (Modifier) -> Unit = { m -> Picture(vm, s.beats.getOrNull(beat)?.pic ?: Pic.GLASS, beat, grind.first, grind.second, d, fills, running && (main ?: 0.0) > 3.4, m) }
+    val picture: @Composable (Modifier) -> Unit = { m -> Picture(vm, s.beats.getOrNull(beat)?.pic ?: Pic.GLASS, beat, grind.first, grind.second, d, fills, base?.basket, m) }
+    val window = vm.timeBand ?: CommunityAdvice.SHOT_MIN_S.toDouble()..CommunityAdvice.SHOT_MAX_S.toDouble()
+    val rise: @Composable (Modifier) -> Unit = { m -> ShotRise(RiseNow(main ?: vm.elapsedS.takeIf { shot }, window.takeIf { base?.kind == DrinkKind.ESPRESSO }, running && (main ?: 0.0) > 3.4, live = running), m) { "${num(Math.round(it * 2) / 2.0)} s" } }
     val clipName = STEP_CLIPS.getOrNull(s.key.ordinal)
     val ctx = LocalContext.current
     val clipRev = ClipAssets.revision
@@ -389,26 +395,25 @@ fun GuideScreen(
         }
     }
 
-    if (portrait) BoxWithConstraints(Modifier.fillMaxSize().background(tone.ground)) {
+    com.luxe.companion.ui.theme.LuxeTheme(pale) { if (portrait) BoxWithConstraints(Modifier.fillMaxSize().background(tone.ground)) {
         val screen = maxHeight
         // After the shot there is more to read than fits: the page scrolls, its actions stay in reach.
+        if (shotOpen) rise(Modifier.fillMaxSize())
         if (shotOpen && shot) Column(Modifier.fillMaxSize()) {
             header()
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                Box(Modifier.fillMaxWidth()) {
-                    picture(Modifier.fillMaxWidth().height(236.dp).fadeDown(tone.ground))
-                    Column(Modifier.padding(top = 214.dp, start = 20.dp, end = 20.dp)) { words() }
-                }
+                Column(Modifier.padding(top = 24.dp, bottom = 40.dp, start = 20.dp, end = 20.dp)) { words() }
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) { extra() }
             }
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { foot() }
         } else {
-            picture(Modifier.fillMaxWidth().padding(top = LocalTopPad.current + 60.dp).height(maxOf(398.dp, screen * .55f)).fadeDown(tone.ground))
+            if (!shotOpen) picture(Modifier.fillMaxWidth().padding(top = LocalTopPad.current + 60.dp).height(maxOf(398.dp, screen * .55f)).fadeDown(tone.ground))
             Column(Modifier.fillMaxSize()) {
                 header()
                 Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) { extra() }
                 Spacer(Modifier.weight(1f))
                 Column(Modifier.padding(horizontal = 20.dp)) { words() }
+                if (shotOpen) Spacer(Modifier.weight(1f))
                 Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp)) { ear() }
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { foot() }
             }
@@ -416,10 +421,10 @@ fun GuideScreen(
     } else Column(Modifier.fillMaxSize().background(tone.ground)) {
         header()
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            picture(Modifier.fillMaxSize())
+            if (shotOpen) rise(Modifier.fillMaxSize()) else picture(Modifier.fillMaxSize())
             val side = maxOf(24.dp, LocalSidePad.current + 10.dp)
-            Column(Modifier.width(376.dp + side).fillMaxHeight().padding(start = side, top = 16.dp, bottom = 14.dp)) {
-                Column(Modifier.weight(1f).width(352.dp).verticalScroll(rememberScrollState())) { words() }
+            Column(Modifier.width((if (shotOpen) 440.dp else 376.dp) + side).fillMaxHeight().padding(start = side, top = 16.dp, bottom = 14.dp)) {
+                Column(Modifier.weight(1f).width(if (shotOpen) 420.dp else 352.dp).verticalScroll(rememberScrollState())) { words() }
                 Box(Modifier.width(352.dp).padding(vertical = 8.dp)) { ear() }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { foot() }
             }
@@ -429,7 +434,7 @@ fun GuideScreen(
                 horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp),
             ) { extra() }
         }
-    }
+    } }
     if (clipOpen && clipName != null) Box(Modifier.fillMaxSize().background(Color(0xF00D0F11)).press { clipOpen = false }, contentAlignment = Alignment.Center) {
         Clip(clipName, profile.model, 600f, 480f, true, (if (portrait) Modifier.fillMaxWidth() else Modifier.fillMaxHeight()).aspectRatio(600f / 480f))
         Txt(stringResource(R.string.brew_video_close), Modifier.align(Alignment.BottomEnd).padding(16.dp), size = 15.sp, weight = FontWeight.SemiBold, color = tone.ink, shadow = tone.shade)
@@ -511,7 +516,7 @@ private fun Crumbs(d: Drink, steps: List<GStep>, i: Int, running: Boolean, taste
 }
 
 /** What runs over the right edge fades out there. */
-private fun Modifier.fadeEnd(): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+internal fun Modifier.fadeEnd(): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
     drawContent()
     drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - 46.dp.toPx(), size.width), blendMode = BlendMode.DstIn)
 }
@@ -523,7 +528,7 @@ private fun Modifier.fadeEnd(): Modifier = graphicsLayer { compositingStrategy =
  * or the drink under the spouts when there is none; the basket, the lock and the jug are the same on all.
  */
 @Composable
-private fun Picture(vm: LuxeViewModel, pic: Pic, beat: Int, mine: Int, rec: Int?, d: Drink, fills: List<Float>, stream: Boolean, modifier: Modifier) {
+private fun Picture(vm: LuxeViewModel, pic: Pic, beat: Int, mine: Int, rec: Int?, d: Drink, fills: List<Float>, basket: Basket?, modifier: Modifier) {
     val p = LocalMachineProfile.current
     val portrait = LocalPortrait.current
     val tone = Tone.now
@@ -539,7 +544,7 @@ private fun Picture(vm: LuxeViewModel, pic: Pic, beat: Int, mine: Int, rec: Int?
     Crossfade(if (photo != null && spot != null) "photo" else art ?: "stage", modifier, tween(450, easing = Out), label = "picture") { k ->
         when (k) {
             "photo" -> if (photo != null && spot != null) Box { GuidePhotoView(photo, spot, Modifier.fillMaxSize(), animate = !rememberCalm()); Box(Modifier.fillMaxSize().then(scrim)) }
-            "stage" -> Box { BrewScene(d, Spots.shot(portrait), Modifier.fillMaxSize(), fills, stream); Box(Modifier.fillMaxSize().then(scrim)) }
+            "stage" -> Box { BrewScene(d, Spots.shot(portrait), Modifier.fillMaxSize(), fills); Box(Modifier.fillMaxSize().then(scrim)) }
             else -> BoxWithConstraints(Modifier.fillMaxSize()) {
                 PaintedStep(
                     k, beat, mine, rec,
@@ -547,6 +552,7 @@ private fun Picture(vm: LuxeViewModel, pic: Pic, beat: Int, mine: Int, rec: Int?
                         drawContent()
                         drawRect(Brush.horizontalGradient(0f to tone.ground, .38f to tone.ground.copy(alpha = 0f)))
                     },
+                    basket,
                 )
             }
         }
@@ -611,24 +617,12 @@ private fun ShotWords(vm: LuxeViewModel, base: Drink, main: Double?, done: Boole
     val inside = !done && timed && main != null && main in lo..hi
     val ink by animateColorAsState(if (inside) tone.amber else tone.ink, tween(500), label = "inside")
     Row(verticalAlignment = Alignment.Bottom) {
-        val big = if (done) 64.sp else if (LocalPortrait.current) 84.sp else 104.sp
+        val big = if (done) 92.sp else if (LocalPortrait.current) 144.sp else 136.sp
         if (done) H(sec(v), big, Modifier.alignByBaseline(), color = ink, tabular = true, letterSpacing = (-.05).em, maxLines = 1, shadow = tone.shade)
         else Rolling(floor(v).toInt(), big, ink, Modifier.alignByBaseline())
         H(if (done) "s" else ".${floor(v * 10).toInt() % 10} s", if (done) 26.sp else 34.sp, Modifier.alignByBaseline().padding(start = 4.dp), color = tone.mute, tabular = true, maxLines = 1)
     }
     if (timed) {
-        val max = maxOf(40.0, hi + 8)
-        Box(
-            Modifier.padding(top = 10.dp, bottom = 12.dp).fillMaxWidth().height(10.dp).drawBehind {
-                val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
-                fun x(s: Double) = size.width * (s / max).toFloat().coerceIn(0f, 1f)
-                drawRoundRect(tone.veil.copy(alpha = .16f), cornerRadius = r)
-                if (main != null) drawRoundRect(Brush.horizontalGradient(listOf(tone.mute, tone.ink), 0f, x(main).coerceAtLeast(1f)), size = Size(x(main), size.height), cornerRadius = r)
-                if (inside) drawRoundRect(tone.amber.copy(alpha = .28f), Offset(x(lo) - 5.dp.toPx(), -5.dp.toPx()), Size(x(hi) - x(lo) + 10.dp.toPx(), size.height + 10.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(size.height))
-                val line = 2.dp.toPx()
-                drawRoundRect(tone.amber, Offset(x(lo) - line / 2, -line / 2), Size(x(hi) - x(lo) + line, size.height + line), r, androidx.compose.ui.graphics.drawscope.Stroke(line))
-            },
-        )
         val half = { s: Double -> num(Math.round(s * 2) / 2.0) }
         Txt(
             if (!own) stringResource(R.string.timer_window, CommunityAdvice.SHOT_MIN_S, CommunityAdvice.SHOT_MAX_S)

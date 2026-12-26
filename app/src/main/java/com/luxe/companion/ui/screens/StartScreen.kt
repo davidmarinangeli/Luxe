@@ -1,5 +1,8 @@
 package com.luxe.companion.ui.screens
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -21,9 +24,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -33,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
@@ -54,6 +58,8 @@ import com.luxe.companion.data.machine.MyDrinks
 import com.luxe.companion.ui.components.Amber
 import com.luxe.companion.ui.components.DrinkGlass
 import com.luxe.companion.ui.components.GlassPill
+import com.luxe.companion.ui.components.ClipView
+import com.luxe.companion.ui.components.Out
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.LocalMenuPad
@@ -78,6 +84,12 @@ private val KINDS = listOf(
     Category.COFFEE to listOf("filter_classic"), Category.MILK to listOf("froth_thick"), null to listOf("cr_caramel_macchiato", "cr_matcha_iced"),
 )
 
+/** Lying down the row goes on with these: a taste of every kind. */
+private val SHELF = listOf(
+    "recipe_cappuccino", "recipe_latte", "cr_caramel_macchiato", "filter_cold_brew", "cr_matcha_iced", "cr_cortado", "americano_double",
+    "recipe_cafe_au_lait", "cr_brown_sugar", "filter_classic", "cr_mocha", "recipe_hot_cocoa",
+)
+
 /**
  * First screen (owner, 2026-12-25): the machine, with your usual under its spouts. A recent one tapped takes its place; Start
  * makes it. On an upright phone every other drink follows below; on the dock it is one tap away ([onFind], null: the recipes).
@@ -94,10 +106,11 @@ fun StartScreen(
     val bean by vm.activeBean.collectAsState()
     val p = LocalMachineProfile.current
     val made = settings[Usual.MADE_KEY]
-    // Your usual, what you made last, and one of your own.
+    // Your usual, what you made last, and one of your own. Lying down there is room for a shelf of them: some of every kind to try.
     val row = remember(shots, made, p, MyDrinks.all) {
-        (Usual.picks(shots, Usual.parseMade(made), now, p).map { it.drink }.filter { it.kind != DrinkKind.FROTH }.take(if (portrait) 4 else 3) + MyDrinks.all.take(1))
-            .distinctBy { it.id }.take(if (portrait) 5 else 4)
+        (Usual.picks(shots, Usual.parseMade(made), now, p).map { it.drink }.filter { it.kind != DrinkKind.FROTH }.take(if (portrait) 4 else 5) + MyDrinks.all.take(if (portrait) 1 else 3) +
+            if (portrait) emptyList() else SHELF.mapNotNull(MachineFacts::drink).filter(p::supports))
+            .distinctBy { it.id }.take(if (portrait) 5 else 14)
     }
     var id by rememberSaveable { mutableStateOf<String?>(null) }
     val d = row.firstOrNull { it.id == id } ?: row.firstOrNull() ?: MachineFacts.SINGLE_ESPRESSO
@@ -123,10 +136,14 @@ fun StartScreen(
         }
     }
     val drink: @Composable () -> Unit = {
-        H(drinkName(d), if (portrait) 34.sp else 38.sp, color = tone.ink, maxLines = 2, minSize = 24.sp)
+        // Another drink's name and figures come in one after the other, as its glass does.
+        val inn = remember(d.id) { Animatable(if (ClipView.ON_JVM) 1f else 0f) }
+        LaunchedEffect(d.id) { inn.animateTo(1f, tween(420, easing = LinearEasing)) }
+        fun Modifier.come(k: Int) = graphicsLayer { val v = Out.transform((inn.value * 1.5f - k * .1f).coerceIn(0f, 1f)); alpha = v; translationX = (1 - v) * 18.dp.toPx() }
+        H(drinkName(d), if (portrait) 34.sp else 38.sp, Modifier.come(0), color = tone.ink, maxLines = 2, minSize = 24.sp)
         Row(Modifier.padding(top = 9.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(if (portrait) 20.dp else 24.dp)) {
-            drinkFacts(d, settings, BrewPrefs.scope(bean)).forEach { (k, v) ->
-                Column {
+            drinkFacts(d, settings, BrewPrefs.scope(bean)).forEachIndexed { n, (k, v) ->
+                Column(Modifier.come(n + 1)) {
                     H(v, 18.sp, color = tone.ink, tabular = true, maxLines = 1)
                     Txt(k, size = 13.5.sp, color = tone.mute, maxLines = 1)
                 }
@@ -141,7 +158,9 @@ fun StartScreen(
     val picks: @Composable () -> Unit = {
         val usual = stringResource(R.string.h2_usual)
         row.forEachIndexed { i, x -> PickTile(x, if (i == 0) usual else drinkName(x), x.id == d.id) { id = x.id } }
-        if (!portrait) Tile(false, Modifier.press { onFind(null) }.size(84.dp, 112.dp)) {
+    }
+    val all: @Composable () -> Unit = {
+        Tile(false, Modifier.press { onFind(null) }.size(84.dp, 112.dp)) {
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 H(kinds.sumOf { it.third }.toString(), 28.sp, color = tone.ink, tabular = true, maxLines = 1)
                 Txt(stringResource(R.string.h2_all), size = 13.5.sp, weight = FontWeight.SemiBold, color = tone.soft, align = TextAlign.Center, maxLines = 2, minSize = 11.sp)
@@ -153,17 +172,21 @@ fun StartScreen(
     if (!portrait) {
         val side = LocalSidePad.current + 14.dp
         Box(Modifier.fillMaxSize().background(tone.ground)) {
-            key(d.id) { BrewScene(d, Spots.home(false), Modifier.fillMaxSize()) }
+            BrewScene(d, Spots.home(false), Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to tone.ground.copy(alpha = .94f), .08f to tone.ground.copy(alpha = .94f), .34f to tone.ground.copy(alpha = .62f), .52f to Color.Transparent)))
             Column(Modifier.width(370.dp + side).padding(start = side, top = 18.dp)) { hello(); Spacer(Modifier.height(12.dp)); drink() }
-            Row(Modifier.align(Alignment.BottomStart).padding(start = side, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { picks() }
+            Row(
+                Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(end = 92.dp).fadeEnd().horizontalScroll(rememberScrollState()).padding(start = side, end = 26.dp, bottom = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) { picks() }
+            Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp)) { all() }
         }
         return
     }
     val high = LocalConfiguration.current.screenHeightDp.dp
     Column(Modifier.fillMaxSize().background(tone.ground).verticalScroll(rememberScrollState())) {
         Box {
-            key(d.id) { BrewScene(d, Spots.home(true), Modifier.fillMaxWidth().height(high)) }
+            BrewScene(d, Spots.home(true), Modifier.fillMaxWidth().height(high))
             Box(Modifier.fillMaxWidth().height(high).background(Brush.verticalGradient(0f to tone.ground.copy(alpha = .92f), .05f to tone.ground.copy(alpha = .88f), .15f to Color.Transparent, .4f to Color.Transparent, .68f to tone.ground, 1f to tone.ground)))
             Column(Modifier.padding(top = LocalTopPad.current + 14.dp)) {
                 Column(Modifier.padding(horizontal = 20.dp)) { hello(); Spacer(Modifier.height(252.dp)); drink() }
@@ -202,7 +225,7 @@ private fun PickTile(d: Drink, name: String, on: Boolean, onClick: () -> Unit) {
     Tile(on, Modifier.press(onClick = onClick).semantics { selected = on }.size(if (portrait) 92.dp else 84.dp, if (portrait) 118.dp else 112.dp)) {
         Column(Modifier.fillMaxSize().padding(start = 5.dp, end = 5.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
             val spec = glassOf(d)
-            DrinkGlass(spec, minOf(.8f, 60f / spec.h), steam = false, pour = false, glow = false)
+            DrinkGlass(spec, if (portrait) .82f else .66f)
             Box(Modifier.padding(top = 6.dp).height(33.dp), contentAlignment = Alignment.Center) {
                 Txt(name, size = 13.5.sp, lineHeight = 16.sp, weight = FontWeight.SemiBold, color = if (on) tone.ink else tone.soft, align = TextAlign.Center, maxLines = if (' ' in name) 2 else 1, minSize = 11.sp)
             }
@@ -215,7 +238,7 @@ private fun KindTile(c: Category?, drinks: List<String>, count: Int, news: Boole
     val tone = Tone.now
     Tile(false, modifier.press(onClick = onClick).height(138.dp)) {
         Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 46.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-            drinks.forEach { id -> val s = glassOf(MachineFacts.drink(id)!!); DrinkGlass(s, minOf(.95f, 74f / s.h), steam = false, pour = false, glow = false) }
+            drinks.forEach { id -> val s = glassOf(MachineFacts.drink(id)!!); DrinkGlass(s) }
         }
         Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
             H(stringResource(c?.nameRes ?: R.string.cat_recipes), 16.sp, Modifier.weight(1f), color = tone.ink, maxLines = 1, minSize = 12.sp)

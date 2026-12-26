@@ -22,6 +22,7 @@ import { MissingBar } from './menu';
 import { YieldCard } from './weigh';
 import { Rich } from './rich';
 import { useDark } from '../theme';
+import { mountRise, riseAt } from '../shotrise';
 import { BrewScene, shotSpot, tasteSpot } from './brewscene';
 import { PaintedStep } from './painted';
 
@@ -86,7 +87,7 @@ export function Guide({ d, p, start = 0, shotId, go, onBusy }: { d: Drink; p: Pr
       <Crumbs d={d} steps={steps} i={i} dock={dock} onPick={jump} onClose={leave} running={running} taste={tasteAt > 0} canTaste={!!shot} />
       {s ? (
         <>
-          <Picture art={s.beats[beat]?.art ?? 'glass'} model={model} p={p} d={d} fills={fills} stream={running && (live.main ?? 0) > 3.4} beat={beat} mine={num0(mineKey(base?.id ?? '', undefined, p.grindMax)) ?? p.grindDefault} rec={num0(recKey(base?.id ?? '', undefined, p.grindMax))} />
+          {shotOpen ? <Rise live={live} /> : <Picture art={s.beats[beat]?.art ?? 'glass'} model={model} p={p} d={d} fills={fills} stream={running && (live.main ?? 0) > 3.4} beat={beat} mine={num0(mineKey(base?.id ?? '', undefined, p.grindMax)) ?? p.grindDefault} rec={num0(recKey(base?.id ?? '', undefined, p.grindMax))} basket={base?.basket} />}
           {shotOpen ? <ShotPanel live={live} d={base!} guest={guest} go={go} /> : (
             <section class="g2-card" key={i}>
               <h1 class="h g2-title">{s.title}</h1>
@@ -178,7 +179,7 @@ const SPOT: Partial<Record<Art, number>> = { wheel: 2, panel: 2, tamp: 3, lock: 
  * What to touch, painted. The panel is the ES601's, so another model gets Ninja's photo of itself where the controls
  * matter, or the drink under the spouts when there is none; the basket, the lock and the jug are the same on all.
  */
-function Picture({ art: a, model, p, d, fills, stream, beat, mine, rec }: { art: Art; model: string; p: Profile; d: Drink; fills: number[]; stream: boolean; beat: number; mine: number; rec: number | null }) {
+function Picture({ art: a, model, p, d, fills, stream, beat, mine, rec, basket }: { art: Art; model: string; p: Profile; d: Drink; fills: number[]; stream: boolean; beat: number; mine: number; rec: number | null; basket?: string }) {
   const o = useDock() ? 'l' : 'p';
   const own = model === 'es601', dark = useDark();
   const controls = a === 'wheel' || a === 'panel' || a === 'select' || a === 'froth' || a === 'frothgo' || (a === 'tamp' && p.integratedTamper);
@@ -188,7 +189,7 @@ function Picture({ art: a, model, p, d, fills, stream, beat, mine, rec }: { art:
     const spot = SPOT[a] ? brewSpot(model, SPOT[a]!) : null;
     return spot ? <div class="g2-pic g2-photo" key={a}><GuidePhoto spot={spot} url={spot.url} /></div> : stage;
   }
-  return <div class="g2-pic" key={a}><PaintedStep art={a} beat={beat} low={o === 'p'} mine={mine} rec={rec} /></div>;
+  return <div class="g2-pic" key={a}><PaintedStep art={a} beat={beat} low={o === 'p'} mine={mine} rec={rec} basket={basket} /></div>;
 }
 
 /** Whose recipe this is, and the way into the editor for one of your own. */
@@ -261,22 +262,25 @@ function PumpEar({ live }: { live: LiveShot }) {
   return <button class="g2-pill" disabled={live.ear === 'asking'} onClick={live.listen}><Icon name="Mic" size={18} /><span>{t('mic_enable_short')}</span></button>;
 }
 
+/** Coffee rising behind the number, and the window it should end in. */
+function Rise({ live }: { live: LiveShot }) {
+  const ref = useRef<HTMLCanvasElement>(null), now = useRef(live); now.current = live;
+  useEffect(() => mountRise(ref.current!, () => { const l = now.current; return { main: l.main ?? (l.moment === 'done' ? l.total : null), band: l.band as [number, number] | null, flow: l.running && (l.main ?? 0) > 3.4 }; }).stop, []);
+  const b = live.band as [number, number] | null;
+  return <div class="coffee-up" aria-hidden="true"><canvas ref={ref} />{b ? b.map((s, k) => <span class={k ? 'hi' : 'lo'} style={{ bottom: `${riseAt(s, b) * 100}%` }}>{num(s)} s</span>) : null}</div>;
+}
+
 /** The shot: one word, one number, where it should land. Once it is in the cup, what is worth doing before moving on. */
 function ShotPanel({ live, d, guest, go }: { live: LiveShot; d: Drink; guest: boolean; go: Go }) {
   const { moment, main, total, band, own, shot } = live;
   const done = moment === 'done';
   const v = main ?? total;
-  const max = Math.max(40, (band?.[1] ?? 30) + 8);
-  const pc = (x: number) => `${Math.min(100, x / max * 100)}%`;
   const word: Record<string, string> = { water: 'timer_water', push: 'sh_push', soak: 'sh_soak', build: 'sh_build', pour: 'sh_pour', in: own ? 'sh_in' : 'sh_in_ref', long: 'sh_long' };
   const verdict = main == null || !band ? 'sh_done' : main < band[0] ? 'sh_was_short' : main > band[1] ? 'sh_was_long' : own ? 'sh_in' : 'sh_in_ref';
   return (
     <section class={`shot2 ${done ? 'done' : ''} ${moment === 'in' ? 'inside' : ''}`} aria-live="polite">
       <p class="sh-word">{t(done ? verdict : word[moment] ?? 'sh_pour')}</p>
       <div class="sh-n h">{done ? s1(v) : <Rolling n={Math.floor(v)} />}<small>{done ? 's' : <><i key={Math.floor(v * 10) % 10}>.{Math.floor(v * 10) % 10}</i> s</>}</small></div>
-      {band ? (
-        <div class="sh-bar"><i class="band" style={{ left: pc(band[0]), width: pc(band[1] - band[0]) }} /><i class="fill" style={{ transform: `scaleX(${main == null ? 0 : Math.min(1, main / max)})` }} /></div>
-      ) : null}
       {live.windowLine ? <p class="sh-note">{live.windowLine}</p> : null}
       {done && !guest ? (
         <div class="sh-links">

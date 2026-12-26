@@ -54,7 +54,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavType
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.NavHost
+import com.luxe.companion.ui.components.Out
 import androidx.navigation.navArgument
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -117,6 +122,12 @@ private const val UPRIGHT_WIDTH_DP = 393f
 
 
 /** The menu's own pages; the rest show one round button to leave them. */
+/** How far a screen travels when another takes its place, px. */
+private const val STEP = 140
+
+/** Between two places of the menu nothing slides. */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.sideways() = initialState.destination.route !in MENU_ROUTES || targetState.destination.route !in MENU_ROUTES
+
 private val MENU_ROUTES = setOf("", "main", "beans", "log", "care", "settings")
 
 /** Default idle duration before shelf mode (dim clock). */
@@ -340,10 +351,11 @@ class MainActivity : ComponentActivity() {
                         navController = nav,
                         startDestination = "main",
                         modifier = Modifier.fillMaxSize().nestedScroll(shrink),
-                        enterTransition = { fadeIn(tween(160)) },
-                        exitTransition = { fadeOut(tween(90)) },
-                        popEnterTransition = { fadeIn(tween(160)) },
-                        popExitTransition = { fadeOut(tween(90)) },
+                        // One opened comes in from the right, going back leaves that way, a place of the menu only fades.
+                        enterTransition = { if (sideways()) slideInHorizontally(tween(280, easing = Out)) { STEP } + fadeIn(tween(200)) else fadeIn(tween(200)) },
+                        exitTransition = { if (sideways()) slideOutHorizontally(tween(240, easing = Out)) { -STEP / 2 } + fadeOut(tween(140)) else fadeOut(tween(110)) },
+                        popEnterTransition = { if (sideways()) slideInHorizontally(tween(260, easing = Out)) { -STEP / 2 } + fadeIn(tween(200)) else fadeIn(tween(200)) },
+                        popExitTransition = { if (sideways()) slideOutHorizontally(tween(200, easing = Out)) { STEP } + fadeOut(tween(160)) else fadeOut(tween(110)) },
                     ) {
                         composable("main") {
                             if (guestOn) GuestScreen(vm, onDrink = ::openDrink)

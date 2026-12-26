@@ -245,7 +245,7 @@ private fun ShotRow(s: ShotEntity, beanName: String?, puck: PuckEntity?, history
         Box(Modifier.width(52.dp).height(46.dp), contentAlignment = Alignment.Center) {
             (recipe ?: drink)?.let { d ->
                 val spec = glassOf(d)
-                DrinkGlass(spec, scale = (44f / maxOf(spec.h, spec.outerW)).coerceAtMost(.85f), steam = false, pour = false)
+                DrinkGlass(spec, .6f)
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {

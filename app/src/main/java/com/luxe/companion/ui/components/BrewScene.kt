@@ -37,10 +37,11 @@ internal fun noCoffee(d: Drink) = d.kind == DrinkKind.FROTH || d.id == "hot_wate
     (d.mine != null && d.mine.base == null)
 
 /** One family of double-walled glasses: a low bowl for espresso, a wide one for cappuccino, tall ones for the rest. */
-internal fun sceneDrink(d: Drink): SceneDrink {
-    val s = glassOf(d)
+internal fun sceneDrink(d: Drink): SceneDrink = sceneDrink(glassOf(d), !noCoffee(d))
+
+internal fun sceneDrink(s: GlassSpec, brown: Boolean): SceneDrink {
     val layers = s.layers.map { SceneDrink.Layer(it.f, it.color.toArgb() and 0xFFFFFF, it.ice) }
-    fun of(h: Float, ratio: Float, round: Float) = SceneDrink(h, ratio, round, s.hot, !noCoffee(d), layers)
+    fun of(h: Float, ratio: Float, round: Float) = SceneDrink(h, ratio, round, s.hot, brown, layers, s.toppings)
     return when {
         s.vessel == Vessel.CUP -> of(max(.94f, s.h / 44), 1.16f, 1f)
         s.vessel == Vessel.MUG -> of(1.3f, .84f, .55f)
@@ -52,7 +53,7 @@ internal fun sceneDrink(d: Drink): SceneDrink {
 
 /** Where the glass stands. A phone held upright keeps the words below it, the dock keeps them at its left. */
 object Spots {
-    fun home(portrait: Boolean) = { w: Float, h: Float -> if (portrait) Spot(w * .5f, min(276f, h * .37f), min(88f, w * .23f)) else Spot(w * .69f, h * .60f, h * .21f) }
+    fun home(portrait: Boolean) = { w: Float, h: Float -> if (portrait) Spot(w * .5f, min(290f, h * .39f), min(100f, w * .265f)) else Spot((w + min(w * .55f, 454f)) / 2, h * .655f, h * .275f) }
     fun shot(portrait: Boolean) = { w: Float, h: Float -> if (portrait) Spot(w * .5f, h * .82f, min(h * .27f, w * .36f)) else Spot(w * .72f, h * .84f, h * .29f) }
     fun taste(portrait: Boolean) = if (portrait) { w: Float, h: Float -> Spot(w * .5f, h * .56f, min(h * .19f, w * .36f)) } else shot(false)
 }
