@@ -23,6 +23,7 @@ const shot = (id, ago, drinkId, seconds, yieldMl, grindUsed, taste, extra = {}) 
   seconds, firstDripSeconds: 14.1, yieldMl, taste, recipeId: null, mainStartS: null, doseG: null, ...extra,
 });
 const seed = {
+  ...JSON.parse(process.env.SHOTS_SEED ?? '{}'),
   'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': 'en',
   'care.filter': String(Math.floor(now / 86_400_000) - 40), 'care.clean': String(Math.floor(now / 86_400_000) - 12), 'care.hd': '3',
   'grind.mine.1.espresso_single': '13', 'grind.rec.1.espresso_single': '12', 'grind.rec.1.espresso_double': '12',

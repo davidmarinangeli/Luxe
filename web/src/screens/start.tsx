@@ -12,7 +12,8 @@ import { menuDrinks } from '../pantry';
 import { myDrinks, toDrink } from '../mine';
 import { hasFresh } from '../linked';
 import { InstallChip } from './install';
-import { Stage } from './stage';
+import { useDark } from '../theme';
+import { BrewScene, homeSpot } from './brewscene';
 
 /** What matters before you start, in words: grind, coffee in, coffee out, milk. */
 export function facts(d: Drink, p: Profile): [string, string][] {
@@ -48,7 +49,7 @@ export function Start({ p, go }: { p: Profile; go: Go }) {
   const total = kinds.reduce((a, [c]) => a + (c === 'menu' ? menuDrinks(p).length : drinksIn(c, p).length), 0);
   return (
     <main class="home2">
-      <Stage d={d} key={d.id} />
+      <BrewScene d={d} key={d.id} dark={useDark()} spot={homeSpot(dock)} />
       <div class="h2-words">
         <p class="h2-hi"><span>{greeting()}</span>{bean ? <button onClick={() => go({ name: 'beans' })}><Icon name="Bean" size={15} /><span>{day != null ? t('h2_day', bean.name, day) : bean.name}</span></button> : null}<InstallChip where="top" /></p>
         <h1 class="h h2-name">{drinkName(d)}</h1>

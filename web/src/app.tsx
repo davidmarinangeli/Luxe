@@ -6,6 +6,7 @@ import { DOCK_KEEP_ON, DOCK_SHELF, DOCK_SHELF_MIN, SHELF_MINUTES, createIdleCont
 import { M, drinkById, profileOf } from './machine';
 import { backupJson, restoreJson, useSetting } from './store';
 import { BackButton, Cta, Ghost, Icon, Lab } from './ui';
+import { THEME, useDark } from './theme';
 import { CLOCK_KEY, type Go, type Route } from './nav';
 import { Home } from './screens/home';
 import { PuckCheck } from './screens/puck';
@@ -24,7 +25,6 @@ import { pairInHash } from './linked';
 import { LinkCard, Pair } from './screens/link';
 import { Guide } from './screens/guide';
 import { Nav } from './screens/menubar';
-import { prefetchArt } from './screens/stage';
 import { Shelf } from './screens/shelf';
 import { Support, supportUrl } from './screens/support';
 import { GuestCard, GuestHome } from './screens/guest';
@@ -32,7 +32,8 @@ import { GUEST_ON, IDLE_MS, guestActive, visitingHost } from './guest';
 import { set } from './store';
 
 /** The satin pages: your things. Everything about a drink stays on black glass, where the machine is. */
-const LIGHT: Route['name'][] = ['beans', 'log', 'coach', 'care', 'setup', 'pair'];
+/** The places of the menu. Every other screen has the room to itself, with the same round button to leave it. */
+const places = (r: Route) => (r.name === 'home' && !r.cat) || (r.name === 'beans' && !r.edit) || (r.name === 'care' && !r.topic) || r.name === 'log' || r.name === 'setup';
 /** Links and history entries from before the one guide. */
 const known = (r: Route): Route => (r.name === 'brew' || r.name === 'recipe' || r.name === 'timer' ? { name: 'guide', id: r.id } : r);
 
@@ -88,7 +89,8 @@ export function App() {
     addEventListener('popstate', onPop);
     return () => removeEventListener('popstate', onPop);
   }, []);
-  useEffect(() => { document.documentElement.className = LIGHT.includes(route.name) ? 'light steelpage' : 'dark'; }, [route.name]);
+  const dark = useDark();
+  useEffect(() => { document.documentElement.className = dark ? 'dark graphite' : 'light steelpage'; document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#171a1d' : '#e4e7e9'); }, [dark]);
   // Guest / Airbnb mode: only the guest home and the guides; back to the guest home after 2 min without a touch.
   const guest = guestActive();
   useEffect(() => {
@@ -102,7 +104,7 @@ export function App() {
   }, [guest]);
   const switchLang = (l: Lang) => { setLang(l); setL(l); };
   // Ninja's photos for this machine, fetched as soon as it is picked so the guide never waits (the phone's onboarding).
-  useEffect(() => { if (model) { prefetchPhotos(model); prefetchArt(); } }, [model]);
+  useEffect(() => { if (model) { prefetchPhotos(model); } }, [model]);
   const p = profileOf(model || 'es601', region);
   const d = 'id' in route && typeof route.id === 'string' ? drinkById(route.id) : undefined;
   const guide = route.name === 'guide' && d ? <Guide key={`${d.id}-${route.shot ?? ''}`} d={d} p={p} start={route.step} shotId={route.shot} go={go} onBusy={setBusy} /> : null;
@@ -111,9 +113,12 @@ export function App() {
   );
   if (guest) return box('guest-app', guide ?? <GuestHome p={p} go={go} />);
 
-  return box(model ? '' : 'bare', (
+  const menu = !!model && places(route);
+  const leave = !!model && (['mine', 'import', 'pair'].includes(route.name) || (route.name === 'beans' && !!route.edit));
+  return box(menu ? '' : leave ? 'bare left' : 'bare', (
     <>
-      {model ? <Nav route={route} go={go} /> : null}
+      {menu ? <Nav route={route} go={go} /> : null}
+      {leave ? <span class="leave"><BackButton onClick={() => (history.length > 1 ? history.back() : go({ name: 'home' }, true))} /></span> : null}
       {guide}
       {route.name === 'setup' && (
         <Setup model={model} region={region} lang={lang} onLang={switchLang} onRegion={setRegion}
@@ -135,7 +140,7 @@ export function App() {
       {route.name === 'import' && <ImportDrink key={route.code} p={p} code={route.code} go={go} />}
       {route.name === 'pair' && <Pair key={route.code} code={route.code} go={go} done={route.done} ready={!!model} />}
       {route.name === 'mine' && <MyDrinkEditor key={`${route.id}-${route.page}`} p={p} id={route.id} page={route.page} go={go} />}
-      {route.name === 'support' && <Support go={go} dark />}
+      {route.name === 'support' && <Support go={go} dark={dark} />}
     </>
   ));
 }
@@ -165,7 +170,7 @@ function Setup(props: {
   const inst = useInstall();
   return (
     <main class="page setup">
-      {props.onDone ? <div class="title-row"><BackButton onClick={props.onDone} /><div class="lab">{t('web_settings')}</div></div> : <div class="lab">{t('onb_eyebrow')}</div>}
+      {props.onDone ? <div class="lab">{t('web_settings')}</div> : <div class="lab">{t('onb_eyebrow')}</div>}
       <h1 class="h title">{t('onb_machine_title')}</h1>
       <div class="segmented lang-seg">
         {LANGS.map((l) => (
@@ -194,6 +199,7 @@ function Setup(props: {
       </div>
       {props.onDone ? (
         <>
+          <ThemeCard />
           {!standalone() ? (
             <section class="glass card">
               <Lab>{t('web_install')}</Lab>
@@ -248,6 +254,20 @@ function AiCard() {
         <div class="segmented fill">
           {['off', 'on'].map((v) => <button class={(shot === 'off' ? 'off' : 'on') === v ? 'on' : ''} onClick={() => setShot(v)}>{t(`set_${v}`)}</button>)}
         </div>
+      </div>
+    </section>
+  );
+}
+
+function ThemeCard() {
+  const [theme, setTheme] = useSetting(THEME, 'auto');
+  return (
+    <section class="glass card">
+      <Lab>{t('set_theme')}</Lab>
+      <div class="segmented fill">
+        {([['auto', 'set_units_auto'], ['light', 'set_theme_light'], ['dark', 'set_theme_dark']] as const).map(([v, k]) => (
+          <button class={(theme || 'auto') === v ? 'on' : ''} aria-pressed={(theme || 'auto') === v} onClick={() => setTheme(v)}>{t(k)}</button>
+        ))}
       </div>
     </section>
   );

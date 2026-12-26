@@ -870,6 +870,9 @@
     <string name="set_single_auto">Predeterminado</string>
     <string name="set_units">Unidades de volumen</string>
     <string name="set_units_auto">Auto</string>
+    <string name="set_theme">Tema</string>
+    <string name="set_theme_dark">Oscuro</string>
+    <string name="set_theme_light">Claro</string>
     <string name="set_lang">Idioma</string>
     <string name="set_lang_sys">Sistema</string>
     <string name="set_sounds">Sonidos de la app</string>

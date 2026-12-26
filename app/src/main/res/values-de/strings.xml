@@ -870,6 +870,9 @@
     <string name="set_single_auto">Standard</string>
     <string name="set_units">Volumeneinheiten</string>
     <string name="set_units_auto">Auto</string>
+    <string name="set_theme">Design</string>
+    <string name="set_theme_dark">Dunkel</string>
+    <string name="set_theme_light">Hell</string>
     <string name="set_lang">Sprache</string>
     <string name="set_lang_sys">System</string>
     <string name="set_sounds">App-Töne</string>

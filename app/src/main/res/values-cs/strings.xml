@@ -873,6 +873,9 @@
     <string name="set_single_auto">Výchozí</string>
     <string name="set_units">Jednotky objemu</string>
     <string name="set_units_auto">Auto</string>
+    <string name="set_theme">Vzhled</string>
+    <string name="set_theme_dark">Tmavý</string>
+    <string name="set_theme_light">Světlý</string>
     <string name="set_lang">Jazyk</string>
     <string name="set_lang_sys">Podle systému</string>
     <string name="set_sounds">Zvuky aplikace</string>

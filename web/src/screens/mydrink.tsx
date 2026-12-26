@@ -37,7 +37,6 @@ export function MyDrinkEditor({ p, id, page: startPage, go }: { p: Profile; id?:
   return (
     <main class="page mine">
       <header class="mine-head">
-        <LinkAction label={`✕  ${t('my_close')}`} onClick={close} />
         <nav class="mine-pills">
           {PAGES.map((k, i) => (
             <button class={`pill ${i === page ? 'on' : ''}`} onClick={() => setPage(i)}>{i < page ? `✓ ${t(k)}` : `${i + 1} · ${t(k)}`}</button>

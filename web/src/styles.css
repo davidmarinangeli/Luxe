@@ -902,8 +902,8 @@ button.step-ear { align-self: flex-start; }
 .sup { position: fixed; inset: 0; z-index: 5; overflow: hidden; background: var(--bg0, #0f1418); --s-ink: var(--ink); --s-soft: var(--soft); --s-note: var(--soft); }
 .sup > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sup > .front { pointer-events: none; z-index: 3; }
-.sup .back-btn { position: absolute; z-index: 2; left: calc(20px + var(--sa-l)); top: calc(20px + var(--sa-t)); }
-.sup.wide .back-btn { left: calc(106px + var(--sa-l)); }
+.sup .back-btn { position: absolute; z-index: 2; left: calc(12px + var(--sa-l)); top: calc(8px + var(--sa-t)); }
+.sup.wide .back-btn { left: calc(12px + var(--sa-l)); }
 .sup-cup { position: absolute; z-index: 1; padding: 0; border: 0; border-radius: 40px; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .sup-words, .sup-act { position: absolute; z-index: 2; left: 24px; right: 24px; max-width: 460px; margin: 0 auto; }
 /* Both stand above the menu. */
