@@ -549,8 +549,8 @@ private fun ColumnScope.MenuRow(n: Int, label: Int, value: String, last: Boolean
     }
 }
 
-/** "0.1.57" for a release's version code, in the same form as this build's versionName. */
-private fun versionLabel(code: Int) = BuildConfig.VERSION_NAME.substringBeforeLast('.') + ".$code"
+/** "0.2.3" for a release's version code, in the same form as this build's versionName (app/build.gradle.kts). */
+internal fun versionLabel(code: Int) = if (code >= BuildConfig.VERSION_LINE_START) "${BuildConfig.VERSION_LINE}.${code - BuildConfig.VERSION_LINE_START}" else "0.1.$code"
 
 @Composable
 private fun clock(ms: Long): String =

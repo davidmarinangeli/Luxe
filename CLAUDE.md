@@ -279,7 +279,7 @@ everything is still open.
 - Self-update (2026-12-09, `update/Updater.kt`, `UpdateReceiver.kt`, `.github/workflows/release.yml`,
   setup in `docs/updates.md`): "Run workflow" builds the release APK in GitHub Actions (signed with the Mac's
   debug keystore from secret `DEBUG_KEYSTORE`) and publishes release `build-<N>` with `luxe-<N>.apk`; versionCode
-  = commit count (`git rev-list --count HEAD`, versionName `0.1.<N>`). The phone reads `releases/latest` with a
+  = commit count (`git rev-list --count HEAD`, versionName `0.2.<N − 114>`, see `versionLine` in app/build.gradle.kts; notes for a version in `docs/releases/<name>.md`). The phone reads `releases/latest` with a
   fine-grained read token (`github.token` in `local.properties` → `BuildConfig.UPDATE_TOKEN`, secret `UPDATE_TOKEN`
   in CI) every 4 h from the idle loop and in Impostazioni → "Cerca aggiornamenti", downloads to `cacheDir/update`,
   installs with PackageInstaller (silent as device owner) only while the shelf shows and no shot runs, or on

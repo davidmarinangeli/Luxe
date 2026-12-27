@@ -17,6 +17,9 @@ import com.luxe.companion.update.Updater
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
+import org.junit.Assert.assertEquals
+import com.luxe.companion.BuildConfig
+import com.luxe.companion.ui.screens.versionLabel
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -27,6 +30,13 @@ import java.io.File
 /** Settings renders every update state (a 40 dp Cta used to crash it as soon as a download was ready). */
 class UpdateRowTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @Test fun `a release is called what its own app calls itself`() {
+        assertEquals("0.1.110", versionLabel(110))
+        assertEquals("0.2.0", versionLabel(114))
+        assertEquals("0.2.7", versionLabel(121))
+        assertEquals(BuildConfig.VERSION_NAME, versionLabel(BuildConfig.VERSION_CODE))
+    }
+
     @Test fun states() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         @Suppress("UNCHECKED_CAST")

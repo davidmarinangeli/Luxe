@@ -9,6 +9,11 @@ val luxeVersionCode: Int = (findProperty("luxeVersionCode") as String?)?.toIntOr
             .standardOutput.asText.get().trim().toInt()
     }.getOrDefault(1)
 
+// What people read: 0.2.0 is commit 114, 0.2.1 the next one. A new line of versions changes both.
+val versionLine = "0.2"
+val versionLineStart = 114
+val luxeVersionName = if (luxeVersionCode >= versionLineStart) "$versionLine.${luxeVersionCode - versionLineStart}" else "0.1.$luxeVersionCode"
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -28,7 +33,9 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = luxeVersionCode
-        versionName = "0.1.$luxeVersionCode"
+        versionName = luxeVersionName
+        buildConfigField("String", "VERSION_LINE", "\"$versionLine\"")
+        buildConfigField("int", "VERSION_LINE_START", "$versionLineStart")
         // Gemini key for puck check & shot reader, optional in local.properties (git-ignored): gemini.key=...
         val local = Properties().apply {
             rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
