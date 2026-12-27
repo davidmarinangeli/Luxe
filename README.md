@@ -1,74 +1,63 @@
 # Luxe
 
-A touchscreen companion for the Ninja Luxe Café — as a **free web app** for iPhone, Android and desktop, or a **native Android app** for an old phone docked on the machine.
+**A better coffee from your Ninja Luxe Café, one step at a time.**
 
-**Try the web app:** [https://davidmarinangeli.github.io/Luxe/](https://davidmarinangeli.github.io/Luxe/) (no install, no account, works offline).
+I keep an old phone on top of my espresso machine. It shows me the next thing to do, starts the timer when it hears the pump, asks how the coffee tasted, and tells me the one thing to change next time. Now it does that on any phone.
 
-I keep a spare Android phone standing on top of my ES601. It walks me through each drink with the right basket and settings for the bag of beans I'm using, starts the shot timer by itself when it hears the pump, tells me what to change when a shot tastes sour or bitter, and turns into a clock when nobody is using it. The web app brings the same guides, timer, coach, recipes and bean tracking to any phone — iPhone included.
+**[Open the web app](https://davidmarinangeli.github.io/Luxe/)** on iPhone, Android or a computer · **[Download the Android app](https://github.com/davidmarinangeli/Luxe/releases/latest)** for a phone that lives on the machine
 
-No account, no sign-up, no cloud. Your data stays on your device.
+Free, no account, no ads, and it works offline.
 
 <p align="center">
-  <img src="docs/media/espresso.gif" alt="Pulling a single espresso: the guide walks through basket, grind, tamp, lock and display, the timer starts on the pump, then the taste question and the coach's next step" width="100%" />
-  <br /><sub>A single espresso, from the guide to the timer to the coach's next step (sped up).</sub>
+  <img src="docs/media/dock.jpg" alt="A phone running Luxe in a stand on top of a Ninja Luxe Café, showing a single espresso ready to start" width="100%" />
 </p>
 
-<p align="center">
-  <img src="docs/media/new-drink.gif" alt="Ticking what's in the kitchen, browsing the menu, building a new drink layer by layer and following its recipe" width="100%" />
-  <br /><sub>My inventory, then a new drink built layer by layer and brewed from its recipe (sped up).</sub>
-</p>
+## From basket to taste
+
+One guide for every drink. Each step shows the part to touch, and the next step is always in sight.
 
 <p align="center">
-  <img src="docs/screenshots/hero_dock.jpg" alt="An old phone running Luxe on top of a Ninja Luxe Café" width="60%" />
+  <img src="docs/media/espresso.webp" alt="A single espresso in Luxe: basket, grind, tamp, lock, display, the shot with its running seconds, the taste question and the next grind to try" width="100%" />
+  <br /><sub>A whole espresso, with the shot itself sped up.</sub>
 </p>
 
+It works upright in your hand too, in light or dark.
+
 <p align="center">
-  <img src="docs/screenshots/en_home_dark.jpg" alt="Home screen with drink tiles and the current beans" width="100%" />
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/phone_dark.webp" /><img src="docs/media/phone_light.webp" alt="Five phone screens: the usual drink, locking the portafilter, the shot at 28 seconds, how did it taste, and the next grind to try" width="100%" /></picture>
 </p>
 
 ## What it does
 
-- **Step by step drinks.** Pick espresso, americano, a filter style, frothed milk or a recipe, and it shows each step with the basket, grind and strength for your machine and your current beans.
-- **Hands-free shot timer.** The phone's mic listens for the pump's hum. The timer starts when the pump does, tells the pre-infusion pulse apart from the main run, and stops when the shot ends. There's a Start button if you'd rather tap. It also hears the beep when the grinder finishes and moves the guide on to tamping.
-- **Beans remember their settings.** Your grind per drink, the machine's recommended grind, and the brew temperature live with each coffee. Switch bags and they come back. A ring shows how many days since roast.
-- **A coach for dialing in.** After a shot, tap sour, balanced or bitter. It looks at time, yield, taste and your last few shots, and suggests one change. It follows the order from Ninja's manual (grind first, then strength, then temperature) and labels anything that comes from the community instead of the manual.
-- **Puck check.** Take a photo of the puck right with your phone's camera (or scan a QR from your pocket phone if Luxe is running on a dock). With an optional Gemini key it flags channeling, an uneven tamp or a soupy puck, and feeds that into the coach.
-- **Recipes, pantry and custom drinks.** The manual's recipes, about 20 from the community (cortado, marocchino, shakerato, espresso tonic, dirty chai and so on), plus a layer-by-layer editor for your own drinks. Tick what you have in **My inventory** and the menu shows what you can make now (and what's one ingredient away). A glass on screen fills layer by layer as you pour, and milk amounts respect the jug's MIN and MAX lines.
-- **Care reminders.** Water filter, clean and descale dates, and a cheat sheet for the hidden _h01 to _h08 menu.
-- **Shelf clock (Android & web dock mode).** After an idle timeout (5 / 10 / 30 min) it fades to a dim OLED clock with your current beans, last shot and usual drink, shifting pixels gently every minute. On Android brightness follows the room light; on the web it uses pure black and optional Screen Wake Lock to save battery.
-- **English, Italian, German, Czech, Spanish, Portuguese and French**, switchable any time (more translations welcome — see below).
-
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/en_brew_grind_dark.jpg" alt="Brew guide on the grind step" /><br/>The guide on the grind step, with your grind and the machine's</td>
-    <td width="50%"><img src="docs/screenshots/en_timer_dark.jpg" alt="Shot timer after a shot" /><br/>The timer after a shot</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/coach_dark.webp" /><img src="docs/media/coach_light.webp" alt="The coach after a bitter shot: grind at 13, one coarser" width="100%" /></picture><br /><b>One change at a time.</b> Say if the shot was sour, balanced or bitter. The coach looks at your time, your weight and your last shots, and suggests a single change. It starts from Ninja's manual, and says so when a tip comes from the community.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/beans_dark.webp" /><img src="docs/media/beans_light.webp" alt="A coffee with its roast date, temperature and grind for each drink" width="100%" /></picture><br /><b>Every coffee keeps its settings.</b> Grind, temperature and roast date stay with the bag. Change beans and they come back. You can scan the barcode of a new bag instead of typing.</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/en_taste_dark.jpg" alt="Taste picker" /><br/>How did it taste?</td>
-    <td><img src="docs/screenshots/en_coach_dark.jpg" alt="Coach with a Gemini second opinion" /><br/>The coach's next step, with Gemini's opinion next to it</td>
+    <td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/iced_dark.webp" /><img src="docs/media/iced_light.webp" alt="The iced drinks, with a search and a switch for what you have at home" width="100%" /></picture><br /><b>42 recipes.</b> From the manual, the community and café menus: cortado, espresso tonic, dirty chai, matcha cloud. Tick what's in your kitchen and see only what you can make now.</td>
+    <td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/glass_dark.webp" /><img src="docs/media/glass_light.webp" alt="Building an iced caramel latte: caramel sauce, ice and whipped cream in the glass" width="100%" /></picture><br /><b>Your own drinks.</b> Build one layer by layer, watch the glass fill, and share it with a link.</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/en_recipe_dark.jpg" alt="Recipe with a glass that fills step by step" /><br/>A recipe, the glass fills as you pour</td>
-    <td><img src="docs/screenshots/en_beans_dark.jpg" alt="Beans screen with roast date and grind per drink" /><br/>Your beans, roast date and grind per drink</td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/en_log_dark.jpg" alt="Shot log" /><br/>The shot log</td>
-    <td><img src="docs/screenshots/en_shelf_dark.jpg" alt="Shelf clock" /><br/>The clock it turns into when idle</td>
+    <td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/pour_dark.webp" /><img src="docs/media/pour_light.webp" alt="The pour step of a flat white, with a steel jug over the glass" width="100%" /></picture><br /><b>Milk too.</b> Which froth to pick, how much to fill the jug, when to pour. A small drink never leaves you under the jug's MIN line.</td>
+    <td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/care_dark.webp" /><img src="docs/media/care_light.webp" alt="Care: water filter, clean cycle, descale cycle, something wrong, hidden menu" width="100%" /></picture><br /><b>Care.</b> When you last cleaned, what that light means, and the hidden menu in plain words.</td>
   </tr>
 </table>
 
-There's a light theme too.
+And also:
 
-<p align="center">
-  <img src="docs/screenshots/en_home_light.jpg" alt="Home screen in the light theme" width="49%" />
-  <img src="docs/screenshots/en_recipe_light.jpg" alt="Recipe screen in the light theme" width="49%" />
-</p>
+- **It listens.** The timer starts and stops with the pump, and the guide moves on when the grinder or the frother is done. The sound is worked out on the phone and goes nowhere, and every step has a button if you'd rather tap.
+- **It weighs** (Android app). With a [supported Bluetooth scale](docs/scale-lab.md) the grams of coffee, espresso and milk show up by themselves, and the cup's weight comes off on its own. It's tested with a cheap Huajun scale (Bluetooth name `NSCALE`). The Timemore Dot and Basic 3 Link are in too, but I haven't had one to try. **Settings → App & Audio → Bluetooth scale** tells you if yours works.
+- **Puck check.** Take a photo of the puck and, with your own Gemini key, get a word on channeling, an uneven tamp or a soupy one.
+- **Guest mode.** Pick a few drinks for guests or an Airbnb, and they get a simple menu with a QR code, without touching your settings.
+- **A clock when nobody's brewing.** Leave it on the machine and it dims to the time, your beans and your last shot.
+- **Seven languages.** English, Italian, German, Czech, Spanish, Portuguese and French.
 
 ## Try it
 
 ### Web app (iPhone, Android, desktop)
 
-The fastest way to try Luxe — and the way to run it on an iPhone.
+The fastest way to try Luxe, and the only one on an iPhone.
 
 1. Open **[https://davidmarinangeli.github.io/Luxe/](https://davidmarinangeli.github.io/Luxe/)**.
 2. Install it so it opens full screen and works offline:
@@ -78,23 +67,23 @@ The fastest way to try Luxe — and the way to run it on an iPhone.
 
 ### Android app (best for a dedicated dock)
 
-Same UI and features, plus background reliability, the idle shelf clock, light-sensor dimming and kiosk mode for a phone that stays on the machine. Needs any phone or tablet on Android 10 or newer.
+The same app, plus what a phone that stays on the machine needs: the Bluetooth scale, a screen that dims with the light in the room, and kiosk mode. It runs on any phone or tablet with Android 10 or newer.
 
 1. On that phone, open the [latest release](https://github.com/davidmarinangeli/Luxe/releases/latest) and download the `luxe-*.apk` file.
 2. Open the downloaded file. Android will ask you to allow installs from your browser. Allow it and install. Play Protect may warn you because the app isn't from the Play Store. That's normal for any app installed this way.
-3. Turn the phone sideways (the app only runs in landscape) and go through the short welcome setup. You pick your language, your machine and your region, and you can let it use the microphone for the automatic timer.
+3. Go through the short welcome setup, upright or sideways. You pick your language, your machine and your region, and you can let it use the microphone for the automatic timer.
 
 That's it. Your shots, beans and settings stay on the phone.
+
+The app looks for a new version every few hours, and **Settings → App & Audio** has "Check for updates". Coming from a version before 0.2.0, that button is still under Care. Your shot log is kept across updates.
 
 ### Link your phone to the dock (optional)
 
 On the dock, open **Settings → Phones** and scan the code with your phone: it opens the web app, and your own drinks and inventory stay the same on both. On an iPhone with Luxe already on the Home Screen, type the short code shown beside the QR instead. You can link several phones and unlink them from the dock.
 
-New versions show up under **Care**, where you can tap "Check for updates" and install. The app also checks on its own every few hours. Your shot log is kept across updates.
-
 ### Gemini is optional
 
-Everything above works without it. If you want a second opinion on your shots and puck photos, get a free API key from [Google AI Studio](https://aistudio.google.com/apikey). On the web app (or a single Android phone), paste it in **Settings** (or straight from the puck screen banner). On a docked phone, tap **"Scan QR from phone"** in Care → Settings → AI & Dock, scan it with your everyday phone on the same Wi-Fi, and paste the key there.
+Everything above works without it. If you want a second opinion on your shots and puck photos, get a free API key from [Google AI Studio](https://aistudio.google.com/apikey). On the web app (or a single Android phone), paste it in **Settings** (or straight from the puck check). On a docked phone, tap **"Scan QR from phone"** in Settings → AI & Dock, scan it with your everyday phone on the same Wi-Fi, and paste the key there.
 
 With a key, the coach gets a Gemini reading next to its own advice (and you pick which change to apply), and puck photos get a verdict. Puck and coffee bag photos, shot details and the name of your coffee are sent to Google when you use these features. With a free key outside the EU, UK and Switzerland, Google may use them to improve its products and people may review them ([terms](https://ai.google.dev/gemini-api/terms)), so keep faces and private things out of the picture. Without a key nothing leaves the phone except, on the web app, one anonymous tick a day (see below), your own drinks and inventory if you link another phone (encrypted, see below), the update check, Ninja's public guide photos (cached once fetched), YouTube's player when you open a step's video in the web app and, when you scan a coffee bag, the number of its barcode, looked up in [Open Food Facts](https://world.openfoodfacts.org) (data under ODbL, pictures under CC BY-SA).
 
@@ -102,8 +91,9 @@ With a key, the coach gets a Gemini reading next to its own advice (and you pick
 
 Here is what the app can do and when.
 
-- **Microphone (optional).** Only open on three screens: the grind step and the brew step of a guide, and the shot timer. It listens for the pump's hum and the grinder, works out the sound on the phone in real time and keeps nothing. Leave the screen and the mic closes. Turn the permission off and the timer works with the Start button. (There is a hidden developer setting that saves shot recordings, plus the phone's motion sensor readings and battery temperature, to the phone for tuning the detectors. It is off by default, and the files leave the phone only if you share them from Settings or pull them over USB.)
-- **Internet.** Used for five things only: the update check (GitHub's public releases page, every few hours and from Care), the lookup of a coffee bag's barcode in Open Food Facts (only the number and your app's language are sent), Gemini if you added a key (see above), linked phones if you link any (see below), and a small web page on your own Wi-Fi so your everyday phone can send a puck photo or paste a key. That page only runs while the puck, coffee bag, key or video screen is open. A photo or key link takes one upload, the video link takes a set of clips, and each expires after 15 minutes. The page is plain HTTP, so use it on a Wi-Fi you trust. The app does not open anything to the internet: only devices on your Wi-Fi can reach that page.
+- **Microphone (optional).** Only open on three steps of a guide: grinding, brewing (with its timer) and frothing. It listens for the grinder, the pump's hum and the frother's beep, works out the sound on the phone in real time and keeps nothing. Leave the step and the mic closes. Turn the permission off and the timer works with the Start button. (There is a hidden developer setting that saves shot recordings, plus the phone's motion sensor readings and battery temperature, to the phone for tuning the detectors. It is off by default, and the files leave the phone only if you share them from Settings or pull them over USB.)
+- **Bluetooth (optional, Android).** Only for the scale, and only asked for when you look for one in Settings. Android 11 and older also ask for location, because that's how those versions allow a Bluetooth search. The app never reads where you are.
+- **Internet.** Used for six things only: the update check (GitHub's public releases page, every few hours and from Settings), the lookup of a coffee bag's barcode in Open Food Facts (only the number and your app's language are sent), Gemini if you added a key (see above), linked phones if you link any (see below), Ninja's public guide photos for your machine, and a small web page on your own Wi-Fi so your everyday phone can send a puck photo or paste a key. That page only runs while the puck, coffee bag, key or video screen is open. A photo or key link takes one upload, the video link takes a set of clips, and each expires after 15 minutes. The page is plain HTTP, so use it on a Wi-Fi you trust. The app does not open anything to the internet: only devices on your Wi-Fi can reach that page.
 - **Updates.** The app has no permission to install apps. On an ordinary phone "Download" opens the new APK in your browser. Only a dock set up as device owner installs updates by itself. Android refuses an update signed with any key other than the one you installed.
 
 **Linked phones.** Nothing is sent until you open Settings → Phones. From then on your own drinks, your inventory and the names of your devices are encrypted on the device and pass through a small relay on Cloudflare ([its code](relay/)). The key is only in the QR code or in the exchange behind the typed code, so the relay can't read them; it does see that devices are talking, when, and from which IP address. How it works: [docs/linked-phones.md](docs/linked-phones.md).
@@ -116,13 +106,17 @@ There are no accounts, no ads and no tracking of who you are or what you do in t
 
 | Machine | Model | What's different in the app |
 |---|---|---|
+| Mini | ES301 | 60-step grinder, steps for the manual steam wand, filter sizes for your region |
+| Mini Plus | ES351, ES352 | 60-step grinder, steamed, thin and thick froth, hot water on the ES352 |
 | Essential | ES501 | Double and Luxe baskets, thin and thick froth |
-| Premier | ES601, ES655 | Single, Double and Luxe baskets, cold brew and cold-pressed, four froth styles |
-| Pro | ES701 | Ristretto and Lungo, built-in lever tamper, extra-thick froth, XL jug (65 to 355 ml) |
+| Premier | ES601 | Double and Luxe baskets (Single too in the EU and UK), cold brew and cold-pressed, four froth styles |
+| Pro | ES701 | Ristretto and Lungo, built-in lever tamper, extra-thick froth, XL jug |
+
+If you have an ES655, pick the Premier for now. It's the closest one, but not every extra of that model is in yet.
 
 During setup you also pick EU/UK (50 Hz, ml) or US/CA (60 Hz, oz). The pump hums at your mains frequency, so this is what the automatic timer listens for.
 
-To be upfront, I own an ES601EU and that's the only one I've used it with. The ES501 and ES701 profiles come from their manuals, and the 60 Hz detection hasn't met a real US machine yet. If something is off for your model, please [open an issue](https://github.com/davidmarinangeli/Luxe/issues).
+To be upfront, I own an ES601EU and that's the only one I've used it with. The others come from Ninja's manuals and guides, and the 60 Hz detection hasn't met a real US machine yet. If something is off for your model, please [open an issue](https://github.com/davidmarinangeli/Luxe/issues).
 
 ## Making it a permanent kitchen dock
 
@@ -132,7 +126,7 @@ The app is happy on a phone you pick up now and then. But it really shines when 
 
 The layout and the stand were both built around a **Xiaomi Mi A2 Lite** (Android 10, 2280×1080, notch on the left in landscape). It's cheap second hand and the screen is a good size for this.
 
-Other Android 10+ phones and tablets work too. The app scales itself to fit, so a tall phone or a tablet gets the same layout with some extra room around it.
+Other Android 10+ phones and tablets work too. The app adapts to the screen, upright or lying down. Only a phone set up as a locked dock stays lying down.
 
 The stand sits on the stainless top edge of the control panel, above the Ninja logo, with no glue and thin silicone pads underneath. The right end hides a 90° micro-USB plug so the cable goes down behind the machine. The model is [`hardware/dock/shell_a.scad`](hardware/dock/shell_a.scad) (OpenSCAD). Every measurement is a parameter at the top of the file, so for another phone you change the phone size and export again. Print it in PETG or ASA since the top of the machine gets warm and PLA can soften. Do the two 10 minute test prints for the phone fit and the plug first. Settings and measurements are in [`hardware/dock/README.md`](hardware/dock/README.md).
 
@@ -148,12 +142,12 @@ If you'd rather not root:
 
 ### Kiosk mode (optional)
 
-- In Care → Settings → AI & Dock, turn on "Enable as Home launcher" and the phone boots straight into Luxe.
+- In Settings → AI & Dock, turn on "Enable as Home launcher" and the phone boots straight into Luxe.
 - For a locked kiosk with silent updates, make Luxe the device owner. This only works on a freshly reset phone with no Google account on it. With USB debugging on, run
   ```bash
   adb shell dpm set-device-owner com.luxe.companion/.kiosk.DockAdminReceiver
   ```
-- To get out of kiosk mode, tap the empty middle of the left rail (next to the notch) 7 times quickly. Android settings open.
+- To get out of kiosk mode, tap the empty middle of the menu on the left (next to the notch) 7 times quickly. Android settings open.
 - [`tools/dock/debloat.sh`](tools/dock/debloat.sh) removes apps a dock phone doesn't need, and [`tools/dock/dt2w.sh`](tools/dock/dt2w.sh) turns on double tap to wake where the kernel supports it. Both were written for the Mi A2 Lite.
 
 ---
@@ -201,7 +195,7 @@ github.token=github_pat_with_contents_read_only
 
 ### Releases for your fork
 
-[`.github/workflows/release.yml`](.github/workflows/release.yml) builds a signed APK and publishes it as release `build-<N>` with the file `luxe-<N>.apk`, where N is the commit count. That's what the app's updater looks for.
+[`.github/workflows/release.yml`](.github/workflows/release.yml) builds a signed APK and publishes it as release `build-<N>` with the file `luxe-<N>.apk`, where N is the commit count. People see the version instead (0.2.0 is build 114). That's what the app's updater looks for.
 
 1. Base64 your signing keystore and add it as the Actions secret `DEBUG_KEYSTORE`. On a Mac, `base64 -i ~/.android/debug.keystore | pbcopy` copies it.
 2. Put the keystore's SHA-256 fingerprint in [`signing-sha256.txt`](signing-sha256.txt). The workflow refuses to publish if the key doesn't match. [`docs/updates.md`](docs/updates.md) has the `keytool` line.
@@ -222,11 +216,11 @@ That covers the pump and grinder detectors at 50 and 60 Hz, the coach, the machi
 
 ### Step video clips
 
-The guides can play short muted clips for each step. Ninja's official videos are copyrighted, so none are in this repo or in the APK. Out of the box the app shows its own step visuals and a QR to Ninja's video for your model.
+The guides can play short muted clips for each step. Ninja's official videos are copyrighted, so none are in this repo or in the APK. Out of the box the app draws its own picture for each step and shows a QR to Ninja's video for your model.
 
 If you want clips on your own dock, `tools/setup-video/build_clips.py` cuts them from Ninja's video and sends them to the phone over Wi-Fi. You need Python 3, `ffmpeg` and `yt-dlp`.
 
-1. On the dock, open Care → Settings → Machine and tap "Receive over Wi-Fi". It shows a QR and a short address with a 4-digit code, like `192.168.1.42:8765/c/4821`.
+1. On the dock, open Settings → Machine and tap "Receive over Wi-Fi". It shows a QR and a short address with a 4-digit code, like `192.168.1.42:8765/c/4821`.
 2. Open that address in your computer's browser and tap "Copy Mac/PC command", or type the command yourself with your model (`es501`, `es601` or `es701`).
    ```bash
    python3 tools/setup-video/build_clips.py --model es601 --download --push http://192.168.1.42:8765/c/4821
@@ -259,7 +253,7 @@ If you'd like to refine an existing translation or add another language (Dutch, 
 
 ### How it's put together
 
-- Kotlin and Jetpack Compose, no Material components. The brushed steel, glass cards and drink glasses are drawn by hand (`ui/theme/LuxeTheme.kt`, `ui/components/`).
+- Kotlin and Jetpack Compose, no Material components. The machine, the steel and every glass are painted in code, from the same shapes on Android and the web. The rules behind the look are in [`docs/redesign.md`](docs/redesign.md).
 - Room for beans, shots, puck photos and settings, with every migration kept.
 - Pump detection is a Goertzel filter at the mains frequency compared with the bands either side and the room's own hum (`audio/PumpDetector.kt`). Grinder and beep detectors sit next to it.
 - The puck, key and clip QR codes all point at a tiny HTTP server on port 8765 that only runs while that screen is open, with one-time tokens (`puck/PuckServer.kt`).
@@ -269,7 +263,7 @@ If you'd like to refine an existing translation or add another language (Dutch, 
 
 ## Support Luxe
 
-Luxe is free, offline and open source — no accounts, no ads, no paywalls. If it helped you dial in a good cup, you can **[buy me a coffee](https://ko-fi.com/davidmarinangeli)** (totally optional).
+Luxe is free, offline and open source, with no accounts, ads or paywalls. If it helped you dial in a good cup, you can **[buy me a coffee](https://ko-fi.com/davidmarinangeli)** (totally optional).
 
 ---
 
