@@ -255,7 +255,7 @@ fun GuideScreen(
     val teach = asksEmpty || (onBrew && !shotOpen && hub.cup.cupG == null) || (task is WeighTask.Fill && settings[LuxeViewModel.taughtKey(task)].isNullOrEmpty())
     Weighing(hub, task, teach = teach) { event, grams ->
         if (event == Weigher.Event.SETTLED) when (task) {
-            WeighTask.EmptyPortafilter -> basket?.let { vm.emptyWeighed(it, grams) }
+            WeighTask.EmptyPortafilter -> basket?.let { vm.emptyWeighed(it, empties, grams) }
             is WeighTask.Dose -> {
                 if (d.kind == DrinkKind.FILTER) vm.put("filter.dose.${d.id}", grams.toString()) else base?.let { vm.weighedDose(it, grams) }
                 basket?.let { vm.emptyFits(it, true) }
@@ -430,13 +430,21 @@ fun GuideScreen(
                     words()
                     if (near) Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { extra() }
                 }
-                Box(Modifier.width(352.dp).padding(top = 4.dp, bottom = 8.dp)) { ear() }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { foot() }
             }
-            if (!near) Column(
-                Modifier.align(if (i == 0 || s.key == StepKey.BASKET) Alignment.TopEnd else Alignment.BottomEnd).padding(horizontal = 18.dp, vertical = 16.dp).widthIn(max = 330.dp),
+            val high = i == 0 || s.key == StepKey.BASKET
+            if (!near && high) Column(
+                Modifier.align(Alignment.TopEnd).padding(horizontal = 18.dp, vertical = 16.dp).widthIn(max = 330.dp),
                 horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp),
             ) { extra() }
+            // Listening and weighing are shown bottom right, clear of the words and across from the buttons.
+            Column(
+                Modifier.align(Alignment.BottomEnd).padding(horizontal = 18.dp, vertical = 16.dp).widthIn(max = 360.dp),
+                horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (!near && !high) extra()
+                ear()
+            }
         }
     }
     if (clipOpen && clipName != null) Box(Modifier.fillMaxSize().background(Color(0xF00D0F11)).press { clipOpen = false }, contentAlignment = Alignment.Center) {

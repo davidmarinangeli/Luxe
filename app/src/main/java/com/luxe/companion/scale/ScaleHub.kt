@@ -17,7 +17,7 @@ class ScaleHub(context: Context) : ScaleLink.Listener {
     enum class Link { OFF, SEARCHING, ON }
 
     /** What the full-screen weight shows. */
-    data class Shown(val task: WeighTask, val stage: Weigher.Stage, val net: Double, val unknown: Boolean = false, val funnel: Int = 0, val learned: Double? = null)
+    data class Shown(val task: WeighTask, val stage: Weigher.Stage, val net: Double, val unknown: Boolean = false, val funnel: Int = 0, val learned: Double? = null, val times: Int = 0)
 
     private val radio = ScaleLink(context, this)
 
@@ -81,7 +81,7 @@ class ScaleHub(context: Context) : ScaleLink.Listener {
 
     /** The open step wants [task]; [event] hears it settle (with the grams) and be lifted off. */
     fun begin(task: WeighTask, teach: Boolean, event: (Weigher.Event, Double) -> Unit): Weigher {
-        val w = Weigher(task)
+        val w = Weigher(task, onIt = lastGross)
         weigher = w
         onEvent = event
         // The cup was weighed on the step before and still stands there: no need to say it again.
@@ -120,7 +120,7 @@ class ScaleHub(context: Context) : ScaleLink.Listener {
         val ev = w.on(gross, still)
         if (gross < 3) hidden = false
         if (w.stage != Weigher.Stage.WAITING) teaching = false
-        shown = Shown(w.task, w.stage, w.net, w.unknown, w.funnel, w.learned)
+        shown = Shown(w.task, w.stage, w.net, w.unknown, w.funnel, w.learned, w.times)
         if (ev == Weigher.Event.SETTLED && w.task == WeighTask.Cup) setCup(w.net)
         if (ev == Weigher.Event.SETTLED && !hidden) onSound(Chime.STEADY)
         if (ev != null) onEvent(ev, w.net)

@@ -220,7 +220,7 @@ fun BoxScope.ScaleStage(hub: ScaleHub, onTaught: (WeighTask) -> Unit) {
     val shown = hub.shown
     // The finished number stays a moment, then the step comes back; it returns if the weight changes again.
     var held by remember { mutableStateOf(false) }
-    LaunchedEffect(shown?.task, shown?.stage) {
+    LaunchedEffect(shown?.task, shown?.stage, shown?.times) {
         held = shown?.stage == Stage.OK
         if (held) { delay(OK_MS); held = false }
     }
@@ -388,36 +388,31 @@ fun ScaleIsland(hub: ScaleHub, modifier: Modifier = Modifier) {
     }
 }
 
-/** In the step's card, where the microphone row sits: what the scale waits for, then what it weighed. A tap opens the clip. */
+/** Where the microphone's sign sits, and the same sign: what the scale waits for, then what it saved. A tap opens the clip. */
 @Composable
 fun ScaleRow(hub: ScaleHub, modifier: Modifier = Modifier) {
-    val c = LocalLuxe.current
+    val tone = Tone.now
     val s = hub.shown ?: return
-    Row(
-        modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(14.dp)).press { hub.hidden = false; hub.teaching = true }
-            .background(c.fill.copy(alpha = if (c.isLight) .16f else .10f)).padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        LuxeIcon(Icons.Scale, 18.dp, c.acc)
-        if (s.net > 0.0 && s.task.targetG() != null) {
-            ScaleBar((s.net / s.task.targetG()!!).toFloat().coerceIn(0f, 1.2f), Modifier.weight(1f))
-        } else {
-            Txt(
-                stringResource(
-                    if (s.net > 0.0) s.task.label.res() else when (s.task) {
-                        WeighTask.EmptyPortafilter -> R.string.scale_r_empty
-                        is WeighTask.Dose -> R.string.scale_r_dose
-                        is WeighTask.Fill -> if (s.task.inJug) R.string.scale_r_jug else R.string.scale_r_glass
-                        else -> R.string.scale_r_cup
-                    },
-                ),
-                Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, maxLines = 1, minSize = 12.sp,
-            )
-        }
-        if (s.net > 0.0) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            H(shownNumber(s.task, s.net), 20.sp, color = c.acc, tabular = true, maxLines = 1)
-            Txt((shownTarget(s.task)?.let { "/ $it " } ?: "") + unitOf(s.task), Modifier.padding(bottom = 2.dp), size = 14.sp, color = c.mute, maxLines = 1)
-        }
+    val saved = s.times > 0 && s.stage != Stage.LIVE
+    SensePill(modifier, onClick = { hub.hidden = false; hub.teaching = true }) {
+        if (saved) LuxeIcon(Icons.Check, 18.dp, tone.ink) else ListenBars({ if (s.stage == Stage.LIVE) .5f else 0f })
+        if (s.net > 0.0) {
+            Txt(stringResource(s.task.label.res()), Modifier.weight(1f, fill = false), size = 16.sp, weight = FontWeight.SemiBold, color = tone.ink, maxLines = 1, minSize = 12.sp)
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                H(shownNumber(s.task, s.net), 20.sp, color = if (saved) tone.ink else tone.amber, tabular = true, maxLines = 1)
+                Txt((shownTarget(s.task)?.let { "/ $it " } ?: "") + unitOf(s.task), Modifier.padding(bottom = 2.dp), size = 14.sp, color = tone.soft, maxLines = 1)
+            }
+        } else Txt(
+            stringResource(
+                when (s.task) {
+                    WeighTask.EmptyPortafilter -> R.string.scale_r_empty
+                    is WeighTask.Dose -> R.string.scale_r_dose
+                    is WeighTask.Fill -> if (s.task.inJug) R.string.scale_r_jug else R.string.scale_r_glass
+                    else -> R.string.scale_r_cup
+                },
+            ),
+            Modifier.weight(1f, fill = false), size = 16.sp, weight = FontWeight.SemiBold, color = tone.amber, maxLines = 1, minSize = 12.sp,
+        )
     }
 }
 

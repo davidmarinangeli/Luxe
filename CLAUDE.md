@@ -48,6 +48,8 @@ everything is still open.
 - `StartScreen.kt` is the first screen (`DrinksScreen.kt` behind its kinds), `GuideScreen.kt` + `GuideSteps.kt` the one guide for drinks, recipes, own drinks and froth, with the
   shot and the yield card inside it. `BrewParts.kt`, `RecipeSteps.kt`, `WeighParts.kt` hold what is left of the old BrewScreen, RecipeScreen and
   TimerScreen: notes below about those three describe rules and data that still hold, not the layout. The log is Beans → Shots.
+- One sign for listening and weighing (2026-12-27): `SensePill` + `ListenBars` in `Vetrina.kt`, four amber bars like the web's `.ear-bars`; `EarRow` for the
+  microphone, `ScaleRow` for the scale (bars while it waits, a tick and the number once saved). Lying down it stands bottom right, upright above the buttons.
 - Pictures of every screen: `./gradlew testDebugUnitTest -Pshots -Pscreens=start,g_<drink>_<step>,care,onb_1 -Plang=de --tests '*DockShots*' --tests
   '*PhoneShots*'` → `app/build/shots/{dock,phone}_<screen>.png` (dark; `-Plight` for light). Look at both, and at German and French: they are the longest.
 
@@ -423,6 +425,9 @@ everything is still open.
   belongs to (`scale_w_*`). While pairing, 0 g is never compared: first "put something on", without buttons. More coffee than `WeighTask.Yield.maxG` = another cup, so no number. Where a scale does fit, coffee
   landing on it (`CupMeter.pouring`) switches the timer to live grams. Recipes: `RStep.weigh` / `weighOf`. A 3D clip (`tools/scale-video`, Blender, modelled after Ninja's ES601 photos, no wordmark) explains each kind once
   (`scale.taught.*`), a tap on the row shows it again. Never for guests. `-Ptwin` has a pretend scale in Settings (`scale.demo`).
+  What was saved stays (2026-12-27, owner: the portafilter "weighed" 55 g, four times): a hand presses the thing down before lifting it, then every
+  weight passes by. After `Stage.OK` only a weight that stands still for `Weigher.AGAIN` readings counts; a new `Weigher` is told what is still
+  on the scale (`onIt`). Test any change against the recorded lift-offs in `WeigherTest`.
   Checks `WeigherTest`, `ScaleCheckTest`, renders `ScaleScreenShots`. First real test
   2026-12-23 (owner's phone, the Huajun): found, weight exact; the phone's Bluetooth had to be restarted once before the search ran, so the guide
   retries a refused scan, shares a scale another app holds and says when Bluetooth is stuck. Not yet tried at the machine; not on the web.

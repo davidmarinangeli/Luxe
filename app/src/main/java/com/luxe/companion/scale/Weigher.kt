@@ -34,17 +34,25 @@ sealed interface WeighTask {
 /**
  * Turns the scale's readings into the one number a step is about, with no button to press: the
  * container is tared by remembering it. Pure, one reading at a time (about 4.4 a second).
+ *
+ * What was saved stays (owner, 2026-12-27: a portafilter "weighed" 55 g). A hand that takes something off presses it down first and
+ * then passes by every weight on the way to zero: 84.9 · 87.0 · 93.7 · 56.2 · 0 on the real scale. So after [Stage.OK] only a
+ * weight that stands still for [AGAIN] readings counts, and what was never still is forgotten once the scale is empty.
+ *
+ * [onIt]: what already stands on the scale as this begins, often the thing of the step before, on its way off.
  */
-class Weigher(val task: WeighTask) {
+class Weigher(val task: WeighTask, onIt: Double = 0.0) {
     companion object {
+        /** Still readings before a saved weight gives way to another, or something on its way off counts as put back. */
+        const val AGAIN = 4
         /** A funnel weighs something in this range (ours, not from the manual): only used to tell it from another object. */
         const val FUNNEL_MIN_G = 5.0
         const val FUNNEL_MAX_G = 150.0
         /** Where the machine states no dose (filter): only picks between two empty weights. */
         private const val LIKELY_DOSE_G = 25.0
 
-        /** [grams] joins the empty weights known for a basket, latest first: with the funnel and without. */
-        fun remember(known: List<Double>, grams: Double) = (listOf(grams) + known.filter { abs(it - grams) > 4 }).take(2)
+        /** [grams] joins the empty weights known for a basket, latest first: with the funnel and without. No funnel weighs more than that. */
+        fun remember(known: List<Double>, grams: Double) = (listOf(grams) + known.filter { abs(it - grams) > 4 && abs(it - grams) <= FUNNEL_MAX_G }).take(2)
     }
 
     enum class Stage {
@@ -60,7 +68,7 @@ class Weigher(val task: WeighTask) {
 
     var stage = Stage.WAITING
         private set
-    /** Grams of what matters: the coffee, the milk, the cup. Keeps its last value once lifted. */
+    /** Grams of what matters: the coffee, the milk, the cup. Once lifted, the last value that was saved. */
     var net = 0.0
         private set
 
@@ -85,21 +93,33 @@ class Weigher(val task: WeighTask) {
     private var stillRun = 0
     private var last: Double? = null
     private var slowRise = 0
-    /** On its way off after being done: the readings in between are nobody's weight. */
-    private var leaving = false
+    /** On its way off: the readings in between are nobody's weight. */
+    private var leaving = onIt >= 3
+    /** The last value that was saved, and what the scale said then. */
+    private var saved: Double? = null
+    private var savedAt = 0.0
+    private var rising = 0
+    /** How often a weight was saved: a second one is news again. */
+    var times = 0
+        private set
 
     fun on(gross: Double, still: Boolean): Event? {
         val before = last ?: 0.0
         last = gross
         stillRun = if (still) stillRun + 1 else 0
-        if (stage == Stage.OK && (gross < before - 20 || gross < 3)) {
-            stage = Stage.WAITING
-            leaving = true
-            lifted = true
-            return Event.LIFTED
+        if (stage == Stage.OK) {
+            if (gross < savedAt - 20 || gross < 3) {
+                stage = Stage.WAITING
+                leaving = true
+                lifted = true
+                return Event.LIFTED
+            }
+            // Milk still being poured is followed; a hand on the glass is gone sooner.
+            rising = if (task is WeighTask.Fill && gross > savedAt + 1.5) rising + 1 else 0
+            if (stillRun < AGAIN && rising < 3) return null
         }
         if (leaving) {
-            if (gross >= 3 && stillRun < 2) return null
+            if (gross >= 3 && stillRun < AGAIN) return null
             leaving = false
         }
         if (task is WeighTask.Fill) return fill(task, gross, before)
@@ -118,6 +138,7 @@ class Weigher(val task: WeighTask) {
         if (gross < 3) {
             stage = Stage.WAITING
             unknown = false
+            net = saved ?: 0.0
             return null
         }
         val max = when (task) {
@@ -139,7 +160,7 @@ class Weigher(val task: WeighTask) {
             return null
         }
         unknown = false
-        val event = settle(value.coerceAtLeast(0.0), value >= min, .4)
+        val event = settle(gross, value.coerceAtLeast(0.0), value >= min, .4)
         if (event == Event.SETTLED) {
             val o = odd
             val e = from
@@ -169,8 +190,11 @@ class Weigher(val task: WeighTask) {
         slowRise = if (gross > before + .3 && gross - before < 15 && (slowRise > 0 || before in -1.0..1.0)) slowRise + 1 else 0
         if (b != null && gross < b - 20) {
             lifted = true
+            net = saved ?: 0.0
+            // It was done, and a little more was being poured.
+            val done = saved != null && stage == Stage.LIVE
             stage = Stage.WAITING
-            return null
+            return if (done) Event.LIFTED else null
         }
         if (lifted) {
             if (slowRise >= 4) base = 0.0
@@ -183,20 +207,25 @@ class Weigher(val task: WeighTask) {
         } else if (b != null && gross > b + roof(t) && stillRun >= 2) base = gross
         val value = (gross - (base ?: gross)).coerceAtLeast(0.0)
         if (value > roof(t)) return null
-        return settle(value, value >= t.targetG * .93, 1.5)
+        return settle(gross, value, value >= t.targetG * .93, 1.5)
     }
 
     private fun roof(t: WeighTask.Fill) = t.targetG * 1.6 + 10
 
-    private fun settle(value: Double, enough: Boolean, slack: Double): Event? {
+    private fun settle(gross: Double, value: Double, enough: Boolean, slack: Double): Event? {
         if (stage == Stage.OK) {
             if (abs(value - net) <= slack) return null
-            stage = Stage.LIVE
-            stillRun = minOf(stillRun, 1)
-        } else stage = Stage.LIVE
+            // Less than a dose left: what was saved stands until it is lifted.
+            if (!enough && task !is WeighTask.Fill) return null
+        }
+        stage = Stage.LIVE
         net = value
         if (!enough || stillRun < 2) return null
         stage = Stage.OK
+        saved = value
+        savedAt = gross
+        rising = 0
+        times++
         return Event.SETTLED
     }
 }
@@ -252,6 +281,13 @@ class CupMeter {
         last = gross
         stillRun = if (still) stillRun + 1 else 0
         if (!started || !under || gone) return null
+        // Weighed: a hand taking the cup away passes by every weight, so only one that stands still changes the number.
+        if (settled && !running) {
+            if (gross < base + net - 15) { gone = true; flow = 0.0; return null }
+            if (stillRun < Weigher.AGAIN || abs(gross - base - net) <= .4) return null
+            net = (gross - base).coerceAtLeast(0.0)
+            return Event.SETTLED
+        }
         // Lifted: the last number stays.
         if (gross < base + net - 15) { gone = true; flow = 0.0; return null }
         net = (gross - base).coerceAtLeast(0.0)
@@ -265,8 +301,7 @@ class CupMeter {
             if (!dripped && dripRun >= 2) { dripped = true; return Event.FIRST_DRIP }
             return null
         }
-        if (net < 3 || stillRun < 3) { if (stillRun == 0) settled = false; return null }
-        if (settled) return null
+        if (net < 3 || stillRun < 3) return null
         settled = true
         return Event.SETTLED
     }
