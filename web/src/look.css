@@ -211,9 +211,11 @@ html.steelpage { --ink: #15191c; --soft: #2f363b; --mute: #4b5359; --acc: #7a420
 .brewscene { position: absolute; inset: 0; } .brewscene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 /* the seconds roll, the tenths run, the number warms up inside the window */
-.roll { display: inline-flex; height: .95em; overflow: hidden; vertical-align: bottom; } .roll-d { display: block; height: 1em; width: .62em; overflow: hidden; text-align: center; }
-.roll-d b { display: block; font: inherit; transition: transform .42s cubic-bezier(.3,1.35,.5,1); } .roll-d i { display: block; height: 1em; line-height: 1; font-style: normal; }
-.sh-n small i { font-style: normal; display: inline-block; min-width: 1.05em; } .roll .sr { position: absolute; }
+.roll-d { position: relative; display: inline-block; width: .62em; text-align: center; } .roll-d i { display: block; font-style: normal; }
+.roll-d .in { animation: rollin .26s var(--out); } .roll-d .out { position: absolute; inset: 0; opacity: 0; animation: rollout .26s var(--out); } .roll-d.still i { animation: none; }
+@keyframes rollin { from { transform: translateY(.3em); opacity: 0; } } @keyframes rollout { from { opacity: 1; } 60% { opacity: 0; } to { transform: translateY(-.3em); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .roll-d i { animation: none !important; } }
+.sh-n small i { font-style: normal; display: inline-block; min-width: 1.05em; } .sh-note b { display: block; height: 1.5em; line-height: 1.5; font-weight: 600; color: var(--g-soft); }
 .shot2 .sh-n { transition: color .5s; } .shot2.inside .sh-n { color: var(--amber); }
 .painted { position: absolute; inset: 0; width: 100%; height: 100%; }
 @container (min-width: 640px) and (orientation: landscape) { .painted { left: auto; width: 62%; mask-image: linear-gradient(90deg, transparent 12%, #000 46%); }  }

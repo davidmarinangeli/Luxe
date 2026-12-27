@@ -2,9 +2,6 @@ package com.luxe.companion.ui.screens
 
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.runtime.key
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.animateColorAsState
 import com.luxe.companion.ui.components.StepsAt
 import com.luxe.companion.ui.components.StepLine
@@ -25,6 +22,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -573,16 +574,16 @@ private fun ShotWords(vm: LuxeViewModel, base: Drink, main: Double?, done: Boole
         main <= hi -> good
         else -> R.string.sh_long
     }
-    val v = main ?: vm.elapsedS
+    // One count from Start to Stop. The extraction, which the window is about, has its own line: it never sends the count back to zero.
+    val v = vm.elapsedS
     Txt(stringResource(word), size = 18.sp, weight = FontWeight.SemiBold, color = tone.amber, maxLines = 1, shadow = tone.shade)
     val inside = !done && timed && main != null && main in lo..hi
     val ink by animateColorAsState(if (inside) tone.amber else tone.ink, tween(500), label = "inside")
-    Row(verticalAlignment = Alignment.Bottom) {
-        val big = if (done) 84.sp else if (LocalPortrait.current) 120.sp else 136.sp
-        if (done) H(sec(v), big, Modifier.alignByBaseline(), color = ink, tabular = true, letterSpacing = (-.05).em, maxLines = 1, shadow = tone.shade)
-        else Rolling(floor(v).toInt(), big, ink, Modifier.alignByBaseline())
-        H(if (done) "s" else ".${floor(v * 10).toInt() % 10} s", if (done) 24.sp else 34.sp, Modifier.alignByBaseline().padding(start = 4.dp), color = tone.mute, tabular = true, maxLines = 1)
-    }
+    val big = if (done) 84.sp else if (LocalPortrait.current) 120.sp else 136.sp
+    if (done) Row {
+        H(sec(v), big, Modifier.alignByBaseline(), color = ink, tabular = true, letterSpacing = (-.05).em, maxLines = 1, shadow = tone.shade)
+        H("s", 24.sp, Modifier.alignByBaseline().padding(start = 4.dp), color = tone.mute, maxLines = 1)
+    } else ShotCount(v, big, ink)
     if (timed) {
         val half = { s: Double -> num(Math.round(s * 2) / 2.0) }
         Txt(
@@ -590,6 +591,10 @@ private fun ShotWords(vm: LuxeViewModel, base: Drink, main: Double?, done: Boole
             else if (vm.usualYieldG != null) stringResource(R.string.timer_window_expected, num(vm.usualYieldG!!), half(lo), half(hi))
             else stringResource(R.string.timer_window_mine, half(lo), half(hi)),
             size = 14.sp, lineHeight = 17.sp, color = tone.mute,
+        )
+        Txt(
+            main?.let { stringResource(R.string.coach_tile_time) + " " + (if (done) sec(it) else floor(it).toInt().toString()) + " s" }.orEmpty(),
+            size = 14.sp, lineHeight = 17.sp, weight = FontWeight.SemiBold, color = tone.soft, maxLines = 1,
         )
     }
     if (done && !guest) Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -599,27 +604,37 @@ private fun ShotWords(vm: LuxeViewModel, base: Drink, main: Double?, done: Boole
     }
 }
 
-/** Seconds that count up like a counter's wheels: the figure that changes rolls up, the others stand still. */
+/** The running shot: whole seconds that roll, tenths beside them. */
 @Composable
-private fun Rolling(n: Int, size: TextUnit, ink: Color, modifier: Modifier) = Row(modifier) {
-    val calm = rememberCalm() || com.luxe.companion.ui.components.ClipView.ON_JVM
-    val figures = n.toString()
-    figures.forEachIndexed { k, c ->
-        key(figures.length - k) {
-            AnimatedContent(
-                c,
-                transitionSpec = {
-                    if (calm) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-                    else (slideInVertically(tween(420, easing = Roll)) { it * 3 / 5 } + fadeIn(tween(200))) togetherWith (slideOutVertically(tween(420, easing = Roll)) { -it * 3 / 5 } + fadeOut(tween(160)))
-                },
-                modifier = Modifier.alignByBaseline(), label = "second",
-            ) { H(it.toString(), size, color = ink, tabular = true, letterSpacing = (-.05).em, maxLines = 1, shadow = Tone.now.shade) }
-        }
-    }
+internal fun ShotCount(v: Double, big: TextUnit, ink: Color, calm: Boolean = rememberCalm() || com.luxe.companion.ui.components.ClipView.ON_JVM) = Row(verticalAlignment = Alignment.Bottom) {
+    Rolling(floor(v).toInt(), big, ink, Modifier.alignByBaseline(), calm)
+    H("${sec(floor(v * 10).toInt() % 10 / 10.0).drop(1)} s", 34.sp, Modifier.alignByBaseline().padding(start = 4.dp), color = Tone.now.mute, tabular = true, maxLines = 1)
 }
 
-/** A wheel that clicks in: a touch too far, then back. */
-private val Roll = CubicBezierEasing(.3f, 1.35f, .5f, 1f)
+/** Seconds that count up like a counter's wheels: the figure that changes rolls up, the others stand still. */
+@Composable
+internal fun Rolling(n: Int, size: TextUnit, ink: Color, modifier: Modifier, calm: Boolean = rememberCalm() || com.luxe.companion.ui.components.ClipView.ON_JVM) = Row(modifier) {
+    val figures = n.toString()
+    figures.forEachIndexed { k, c -> key(figures.length - k) { Wheel(c, size, ink, calm || n == 0, Modifier.alignByBaseline()) } }
+}
+
+/** One figure of the count. Only the drawing moves: the figure's own place never does, so what stands beside it stays still. */
+@Composable
+private fun Wheel(c: Char, size: TextUnit, ink: Color, calm: Boolean, modifier: Modifier) {
+    val seen = remember { charArrayOf(' ', ' ') }
+    if (seen[1] != c) { seen[0] = seen[1]; seen[1] = c }
+    val old = seen[0]
+    val turn = remember(c) { Animatable(if (calm) 1f else .3f) }
+    LaunchedEffect(c) { turn.animateTo(1f, tween(260, easing = Out)) }
+    Box(modifier) {
+        val figure = @Composable { x: Char, m: Modifier -> H(x.toString(), size, m, color = ink, tabular = true, letterSpacing = (-.05).em, maxLines = 1, shadow = Tone.now.shade) }
+        // Drawn lower or higher rather than moved with the layer: a moved layer takes the baseline, and all beside it, along.
+        fun Modifier.at(shift: () -> Float, see: () -> Float) = graphicsLayer { alpha = see(); compositingStrategy = CompositingStrategy.ModulateAlpha }
+            .drawWithContent { translate(top = shift() * this.size.height) { this@drawWithContent.drawContent() } }
+        if (old != ' ' && turn.value < 1f) figure(old, Modifier.clearAndSetSemantics {}.at({ -.3f * turn.value }) { (1f - turn.value * 1.6f).coerceAtLeast(0f) })
+        figure(c, Modifier.at({ .3f * (1f - turn.value) }) { turn.value })
+    }
+}
 
 /* ---------- The control that belongs to the open step ---------- */
 
@@ -756,8 +771,8 @@ private fun WeighBox(vm: LuxeViewModel, setup: BrewSetup?, live: Boolean, weighi
 /** The last step: how it tasted. One tap opens the coach on its verdict for this shot. */
 @Composable
 private fun TasteStep(vm: LuxeViewModel, d: Drink, onBack: () -> Unit, onLater: () -> Unit, onTaste: (Taste) -> Unit) {
-    val main = shotMain(vm, vm.setup?.drink) ?: vm.elapsedS
-    val fact = listOfNotNull("${sec(main)} s", if (vm.yieldTouched || vm.yieldWeighed) stringResource(R.string.value_g, num(vm.yieldMl)) else null).joinToString(", ")
+    val main = shotMain(vm, vm.setup?.drink)
+    val fact = listOfNotNull(main?.let { "${stringResource(R.string.coach_tile_time)} ${sec(it)} s" } ?: "${sec(vm.elapsedS)} s", if (vm.yieldTouched || vm.yieldWeighed) stringResource(R.string.value_g, num(vm.yieldMl)) else null).joinToString(", ")
     TasteAsk(d, fact, null, onTaste) {
         Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             RoundLeave(onBack, label = stringResource(R.string.brew_back))

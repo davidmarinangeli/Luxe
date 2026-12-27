@@ -9,7 +9,7 @@ import { guideBase, guideSteps, type Art, type GStep } from '../guidesteps';
 import { addMade, get, mineKey, num0, recKey, set, shots, tempKey, updateShot, useSetting, useStore } from '../store';
 import { TEMPS, read, target, type Shot } from '../coach';
 import { useShot, type LiveShot } from '../shot';
-import { EarRow, Icon, LcdDigits, LinkAction, RoundButton, StepLine, useDock } from '../ui';
+import { EarRow, Icon, LcdDigits, RoundButton, StepLine, useDock } from '../ui';
 import { ClipOverlay, GuidePhoto, brewClip, brewSpot } from '../guide';
 import { chime } from '../sound';
 import { geminiKey } from '../puck';
@@ -247,18 +247,19 @@ function PumpEar({ live }: { live: LiveShot }) {
 function ShotPanel({ live, d, guest, go }: { live: LiveShot; d: Drink; guest: boolean; go: Go }) {
   const { moment, main, total, band, own, shot } = live;
   const done = moment === 'done';
-  const v = main ?? total;
+  // One count from Start to Stop. The extraction, which the window is about, has its own line: it never sends the count back to zero.
+  const v = total;
   const word: Record<string, string> = { water: 'timer_water', push: 'sh_push', soak: 'sh_soak', build: 'sh_build', pour: 'sh_pour', in: own ? 'sh_in' : 'sh_in_ref', long: 'sh_long' };
   const verdict = main == null || !band ? 'sh_done' : main < band[0] ? 'sh_was_short' : main > band[1] ? 'sh_was_long' : own ? 'sh_in' : 'sh_in_ref';
   return (
     <section class={`shot2 ${done ? 'done' : ''} ${moment === 'in' ? 'inside' : ''}`} aria-live="polite">
       <p class="sh-word">{t(done ? verdict : word[moment] ?? 'sh_pour')}</p>
-      <div class="sh-n h">{done ? s1(v) : <Rolling n={Math.floor(v)} />}<small>{done ? 's' : <><i key={Math.floor(v * 10) % 10}>.{Math.floor(v * 10) % 10}</i> s</>}</small></div>
-      {live.windowLine ? <p class="sh-note">{live.windowLine}</p> : null}
+      <div class="sh-n h">{done ? s1(v) : <Rolling n={Math.floor(v)} />}<small>{done ? 's' : <><i>{s1((Math.floor(v * 10) % 10) / 10).slice(1)}</i> s</>}</small></div>
+      {live.windowLine ? <p class="sh-note">{live.windowLine}<b>{main == null ? '' : `${t('coach_tile_time')} ${done ? s1(main) : Math.floor(main)} s`}</b></p> : null}
       {done && !guest ? (
         <div class="sh-links">
-          {geminiKey() ? <button class="g2-pill" onClick={() => go({ name: 'puck', shot: shot!.id })}><Icon name="Camera" size={18} /><span>{t('check_puck')}</span></button>
-            : <LinkAction label={t('web_pk_needs_key_short')} onClick={() => go({ name: 'setup', at: 'ai' })} />}
+          {/* Without a Gemini key its page says so, and takes one. */}
+          <button class="g2-pill" onClick={() => go({ name: 'puck', shot: shot!.id })}><Icon name="Camera" size={18} /><span>{t('check_puck')}</span></button>
           <button class="g2-pill" onClick={live.reset}><Icon name="Refresh" size={17} /><span>{t('timer_new')}</span></button>
         </div>
       ) : null}
@@ -269,12 +270,20 @@ function ShotPanel({ live, d, guest, go }: { live: LiveShot; d: Drink; guest: bo
 
 /** Seconds that count up like a counter's wheels: the figure that changes rolls up, the others stand still. */
 function Rolling({ n }: { n: number }) {
-  return <span class="roll">{String(n).split('').map((c, k, a) => <span class="roll-d" key={a.length - k}><b style={{ transform: `translateY(${-10 * Number(c)}%)` }}>{'0123456789'.split('').map((x) => <i>{x}</i>)}</b></span>)}<span class="sr">{n}</span></span>;
+  return (
+    <span class="roll">
+      {String(n).split('').map((c, k, a) => {
+        const old = k === a.length - 1 ? (n > 0 ? String((n - 1) % 10) : '') : Number(c) > 1 ? String(Number(c) - 1) : '';
+        return <span class={`roll-d ${n ? '' : 'still'}`} key={a.length - k}><i class="in" key={c}>{c}</i><i class="out" key={`-${c}`} aria-hidden="true">{old}</i></span>;
+      })}
+    </span>
+  );
 }
 
 /** The last step: how it tasted. One tap opens the coach on its verdict for this shot. */
 function Taste({ d, shot, go, onBack }: { d: Drink; shot: Shot; go: Go; onBack: () => void }) {
-  const fact = [`${s1(read(shot, shots()).mainS ?? shot.seconds)} s`, shot.yieldMl != null ? t('value_g', num(shot.yieldMl)) : null].filter(Boolean).join(', ');
+  const main = read(shot, shots()).mainS;
+  const fact = [main == null ? `${s1(shot.seconds)} s` : `${t('coach_tile_time')} ${s1(main)} s`, shot.yieldMl != null ? t('value_g', num(shot.yieldMl)) : null].filter(Boolean).join(', ');
   return (
     <TasteAsk d={d} fact={fact} onTaste={(k) => { updateShot(shot.id, { taste: k }); go({ name: 'coach', shot: shot.id }, true); }}>
       <div class="g2-foot in"><button class="g2-back" aria-label={t('brew_back')} onClick={onBack}><Icon name="Back" size={20} /></button><button class="g2-skip" onClick={() => go({ name: 'home' }, true)}>{t('sh_later')}</button></div>
