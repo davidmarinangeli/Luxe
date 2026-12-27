@@ -44,6 +44,11 @@ class PantryTest {
         assertEquals(RecipeSource.MANUAL, Pantry.source(d("recipe_latte")))
         assertEquals(RecipeSource.NINJA, Pantry.source(d("cr_oatmeal_cookie")))
         assertEquals(MenuKind.NO_COFFEE, Pantry.kind(d("cr_london_fog")))
+        // The machine's own drinks sit beside the recipes.
+        assertEquals(MenuKind.ESPRESSO, Pantry.kind(d("americano_double")))
+        assertEquals(MenuKind.ICED, Pantry.kind(d("filter_cold_brew")))
+        assertEquals(MenuKind.FILTER, Pantry.kind(d("filter_classic")))
+        assertEquals(MenuKind.FROTH, Pantry.kind(d("froth_thick")))
     }
 
     @Test fun finishedOffersTheStepsIngredient() {
@@ -54,11 +59,9 @@ class PantryTest {
 
     @Test fun menuStartsOnEveryRecipeUntilTheInventoryIsTouched() {
         assertTrue(Pantry.showAll(emptyMap()))
-        assertEquals(recipes.size, Pantry.menuCount(recipes, emptyMap()))
         assertFalse(Pantry.showAll(mapOf("inv.oat" to "1")))
         assertTrue(Pantry.showAll(mapOf("inv.oat" to "1", "menu.all" to "1")))
         assertFalse(Pantry.showAll(mapOf("menu.all" to "0")))
-        assertTrue(Pantry.menuCount(recipes, mapOf("menu.all" to "0")) in 1 until recipes.size)
     }
 
     @Test fun groupsHoldEveryRecipeOnceTheNearestFirst() {

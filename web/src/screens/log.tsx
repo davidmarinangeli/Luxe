@@ -40,7 +40,7 @@ export function Log({ p, go, top }: { p: Profile; go: Go; top?: preact.Component
             return (
               <button class="glass log-row" style={{ animationDelay: `${i * 30}ms` }} onClick={() => go({ name: 'coach', shot: s.id })}>
                 <span class="row-top">
-                  {d ? <DrinkGlass spec={glassOf(d)} scale={0.7} pour={false} steam={false} /> : null}
+                  {d ? <DrinkGlass spec={glassOf(d)} scale={0.6} /> : null}
                   <span class="row-name"><span class="h">{shotName(s)}</span><span class="caption">{hm(s.atMillis)}</span></span>
                   {s.taste ? <TasteChip taste={s.taste} /> : <span class="rate"><i />{t('log_to_rate')}</span>}
                 </span>

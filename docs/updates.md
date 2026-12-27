@@ -6,6 +6,7 @@ the machine for a new build.
 - **GitHub** (`.github/workflows/release.yml`): "Run workflow" in the Actions tab (or pushing a `v…`
   tag) builds the release APK, signed with the same debug key as the Mac, and publishes it as
   release `build-<N>` with the asset `luxe-<N>.apk`. N is the version code: the number of commits.
+  People read `0.2.0` instead (N 114; one more per commit). Notes for a version go in `docs/releases/0.2.0.md`.
 - **Phone** (`update/Updater.kt`): checks every 4 hours while the app is on screen, and on
   **Cura → Cerca aggiornamenti**. A newer build is downloaded straight away and installed silently
   (the app is device owner) the next time the shelf clock is showing and no shot is running; or

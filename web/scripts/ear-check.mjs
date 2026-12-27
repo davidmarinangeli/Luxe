@@ -55,6 +55,24 @@ await page.goto(url + '#' + encodeURIComponent(JSON.stringify({ name: 'guide', i
 const at = (s) => page.waitForTimeout(Math.max(0, s * 1000 - (Date.now() - t0)));
 let fail = 0;
 const check = (what, ok, got) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}: ${got}`); if (!ok) fail++; };
+/** Reads the count ten times a second and keeps every time it went back. */
+const watch = (p) => p.evaluate(() => {
+  window.back = []; let was = 0;
+  setInterval(() => {
+    const n = document.querySelector('.sh-n'); if (!n?.querySelector('.roll')) return;
+    const v = Number([...n.querySelectorAll('.roll .in')].map((x) => x.textContent).join('') + n.querySelector('small i').textContent);
+    if (v < was) window.back.push([was, v]);
+    window.peak = was = v;
+  }, 50);
+});
+await watch(page);
+// Beside it, a shot timed by hand past the ten seconds of the machine's soak.
+const quiet = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB' });
+await quiet.addInitScript(() => { Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': 'en', 'probe.audio': 'off' }).forEach(([k, v]) => localStorage.setItem(k, v)); });
+const hand = await quiet.newPage();
+await hand.goto(url + '#' + encodeURIComponent(JSON.stringify({ name: 'guide', id: 'espresso_single', step: 5 })));
+await watch(hand);
+await hand.locator('.g2-foot .steel-btn').click();
 await at(1.5);
 check('listening before the pump', await page.getByText('Listening for the pump').isVisible(), 'ear row shown');
 await page.screenshot({ path: `${out}/dock_timer_listening_dark.png` });
@@ -64,7 +82,14 @@ await page.screenshot({ path: `${out}/dock_timer_pre_dark.png` });
 await at(22);
 check('main run', await page.locator('.sh-word').innerText().then((s) => /Pressure building|Pouring|usual range/.test(s)), await page.locator('.sh-word').innerText());
 await page.screenshot({ path: `${out}/dock_timer_main_dark.png` });
+const count = async (p) => p.evaluate(() => ({ back: window.back, peak: window.peak }));
+const byHand = await count(hand);
+check('timed by hand: past 10 s and never back', byHand.peak > 12 && !byHand.back.length, JSON.stringify(byHand));
+check('timed by hand: the extraction has its own line', /Extraction \d+ s/.test(await hand.locator('.sh-note').innerText()), (await hand.locator('.sh-note').innerText()).replace(/\n/g, ' '));
+await quiet.close();
 await at(36);
+const heard = await count(page);
+check('heard: past 20 s and never back', heard.peak > 20 && !heard.back.length, JSON.stringify(heard));
 const shot = await page.evaluate(() => JSON.parse(localStorage.getItem('shots') ?? '[]').at(-1));
 check('stopped by the pump', await page.getByRole('button', { name: 'Next: Taste' }).isEnabled(), 'taste button on');
 check('total ≈ 28.3 s', shot && Math.abs(shot.seconds - 28.3) < 0.6, shot?.seconds);

@@ -1,22 +1,27 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.Pick
+import com.luxe.companion.ui.components.LocalPortrait
+import com.luxe.companion.ui.components.LocalMenuPad
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
@@ -61,7 +66,6 @@ import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.Lab
-import com.luxe.companion.ui.components.LuxeIcon
 import com.luxe.companion.ui.components.Pill
 import com.luxe.companion.ui.components.QrCode
 import com.luxe.companion.ui.components.Segmented
@@ -78,53 +82,56 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** The tabs, by the number a link to one of them uses; they stand in the order people need them ([SHOWN]). */
+object SettingsTab {
+    const val MACHINE = 0; const val APP = 1; const val AI = 2; const val GUEST = 3; const val PHONES = 4
+    val SHOWN = listOf(APP, PHONES, GUEST, AI, MACHINE)
+}
+
 /**
- * Dedicated Settings screen: Machine & region, App & audio sensing, AI (Gemini) & Dock/Kiosk mode.
+ * Settings, what people change most first (owner, 2026-12-26): the app itself, then phones and guests, then what is set
+ * once (Gemini and the dock, the machine). The same order inside each tab.
  */
 @Composable
-fun SettingsScreen(vm: LuxeViewModel, onBack: () -> Unit, onRerunOnboarding: () -> Unit, onSupport: () -> Unit = {}, startTab: Int = 0) {
-    val c = LocalLuxe.current
+fun SettingsScreen(vm: LuxeViewModel, onRerunOnboarding: () -> Unit, onSupport: () -> Unit = {}, startTab: Int = SettingsTab.APP) {
     val settings by vm.settings.collectAsState()
     var tab by rememberSaveable { mutableIntStateOf(startTab) }
 
+    val tabs = rememberScrollState()
     // A page of its own over the tabs.
     var scaleGuide by rememberSaveable { mutableStateOf(false) }
     if (scaleGuide) return ScaleGuide(vm) { scaleGuide = false }
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         /* ----- header with tabs ----- */
+        if (LocalPortrait.current) H(stringResource(R.string.set_title), 28.sp, maxLines = 1)
         Row(
             Modifier.fillMaxWidth().height(44.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(
-                Modifier.press(onClick = onBack).height(40.dp).padding(end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                LuxeIcon(Icons.Back, 18.dp, c.acc)
-                H(stringResource(R.string.set_title), 24.sp, maxLines = 1)
-            }
-            Spacer(Modifier.width(2.dp))
+            if (!LocalPortrait.current) H(stringResource(R.string.set_title), 24.sp, maxLines = 1)
             // Five tabs: words only, and they scroll where a language runs longer.
             Row(
-                Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                Modifier.weight(1f).horizontalScroll(tabs),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                (listOf(R.string.set_tab_machine, R.string.set_tab_app, R.string.set_tab_ai, R.string.set_tab_guest) +
-                    (if (vm.link.available || startTab == 4) listOf(R.string.set_tab_phones) else emptyList()))
-                    .forEachIndexed { i, res -> Pill(stringResource(res), on = tab == i) { tab = i } }
+                val names = listOf(R.string.set_tab_machine, R.string.set_tab_app, R.string.set_tab_ai, R.string.set_tab_guest, R.string.set_tab_phones)
+                SettingsTab.SHOWN.filter { it != SettingsTab.PHONES || vm.link.available || startTab == it }.forEach { i ->
+                    val into = remember { BringIntoViewRequester() }
+                    if (tab == i) LaunchedEffect(Unit) { into.bringIntoView() }
+                    Pill(stringResource(names[i]), on = tab == i, modifier = Modifier.bringIntoViewRequester(into)) { tab = i }
+                }
             }
         }
 
         /* ----- tab content ----- */
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
-                0 -> MachineTab(vm, settings)
-                1 -> AppAudioTab(vm, settings, onSupport) { scaleGuide = true }
-                2 -> AiDockTab(vm, settings, onRerunOnboarding)
-                3 -> GuestTab(vm, settings)
+                SettingsTab.MACHINE -> MachineTab(vm, settings)
+                SettingsTab.APP -> AppAudioTab(vm, settings, onSupport) { scaleGuide = true }
+                SettingsTab.AI -> AiDockTab(vm, settings, onRerunOnboarding)
+                SettingsTab.GUEST -> GuestTab(vm, settings)
                 else -> PhonesTab(vm)
             }
         }
@@ -151,6 +158,7 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
         onDispose { if (receivingClips) vm.stopPuckServer() }
     }
 
+    val portrait = LocalPortrait.current
     var showScaleNote by remember { mutableStateOf(false) }
     val familyMini = profile.isMini
     val familyModels = remember(familyMini) { MachineModel.entries.filter { it.isMini == familyMini } }
@@ -168,7 +176,7 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Lab(stringResource(R.string.set_machine_model))
+            if (!portrait) Lab(stringResource(R.string.set_machine_model))
             Segmented(
                 listOf(stringResource(R.string.onb_family_full), stringResource(R.string.onb_family_mini)),
                 if (familyMini) 1 else 0,
@@ -179,35 +187,23 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
                 if (wantMini != familyMini) pickModel(if (wantMini) MachineModel.ES351 else MachineModel.ES601)
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Three side by side, or one under the other with the words beside the code.
+        Lineup { box ->
             familyModels.forEach { m ->
                 val on = m == profile.model
                 val shape = RoundedCornerShape(18.dp)
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .height(114.dp)
-                        .glass(shape)
-                        .then(if (on) Modifier.border(2.dp, c.acc, shape) else Modifier)
-                        .press { pickModel(m) }
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Lab(m.code, color = if (on) c.acc else c.mute)
-                        if (on) {
-                            Box(Modifier.size(20.dp).clip(CircleShape).background(c.fill), contentAlignment = Alignment.Center) {
-                                LuxeIcon(Icons.Check, 12.dp, c.onFill)
-                            }
-                        }
+                Pick(on, shape, box.height(if (portrait) 112.dp else 128.dp).press { pickModel(m) }) {
+                    val c = LocalLuxe.current
+                    Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                        Lab(m.code, color = c.mute)
+                        H(stringResource(m.shortRes), 18.sp, color = c.ink, maxLines = 1)
+                        Txt(stringResource(m.summaryRes), size = 12.sp, color = c.soft, lineHeight = 16.sp, maxLines = 3)
                     }
-                    H(stringResource(m.shortRes), 18.sp, color = if (on) c.acc else c.ink, maxLines = 1)
-                    Txt(stringResource(m.summaryRes), size = 12.sp, color = c.soft, lineHeight = 16.sp, maxLines = 2)
                 }
             }
         }
         if (showScaleNote) {
-            com.luxe.companion.ui.components.NoteCard(stringResource(R.string.set_grind_scale_note), inline = true, size = 13.sp)
+            com.luxe.companion.ui.components.NoteCard(stringResource(R.string.set_grind_scale_note), inline = true, size = 14.sp)
         }
 
         SettingRow(stringResource(R.string.set_machine_region)) {
@@ -248,8 +244,8 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Txt(stringResource(R.string.set_photos), size = 15.sp, weight = FontWeight.SemiBold)
-                    Txt(stringResource(R.string.set_photos_sub), size = 13.sp, color = c.mute)
+                    Txt(stringResource(R.string.set_photos), size = 16.sp, weight = FontWeight.SemiBold)
+                    Txt(stringResource(R.string.set_photos_sub), size = 14.sp, color = c.mute)
                     PhotoProgress(vm)
                 }
                 if (!photoSt.complete && !photoSt.running) {
@@ -265,16 +261,16 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Txt(stringResource(R.string.set_clips_title), size = 15.sp, weight = FontWeight.SemiBold)
+                    Txt(stringResource(R.string.set_clips_title), size = 16.sp, weight = FontWeight.SemiBold)
                     Txt(
                         if (clipCount > 0) stringResource(R.string.set_clips_count, clipCount, profile.code)
                         else stringResource(R.string.set_clips_none),
-                        size = 13.sp,
+                        size = 14.sp,
                         color = if (clipCount > 0) c.acc else c.mute,
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (clipCount > 0) {
+                    if (clipCount > 0 && !portrait) {
                         Ghost(stringResource(R.string.set_clips_clear), height = 38.dp, icon = Icons.Trash) {
                             ClipAssets.clearLocal(ctx, profile.model)
                         }
@@ -304,15 +300,16 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
                             )
                         }
                     } else {
-                        Txt(stringResource(R.string.set_ai_qr_nowifi), size = 13.sp, color = c.mute)
+                        Txt(stringResource(R.string.set_ai_qr_nowifi), size = 14.sp, color = c.mute)
                     }
                 }
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(LocalMenuPad.current))
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: () -> Unit, onScale: () -> Unit) {
     val c = LocalLuxe.current
@@ -322,78 +319,80 @@ private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: ()
         Modifier.fillMaxSize().fadeBottom(.92f).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        // An update that waits for the owner comes before everything; otherwise it is the last line but the test tools.
+        val news = updateNews(s)
+        if (news) UpdateRow(s)
+        val themes = listOf("auto", "light", "dark")
+        Two(
+            {
+                SettingRow(stringResource(R.string.set_theme)) {
+                    Segmented(
+                        listOf(stringResource(R.string.set_units_auto), stringResource(R.string.set_theme_light), stringResource(R.string.set_theme_dark)),
+                        themes.indexOf(s[AppPrefs.THEME]).coerceAtLeast(0), if (LocalPortrait.current) Modifier.fillMaxWidth() else Modifier.width(240.dp), fill = true,
+                    ) { vm.put(AppPrefs.THEME, themes[it]) }
+                }
+            },
+            { ToggleRow(stringResource(R.string.set_sounds), AppPrefs.soundsOn(s)) { vm.setSounds(it) } },
+        )
+
+        /* ----- what Luxe listens to ----- */
+        if (!micGranted) SettingRow(stringResource(R.string.set_mic_perm)) {
+            Ghost(stringResource(R.string.set_mic_off), height = 44.dp, icon = Icons.Mic, onClick = requestMic)
+        }
+        Two(
+            { ToggleRow(stringResource(R.string.set_audio_pump), AppPrefs.audioPumpOn(s)) { vm.put(AppPrefs.AUDIO_PUMP, if (it) "on" else "off") } },
+            { ToggleRow(stringResource(R.string.set_audio_grind), AppPrefs.audioGrindOn(s)) { vm.put(AppPrefs.AUDIO_GRIND, if (it) "on" else "off") } },
+        )
+        Two(
+            { ToggleRow(stringResource(R.string.set_audio_beep), AppPrefs.audioBeepOn(s)) { vm.put(AppPrefs.AUDIO_BEEP, if (it) "on" else "off") } },
+            { ScaleSetting(vm, s, onScale) },
+        )
+
         val langCodes = listOf("system", "en", "it", "de", "cs", "es", "pt", "fr")
-        val langIdx = langCodes.indexOf(s[AppPrefs.LANG]).let { if (it < 0) 0 else it }
+        val langIdx = langCodes.indexOf(s[AppPrefs.LANG]).coerceAtLeast(0)
         SettingRow(stringResource(R.string.set_lang)) {
-            Segmented(
-                listOf(stringResource(R.string.set_lang_sys), "EN", "IT", "DE", "CS", "ES", "PT", "FR"),
-                langIdx,
-            ) { vm.put(AppPrefs.LANG, langCodes[it]) }
-        }
-
-        val light = s["theme"] == "light"
-        SettingRow(stringResource(R.string.set_theme)) {
-            Segmented(
-                listOf(stringResource(R.string.set_theme_dark), stringResource(R.string.set_theme_light)),
-                if (light) 1 else 0,
-                Modifier.width(220.dp),
-                fill = true,
-            ) { vm.put("theme", if (it == 1) "light" else "dark") }
-        }
-
-        val turned = s[AppPrefs.CTA_STYLE] == "turned"
-        SettingRow(stringResource(R.string.set_cta)) {
-            Segmented(
-                listOf(stringResource(R.string.set_cta_ring), stringResource(R.string.set_cta_turned)),
-                if (turned) 1 else 0,
-                Modifier.width(280.dp),
-                fill = true,
-            ) { vm.put(AppPrefs.CTA_STYLE, if (it == 1) "turned" else "ring") }
-        }
-
-        val clockIdx = when (s[AppPrefs.CLOCK]) { "12" -> 1; "24" -> 2; else -> 0 }
-        SettingRow(stringResource(R.string.set_clock)) {
-            Segmented(
-                listOf(stringResource(R.string.set_units_auto), stringResource(R.string.set_clock_12), stringResource(R.string.set_clock_24)),
-                clockIdx,
-                Modifier.width(260.dp),
-                fill = true,
-            ) { vm.put(AppPrefs.CLOCK, listOf("auto", "12", "24")[it]) }
-        }
-
-        val appCtx = LocalContext.current
-        SettingRow(stringResource(R.string.set_clock_system_hint)) {
-            Ghost(stringResource(R.string.set_clock_system), height = 38.dp, icon = Icons.Clock) {
-                runCatching {
-                    appCtx.startActivity(
-                        android.content.Intent(android.provider.Settings.ACTION_DATE_SETTINGS)
-                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
+            // Eight choices never fit one line of an upright phone: they wrap.
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                (listOf(stringResource(R.string.set_lang_sys)) + langCodes.drop(1).map { it.uppercase() }).forEachIndexed { i, name ->
+                    Pill(name, on = i == langIdx, pad = 14.dp) { vm.put(AppPrefs.LANG, langCodes[i]) }
                 }
             }
         }
 
-        ScaleSetting(vm, s, onScale)
-        ToggleRow(stringResource(R.string.set_sounds), AppPrefs.soundsOn(s)) { vm.setSounds(it) }
-
-        Lab(stringResource(R.string.set_audio_sec), Modifier.padding(top = 6.dp))
-
-        SettingRow(stringResource(R.string.set_mic_perm)) {
-            if (micGranted) {
-                Txt(stringResource(R.string.set_mic_ok), size = 15.sp, weight = FontWeight.Bold, color = c.acc)
-            } else {
-                Ghost(stringResource(R.string.set_mic_off), height = 38.dp, icon = Icons.Mic, onClick = requestMic)
-            }
+        val clockIdx = when (s[AppPrefs.CLOCK]) { "12" -> 1; "24" -> 2; else -> 0 }
+        val appCtx = LocalContext.current
+        Two(
+            {
+                SettingRow(stringResource(R.string.set_clock)) {
+                    Segmented(
+                        listOf(stringResource(R.string.set_units_auto), stringResource(R.string.set_clock_12), stringResource(R.string.set_clock_24)),
+                        clockIdx,
+                        if (LocalPortrait.current) Modifier.fillMaxWidth() else Modifier.width(190.dp),
+                        fill = true,
+                    ) { vm.put(AppPrefs.CLOCK, listOf("auto", "12", "24")[it]) }
+                }
+            },
+            {
+                SettingRow(stringResource(R.string.set_clock_system_hint)) {
+                    Ghost(stringResource(R.string.set_clock_system), height = 44.dp, icon = Icons.Clock) {
+                        runCatching {
+                            appCtx.startActivity(
+                                android.content.Intent(android.provider.Settings.ACTION_DATE_SETTINGS)
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    }
+                }
+            },
+        )
+        if (Support.enabled) SettingRow(stringResource(R.string.support_settings_hint)) {
+            Ghost(stringResource(R.string.support_cta), height = 44.dp, icon = Icons.Bean, onClick = onSupport)
         }
+        if (!news) UpdateRow(s)
 
-        ToggleRow(stringResource(R.string.set_audio_pump), AppPrefs.audioPumpOn(s)) {
-            vm.put(AppPrefs.AUDIO_PUMP, if (it) "on" else "off")
-        }
-        ToggleRow(stringResource(R.string.set_audio_grind), AppPrefs.audioGrindOn(s)) {
-            vm.put(AppPrefs.AUDIO_GRIND, if (it) "on" else "off")
-        }
-        ToggleRow(stringResource(R.string.set_audio_beep), AppPrefs.audioBeepOn(s)) {
-            vm.put(AppPrefs.AUDIO_BEEP, if (it) "on" else "off")
+        /* ----- test tools ----- */
+        if (com.luxe.companion.BuildConfig.APPLICATION_ID.endsWith(".test")) {
+            ToggleRow(stringResource(R.string.scale_set_demo), s[LuxeViewModel.SCALE_DEMO] == "on") { vm.put(LuxeViewModel.SCALE_DEMO, if (it) "on" else "off") }
         }
         ToggleRow(stringResource(R.string.set_audio_debug), AppPrefs.audioProbeSaveOn(s)) {
             vm.put(PumpProbe.SETTING, if (it) "on" else "off")
@@ -423,16 +422,11 @@ private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: ()
                 )
             }
         }
-        if (Support.enabled) {
-            Lab(stringResource(R.string.support_sec), Modifier.padding(top = 6.dp))
-            SettingRow(stringResource(R.string.support_settings_hint)) {
-                Ghost(stringResource(R.string.support_cta), height = 38.dp, icon = Icons.Bean, onClick = onSupport)
-            }
-        }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(LocalMenuPad.current))
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun AiDockTab(vm: LuxeViewModel, s: Map<String, String>, onRerunOnboarding: () -> Unit) {
     val c = LocalLuxe.current
@@ -466,19 +460,21 @@ private fun AiDockTab(vm: LuxeViewModel, s: Map<String, String>, onRerunOnboardi
             Modifier.fillMaxWidth().glass(18.dp).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Txt(stringResource(R.string.set_ai_key), size = 16.sp, weight = FontWeight.SemiBold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Txt(stringResource(R.string.set_ai_key), Modifier.weight(1f), size = 16.sp, weight = FontWeight.SemiBold)
                 Txt(
                     testStatus ?: stringResource(if (savedKey != null) R.string.set_ai_key_set else R.string.set_ai_key_unset),
-                    size = 13.sp,
+                    size = 14.sp,
                     color = if (testStatus == okText || (testStatus == null && savedKey != null)) c.acc else c.mute,
                 )
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Upright the field has a line of its own, the buttons follow under it.
+            androidx.compose.foundation.layout.FlowRow(
+                Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 val fieldShape = RoundedCornerShape(12.dp)
                 Box(
-                    Modifier
-                        .weight(1f)
+                    (if (LocalPortrait.current) Modifier.fillMaxWidth() else Modifier.weight(1f))
                         .height(42.dp)
                         .clip(fieldShape)
                         .background(c.chip)
@@ -529,11 +525,11 @@ private fun AiDockTab(vm: LuxeViewModel, s: Map<String, String>, onRerunOnboardi
                     if (qrUrl != null) {
                         QrCode(qrUrl!!, 112.dp)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Txt(stringResource(R.string.set_ai_qr_title), size = 15.sp, weight = FontWeight.Bold, color = c.acc)
-                            Txt(stringResource(R.string.set_ai_qr_body), size = 13.sp, color = c.soft, lineHeight = 18.sp)
+                            Txt(stringResource(R.string.set_ai_qr_title), size = 16.sp, weight = FontWeight.Bold, color = c.acc)
+                            Txt(stringResource(R.string.set_ai_qr_body), size = 14.sp, color = c.soft, lineHeight = 18.sp)
                         }
                     } else {
-                        Txt(stringResource(R.string.set_ai_qr_nowifi), size = 13.sp, color = c.mute)
+                        Txt(stringResource(R.string.set_ai_qr_nowifi), size = 14.sp, color = c.mute)
                     }
                 }
             }
@@ -577,7 +573,7 @@ private fun AiDockTab(vm: LuxeViewModel, s: Map<String, String>, onRerunOnboardi
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
             Ghost(stringResource(R.string.set_onb_rerun), height = 42.dp, icon = Icons.Refresh, onClick = onRerunOnboarding)
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(LocalMenuPad.current))
     }
 }
 
@@ -611,10 +607,10 @@ private fun GuestTab(vm: LuxeViewModel, s: Map<String, String>) {
 
         /* ----- the exit PIN ----- */
         SettingRow(stringResource(R.string.guest_pin)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 Txt(
                     pinMsg?.let { stringResource(it) } ?: stringResource(R.string.guest_pin_hint),
-                    size = 13.sp, color = if (pinMsg == R.string.guest_pin_bad) c.acc else c.mute, maxLines = 1,
+                    size = 14.sp, color = if (pinMsg == R.string.guest_pin_bad) c.acc else c.mute, maxLines = 1,
                 )
                 val fieldShape = RoundedCornerShape(12.dp)
                 Box(
@@ -646,8 +642,8 @@ private fun GuestTab(vm: LuxeViewModel, s: Map<String, String>) {
         /* ----- the drinks a guest sees ----- */
         Column(Modifier.fillMaxWidth().glass(18.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Txt(stringResource(R.string.guest_drinks), size = 15.sp, weight = FontWeight.SemiBold)
-                Txt(stringResource(R.string.guest_drinks_count, allowed.size), size = 13.sp, color = c.acc)
+                Txt(stringResource(R.string.guest_drinks), size = 16.sp, weight = FontWeight.SemiBold)
+                Txt(stringResource(R.string.guest_drinks_count, allowed.size), size = 14.sp, color = c.mute)
             }
             androidx.compose.foundation.layout.FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -694,7 +690,7 @@ private fun GuestTab(vm: LuxeViewModel, s: Map<String, String>) {
             QrCode(url, 132.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Txt(stringResource(R.string.guest_qr), size = 16.sp, weight = FontWeight.Bold, color = c.acc)
-                Txt(stringResource(R.string.guest_qr_body), size = 13.sp, color = c.soft, lineHeight = 18.sp)
+                Txt(stringResource(R.string.guest_qr_body), size = 14.sp, color = c.soft, lineHeight = 18.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Ghost(stringResource(R.string.guest_share), height = 42.dp, icon = Icons.Share) { shareText(ctx, url) }
                 }
@@ -704,7 +700,7 @@ private fun GuestTab(vm: LuxeViewModel, s: Map<String, String>) {
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
             com.luxe.companion.ui.components.Cta(stringResource(R.string.guest_start), Modifier.width(300.dp)) { vm.put(Guest.ON, "on") }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(LocalMenuPad.current))
     }
 }
 
@@ -724,36 +720,54 @@ private fun ScaleSetting(vm: LuxeViewModel, s: Map<String, String>, onCheck: () 
     SettingRow(stringResource(R.string.scale_set)) {
         when {
             paired -> Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Txt(stringResource(if (hub.on) R.string.scale_set_on else R.string.scale_set_waiting), size = 15.sp, weight = FontWeight.Bold, color = if (hub.on) c.acc else c.mute)
+                Txt(stringResource(if (hub.on) R.string.scale_set_on else R.string.scale_set_waiting), size = 16.sp, weight = FontWeight.Bold, color = if (hub.on) c.acc else c.mute)
                 Ghost(stringResource(R.string.scale_set_forget), height = 38.dp) { vm.scaleForget() }
             }
             else -> Ghost(stringResource(R.string.scale_set_pair), height = 38.dp, icon = Icons.Scale, onClick = onCheck)
         }
     }
-    if (com.luxe.companion.BuildConfig.APPLICATION_ID.endsWith(".test")) {
-        ToggleRow(stringResource(R.string.scale_set_demo), s[LuxeViewModel.SCALE_DEMO] == "on") { vm.put(LuxeViewModel.SCALE_DEMO, if (it) "on" else "off") }
-    }
 }
 
 @Composable
-private fun SettingRow(label: String, control: @Composable () -> Unit) {
-    Row(
+private fun Lineup(content: @Composable (Modifier) -> Unit) {
+    if (LocalPortrait.current) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { content(Modifier.fillMaxWidth()) }
+    else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { content(Modifier.weight(1f)) }
+}
+
+/** Two short settings side by side on the dock, one under the other upright. */
+@Composable
+private fun Two(a: @Composable () -> Unit, b: @Composable () -> Unit) {
+    if (LocalPortrait.current) { a(); b() }
+    else Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.weight(1f).fillMaxHeight(), propagateMinConstraints = true) { a() }
+        Box(Modifier.weight(1f).fillMaxHeight(), propagateMinConstraints = true) { b() }
+    }
+}
+
+/** A line of the settings: what it is, and the choice. */
+@Composable
+private fun SettingRow(label: String, short: Boolean = false, control: @Composable () -> Unit) {
+    // Upright a choice of several goes under its name; a switch stays beside it.
+    if (LocalPortrait.current && !short) Column(Modifier.fillMaxWidth().glass(16.dp).padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Txt(label, size = 16.sp, weight = FontWeight.Medium)
+        control()
+    } else Row(
         Modifier.fillMaxWidth().glass(16.dp).padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Txt(label, Modifier.weight(1f).padding(end = 12.dp), size = 15.sp, weight = FontWeight.Medium)
+        Txt(label, Modifier.weight(1f).padding(end = 12.dp), size = 16.sp, weight = FontWeight.Medium)
         control()
     }
 }
 
 @Composable
 private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    SettingRow(label) {
+    SettingRow(label, short = true) {
         Segmented(
             listOf(stringResource(R.string.set_off), stringResource(R.string.set_on)),
             if (checked) 1 else 0,
-            Modifier.width(148.dp),
+            Modifier.width(if (LocalPortrait.current) 132.dp else 148.dp),
             fill = true,
         ) { onChange(it == 1) }
     }

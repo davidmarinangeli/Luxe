@@ -10,7 +10,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.provider.Settings
-import com.luxe.companion.MainActivity
 
 /** Device-admin hook. Made device owner once over adb:
  *  `adb shell dpm set-device-owner com.luxe.companion/.kiosk.DockAdminReceiver` */

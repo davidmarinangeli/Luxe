@@ -6,14 +6,15 @@ import { get } from './store';
 export const CLOCK_KEY = 'app.clock'; // 'auto' | '12' | '24'
 
 export type Route =
-  | { name: 'setup' }
+  /** Settings; [at]: the card to open it on. */
+  | { name: 'setup'; at?: 'ai' }
   | { name: 'home'; cat?: string }
   /** A drink from its first step to its taste; [shot]: the shot it already timed. Old links say brew, recipe or timer. */
   | { name: 'guide' | 'brew' | 'recipe' | 'timer'; id: string; step?: number; shot?: number }
   | { name: 'coach'; shot: number; details?: boolean }
   | { name: 'log' }
   | { name: 'beans'; edit?: 'new' | 'bag' | 'edit' | 'switch'; id?: number; scanned?: boolean }
-  | { name: 'care'; topic?: 'filter' | 'clean' | 'descale' | 'menu' }
+  | { name: 'care'; topic?: 'filter' | 'clean' | 'descale' | 'menu' | 'wrong' }
   | { name: 'inventory' }
   | { name: 'unlock' }
   | { name: 'mine'; id?: string; page?: number }

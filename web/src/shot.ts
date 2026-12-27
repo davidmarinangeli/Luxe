@@ -88,8 +88,11 @@ export function useShot({ d, p, active, recipeId, initial, onSaved }: { d: Drink
   }, [listenNow, d?.id]);
   useEffect(() => {
     if (!running) return;
-    const id = setInterval(() => tick((n) => n + 1), 100);
-    return () => clearInterval(id);
+    // To the next tenth, not "a tenth from now": else the count skips one every second or so.
+    let id = 0;
+    const next = () => { id = window.setTimeout(() => { tick((n) => n + 1); next(); }, 101 - ((performance.now() - startAt!) % 100)); };
+    next();
+    return () => clearTimeout(id);
   }, [running]);
 
   const timed = d?.kind === 'espresso'; // the time window is about espresso shots only

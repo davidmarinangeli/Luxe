@@ -136,14 +136,20 @@ jobs:
           CODE: ${{ steps.version.outputs.code }}
         run: |
           cp app/build/outputs/apk/release/app-release.apk "luxe-$CODE.apk"
+          # The name the app gives itself, "0.2.0" (app/build.gradle.kts).
+          AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          NAME=$("$AAPT2" dump badging "luxe-$CODE.apk" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -1)
+          [ -n "$NAME" ] || { echo "::error::The APK has no version name."; exit 1; }
           PREV=$(git tag --list 'build-*' --sort=-v:refname | head -1)
           {
+            # Written notes for this version, when there are any.
+            if [ -f "docs/releases/$NAME.md" ]; then cat "docs/releases/$NAME.md"; echo; fi
             echo "Changes:"
             if [ -n "$PREV" ]; then git log --format='- %s' "$PREV..HEAD"; else git log -n 15 --format='- %s'; fi
           } > notes.md
           gh release create "build-$CODE" "luxe-$CODE.apk" \
             --target "$GITHUB_SHA" \
-            --title "Luxe 0.1.$CODE" \
+            --title "Luxe $NAME" \
             --notes-file notes.md
 
       - name: Clean up keys

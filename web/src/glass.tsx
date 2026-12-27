@@ -120,4 +120,4 @@ export function glassOf(d: Drink): GlassSpec {
   return recipeGlass(d.id);
 }
 
-export { GlassArt as DrinkGlass } from './glassart';
+export { DrinkGlass } from './glassart';

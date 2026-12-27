@@ -313,10 +313,13 @@
  },
  "menuKinds": {
   "mine": "mk_mine",
+  "espresso": "cat_espresso",
   "hot_milk": "mk_hot_milk",
   "iced": "mk_iced",
   "sweet": "mk_sweet",
   "short": "mk_short",
+  "filter": "cat_coffee",
+  "froth": "mk_froth",
   "no_coffee": "mk_no_coffee"
  },
  "myBases": [
@@ -440,7 +443,8 @@
     "2": 22.5
    },
    "defaultStrength": 2,
-   "tempControl": true
+   "tempControl": true,
+   "menuKind": "espresso"
   },
   {
    "id": "espresso_double",
@@ -453,7 +457,8 @@
     "2": 45
    },
    "defaultStrength": 2,
-   "tempControl": true
+   "tempControl": true,
+   "menuKind": "espresso"
   },
   {
    "id": "espresso_quad",
@@ -466,7 +471,8 @@
     "2": 90
    },
    "defaultStrength": 2,
-   "tempControl": true
+   "tempControl": true,
+   "menuKind": "espresso"
   },
   {
    "id": "ristretto_single",
@@ -476,7 +482,8 @@
    "basket": "single",
    "doseG": 9,
    "defaultStrength": 2,
-   "tempControl": true
+   "tempControl": true,
+   "menuKind": "espresso"
   },
   {
    "id": "ristretto_double",
@@ -486,7 +493,8 @@
    "basket": "double",
    "doseG": 18,
    "defaultStrength": 2,
-   "tempControl": true
+   "tempControl": true,
+   "menuKind": "espresso"
   },
   {
    "id": "ristretto_quad",
@@ -496,7 +504,8 @@
    "basket": "luxe",
    "doseG": 40,
    "defaultStrength": 2,
-   "tempControl": true
+   "tempControl": true,
+   "menuKind": "espresso"
   },
   {
    "id": "lungo_single",
@@ -506,7 +515,8 @@
    "basket": "single",
    "doseG": 9,
    "defaultStrength": 2,
-   "tempControl": true
+   "tempControl": true,
+   "menuKind": "espresso"
   },
   {
    "id": "lungo_double",
@@ -516,7 +526,8 @@
    "basket": "double",
    "doseG": 18,
    "defaultStrength": 2,
-   "tempControl": true
+   "tempControl": true,
+   "menuKind": "espresso"
   },
   {
    "id": "lungo_quad",
@@ -526,7 +537,8 @@
    "basket": "luxe",
    "doseG": 40,
    "defaultStrength": 2,
-   "tempControl": true
+   "tempControl": true,
+   "menuKind": "espresso"
   },
   {
    "id": "americano_single",
@@ -540,7 +552,8 @@
     "3": 36
    },
    "defaultStrength": 1,
-   "tempControl": true
+   "tempControl": true,
+   "menuKind": "espresso"
   },
   {
    "id": "americano_double",
@@ -554,7 +567,8 @@
     "3": 108
    },
    "defaultStrength": 1,
-   "tempControl": true
+   "tempControl": true,
+   "menuKind": "espresso"
   },
   {
    "id": "americano_quad",
@@ -568,7 +582,8 @@
     "3": 207
    },
    "defaultStrength": 1,
-   "tempControl": true
+   "tempControl": true,
+   "menuKind": "espresso"
   },
   {
    "id": "filter_classic",
@@ -577,7 +592,8 @@
    "kind": "filter",
    "basket": "luxe",
    "defaultStrength": 2,
-   "tempControl": true
+   "tempControl": true,
+   "menuKind": "filter"
   },
   {
    "id": "filter_rich",
@@ -586,7 +602,8 @@
    "kind": "filter",
    "basket": "luxe",
    "defaultStrength": 2,
-   "tempControl": true
+   "tempControl": true,
+   "menuKind": "filter"
   },
   {
    "id": "hot_water",
@@ -594,7 +611,8 @@
    "category": "coffee",
    "kind": "hot_water",
    "defaultStrength": 2,
-   "tempControl": true
+   "tempControl": true,
+   "menuKind": "filter"
   },
   {
    "id": "froth_steamed",
@@ -603,7 +621,8 @@
    "kind": "froth",
    "defaultStrength": 2,
    "tempControl": true,
-   "froth": "steamed"
+   "froth": "steamed",
+   "menuKind": "froth"
   },
   {
    "id": "froth_thin",
@@ -612,7 +631,8 @@
    "kind": "froth",
    "defaultStrength": 2,
    "tempControl": true,
-   "froth": "thin"
+   "froth": "thin",
+   "menuKind": "froth"
   },
   {
    "id": "froth_thick",
@@ -621,7 +641,8 @@
    "kind": "froth",
    "defaultStrength": 2,
    "tempControl": true,
-   "froth": "thick"
+   "froth": "thick",
+   "menuKind": "froth"
   },
   {
    "id": "froth_extra_thick",
@@ -630,7 +651,8 @@
    "kind": "froth",
    "defaultStrength": 2,
    "tempControl": true,
-   "froth": "extra_thick"
+   "froth": "extra_thick",
+   "menuKind": "froth"
   },
   {
    "id": "froth_cold",
@@ -639,7 +661,8 @@
    "kind": "froth",
    "defaultStrength": 2,
    "tempControl": true,
-   "froth": "cold_foam"
+   "froth": "cold_foam",
+   "menuKind": "froth"
   },
   {
    "id": "cold_pressed_double",
@@ -652,7 +675,8 @@
     "2": 45
    },
    "defaultStrength": 2,
-   "tempControl": false
+   "tempControl": false,
+   "menuKind": "iced"
   },
   {
    "id": "cold_pressed_quad",
@@ -665,7 +689,8 @@
     "2": 90
    },
    "defaultStrength": 2,
-   "tempControl": false
+   "tempControl": false,
+   "menuKind": "iced"
   },
   {
    "id": "filter_over_ice",
@@ -674,7 +699,8 @@
    "kind": "filter",
    "basket": "luxe",
    "defaultStrength": 2,
-   "tempControl": false
+   "tempControl": false,
+   "menuKind": "iced"
   },
   {
    "id": "filter_cold_brew",
@@ -683,7 +709,8 @@
    "kind": "filter",
    "basket": "luxe",
    "defaultStrength": 2,
-   "tempControl": false
+   "tempControl": false,
+   "menuKind": "iced"
   },
   {
    "id": "recipe_flat_white",

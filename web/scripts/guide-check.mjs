@@ -1,5 +1,5 @@
 // The brew guide's photos and clips in Chromium: `npm run build && node scripts/guide-check.mjs`.
-// Checks that each ES601 step shows its 3D picture, an ES701 Ninja's photo of itself from Ninja's own server, and that "Show step clip" opens the step's segment
+// Checks that each ES601 step shows its painted picture, an ES701 Ninja's photo of itself from Ninja's own server, and that "Show step clip" opens the step's segment
 // of the official video (the player itself is not loaded: YouTube is answered by a stub, so this runs offline too).
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -23,9 +23,7 @@ for (const [n, [from, to]] of Object.entries(expect)) {
   page = await ctx.newPage();
   await page.goto(`http://localhost:4182/Luxe/#${encodeURIComponent(JSON.stringify({ name: 'guide', id: 'espresso_single', step: Number(n) - 1 }))}`);
   await page.waitForTimeout(300);
-  const pic = page.locator('.g2-pic').locator('video, img').first();
-  const src = await pic.getAttribute('src');
-  check(`step ${n} picture`, src.includes('/art/') && (await page.request.get(new URL(src, page.url()).href)).ok(), src);
+  check(`step ${n} picture`, await page.locator(n === '6' ? '.brewscene canvas' : '.g2-pic .painted').first().isVisible(), 'painted');
   await page.getByText('Show step clip').click();
   const frame = await page.locator('.clip-over iframe').getAttribute('src');
   check(`step ${n} clip`, frame.startsWith('https://www.youtube-nocookie.com/embed/DIwZvdYx9jo?') && frame.includes(`start=${from}&end=${to}`) && frame.includes('mute=1'), frame.split('?')[1].slice(0, 30));

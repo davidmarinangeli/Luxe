@@ -5,11 +5,11 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { num, t, tp } from '../i18n';
 import { M, drinkName, type Drink, type Profile } from '../machine';
-import { PHASES, guideBase, guideSteps, type Art, type GStep } from '../guidesteps';
+import { guideBase, guideSteps, type Art, type GStep } from '../guidesteps';
 import { addMade, get, mineKey, num0, recKey, set, shots, tempKey, updateShot, useSetting, useStore } from '../store';
-import { TEMPS, read, target, type Shot, type Taste as TasteId } from '../coach';
+import { TEMPS, read, target, type Shot } from '../coach';
 import { useShot, type LiveShot } from '../shot';
-import { EarRow, Icon, LcdDigits, LinkAction, RoundButton, useDock } from '../ui';
+import { EarRow, Icon, LcdDigits, RoundButton, StepLine, useDock } from '../ui';
 import { ClipOverlay, GuidePhoto, brewClip, brewSpot } from '../guide';
 import { chime } from '../sound';
 import { geminiKey } from '../puck';
@@ -17,14 +17,21 @@ import { guestActive } from '../guest';
 import { seen } from '../linked';
 import { glyph, outOf, s1, strengthsOf, type Go } from '../nav';
 import { StepEar } from './ears';
+import { glassOf } from '../glass';
 import { MissingBar } from './menu';
 import { YieldCard } from './weigh';
 import { Rich } from './rich';
-import { Stage, art } from './stage';
+import { useDark } from '../theme';
+import { BrewScene, doneSpot, shotSpot } from './brewscene';
+import { PaintedStep } from './painted';
+import { TasteAsk } from './taste';
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** The brew guide's step (1 basket … 6 brew) a picture belongs to: Ninja's photos and clips are filed by it. */
 const STEP_NO: Partial<Record<GStep['key'], number>> = { basket: 1, grind: 2, tamp: 3, lock: 4, select: 5, brew: 6 };
+
+/** Seconds of the main run before coffee falls into the cup. */
+const DRIPS = 3.4;
 
 export function Guide({ d, p, start = 0, shotId, go, onBusy }: { d: Drink; p: Profile; start?: number; shotId?: number; go: Go; onBusy: (on: boolean) => void }) {
   useStore();
@@ -72,19 +79,20 @@ export function Guide({ d, p, start = 0, shotId, go, onBusy }: { d: Drink; p: Pr
   // The next part of the drink worth jumping to: the shot from its preparation, else the next phase.
   const skipTo = i < brewAt && i >= steps.findIndex((x) => x.phase === 'coffee') ? brewAt : steps.findIndex((x, k) => k > i && x.phase !== s?.phase);
 
-  const q = shot ? 1 : !running || live.main == null ? 0 : Math.min(1, live.main / ((live.band ?? M_BAND)[0] + 2));
-  const fills = pours.map((st, k) => (i > st ? 1 : i === st && st === brewAt ? layerFill(k, pours, st, q) : 0));
-  const glow = s ? pours.findIndex((st, k) => st === i && fills[k] < 1) : -1;
+  // The cup fills from the first drops to the middle of the window the shot should end in.
+  const full = live.band ?? M_BAND;
+  const q = shot ? 1 : !running || live.main == null ? 0 : Math.min(1, Math.max(0, live.main - DRIPS) / ((full[0] + full[1]) / 2 - DRIPS));
+  const fills = pours.map((st, k) => (i > st ? 1 : i === st && st === brewAt ? layerFill(k, pours, st, q) : i === st && /cup|pour/.test(s?.beats[beat]?.art ?? '') ? 1 : 0));
   const model = get('machine.model') || 'es601';
   const video = s && STEP_NO[s.key] ? brewClip(model, STEP_NO[s.key]!) : null;
-  const text = (b: { text: string }, k: number) => (s?.key === 'brew' && k === beats - 1 && live.ear !== 'listening' ? t('gb_brew_2_hand') : b.text);
+  const text = (b: { text: string }, k: number) => (s?.key === 'brew' && k === beats - 1 && live.ear !== 'listening' ? t('gb_brew_2_hand') : b.text).replace(/(\d) (g|ml|s)\b/g, '$1\u00a0$2');
 
   return (
     <main class={`guide2 ${dock ? 'dock' : 'hand'} ${shotOpen ? 'shooting' : ''} ${shot && s?.key === 'brew' ? 'shot-done' : ''}`}>
-      <Crumbs d={d} steps={steps} i={i} dock={dock} onPick={jump} onClose={leave} running={running} taste={tasteAt > 0} canTaste={!!shot} />
+      <StepLine names={[...steps.map((x) => x.short), ...(tasteAt > 0 ? [t('g_taste')] : [])]} at={i} who={drinkName(d)} locked={running} canPick={(k) => k < steps.length || !!shot} onPick={jump} onClose={leave} />
       {s ? (
         <>
-          <Picture art={s.beats[beat]?.art ?? 'glass'} model={model} p={p} d={d} fills={fills} glow={glow} stream={running && (live.main ?? 0) > 3.4} />
+          <Picture art={s.beats[beat]?.art ?? 'glass'} model={model} p={p} d={d} fills={fills} done={!!shot && s.key === 'brew'} stream={running && (live.main ?? 0) > DRIPS} beat={beat} mine={num0(mineKey(base?.id ?? '', undefined, p.grindMax)) ?? p.grindDefault} rec={num0(recKey(base?.id ?? '', undefined, p.grindMax))} basket={base?.basket} />
           {shotOpen ? <ShotPanel live={live} d={base!} guest={guest} go={go} /> : (
             <section class="g2-card" key={i}>
               <h1 class="h g2-title">{s.title}</h1>
@@ -102,9 +110,10 @@ export function Guide({ d, p, start = 0, shotId, go, onBusy }: { d: Drink; p: Pr
               </div>
             </section>
           )}
-          <div class="g2-extra">
-            {i === 0 ? <><MissingBar d={d} />{d.kind === 'recipe' ? <Source d={d} go={go} guest={guest} /> : null}</> : null}
+          <div class={`g2-extra ${s.key === 'select' ? 'under' : ''}`}>
+            {i === 0 ? <MissingBar d={d} /> : null}
             {canSingle && (i === 0 || s.key === 'basket') && !guest ? <Size d={d} single={single} /> : null}
+            {i === 0 && d.kind === 'recipe' ? <Source d={d} go={go} guest={guest} /> : null}
             {s.key === 'grind' && base ? <GrindWindow base={base} p={p} guest={guest} /> : null}
             {s.key === 'select' && base && !guest ? <Strength d={base} /> : null}
             {s.key === 'tamp' && base && !guest && geminiKey() ? <button class="g2-pill" onClick={() => go({ name: 'puck', id: base.id })}><Icon name="Camera" size={18} /><span>{t('step_puck_photo')}</span></button> : null}
@@ -145,67 +154,23 @@ const layerFill = (k: number, pours: number[], st: number, q: number) => {
 };
 const SkipIcon = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6l7 6-7 6M13 6l7 6-7 6" /></svg>;
 
-/** Where you are: every step of the drink by name, done ones ticked; a tap goes there. On a phone the parts of the
- *  drink you are not in fold into one word. */
-function Crumbs({ d, steps, i, dock, onPick, onClose, running, taste, canTaste }: { d: Drink; steps: GStep[]; i: number; dock: boolean; onPick: (n: number) => void; onClose: () => void; running: boolean; taste: boolean; canTaste: boolean }) {
-  const phases = steps.reduce<{ name: GStep['phase']; from: number; n: number }[]>((a, s, k) => { const l = a[a.length - 1]; if (l?.name === s.phase) l.n++; else a.push({ name: s.phase, from: k, n: 1 }); return a; }, []);
-  const here = phases.findIndex((f) => i >= f.from && i < f.from + f.n);
-  const roomyTick = dock && steps.length < 8;
-  const one = (k: number, label: string, doneAt: number, cls = '') => (
-    <button class={`cr ${cls} ${k === i ? 'on' : i >= doneAt ? 'done' : ''} ${k === i && running ? 'live' : ''}`} disabled={running} aria-current={k === i ? 'step' : undefined} onClick={() => onPick(k)}>
-      <i />{roomyTick && i >= doneAt && k !== i ? <Icon name="Check" size={13} /> : null}<span>{label}</span>
-    </button>
-  );
-  const fold = !dock && steps.length > 6;
-  // Long names in some languages do not all fit on a phone: the line then slides to keep the open step in view.
-  const line = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const el = line.current, on = el?.querySelector<HTMLElement>('.on');
-    if (el && on) el.scrollTo({ left: on.offsetLeft - el.clientWidth / 2 + on.clientWidth / 2, behavior: calm() ? 'auto' : 'smooth' });
-  }, [i]);
-  return (
-    <header class="g2-top">
-      <div class="g2-who"><button class="g2-x" aria-label={t('g_close')} disabled={running} onClick={onClose}><Icon name="Close" size={18} /></button><span>{drinkName(d)}</span></div>
-      <nav class="crumbs" ref={line} aria-label={t('g_steps')}>
-        {phases.map((f, fi) => (
-          <span class={`cr-phase ${fi === here ? 'here' : ''}`} style={{ flexGrow: fold && fi !== here ? 1 : f.n }}>
-            {fold && fi !== here ? one(f.from, t(PHASES[f.name]), f.from + f.n, 'fold') : Array.from({ length: f.n }, (_, k) => one(f.from + k, steps[f.from + k].short, f.from + k + 1))}
-          </span>
-        ))}
-        {taste ? <span class="cr-phase" style={{ flexGrow: 1 }}><button class={`cr ${i >= steps.length ? 'on' : ''}`} disabled={running || !canTaste} onClick={() => onPick(steps.length)}><i /><span>{t('g_taste')}</span></button></span> : null}
-      </nav>
-    </header>
-  );
-}
-
-const CLIPS: Partial<Record<Art, string>> = { wheel: 'grind', panel: 'start', tamp: 'tamp', lock: 'lock' };
-const SPOT: Partial<Record<Art, number>> = { wheel: 2, panel: 2, tamp: 3, lock: 4, select: 5 };
+const SPOT: Partial<Record<Art, number>> = { wheel: 2, panel: 2, tamp: 3, lock: 4, select: 5, dots: 5, start: 6 };
 /**
- * What to touch. Our own 3D pictures show the ES601's panel, so another model gets Ninja's photo of itself where the
- * controls matter, or the drink on the shelf when there is no photo; the basket, the lock and the jug are the same on all.
+ * What to touch, painted. The panel is the ES601's, so another model gets Ninja's photo of itself where the controls
+ * matter, or the drink under the spouts when there is none; the basket, the lock and the jug are the same on all.
  */
-function Picture({ art: a, model, p, d, fills, glow, stream }: { art: Art; model: string; p: Profile; d: Drink; fills: number[]; glow: number; stream: boolean }) {
+function Picture({ art: a, model, p, d, fills, done, stream, beat, mine, rec, basket }: { art: Art; model: string; p: Profile; d: Drink; fills: number[]; done: boolean; stream: boolean; beat: number; mine: number; rec: number | null; basket?: string }) {
   const o = useDock() ? 'l' : 'p';
-  const own = model === 'es601';
-  const controls = a === 'wheel' || a === 'panel' || a === 'select' || a === 'froth' || a === 'frothgo' || (a === 'tamp' && p.integratedTamper);
-  const stage = <div class="g2-pic" key="stage"><Stage d={d} fills={fills} glowAt={glow} stream={stream} /></div>;
+  const own = model === 'es601', dark = useDark();
+  const controls = a === 'wheel' || a === 'panel' || a === 'select' || a === 'froth' || a === 'frothgo' || a === 'size' || a === 'dots' || a === 'start' || (a === 'tamp' && p.integratedTamper);
+  const stage = <div class="g2-pic" key={done ? 'done' : 'stage'}><BrewScene d={d} dark={dark} spot={done && o === 'l' ? doneSpot : shotSpot(o === 'l')} live={{ fills, flow: stream }} /></div>;
   if (a === 'glass' || a === 'brew') return stage;
+  if (a === 'cup' || a === 'pour') return <div class="g2-pic" key={a}><BrewScene d={d} dark={dark} hand={a === 'pour' ? 'jug' : 'glass'} spot={shotSpot(o === 'l')} live={{ fills, flow: false }} /></div>;
   if (controls && !own) {
     const spot = SPOT[a] ? brewSpot(model, SPOT[a]!) : null;
     return spot ? <div class="g2-pic g2-photo" key={a}><GuidePhoto spot={spot} url={spot.url} /></div> : stage;
   }
-  const pic = a === 'frothgo' ? 'froth' : a;
-  const clip = CLIPS[a];
-  const touch = { wheel: 'wheel', panel: 'grindbtn', select: 'centre', froth: 'type', frothgo: 'go' }[a as string];
-  return (
-    <div class={`g2-pic art-${pic}`} key={pic}>
-      <div class="g2-frame">
-        {clip ? <video key={`${clip}${o}`} src={art(`${clip}_${o}.mp4`)} poster={art(`${clip}_${o}.jpg`)} autoPlay muted playsInline loop={a === 'tamp' || a === 'lock'} ref={(v) => { if (v) { v.muted = true; if (calm()) v.pause(); else void v.play().catch(() => {}); } }} />
-          : <img class="push" src={art(`${pic}_${o}.jpg`)} alt="" />}
-        {touch ? <i class={`touch ${touch}`} key={touch} /> : null}
-      </div>
-    </div>
-  );
+  return <div class="g2-pic" key={a}><PaintedStep art={a} beat={beat} low={o === 'p'} mine={mine} rec={rec} basket={basket} /></div>;
 }
 
 /** Whose recipe this is, and the way into the editor for one of your own. */
@@ -282,23 +247,19 @@ function PumpEar({ live }: { live: LiveShot }) {
 function ShotPanel({ live, d, guest, go }: { live: LiveShot; d: Drink; guest: boolean; go: Go }) {
   const { moment, main, total, band, own, shot } = live;
   const done = moment === 'done';
-  const v = main ?? total;
-  const max = Math.max(40, (band?.[1] ?? 30) + 8);
-  const pc = (x: number) => `${Math.min(100, x / max * 100)}%`;
+  // One count from Start to Stop. The extraction, which the window is about, has its own line: it never sends the count back to zero.
+  const v = total;
   const word: Record<string, string> = { water: 'timer_water', push: 'sh_push', soak: 'sh_soak', build: 'sh_build', pour: 'sh_pour', in: own ? 'sh_in' : 'sh_in_ref', long: 'sh_long' };
   const verdict = main == null || !band ? 'sh_done' : main < band[0] ? 'sh_was_short' : main > band[1] ? 'sh_was_long' : own ? 'sh_in' : 'sh_in_ref';
   return (
-    <section class={`shot2 ${done ? 'done' : ''}`} aria-live="polite">
+    <section class={`shot2 ${done ? 'done' : ''} ${moment === 'in' ? 'inside' : ''}`} aria-live="polite">
       <p class="sh-word">{t(done ? verdict : word[moment] ?? 'sh_pour')}</p>
-      <div class="sh-n h">{done ? s1(v) : Math.floor(v)}<small>s</small></div>
-      {band ? (
-        <div class="sh-bar"><i class="band" style={{ left: pc(band[0]), width: pc(band[1] - band[0]) }} /><i class="fill" style={{ transform: `scaleX(${main == null ? 0 : Math.min(1, main / max)})` }} /></div>
-      ) : null}
-      {live.windowLine ? <p class="sh-note">{live.windowLine}</p> : null}
+      <div class="sh-n h">{done ? s1(v) : <Rolling n={Math.floor(v)} />}<small>{done ? 's' : <><i>{s1((Math.floor(v * 10) % 10) / 10).slice(1)}</i> s</>}</small></div>
+      {live.windowLine ? <p class="sh-note">{live.windowLine}<b>{main == null ? '' : `${t('coach_tile_time')} ${done ? s1(main) : Math.floor(main)} s`}</b></p> : null}
       {done && !guest ? (
         <div class="sh-links">
-          {geminiKey() ? <button class="g2-pill" onClick={() => go({ name: 'puck', shot: shot!.id })}><Icon name="Camera" size={18} /><span>{t('check_puck')}</span></button>
-            : <LinkAction label={t('web_pk_needs_key_short')} onClick={() => go({ name: 'setup' })} />}
+          {/* Without a Gemini key its page says so, and takes one. */}
+          <button class="g2-pill" onClick={() => go({ name: 'puck', shot: shot!.id })}><Icon name="Camera" size={18} /><span>{t('check_puck')}</span></button>
           <button class="g2-pill" onClick={live.reset}><Icon name="Refresh" size={17} /><span>{t('timer_new')}</span></button>
         </div>
       ) : null}
@@ -307,21 +268,25 @@ function ShotPanel({ live, d, guest, go }: { live: LiveShot; d: Drink; guest: bo
   );
 }
 
-const TASTES: TasteId[] = ['sour', 'balanced', 'bitter'];
+/** Seconds that count up like a counter's wheels: the figure that changes rolls up, the others stand still. */
+function Rolling({ n }: { n: number }) {
+  return (
+    <span class="roll">
+      {String(n).split('').map((c, k, a) => {
+        const old = k === a.length - 1 ? (n > 0 ? String((n - 1) % 10) : '') : Number(c) > 1 ? String(Number(c) - 1) : '';
+        return <span class={`roll-d ${n ? '' : 'still'}`} key={a.length - k}><i class="in" key={c}>{c}</i><i class="out" key={`-${c}`} aria-hidden="true">{old}</i></span>;
+      })}
+    </span>
+  );
+}
+
 /** The last step: how it tasted. One tap opens the coach on its verdict for this shot. */
 function Taste({ d, shot, go, onBack }: { d: Drink; shot: Shot; go: Go; onBack: () => void }) {
-  const facts: ComponentChildren = [`${s1(read(shot, shots()).mainS ?? shot.seconds)} s`, shot.yieldMl != null ? t('value_g', num(shot.yieldMl)) : null].filter(Boolean).join(', ');
+  const main = read(shot, shots()).mainS;
+  const fact = [main == null ? `${s1(shot.seconds)} s` : `${t('coach_tile_time')} ${s1(main)} s`, shot.yieldMl != null ? t('value_g', num(shot.yieldMl)) : null].filter(Boolean).join(', ');
   return (
-    <section class="taste2">
-      <Stage d={d} stream={false} />
-      <div class="t2-words">
-        <h1 class="h g2-title">{t('coach_ask_short')}</h1>
-        <p class="t2-fact">{facts}</p>
-        <div class="t2-cards">{TASTES.map((k) => (
-          <button onClick={() => { updateShot(shot.id, { taste: k }); go({ name: 'coach', shot: shot.id }, true); }}><b>{t(`taste_${k}`)}</b><span>{t(`coach_feel_${k}`)}</span></button>
-        ))}</div>
-        <div class="g2-foot in"><button class="g2-back" aria-label={t('brew_back')} onClick={onBack}><Icon name="Back" size={20} /></button><button class="g2-skip" onClick={() => go({ name: 'home' }, true)}>{t('sh_later')}</button></div>
-      </div>
-    </section>
+    <TasteAsk d={d} fact={fact} onTaste={(k) => { updateShot(shot.id, { taste: k }); go({ name: 'coach', shot: shot.id }, true); }}>
+      <div class="g2-foot in"><button class="g2-back" aria-label={t('brew_back')} onClick={onBack}><Icon name="Back" size={20} /></button><button class="g2-skip" onClick={() => go({ name: 'home' }, true)}>{t('sh_later')}</button></div>
+    </TasteAsk>
   );
 }

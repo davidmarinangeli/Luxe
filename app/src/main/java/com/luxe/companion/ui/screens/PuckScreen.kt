@@ -1,6 +1,10 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.LocalPortrait
+import com.luxe.companion.ui.components.Sides
+import com.luxe.companion.ui.components.tall
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -11,14 +15,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,8 +28,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -43,21 +43,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.luxe.companion.BuildConfig
-import com.luxe.companion.GEMINI_KEY
 import com.luxe.companion.geminiKey
 import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
@@ -65,8 +57,6 @@ import com.luxe.companion.data.db.PuckEntity
 import com.luxe.companion.data.db.file
 import com.luxe.companion.ui.components.Cta
 import com.luxe.companion.ui.components.Ghost
-import androidx.compose.ui.graphics.graphicsLayer
-import com.luxe.companion.ui.components.LinkAction
 import com.luxe.companion.puck.CameraPhoto
 import android.app.ActivityManager
 import android.content.Context
@@ -80,9 +70,7 @@ import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Lab
 import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.glass
-import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.components.steel
-import com.luxe.companion.ui.theme.DmSans
 import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalClock24h
 import com.luxe.companion.ui.theme.LocalLuxe
@@ -90,7 +78,6 @@ import com.luxe.companion.ui.theme.formatClockTime
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import com.luxe.companion.ui.components.BangDisc
-import com.luxe.companion.ui.components.Pill
 import com.luxe.companion.ui.components.LuxeIcon
 import com.luxe.companion.ui.components.Icons
 import kotlinx.coroutines.Dispatchers
@@ -105,7 +92,7 @@ import java.time.ZoneId
  * the verdict. Leaving is the round back button, not an action. The upload server runs only while this screen is open.
  */
 @Composable
-fun PuckScreen(vm: LuxeViewModel, afterShot: Boolean, forShot: Long? = null, onContinue: () -> Unit) {
+fun PuckScreen(vm: LuxeViewModel, afterShot: Boolean, forShot: Long? = null, onKey: () -> Unit = {}, onContinue: () -> Unit) {
     val c = LocalLuxe.current
     val pucks by vm.pucks.collectAsState()
     val settings by vm.settings.collectAsState()
@@ -152,40 +139,36 @@ fun PuckScreen(vm: LuxeViewModel, afterShot: Boolean, forShot: Long? = null, onC
     }
     val hasKey = PreviewHooks.hasKey ?: (geminiKey(settings) != null)
 
-    // Without Gemini the check has nothing to say (photo quality alone is no verdict): it is switched off and the
-    // snackbar says why and takes the key. An existing verdict still shows.
-    val off = !hasKey && capture
+    val portrait = LocalPortrait.current
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        /* ----- header: back + title; the no-key snackbar on the right ----- */
-        Box(Modifier.fillMaxWidth().height(52.dp)) {
-            Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                BackButton(onContinue)
-                H(stringResource(if (afterShot) R.string.pk_after_brew else R.string.pk_before_brew), 24.sp, maxLines = 1, minSize = 18.sp)
-            }
-            androidx.compose.animation.AnimatedVisibility(
-                !hasKey, Modifier.align(Alignment.CenterEnd),
-                enter = fadeIn(tween(300)) + androidx.compose.animation.slideInVertically { -it }, exit = fadeOut(tween(150)),
-            ) { NoKeyBar(Modifier.width(470.dp)) { vm.put(GEMINI_KEY, it.trim()) } }
+        Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
+            BackButton(onContinue)
+            H(stringResource(if (afterShot) R.string.pk_after_brew else R.string.pk_before_brew), 24.sp, maxLines = 1, minSize = 18.sp)
+        }
+        // Without Gemini the check has nothing to say (photo quality alone is no verdict): the page says what it would do
+        // and what it needs, instead of a switched-off camera. A verdict that exists still shows.
+        if (!hasKey && capture) {
+            NeedsKey(Modifier.weight(1f), onKey)
+            return@Column
         }
 
         /* ----- two cards of the same height: how the photo gets here | what is happening + the action ----- */
-        Row(
-            Modifier.weight(1f).fillMaxWidth().graphicsLayer { alpha = if (off) .45f else 1f },
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Box(Modifier.width(300.dp).fillMaxHeight()) {
-                if (capture) QrCard(if (off) null else url, off) else PhotoCard(cur!!)
+        val photo: @Composable (Modifier) -> Unit = { box ->
+            Box(if (portrait) box.height(300.dp) else box) {
+                if (capture) QrCard(url) else PhotoCard(cur!!)
             }
-            Column(Modifier.weight(1f).fillMaxHeight().glass(24.dp).padding(start = 22.dp, end = 14.dp, top = 18.dp, bottom = 14.dp)) {
-                Column(Modifier.weight(1f).fillMaxWidth().padding(end = 8.dp)) {
+        }
+        val news: @Composable (Modifier) -> Unit = { box ->
+            Column(box.glass(24.dp).padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 16.dp)) {
+                Column(tall().fillMaxWidth()) {
                     when {
                         incoming != null -> Status(
                             stringResource(if (incoming == "preparing") R.string.pk_preparing else R.string.pk_receiving), null, busy = true,
                         )
                         capture -> Status(
                             stringResource(if (afterShot) R.string.pk_waiting_after else R.string.pk_waiting_before),
-                            stringResource(if (camera) R.string.pk_hint_qr_cam else R.string.pk_hint_qr), busy = !off,
+                            stringResource(if (camera) R.string.pk_hint_qr_cam else R.string.pk_hint_qr), busy = true,
                         )
                         cur!!.verdict == null || cur.id in vm.analysing -> Status(stringResource(R.string.pk_analysing), null, busy = true)
                         else -> Verdict(cur, hasKey)
@@ -193,43 +176,39 @@ fun PuckScreen(vm: LuxeViewModel, afterShot: Boolean, forShot: Long? = null, onC
                 }
                 // The one action sits inside the card, bottom right.
                 if ((camera && incoming == null) || !capture) {
-                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
+                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, if (capture) Alignment.CenterHorizontally else Alignment.End)) {
                         if (!capture) Ghost(stringResource(R.string.pk_retake), icon = Icons.Camera, enabled = hasKey) { retake = true }
-                        if (camera && capture && incoming == null) Cta(stringResource(R.string.pk_this_phone), Modifier.width(300.dp), enabled = hasKey, onClick = takePhoto)
+                        if (camera && capture && incoming == null) Cta(stringResource(R.string.pk_this_phone), Modifier.widthIn(max = 300.dp).fillMaxWidth(), onClick = takePhoto)
                     }
                 }
             }
         }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            // On the phone itself its own camera comes first, the QR for another phone after it.
+            if (portrait && capture) Sides(left = news, right = photo) else Sides(leftWidth = 300.dp, left = photo, right = news)
+        }
     }
 }
 
-/** No Gemini key: why the check is off, and the key itself (pasted here, or in Settings → Gemini). */
+/** No Gemini key: what the check does, what it needs, and the way to the one place that takes the key (Settings, AI). */
 @Composable
-private fun NoKeyBar(modifier: Modifier = Modifier, onSave: (String) -> Unit) {
+private fun NeedsKey(modifier: Modifier, onKey: () -> Unit) {
     val c = LocalLuxe.current
-    var open by rememberSaveable { mutableStateOf(false) }
-    var text by remember { mutableStateOf("") }
-    com.luxe.companion.ui.components.Snackbar(modifier) {
-        if (!open) {
-            Txt(stringResource(R.string.pk_nokey_bar), Modifier.weight(1f), size = 14.sp, color = c.ink, lineHeight = 18.sp, maxLines = 2, minSize = 12.sp)
-            LinkAction(stringResource(R.string.pk_key_add), arrow = false) { open = true }
-        } else {
-            Box(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(14.dp)).background(c.well).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
-                if (text.isEmpty()) Txt(stringResource(R.string.pk_key_hint), size = 14.sp, color = c.mute, maxLines = 1)
-                BasicTextField(
-                    text, { text = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    textStyle = TextStyle(color = c.ink, fontSize = 14.sp, fontFamily = DmSans),
-                    cursorBrush = SolidColor(c.acc),
-                )
-            }
-            LinkAction(stringResource(R.string.pk_key_save), arrow = false) { if (text.isNotBlank()) onSave(text) else open = false }
-        }
+    Column(
+        modifier.fillMaxWidth().glass(24.dp).padding(horizontal = 24.dp, vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
+    ) {
+        Box(Modifier.size(64.dp).clip(CircleShape).background(c.chip), contentAlignment = Alignment.Center) { LuxeIcon(Icons.Camera, 28.dp, c.soft) }
+        H(stringResource(R.string.pk_off_title), 24.sp, maxLines = 2, minSize = 18.sp, align = androidx.compose.ui.text.style.TextAlign.Center)
+        Txt(stringResource(R.string.pk_off_body), Modifier.widthIn(max = 460.dp), size = 16.sp, color = c.soft, lineHeight = 23.sp, align = androidx.compose.ui.text.style.TextAlign.Center)
+        Cta(stringResource(R.string.pk_key_add), Modifier.padding(top = 4.dp).widthIn(max = 300.dp).fillMaxWidth(), onClick = onKey)
     }
 }
 
 /** The QR another phone scans (same Wi-Fi), or why there is none. */
 @Composable
-internal fun QrCard(url: String?, off: Boolean = false) {
+internal fun QrCard(url: String?) {
     val c = LocalLuxe.current
     Column(
         Modifier.fillMaxSize().glass(24.dp).padding(horizontal = 16.dp, vertical = 14.dp),
@@ -237,21 +216,10 @@ internal fun QrCard(url: String?, off: Boolean = false) {
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Lab(stringResource(R.string.pk_scan))
-        if (off) {
-            // Same footprint as the QR, so nothing jumps when the key arrives.
-            Box(
-                Modifier.size(188.dp).drawBehind {
-                    drawRoundRect(
-                        c.edge, style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(18.dp.toPx()),
-                    )
-                },
-            )
-            Txt(stringResource(R.string.pk_qr_off), size = 13.sp, lineHeight = 17.sp, color = c.mute, maxLines = 2, align = androidx.compose.ui.text.style.TextAlign.Center)
-        } else if (url == null) {
+        if (url == null) {
             Box(Modifier.size(56.dp).clip(CircleShape).background(c.chip), contentAlignment = Alignment.Center) { LuxeIcon(Icons.Wifi, 26.dp, c.mute) }
             Txt(
-                stringResource(R.string.pk_no_wifi), size = 15.sp, color = c.soft, lineHeight = 20.sp,
+                stringResource(R.string.pk_no_wifi), size = 16.sp, color = c.soft, lineHeight = 20.sp,
                 align = androidx.compose.ui.text.style.TextAlign.Center,
             )
         } else {
@@ -259,7 +227,7 @@ internal fun QrCard(url: String?, off: Boolean = false) {
             // The other phone must reach this address: same Wi-Fi, not mobile data.
             Txt(
                 stringResource(R.string.pk_same_wifi, url.substringAfter("//").substringBefore("/p/")),
-                size = 13.sp, lineHeight = 17.sp, color = c.mute, maxLines = 2, minSize = 11.sp,
+                size = 14.sp, lineHeight = 17.sp, color = c.mute, maxLines = 2, minSize = 11.sp,
                 align = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }
@@ -271,13 +239,13 @@ internal fun QrCard(url: String?, off: Boolean = false) {
 internal fun androidx.compose.foundation.layout.ColumnScope.Status(title: String, hint: String?, busy: Boolean) {
     val c = LocalLuxe.current
     Column(
-        Modifier.weight(1f).fillMaxWidth(),
+        tall().fillMaxWidth().padding(vertical = if (LocalPortrait.current) 18.dp else 0.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
         Box(Modifier.size(64.dp).clip(CircleShape).background(c.chip), contentAlignment = Alignment.Center) { LuxeIcon(Icons.Camera, 28.dp, c.soft) }
-        H(title, 24.sp, maxLines = 2, minSize = 18.sp)
-        if (hint != null) Txt(hint, size = 16.sp, color = c.soft, lineHeight = 22.sp, maxLines = 2, align = androidx.compose.ui.text.style.TextAlign.Center)
+        H(title, 24.sp, maxLines = 2, minSize = 18.sp, align = androidx.compose.ui.text.style.TextAlign.Center)
+        if (hint != null) Txt(hint, size = 16.sp, color = c.soft, lineHeight = 22.sp, maxLines = if (LocalPortrait.current) 5 else 4, minSize = 14.sp, align = androidx.compose.ui.text.style.TextAlign.Center)
         if (busy) Dots()
     }
 }
@@ -287,11 +255,11 @@ internal fun androidx.compose.foundation.layout.ColumnScope.Status(title: String
 private fun androidx.compose.foundation.layout.ColumnScope.Verdict(p: PuckEntity, hasKey: Boolean) {
     val c = LocalLuxe.current
     Lab(stringResource(R.string.pk_verdict))
-    Column(Modifier.weight(1f).padding(top = 6.dp).verticalScroll(rememberScrollState())) {
-        H(p.verdict.orEmpty(), 22.sp, Modifier.padding(bottom = 6.dp), maxLines = 3, minSize = 16.sp)
+    Column(if (LocalPortrait.current) Modifier.padding(top = 6.dp) else Modifier.weight(1f).padding(top = 6.dp).verticalScroll(rememberScrollState())) {
+        H(p.verdict.orEmpty(), 24.sp, Modifier.padding(bottom = 6.dp), maxLines = 3, minSize = 16.sp)
         p.checks.orEmpty().lines().filter { it.isNotBlank() }.take(5).forEach { Check(it) }
     }
-    if (hasKey) Txt(stringResource(R.string.pk_rules), Modifier.padding(top = 8.dp), size = 13.sp, color = c.mute, lineHeight = 17.sp, maxLines = 2, minSize = 11.sp)
+    if (hasKey) Txt(stringResource(R.string.pk_rules), Modifier.padding(top = 8.dp), size = 14.sp, color = c.mute, lineHeight = 17.sp, maxLines = 2, minSize = 11.sp)
 }
 
 @Composable

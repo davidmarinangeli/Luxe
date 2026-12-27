@@ -9,5 +9,5 @@ export default defineConfig({
   // gear.html is its own page (what to buy, with shop links), outside the app.
   build: { rollupOptions: { input: ['index.html', 'gear.html'] } },
   server: { fs: { allow: ['..'] } },
-  test: { setupFiles: ['src/test-setup.ts'] },
+  test: { setupFiles: ['src/test-setup.ts'], css: { include: [/\?raw/] } },
 });

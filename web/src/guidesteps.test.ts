@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { LANGS, setLang } from './i18n';
 import { M, drinkById, profileOf } from './machine';
 import { glassOf } from './glass';
-import { guideSteps, sentences } from './guidesteps';
+import { guideSteps, sentences, artsOf } from './guidesteps';
 import { set } from './store';
 
 const all = Object.keys(M.profiles).map((k) => k.split('-') as [string, string]);
@@ -48,5 +48,16 @@ describe('the guide\'s steps', () => {
   });
   it('cuts sentences, not abbreviations or decimals', () => {
     expect(sentences('Milch, z. B. Hafer. Dann 2.5 cm.')).toEqual(['Milch, z. B. Hafer.', 'Dann 2.5 cm.']);
+  });
+});
+
+describe('the picture goes with the sentence', () => {
+  // The same table as GuidePicsTest on the phone.
+  it.each([['gs_filter_size', ['size']], ['gs_filter_strength', ['dots']], ['gs_filter_grind', ['wheel', 'panel']], ['gs_filter_brew', ['turn', 'start']], ['gs_hw_go', ['start']], ['cs_ice_milk', ['pour']], ['cs_af_glass', ['cup']]])('%s', (k, arts) => {
+    expect(artsOf(k, false, false, false)).toEqual(arts);
+  });
+  it('the jug pours only once there is milk in it', () => {
+    expect(artsOf('rs_pour', false, false, true)).toEqual(['pour']);
+    expect(artsOf('cs_chai_pour', false, false, false)).toEqual(['cup']);
   });
 });

@@ -39,6 +39,18 @@ everything is still open.
 
 ## Code map
 
+**The redesign (2026-12-25, `docs/redesign.md`) comes before anything below that describes a screen's look.** On the phone app:
+- `ui/components/Look.kt`: `AppFrame`, `MenuPill` (only on `MENU_ROUTES` in `MainActivity`), `Leave { }` (a page calls it: the menu goes, one round button leads
+  out; never draw another back link at the top of a page), `Tone.now` (colours of the room, dark or light), `Modifier.alloy` (the metal of `Cta` and `SteelButton`).
+  Theme setting `theme` = auto | light | dark. The app turns with the phone (`LocalPortrait`); a device-owner dock stays in landscape.
+- Pictures are painted, no 3D (owner, 2026-12-26): `BrewScene.kt` over `CoffeeScene.kt` for machine, cup and coffee (twin: `coffeescene.ts`), `PaintedStep.kt` for the
+  thing to touch. Its shapes come from the web: change `web/src/screens/painted.tsx`, then `npm run companion` writes `assets/painted.json`.
+- `StartScreen.kt` is the first screen (`DrinksScreen.kt` behind its kinds), `GuideScreen.kt` + `GuideSteps.kt` the one guide for drinks, recipes, own drinks and froth, with the
+  shot and the yield card inside it. `BrewParts.kt`, `RecipeSteps.kt`, `WeighParts.kt` hold what is left of the old BrewScreen, RecipeScreen and
+  TimerScreen: notes below about those three describe rules and data that still hold, not the layout. The log is Beans → Shots.
+- Pictures of every screen: `./gradlew testDebugUnitTest -Pshots -Pscreens=start,g_<drink>_<step>,care,onb_1 -Plang=de --tests '*DockShots*' --tests
+  '*PhoneShots*'` → `app/build/shots/{dock,phone}_<screen>.png` (dark; `-Plight` for light). Look at both, and at German and French: they are the longest.
+
 - `app/src/main/java/com/luxe/companion/data/machine/MachineFacts.kt`: every machine
   value (drinks, doses, outputs, ratios, grind 1–25, _h06). `CommunityAdvice.kt` holds the
   community 25–30 s window, kept separate on purpose.
@@ -81,14 +93,13 @@ everything is still open.
 - ES701 Pro temperatures (2026-12-22, Reddit report, `docs/es701-pro-facts.md`): like the Minis, brew temperature is the
   TEMP/STRENGTH button (hold 3 s), _h06 is froth temperature, _h07 hardness, no _h08. Key on `profile.hasTempButton`, not
   `isMini`, for anything about these codes. ES501 still VERIFY. Renders `-Pscreens=m701eu_care,…`.
-- Menu "B · Shelf" (2026-12-21, owner chose B on https://claude.ai/artifact/49RW3VBjnAep4ys38vW38c; `MenuPanel` in
-  `MenuScreen.kt`, web `screens/menu.tsx`): switch "My inventory N | All N" (setting `menu.all` "1"/"0"; unset = All while no
-  `inv.<id>` key exists, and the first opening of the Menu stores that), round inventory button, kind chips. Compact cells
-  (glass left), three rows of 232 dp columns, one list on a phone; fewest missing first (`Pantry.groups` / `menuGroups`).
-  A recipe missing something is dimmed, names it ("+ condensed milk") and still opens; the recipe shows `MissingBar`
-  ("Needs … · I have it", never for guests). My inventory ends with two "One item away" cells and "All recipes". No "can
-  make" badge. Checks: `PantryTest`, `pantry.test.ts`, `npm run check:menu` (taps + every language fits); renders
-  `menu,menu_all,menu_end`.
+- Drinks page (2026-12-26, owner: "perfect"; replaces the Menu "B · Shelf" of 2026-12-21; `DrinksScreen.kt`, `Pantry.kt`, web
+  `screens/menu.tsx`, `pantry.ts`): one page for every drink, the machine's own too. A search field (name or ingredient, from the start
+  of a word), one row of kinds (`MenuKind`; every drink sits in exactly one), one switch "Only with what I have at home" (setting
+  `menu.all`), round pantry button. A kind with few drinks gets big tiles (`BigTiles`), else three rows lying down, one list upright.
+  A recipe missing something is dimmed, names it and still opens; the recipe shows `MissingBar`. No "can make" badge. A brand is
+  written with the small pencil in the pantry, never a long press. Checks: `PantryTest`, `pantry.test.ts`, `npm run check:menu`,
+  `check:inventory`; renders `menu,find_espresso,find_sweet,unlock,inventory`.
 - Log + coach (`LogScreen.kt`, `CoachScreen.kt`, rules in `data/Coach.kt`): timer → "Valuta il
   gusto" → coach for that shot; any log row reopens it. Coach order from the manual: match
   recommended grind → strength → _h06, one step at a time (it looks at earlier shots of the same
@@ -268,9 +279,9 @@ everything is still open.
 - Self-update (2026-12-09, `update/Updater.kt`, `UpdateReceiver.kt`, `.github/workflows/release.yml`,
   setup in `docs/updates.md`): "Run workflow" builds the release APK in GitHub Actions (signed with the Mac's
   debug keystore from secret `DEBUG_KEYSTORE`) and publishes release `build-<N>` with `luxe-<N>.apk`; versionCode
-  = commit count (`git rev-list --count HEAD`, versionName `0.1.<N>`). The phone reads `releases/latest` with a
+  = commit count (`git rev-list --count HEAD`, versionName `0.2.<N − 114>`, see `versionLine` in app/build.gradle.kts; notes for a version in `docs/releases/<name>.md`). The phone reads `releases/latest` with a
   fine-grained read token (`github.token` in `local.properties` → `BuildConfig.UPDATE_TOKEN`, secret `UPDATE_TOKEN`
-  in CI) every 4 h from the idle loop and on Cura → "Cerca aggiornamenti", downloads to `cacheDir/update`,
+  in CI) every 4 h from the idle loop and in Impostazioni → "Cerca aggiornamenti", downloads to `cacheDir/update`,
   installs with PackageInstaller (silent as device owner) only while the shelf shows and no shot runs, or on
   "Installa ora". Keys `update.checked|pending|done|failed|tokenExp`. Since 2026-12-19 (issue #20, Play Protect "harmful app"): no `REQUEST_INSTALL_PACKAGES`; only the device-owner dock
   downloads and installs (Android waives the permission for a device owner); any other phone gets "Download", which opens the
@@ -495,13 +506,23 @@ everything is still open.
   no cookie; off with `count.on` = "off" (Settings), DNT or GPC, and never sent off the real host or in a host's guest menu. Never add anything
   that could tell one visitor from another: the README promises it. The numbers: `<relay>/stats` (`relay/src/page.ts`), password = repository
   secret `STATS_KEY`, uploaded by relay.yml. Post links with `?from=reddit` / `?from=linkedin`: apps often hide where a visitor came from.
-- **New look and one guide, web** (owner approved the prototype 2026-12-25; decisions in `docs/redesign.md`). The web has it; the phone app follows, so until then
-  the notes above on rail, light/dark switch, "Anello liquido", brew guide, recipe screen and timer describe **Android only**. Web:
+- **New look and one guide, web** (owner approved the prototype 2026-12-25; decisions in `docs/redesign.md`). Web and phone app both have it, so
+  the notes above on rail, light/dark switch, "Anello liquido" and on how the brew guide, recipe screen and timer look are history. Web:
   `src/look.css` (satin material, menu pill, first screen, guide; after `styles.css`), `screens/start.tsx` (usual big, recents: a tap moves one into the big spot,
   then Start), `screens/menubar.tsx` (Drinks, Beans, Care, Settings; stands on the dock, lies on a phone and shrinks to its signs on scroll),
   `screens/guide.tsx` + `guidesteps.ts` (one line of steps for the whole drink, basket to taste; replaces brew, recipe and timer), `shot.ts` (the live shot),
-  `screens/stage.tsx` (our 3D pictures in `public/art`, ES601 panel; another model gets Ninja's own photo of itself for the controls).
-  No theme setting: black glass where the machine is, light satin for beans, log, coach, care, settings (`LIGHT` in `app.tsx`). Old `brew|recipe|timer` links open the guide.
+  `screens/painted.tsx` (the painted step pictures; another model gets Ninja's own photo of itself for the controls). Theme setting auto | light | dark. Old `brew|recipe|timer` links open the guide.
+  Since 2026-12-26 (second round): one glass everywhere (`DrinkGlass` = `CoffeeScene` bare; `StagedGlass` is gone), during the shot the cup fills
+  beside a big number (coffee rising over the whole screen was rejected), screens slide (`travel.ts` / `NavHost`). Change each pair together; details in `docs/redesign.md`.
+  Grid 2026-12-26 (rules in `docs/redesign.md`): one 16 margin (`--m`/`--ml`/`--mr` web, `PAGE` Android), title beside the way back (`Leave(beside)`), the
+  guide's picture takes the room the words leave, names wrap. `AllScreensShots` draws six screens: dock, turned, wide, phone, short, tall.
+  Design audit 2026-12-26: a step's picture shows what its sentence names (`artsOf` / `picsOf`, same table; `hand` in the scene = the glass alone or a
+  steel jug pouring), the lock step's handle is 30 drawn frames (`Turning`), one way back per screen, amber only for "touch this" and "listening".
+  Owner's picks 2026-12-26: eight text sizes (12 14 16 18 20 24 28 34, figures from 40 free; `TypeScaleTest`, `typescale.test.ts` refuse others);
+  one look for what is picked (`Pick`, `pickRim`, web `.choice.on` / `.machine.sel`: the tile turns light on dark, dark on light; amber never
+  means "selected"); one line of steps, `StepLine` (`Leave(steps = …)`) in guide, drink editor, first setup and welcome. Care's jobs have worded buttons,
+  the codes sit behind "Hidden menu", "Something wrong?" (`care_wrong`) goes from a light, a noise or the taste to what to do. Settings start
+  with what changes most; language, machine and the app update come last. The puck page without a key says why and offers the key.
   Page scroll is `.scr`, not the window. Renders `npm run shots` (`SHOTS_SIZES=small,phone,tablet,desk,dock,iphone`).
 
 ## Read first

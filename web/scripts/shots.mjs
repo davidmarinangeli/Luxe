@@ -23,6 +23,7 @@ const shot = (id, ago, drinkId, seconds, yieldMl, grindUsed, taste, extra = {}) 
   seconds, firstDripSeconds: 14.1, yieldMl, taste, recipeId: null, mainStartS: null, doseG: null, ...extra,
 });
 const seed = {
+  ...JSON.parse(process.env.SHOTS_SEED ?? '{}'),
   'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': 'en',
   'care.filter': String(Math.floor(now / 86_400_000) - 40), 'care.clean': String(Math.floor(now / 86_400_000) - 12), 'care.hd': '3',
   'grind.mine.1.espresso_single': '13', 'grind.rec.1.espresso_single': '12', 'grind.rec.1.espresso_double': '12',
@@ -68,7 +69,10 @@ const screens = {
   menu: { name: 'home', cat: 'menu' },
   menu_all: { name: 'home', cat: 'menu' },
   recipe_needs: { name: 'guide', id: 'cr_pumpkin_cream', step: 0 },
-  home_iced: { name: 'home', cat: 'cold' },
+  find_iced: { name: 'home', cat: 'iced' },
+  find_espresso: { name: 'home', cat: 'espresso' },
+  find_sweet: { name: 'home', cat: 'sweet' },
+  find_froth: { name: 'home', cat: 'froth' },
   unlock: { name: 'unlock' },
   mine_new: { name: 'mine' },
   mine_edit: { name: 'mine', id: 'my_c' },
@@ -98,6 +102,8 @@ const screens = {
   log: { name: 'log' },
   beans: { name: 'beans' },
   care: { name: 'care' },
+  care_menu: { name: 'care', topic: 'menu' },
+  care_wrong: { name: 'care', topic: 'wrong' },
   care_clean: { name: 'care', topic: 'clean' },
   beans_edit: { name: 'beans', edit: 'edit', id: 1 },
   beans_new: { name: 'beans', edit: 'new' },

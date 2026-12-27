@@ -8,7 +8,7 @@ import { glassOf } from './glass';
 import { get, mineKey, num0, recKey, tempKey } from './store';
 
 /** The picture that goes with a sentence. */
-export type Art = 'basket' | 'wheel' | 'panel' | 'tamp' | 'lock' | 'select' | 'brew' | 'jug' | 'froth' | 'frothgo' | 'glass';
+export type Art = 'basket' | 'wheel' | 'panel' | 'tamp' | 'lock' | 'select' | 'brew' | 'jug' | 'froth' | 'frothgo' | 'size' | 'dots' | 'start' | 'turn' | 'glass' | 'cup' | 'pour';
 export interface Beat { text: string; art: Art }
 export type Phase = 'glass' | 'coffee' | 'milk' | 'finish';
 export interface GStep {
@@ -20,7 +20,8 @@ export interface GStep {
 export const PHASES: Record<Phase, string> = { glass: 'g_s_glass', coffee: 'fact_coffee', milk: 'fact_milk', finish: 'g_s_finish' };
 
 /** A step's detail as its sentences, one thing to do each (never cut after a single letter: "z. B."). */
-export const sentences = (s: string) => s.split(/(?<!(?:^|[\s(])\p{L}\.)(?<=[.:;])\s+(?=[\p{Lu}*¿¡])/u).map((x) => x.trim()).filter(Boolean);
+export const sentences = (s: string) => s.split(/(?<!(?:^|[\s(])\p{L}\.)(?<=[.:;])\s+(?=[\p{Lu}*¿¡])/u).map((x) => x.trim()).filter(Boolean)
+  .reduce<string[]>((a, x) => (a.length && x.length < 6 ? [...a.slice(0, -1), `${a[a.length - 1]} ${x}`] : [...a, x]), []); // "Temp: LO." is one
 /** A basket's name inside a sentence; German keeps its capital. */
 const low = (s: string) => (currentLang() === 'de' ? s : s.toLowerCase());
 
@@ -28,9 +29,9 @@ const low = (s: string) => (currentLang() === 'de' ? s : s.toLowerCase());
 const SHORT: [RegExp, string][] = [
   [/basket/, 'step_short_basket'], [/_size$/, 'g_s_size'], [/filter_strength$/, 'strength'], [/filter_grind$/, 'g_s_grind'], [/_tamp$/, 'step_short_tamp'],
   [/^gs_wand_purge$/, 'g_s_ready'], [/^gs_wand_heat$|_temp$/, 'g_s_heat'], [/_clean$/, 'g_s_clean'], [/^gs_hw_go$/, 'h2_start'],
-  [/^gs_froth_type$|^gs_froth_go$|^rs_froth$|stretch|_shake$/, 'g_s_froth'], [/jug/, 'rc_tag_jug'],
+  [/^gs_froth_type$/, 'fact_milk'], [/^gs_froth_go$|^rs_froth$|stretch|_shake$/, 'g_s_froth'], [/jug/, 'rc_tag_jug'],
   [/coldbrew$|filter_classic$|filter_brew$|_brew$/, 'step_short_brew'], [/^gs_ice$/, 'g_s_ice'], [/pour$|strain$|tray$/, 'g_s_pour'],
-  [/milk$/, 'fact_milk'], [/top$|foam$|finish$|_mix$|_stir$/, 'g_s_finish'], [/_cup$|_tea$/, 'g_s_cup'], [/glass$|paste$|sugar$|vanilla$|shaker$/, 'g_s_glass'],
+  [/milk$/, 'fact_milk'], [/_mix$|_stir$/, 'g_s_stir'], [/top$|foam$|finish$/, 'g_s_finish'], [/_cup$|_tea$/, 'g_s_cup'], [/glass$|paste$|sugar$|vanilla$|shaker$/, 'g_s_glass'],
 ];
 const shortOf = (k = '') => (k === 'gs_hw_temp' ? 'g_s_temp' : k === 'cs_shk_shake' || k === 'cs_em_shake' ? 'g_s_finish' : SHORT.find(([r]) => r.test(k))?.[1]);
 
@@ -81,6 +82,21 @@ export function guideBase(d: Drink, p: Profile, single = get(`recipe.single.${d.
   return { base: canSingle && single ? drinkById('espresso_single') : dbl, canSingle, single: canSingle && single };
 }
 
+/** The picture of each sentence of a step outside the espresso: the button it names, else the glass, away from the machine. */
+export function artsOf(k: string, froth: boolean, jug: boolean, milky: boolean): Art[] {
+  if (froth || k === 'gs_froth_type') return ['froth'];
+  if (jug) return ['jug'];
+  if (/basket/.test(k)) return ['basket'];
+  if (k === 'gs_filter_size') return ['size'];
+  if (k === 'gs_filter_strength') return ['dots'];
+  if (k === 'gs_filter_grind') return ['wheel', 'panel'];
+  if (k === 'gs_filter_tamp') return ['tamp'];
+  if (k === 'gs_filter_brew') return ['turn', 'start'];
+  if (k === 'gs_hw_go') return ['start'];
+  if (/^rs_(filter_classic|coldbrew)$/.test(k)) return ['size', 'start'];
+  return [/_milk$/.test(k) || (milky && /pour$/.test(k)) ? 'pour' : 'cup'];
+}
+
 /** The steps, the espresso among them, and for each layer of the glass the step that pours it. */
 export function guideSteps(d: Drink, p: Profile): { steps: GStep[]; base?: Drink; pours: number[] } {
   const { base, single } = guideBase(d, p);
@@ -96,11 +112,11 @@ export function guideSteps(d: Drink, p: Profile): { steps: GStep[]; base?: Drink
     at[i] = out.length;
     const k = r.k ?? '', milky = /jug|froth|wand/.test(k);
     const phase: Phase = milky ? 'milk' : /filter|coldbrew|_brew$|^gs_ice$|^rs_basket$/.test(k) ? 'coffee' : i < firstCoffee ? 'glass' : 'finish';
-    const art: Art = r.k === 'gs_froth_type' ? 'froth' : r.froth ? 'froth' : (r.jug || /jug/.test(k)) && p.frothMode !== 'manual' ? 'jug' : /basket/.test(k) ? 'basket' : 'glass';
+    const arts = artsOf(k, !!r.froth, (!!r.jug || /jug/.test(k)) && p.frothMode !== 'manual', src.slice(0, i).some((x) => x.froth || /stretch|wand/.test(x.k ?? '')));
     out.push({
       key: r.froth ? 'froth' : r.jug ? 'jug' : 'other', phase, title: r.title, ear: r.froth,
       short: t(shortOf(k) ?? (i === src.length - 1 ? 'g_s_finish' : i < firstCoffee ? 'g_s_glass' : 'g_s_pour')),
-      beats: r.froth ? frothBeats(r, d, p) : sentences(r.detail).map((text) => ({ text, art })),
+      beats: r.froth ? frothBeats(r, d, p) : sentences(r.detail).map((text, n) => ({ text, art: arts[Math.min(n, arts.length - 1)] })),
       why: r.jug ? t('gw_jug') : r.froth ? t(r.foam === 'cold_foam' ? 'gw_froth_cold' : 'gw_froth') : undefined,
     });
   });

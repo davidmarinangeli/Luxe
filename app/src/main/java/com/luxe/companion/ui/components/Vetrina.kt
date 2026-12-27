@@ -12,6 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,7 +46,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -55,6 +57,13 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.offset
+import kotlin.math.roundToInt
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -88,16 +97,6 @@ import kotlinx.coroutines.delay
  * glass with its real layers, chips carry an icon, the one amber action ends in the machine's steel knob.
  * Type scale shared by every screen: sentences never under 14 sp.
  */
-object TypeScale {
-    val display = 40.sp
-    val title = 26.sp
-    val head = 20.sp
-    val step = 18.sp
-    val body = 16.sp
-    val cap = 14.sp
-    val eye = 12.sp
-}
-
 /* ---------- Drink glass ---------- */
 
 object Liquid {
@@ -139,22 +138,7 @@ class GlassSpec(
     val hot: Boolean = true,
     /** Drawn on the surface once every layer is in (owner, 2026-12-15: show what goes on top). */
     val toppings: List<Topping> = emptyList(),
-) {
-    val handle: Boolean get() = vessel == Vessel.CUP || vessel == Vessel.MUG
-    /** Width including the handle, the size the composable takes. */
-    val outerW: Float get() = if (handle) w + w * .26f else w
-    val radius: Float get() = when (vessel) {
-        Vessel.CUP -> w * .40f
-        Vessel.MUG -> w * .26f
-        Vessel.TALL -> w * .22f
-        Vessel.TUMBLER -> w * .14f
-    }
-    val taper: Float get() = when (vessel) {
-        Vessel.TALL -> .12f
-        Vessel.TUMBLER -> .08f
-        else -> 0f
-    }
-}
+)
 
 /** A drink's name: the one the owner typed for their own drinks, else the string resource. */
 @Composable
@@ -301,318 +285,28 @@ fun recipeGlass(id: String): GlassSpec = when (id) {
 
 private val Pour = CubicBezierEasing(.22f, 1f, .36f, 1f)
 
-/**
- * A lit glass with its layers. Pours in once (1.4 s, after [delayMs]); hot drinks steam. The steam and the
- * amber floor glow are drawn outside the glass bounds, so leave room above and below.
- * All animation is read in the draw phase only: no recomposition per frame.
- */
-@Composable
-fun DrinkGlass(
-    spec: GlassSpec,
-    scale: Float = 1f,
-    modifier: Modifier = Modifier,
-    steam: Boolean = spec.hot,
-    glow: Boolean = true,
-    pour: Boolean = true,
-    delayMs: Long = 0,
-) {
-    val c = LocalLuxe.current
-    val level = remember { Animatable(if (pour) 0f else 1f) }
-    if (pour) {
-        LaunchedEffect(Unit) {
-            delay(delayMs)
-            level.animateTo(1f, tween(1400, easing = Pour))
-        }
-    }
-    val rise = if (steam) {
-        rememberInfiniteTransition(label = "steam").animateFloat(
-            0f, 1f, infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Restart), label = "rise",
-        )
-    } else null
-    Canvas(modifier.size((spec.outerW * scale).dp, (spec.h * scale).dp)) {
-        val s = scale * density
-        val w = spec.w * s
-        val h = spec.h * s
-        if (glow) floorGlow(w, h, s)
-        glassBody(spec, w, h, s, level.value, c.edge, c.isLight)
-        rise?.let { steamWisps(w, s, it.value, c.wisp) }
-    }
-}
+/** Height of the espresso glass at scale 1, and the room around a glass for its shadow and what stands on top. */
+internal const val GLASS_UNIT = 46f
+private const val GLASS_SIDE = 6f
+private const val GLASS_FOOT = 7f
 
 /**
- * The recipe glass that fills with the steps: layer i is poured to [fills] (animated), the layer at [glowAt]
- * glows, and while it pours a stream falls into the glass from above (leave ~48 dp of room on top).
+ * A drink's glass in the lists: the very one that stands under the spouts ([CoffeeScene]), full and still.
+ * [lit]: the layer being changed. The web's twin is web/src/glassart.tsx.
  */
 @Composable
-fun StagedGlass(spec: GlassSpec, scale: Float, fills: List<Float>, glowAt: Int, modifier: Modifier = Modifier) {
-    val c = LocalLuxe.current
-    val anim = fills.mapIndexed { i, f -> animateFloatAsState(f, tween(if (f > 0f) 1300 else 650, easing = Pour), label = "layer$i") }
-    val any = fills.any { it > 0f }
-    // The layer the open step is about to pour breathes in grey (owner, 2026-12-12: no dashed outlines).
-    val breathe by rememberInfiniteTransition(label = "next").animateFloat(
-        0f, 1f, infiniteRepeatable(tween(1400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "b",
-    )
-    val rise = if (spec.hot && any) {
-        rememberInfiniteTransition(label = "steam").animateFloat(
-            0f, 1f, infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Restart), label = "rise",
-        )
-    } else null
-    Canvas(modifier.size((spec.outerW * scale).dp, (spec.h * scale).dp)) {
-        val s = scale * density
-        val w = spec.w * s
-        val h = spec.h * s
-        val now = FloatArray(anim.size) { anim[it].value }
-        floorGlow(w, h, s)
-        // Stream: the layer still on its way up gets a pour from above, in its colour.
-        val pouring = now.indices.firstOrNull { fills[it] > 0f && now[it] < fills[it] - .02f }
-        if (pouring != null) {
-            var top = h
-            spec.layers.forEachIndexed { i, l -> top -= h * l.f * now[i] }
-            val sw = 9f * s
-            drawRoundRect(
-                Brush.verticalGradient(listOf(spec.layers[pouring].color.copy(alpha = .75f), spec.layers[pouring].color), startY = -48f * s, endY = top),
-                Offset(w / 2f - sw / 2f, -48f * s), Size(sw, top + 48f * s), CornerRadius(sw / 2f),
-            )
-        }
-        glassBody(spec, w, h, s, 1f, c.edge, c.isLight, now, glowAt, c.fill.copy(alpha = .55f), c.mute, breathe)
-        rise?.let { steamWisps(w, s, it.value, c.wisp) }
+fun DrinkGlass(spec: GlassSpec, scale: Float = 1f, modifier: Modifier = Modifier, lit: Int = -1) {
+    val dark = !LocalLuxe.current.isLight
+    val density = LocalDensity.current.density
+    val drink = remember(spec) { sceneDrink(spec, brown = false) }
+    val h = GLASS_UNIT * scale * drink.h
+    val body = h * drink.ratio
+    val w = body + GLASS_SIDE * 2
+    val tall = h + GLASS_FOOT + body * if (Topping.CREAM in spec.toppings) .42f else .08f
+    val scene = remember(drink, w, tall, density, dark, lit) {
+        CoffeeScene(w, tall, density, dark, snow = false, spot = Spot(w / 2, tall - GLASS_FOOT, GLASS_UNIT * scale), drink = drink, bare = true, lit = lit).apply { still() }
     }
-}
-
-private fun DrawScope.floorGlow(w: Float, h: Float, s: Float) {
-    val gw = w * 1.9f
-    val gh = 18f * s
-    val cx = w / 2f
-    val cy = h + 1f * s
-    scale(1f, gh / gw, Offset(cx, cy)) {
-        drawCircle(
-            Brush.radialGradient(
-                listOf(Color(0xFFE8B26A).copy(alpha = .50f), Color(0xFFE8B26A).copy(alpha = .18f), Color.Transparent),
-                center = Offset(cx, cy), radius = gw / 2f,
-            ),
-            radius = gw / 2f, center = Offset(cx, cy),
-        )
-    }
-}
-
-private fun glassPath(w: Float, h: Float, r: Float, taper: Float): Path {
-    val inset = w * taper / 2f
-    return Path().apply {
-        moveTo(0f, 0f)
-        lineTo(inset, h - r)
-        quadraticTo(inset, h, inset + r, h)
-        lineTo(w - inset - r, h)
-        quadraticTo(w - inset, h, w - inset, h - r)
-        lineTo(w, 0f)
-        close()
-    }
-}
-
-private fun DrawScope.glassBody(
-    spec: GlassSpec, w: Float, h: Float, s: Float, level: Float, edge: Color, light: Boolean,
-    fills: FloatArray? = null, glowAt: Int = -1, glowColor: Color = Color.Transparent,
-    pendingColor: Color = Color.Gray, breathe: Float = 0f,
-) {
-    val r = spec.radius * s
-    val body = glassPath(w, h, r, spec.taper)
-    clipPath(body) {
-        // The empty glass: a faint horizontal sheen.
-        drawRect(
-            Brush.horizontalGradient(
-                0f to Color.White.copy(alpha = .07f), .4f to Color.White.copy(alpha = .02f), 1f to Color.White.copy(alpha = .09f),
-                startX = 0f, endX = w,
-            ),
-        )
-        // Liquid, bottom-up. Poured whole: each layer starts when the one below is full. Staged ([fills]): each
-        // layer holds its own share, stacked; what is still to come is a faint grey block above, the next one breathing.
-        val total = spec.layers.sumOf { it.f.toDouble() }.toFloat()
-        var poured = level * total
-        var y = h
-        var glowY = -1f
-        spec.layers.forEachIndexed { i, l ->
-            val part = if (fills != null) l.f * fills[i].coerceIn(0f, 1f) else poured.coerceIn(0f, l.f)
-            poured -= part
-            if (part <= 0f) return@forEachIndexed
-            val lh = h * part
-            drawRect(l.color, Offset(0f, y - lh), Size(w, lh))
-            if (l.ice) iceCubes(w, y - lh, lh, s)
-            y -= lh
-            if (i == glowAt) glowY = y
-        }
-        if (fills != null) {
-            var dy = y
-            spec.layers.forEachIndexed { i, l ->
-                val left = l.f * (1f - fills[i].coerceIn(0f, 1f))
-                if (left * h < 3f * s) return@forEachIndexed
-                val lh = h * left
-                val a = if (i == glowAt) .14f + .22f * breathe else .10f
-                drawRect(pendingColor.copy(alpha = a), Offset(0f, dy - lh), Size(w, lh))
-                // A hairline between blocks still to come, so each layer reads as its own.
-                drawLine(pendingColor.copy(alpha = .22f), Offset(0f, dy - lh), Offset(w, dy - lh), 1f * s)
-                dy -= lh
-            }
-        }
-        if (glowY >= 0f) {
-            // The layer being poured now glows at its surface.
-            val gh = 16f * s
-            drawRect(Brush.verticalGradient(listOf(Color.Transparent, glowColor), startY = glowY - gh, endY = glowY + 2f * s), Offset(0f, glowY - gh), Size(w, gh + 2f * s))
-        }
-        if (y < h) {
-            // Surface line of the top layer.
-            drawLine(Color.White.copy(alpha = .35f), Offset(0f, y + .75f * s), Offset(w, y + .75f * s), 1.2f * s)
-            val full = if (fills != null) fills.all { it >= .99f } else level >= .99f
-            if (full && spec.toppings.isNotEmpty()) toppings(spec.toppings, w, y, h, s)
-        }
-        // Volume: darker sides, lighter middle.
-        drawRect(
-            Brush.horizontalGradient(
-                0f to Color.Black.copy(alpha = .22f), .28f to Color.Transparent, .72f to Color.Transparent,
-                1f to Color.Black.copy(alpha = .26f), startX = 0f, endX = w,
-            ),
-        )
-        // Highlight streak on the left.
-        val hx = w * .16f
-        drawRoundRect(
-            Brush.verticalGradient(listOf(Color.White.copy(alpha = .45f), Color.White.copy(alpha = 0f)), startY = h * .08f, endY = h * .86f),
-            topLeft = Offset(hx, h * .08f),
-            size = Size(4.5f * s, h * .78f),
-            cornerRadius = CornerRadius(3f * s),
-        )
-    }
-    // Rim without the top edge.
-    val stroke = 2f * s
-    val inset = w * spec.taper / 2f
-    val half = stroke / 2f
-    val rim = Path().apply {
-        moveTo(half, 0f)
-        lineTo(inset + half, h - r)
-        quadraticTo(inset + half, h - half, inset + r, h - half)
-        lineTo(w - inset - r, h - half)
-        quadraticTo(w - inset - half, h - half, w - inset - half, h - r)
-        lineTo(w - half, 0f)
-    }
-    val rimColor = if (light) edge else edge.copy(alpha = .42f)
-    drawPath(rim, rimColor, style = Stroke(stroke, cap = StrokeCap.Round))
-    if (spec.handle) {
-        val hw = w * .24f
-        val top = h * (if (spec.vessel == Vessel.CUP) .18f else .20f)
-        val bottom = h * (if (spec.vessel == Vessel.CUP) .62f else .70f)
-        val handle = Path().apply {
-            moveTo(w - half, top)
-            cubicTo(w + hw, top, w + hw, bottom, w - inset - half - (if (spec.vessel == Vessel.CUP) w * .04f else 0f), bottom)
-        }
-        drawPath(handle, rimColor, style = Stroke(stroke * 1.1f, cap = StrokeCap.Round))
-    }
-}
-
-/** The toppings on a surface at [surface]: cream as a dome, the rest scattered along it (on the cream if any). */
-private fun DrawScope.toppings(tops: List<Topping>, w: Float, surface: Float, h: Float, s: Float) {
-    val ch = if (Topping.CREAM in tops) minOf(h * .22f, surface * .92f) else 0f
-    // Height of the top at x (0..1): the dome's flat-topped curve, or the flat surface.
-    fun at(fx: Float): Float {
-        val u = 2f * fx - 1f
-        return surface - ch * (1f - u * u * u * u)
-    }
-    if (ch > 0f) {
-        val dome = Path().apply {
-            moveTo(0f, surface + 1f * s)
-            var i = 0
-            while (i <= 24) { val fx = i / 24f; lineTo(w * fx, at(fx)); i++ }
-            lineTo(w, surface + 1f * s)
-            close()
-        }
-        drawPath(dome, Brush.verticalGradient(listOf(Color(0xFFFFFBF5), Color(0xFFEFE6D8)), startY = surface - ch, endY = surface))
-        // Piping lines so it reads as whipped cream, not foam.
-        for (k in 1..2) {
-            val inset = w * (.08f + .13f * k)
-            val yy = surface - ch * (.30f + .28f * k)
-            drawPath(
-                Path().apply { moveTo(inset, yy + ch * .22f); quadraticTo(w / 2f, yy - ch * .06f, w - inset, yy + ch * .22f) },
-                Color(0xFFD6C8B2), style = Stroke(1.1f * s, cap = StrokeCap.Round),
-            )
-        }
-    }
-    // Scattered spots: x spread by the golden ratio, depth by another sequence, the same on every draw.
-    fun spots(n: Int, from: Float, to: Float, depth: Float, seed: Float = 0f) = (0 until n).map { i ->
-        val fx = from + (to - from) * ((.13f + seed + i * .618034f) % 1f)
-        val fy = (.29f + seed + i * .414214f) % 1f
-        Offset(w * fx, at(fx) + (fy * depth - .8f) * s)
-    }
-    tops.forEach { t ->
-        when (t) {
-            Topping.CREAM -> Unit
-            Topping.DRIZZLE -> for (pass in 0..1) {
-                // Two thin threads that wander across and cross each other.
-                val path = Path()
-                val n = 28
-                for (i in 0..n) {
-                    val fx = .08f + .84f * i / n
-                    val wave = kotlin.math.sin((fx * 13f + pass * 2.1f).toDouble()).toFloat()
-                    val p = Offset(w * fx, at(fx) + (1.2f + wave * 1.6f + pass * .8f) * s)
-                    if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
-                }
-                drawPath(path, Color(0xFFB8732E).copy(alpha = .92f), style = Stroke(1.3f * s, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-            }
-            Topping.COCOA, Topping.CINNAMON -> {
-                val col = if (t == Topping.COCOA) Color(0xFF4A2A1C) else Color(0xFF9A5A2E)
-                spots(46, .06f, .94f, 4.2f).forEachIndexed { i, p ->
-                    drawCircle(col.copy(alpha = .55f + .4f * ((i * .37f) % 1f)), (.45f + .35f * ((i * .61f) % 1f)) * s, p)
-                }
-            }
-            Topping.SHAVINGS -> spots(14, .10f, .90f, 4f, .2f).forEachIndexed { i, p ->
-                val len = (2.2f + 2.4f * ((i * .53f) % 1f)) * s
-                rotate(-40f + 80f * ((i * .71f) % 1f), p) {
-                    drawRoundRect(Color(0xFF3A2014), Offset(p.x - len / 2f, p.y - .6f * s), Size(len, 1.2f * s), CornerRadius(.6f * s))
-                }
-            }
-            Topping.NUTS -> spots(12, .10f, .90f, 3.6f, .4f).forEachIndexed { i, p ->
-                val g = if (i % 3 == 0) Color(0xFF6E8F3E) else Color(0xFF9DBB64)
-                rotate(-30f + 60f * ((i * .43f) % 1f), p) {
-                    drawOval(g, Offset(p.x - 1.4f * s, p.y - .9f * s), Size(2.8f * s, 1.8f * s))
-                }
-            }
-        }
-    }
-}
-
-private fun DrawScope.iceCubes(w: Float, top: Float, lh: Float, s: Float) {
-    val cube = minOf(w * .30f, lh * .42f)
-    if (cube < 4f * s) return
-    val spots = listOf(.16f to .20f, .52f to .08f, .30f to .56f, .60f to .50f)
-    spots.forEach { (fx, fy) ->
-        val x = w * fx
-        val y = top + lh * fy
-        if (y + cube > top + lh) return@forEach
-        drawRoundRect(Color.White.copy(alpha = .20f), Offset(x, y), Size(cube, cube), CornerRadius(2.5f * s))
-        drawRoundRect(Color.White.copy(alpha = .55f), Offset(x, y), Size(cube, cube), CornerRadius(2.5f * s), style = Stroke(1f * s))
-    }
-}
-
-private fun DrawScope.steamWisps(w: Float, s: Float, t: Float, wisp: Color) {
-    val xs = floatArrayOf(.38f, .60f)
-    val heights = floatArrayOf(24f, 18f)
-    val phases = floatArrayOf(0f, .45f)
-    for (i in 0..1) {
-        val p = (t + phases[i]) % 1f
-        val a = if (p < .4f) p / .4f else (1f - p) / .6f
-        val len = heights[i] * s * (.75f + .35f * p)
-        val x = w * xs[i] + 3f * s * p
-        val bottom = -3f * s + (8f - 20f * p) * s
-        val sway = 3.5f * s * (if (i == 0) 1f else -1f)
-        // A soft S curve rather than a straight stick.
-        val path = Path().apply {
-            moveTo(x, bottom)
-            cubicTo(x + sway, bottom - len * .33f, x - sway, bottom - len * .66f, x + sway * .5f, bottom - len)
-        }
-        drawPath(
-            path,
-            Brush.verticalGradient(
-                listOf(Color.Transparent, wisp.copy(alpha = wisp.alpha * a), Color.Transparent),
-                startY = bottom - len, endY = bottom,
-            ),
-            style = Stroke(2.6f * s, cap = StrokeCap.Round),
-        )
-    }
+    Canvas(modifier.size(w.dp, tall.dp)) { scene.draw(drawContext.canvas.nativeCanvas) }
 }
 
 /* ---------- Chips and tags ---------- */
@@ -670,22 +364,6 @@ fun BangDisc(size: Dp = 30.dp) {
 }
 
 /**
- * Snackbar (.snack): a glass bar at the top of a screen saying why something is switched off and what to do about it.
- * "!" disc, then [content] (text and one quiet action, or a field while the action is under way).
- */
-@Composable
-fun Snackbar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    Row(
-        modifier.heightIn(min = 52.dp).glass(26.dp).padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BangDisc(30.dp)
-        content()
-    }
-}
-
-/**
  * Feedback note (.a-note): "!" disc and 16 sp text. [inline] = amber-tinted band inside a step card;
  * otherwise a glass card of its own.
  */
@@ -715,27 +393,11 @@ fun NoteCard(text: String, modifier: Modifier = Modifier, inline: Boolean = fals
 fun NumberDisc(n: String, size: Dp = 38.dp, done: Boolean = false) {
     val c = LocalLuxe.current
     Box(
-        Modifier.size(size).clip(CircleShape).background(if (done) c.hover else c.fill),
+        Modifier.size(size).clip(CircleShape).border(1.5.dp, if (done) c.line else c.mute, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         if (done) LuxeIcon(Icons.Check, size * .5f, c.acc)
-        else H(n, (size.value * .45f).sp, color = c.onFill, maxLines = 1, tabular = true)
-    }
-}
-
-/** Progress dots: the current step is a short amber bar. */
-@Composable
-fun ProgressDots(count: Int, current: Int, modifier: Modifier = Modifier) {
-    val c = LocalLuxe.current
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        for (i in 0 until count) {
-            Box(
-                Modifier
-                    .size(if (i == current) 22.dp else 6.dp, 6.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(if (i == current) c.fill else if (i < current) c.acc.copy(alpha = .45f) else c.track),
-            )
-        }
+        else H(n, (size.value * .45f).sp, color = c.ink, maxLines = 1, tabular = true)
     }
 }
 
@@ -753,10 +415,10 @@ fun Segmented(options: List<String>, selected: Int, modifier: Modifier = Modifie
                     .height(38.dp)
                     .clip(RoundedCornerShape(19.dp))
                     .background(if (on) c.inv else Color.Transparent)
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = if (fill) 8.dp else 16.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Txt(label, size = 14.sp, weight = if (on) FontWeight.Bold else FontWeight.SemiBold, color = if (on) c.onInv else c.soft, maxLines = 1)
+                Txt(label, size = 14.sp, weight = if (on) FontWeight.Bold else FontWeight.SemiBold, color = if (on) c.onInv else c.soft, maxLines = 1, minSize = 11.sp)
             }
         }
     }
@@ -780,7 +442,7 @@ fun BigFigure(
     caption: String? = null,
     modifier: Modifier = Modifier,
     color: Color = LocalLuxe.current.ink,
-    size: TextUnit = 22.sp,
+    size: TextUnit = 24.sp,
     align: Alignment.Horizontal = Alignment.Start,
 ) {
     val c = LocalLuxe.current
@@ -818,12 +480,6 @@ fun CardHead(eyebrow: String, modifier: Modifier = Modifier, trailing: @Composab
     }
 }
 
-/** Builds "label **value**" with the value bold in ink. */
-@Composable
-fun boldParts(vararg parts: Pair<String, Boolean>, bold: Color = LocalLuxe.current.ink): AnnotatedString = buildAnnotatedString {
-    parts.forEach { (t, b) -> if (b) withStyle(SpanStyle(color = bold, fontWeight = FontWeight.Bold)) { append(t) } else append(t) }
-}
-
 /** Marks every **…** span of a sentence bold in ink (amounts inside instructions). */
 @Composable
 fun markBold(text: String, bold: Color = LocalLuxe.current.ink): AnnotatedString = buildAnnotatedString {
@@ -859,11 +515,13 @@ fun fitOneLine(texts: List<String>, widthPx: Int, max: TextUnit, min: TextUnit, 
     }
 }
 
-/** Fixed-height slot so a row of cards keeps the same layout whatever the text. */
+/** A name in at most two lines, sized so that no word is ever broken in the middle. */
 @Composable
-fun Slot(height: Dp, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier.fillMaxWidth().height(height), contentAlignment = Alignment.TopStart) { content() }
-}
+fun NameH(text: String, size: TextUnit, minSize: TextUnit, modifier: Modifier = Modifier, color: Color = LocalLuxe.current.ink) =
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val fit = fitOneLine(text.split(' '), constraints.maxWidth, size, minSize) ?: minSize
+        H(text, fit, color = color, maxLines = 2, minSize = minSize, align = TextAlign.Center)
+    }
 
 @Composable
 fun Gap(w: Dp = 0.dp, h: Dp = 0.dp) = Spacer(Modifier.width(w).height(h))
@@ -991,5 +649,18 @@ fun LcdDigits(text: String, height: Dp, modifier: Modifier = Modifier, lit: Colo
                 } else drawPath(p, Color.White.copy(alpha = .045f))
             }
         }
+    }
+}
+
+/** On or off. On is the light pill, like everything else that is chosen. */
+@Composable
+fun OnOff(on: Boolean, label: String, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
+    val c = LocalLuxe.current
+    val at by animateFloatAsState(if (on) 1f else 0f, tween(200, easing = Out), label = "onOff")
+    Box(
+        modifier.press { onChange(!on) }.semantics { contentDescription = label; role = Role.Switch; toggleableState = ToggleableState(on) }.padding(vertical = 8.dp)
+            .size(56.dp, 32.dp).clip(CircleShape).background(androidx.compose.ui.graphics.lerp(c.track, c.inv, at)),
+    ) {
+        Box(Modifier.padding(4.dp).offset { IntOffset((24.dp.toPx() * at).roundToInt(), 0) }.size(24.dp).clip(CircleShape).background(androidx.compose.ui.graphics.lerp(c.ink, c.onInv, at)))
     }
 }

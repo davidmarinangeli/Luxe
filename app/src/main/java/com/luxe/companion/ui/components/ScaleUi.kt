@@ -1,5 +1,6 @@
 package com.luxe.companion.ui.components
 
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -65,7 +66,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -273,13 +273,13 @@ private fun BigWeight(s: ScaleHub.Shown) {
             Txt(stringResource(s.task.label.res()), size = 24.sp, weight = FontWeight.SemiBold, color = c.soft, maxLines = 1)
             // The funnel is on where it was off, or the other way round: what to do is the big thing, there is no number yet.
             if (unknown && s.funnel != 0) Box(Modifier.height(190.dp).padding(horizontal = 40.dp), contentAlignment = Alignment.Center) {
-                H(stringResource(if (s.funnel > 0) R.string.scale_funnel_on else R.string.scale_funnel_off), 72.sp, maxLines = 1, minSize = 40.sp)
+                H(stringResource(if (s.funnel > 0) R.string.scale_funnel_on else R.string.scale_funnel_off), 72.sp, maxLines = if (LocalPortrait.current) 2 else 1, minSize = 32.sp)
             } else Row(
                 Modifier.graphicsLayer { scaleX = swell.value; scaleY = swell.value },
                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom,
             ) {
-                H(if (unknown) "—" else shownNumber(s.task, s.net), 168.sp, color = if (ok) c.acc else c.ink, tabular = true, letterSpacing = (-.045).em, maxLines = 1)
-                Txt(unitOf(s.task), Modifier.padding(bottom = 34.dp), size = 40.sp, weight = FontWeight.SemiBold, color = c.mute)
+                H(if (unknown) "—" else shownNumber(s.task, s.net), if (LocalPortrait.current) 116.sp else 168.sp, color = if (ok) c.acc else c.ink, tabular = true, letterSpacing = (-.045).em, maxLines = 1)
+                Txt(unitOf(s.task), Modifier.padding(bottom = if (LocalPortrait.current) 22.dp else 34.dp), size = 40.sp, weight = FontWeight.SemiBold, color = c.mute)
             }
             // One slot under the number: the way to the target, then the tick.
             Box(Modifier.height(72.dp), contentAlignment = Alignment.Center) {
@@ -298,8 +298,8 @@ private fun BigWeight(s: ScaleHub.Shown) {
                     Modifier.padding(horizontal = 40.dp), size = 20.sp, color = c.soft, maxLines = 2, minSize = 16.sp,
                 )
                 else if (target != null) Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ScaleBar((s.net / target).toFloat().coerceIn(0f, 1.2f), Modifier.width(380.dp), 14.dp)
-                    H("${shownTarget(s.task)} ${unitOf(s.task)}", 26.sp, color = c.soft, maxLines = 1)
+                    ScaleBar((s.net / target).toFloat().coerceIn(0f, 1.2f), Modifier.width(if (LocalPortrait.current) 230.dp else 380.dp), 14.dp)
+                    H("${shownTarget(s.task)} ${unitOf(s.task)}", 24.sp, color = c.soft, maxLines = 1)
                 }
             }
         }
@@ -318,9 +318,9 @@ private fun Teach(task: WeighTask) {
         is WeighTask.Yield -> R.string.scale_t_yield to R.string.scale_t_yield_d
         WeighTask.Cup -> R.string.scale_t_cup to R.string.scale_t_cup_d
     }
-    Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-        Clip(task.clip, profile.model, 600f, 600f, playing = true, modifier = Modifier.fillMaxHeight().width(420.dp))
-        Column(Modifier.weight(1f).padding(horizontal = 36.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val content: @Composable (Modifier, Modifier) -> Unit = { clip, words ->
+        Clip(task.clip, profile.model, 600f, 600f, playing = true, modifier = clip)
+        Column(words, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             // It comes up by itself, so it says which moment it belongs to.
             when (task) {
                 WeighTask.EmptyPortafilter -> R.string.scale_w_empty
@@ -329,11 +329,13 @@ private fun Teach(task: WeighTask) {
                 is WeighTask.Yield -> R.string.scale_w_yield
                 is WeighTask.Fill -> null
             }?.let { Txt(stringResource(it), size = 16.sp, weight = FontWeight.SemiBold, color = c.acc, maxLines = 1, minSize = 14.sp) }
-            H(stringResource(title), 32.sp, maxLines = 3, minSize = 24.sp)
-            Txt(stringResource(text), size = 19.sp, lineHeight = 27.sp, color = c.soft)
+            H(stringResource(title), 34.sp, maxLines = 3, minSize = 24.sp)
+            Txt(stringResource(text), size = 18.sp, lineHeight = 27.sp, color = c.soft)
             Txt(stringResource(R.string.scale_t_skip), Modifier.padding(top = 10.dp), size = 16.sp, color = c.mute)
         }
     }
+    if (LocalPortrait.current) Column(Modifier.fillMaxSize()) { content(Modifier.fillMaxWidth().aspectRatio(1f), Modifier.weight(1f).padding(horizontal = 24.dp, vertical = 20.dp)) }
+    else Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) { content(Modifier.fillMaxHeight().width(420.dp), Modifier.weight(1f).padding(horizontal = 36.dp)) }
 }
 
 /**
@@ -419,23 +421,6 @@ fun ScaleRow(hub: ScaleHub, modifier: Modifier = Modifier) {
     }
 }
 
-/** The timer's face with the cup on the scale: grams are the big number, seconds the small one. */
-@Composable
-fun CupFace(grams: Double, settled: Boolean, seconds: String, size: TextUnit = 54.sp) {
-    val c = LocalLuxe.current
-    val swell = rememberSwell(grams, settled)
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Lab(stringResource(R.string.scale_l_yield))
-        Row(Modifier.graphicsLayer { scaleX = swell.value; scaleY = swell.value }, verticalAlignment = Alignment.Bottom) {
-            H("%.1f".format(LocalAppLocale.current, grams), size, color = if (settled) c.acc else c.ink, tabular = true, letterSpacing = (-.04).em, maxLines = 1)
-            Txt(stringResource(R.string.g), Modifier.padding(start = 3.dp, bottom = 10.dp), size = 18.sp, color = c.mute)
-        }
-        Box(Modifier.height(30.dp), contentAlignment = Alignment.Center) {
-            if (settled) OkMark(28.dp) else H(seconds, 22.sp, color = c.soft, tabular = true, maxLines = 1)
-        }
-    }
-}
-
 /** After the shot, with nothing on the scale: the card asks for the cup, and breathes like the button that comes after it until it is weighed. */
 @Composable
 fun WeighCard(modifier: Modifier, onByHand: () -> Unit) {
@@ -452,7 +437,7 @@ fun WeighCard(modifier: Modifier, onByHand: () -> Unit) {
             Lab(stringResource(R.string.scale_l_yield))
         }
         H(stringResource(R.string.scale_after), 20.sp, Modifier.padding(top = 10.dp), maxLines = 2, minSize = 16.sp)
-        Txt(stringResource(R.string.scale_after_d), Modifier.padding(top = 6.dp).weight(1f), size = 15.sp, lineHeight = 20.sp, color = c.soft, minSize = 14.sp)
+        Txt(stringResource(R.string.scale_after_d), Modifier.padding(top = 6.dp).weight(1f), size = 16.sp, lineHeight = 20.sp, color = c.soft, minSize = 14.sp)
         Ghost(stringResource(R.string.scale_by_hand), Modifier.fillMaxWidth(), height = 44.dp, icon = Icons.Edit, onClick = onByHand)
     }
 }
@@ -470,11 +455,11 @@ fun CupCard(grams: Double, flow: Double?, usual: Double?, doseG: Double?, modifi
         Lab(stringResource(if (shown) R.string.scale_l_yield else R.string.scale_flow))
         if (shown) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             H("%.1f".format(l, grams), 40.sp, color = c.acc, tabular = true, maxLines = 1)
-            Txt(stringResource(R.string.g), Modifier.padding(bottom = 6.dp).weight(1f), size = 17.sp, color = c.mute)
+            Txt(stringResource(R.string.g), Modifier.padding(bottom = 6.dp).weight(1f), size = 16.sp, color = c.mute)
             if (flow != null) Txt("%.1f g/s".format(l, flow), Modifier.padding(bottom = 6.dp), size = 16.sp, weight = FontWeight.SemiBold, color = c.soft, maxLines = 1)
         } else Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             H(flow?.let { "%.1f".format(l, it) } ?: "—", 40.sp, tabular = true, maxLines = 1)
-            Txt("g/s", Modifier.padding(bottom = 6.dp), size = 17.sp, color = c.mute)
+            Txt("g/s", Modifier.padding(bottom = 6.dp), size = 16.sp, color = c.mute)
         }
         if (usual != null) ScaleBar((grams / usual).toFloat().coerceIn(0f, 1.2f), Modifier.fillMaxWidth())
         val lines = listOfNotNull(

@@ -31,6 +31,22 @@ export const menuDrinks = (p: Profile) => [
   ...myDrinks().filter((m) => !m.base || p.drinks.includes(m.base)).map(toDrink), ...drinksIn('recipes', p), ...drinksIn('community', p),
 ];
 
+/** Every drink of this machine: one's own, the ones it makes by itself, then the recipes. */
+export function allDrinks(p: Profile) {
+  const composed = menuDrinks(p);
+  return [...composed.filter((d) => d.mine), ...['espresso', 'cold', 'coffee', 'milk'].flatMap((c) => drinksIn(c, p)), ...composed.filter((d) => !d.mine)];
+}
+
+/** Small letters without accents, so "cafe" finds "Café au lait". */
+const plain = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}+/gu, '');
+/** The drinks with a word that starts like [query], in their name (these first) or in what goes in them. */
+export function find(drinks: Drink[], query: string, name: (d: Drink) => string): Drink[] {
+  const q = ` ${plain(query.trim())}`;
+  const inName = (d: Drink) => ` ${plain(name(d))}`.includes(q);
+  const inside = (d: Drink) => (d.needs ?? []).flat().some((i) => ` ${plain(ingName(ingredient(i)))}`.includes(q));
+  return [...drinks.filter(inName), ...drinks.filter((d) => !inName(d) && inside(d))];
+}
+
 /**
  * Each single item that would bring hidden drinks onto the Menu, with those drinks, most first. Only drinks one item
  * away count; a milk need offers its first alternative (plain milk unlocks it as well as any plant milk).
@@ -65,7 +81,7 @@ export function keepMenuMode() {
 }
 
 /**
- * The Menu's groups by kind, inside each the drinks that lack the least first. "Yours" is always there, for its "New
+ * The drinks by kind, inside each kind those that lack the least first. "Yours" is always there, for its "New
  * drink" cell: first with drinks of one's own, last without.
  */
 export function menuGroups(drinks: Drink[], h: Set<string>): { kind: string; items: Drink[] }[] {

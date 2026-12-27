@@ -23,6 +23,7 @@ export const Icons = {
   Play: { p: ['M8 5.5v13l11-6.5z'], s: 1.6, fill: true },
   Arrow: { p: ['M5 12h14M13 6l6 6-6 6'], s: 2.4 },
   Back: { p: ['M19 12H5M11 6l-6 6 6 6'], s: 2.2 },
+  Chevron: { p: ['M9.5 5.5L16 12l-6.5 6.5'], s: 2.2 },
   Espresso: { p: ['M4 8h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z', 'M17 10h1.5a2.5 2.5 0 0 1 0 5H17'], s: 2 },
   Filter: { p: ['M5 5h14l-5 7v6l-4 2v-8z'], s: 2 },
   Milk: { p: ['M7 3h10l-1.5 18h-7z', 'M8 9h8'], s: 2 },
@@ -47,6 +48,7 @@ export const Icons = {
   Mic: { p: ['M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z', 'M5.5 11a6.5 6.5 0 0 0 13 0', 'M12 17.5V21'], s: 2 },
   Thermo: { p: ['M10 4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0z', 'M12 10v6'], s: 2 },
   Help: { p: ['M9.2 9.2a2.9 2.9 0 1 1 4.3 2.5c-.9.5-1.5 1.1-1.5 2.1v.6', 'M12 17.6v.01'], s: 2.4 },
+  Search: { p: ['M10.8 4a6.8 6.8 0 1 0 0 13.6a6.8 6.8 0 0 0 0-13.6z', 'M15.8 15.8L20 20'], s: 2 },
   ShoppingList: { p: ['M9 3.5h6v3H9z', 'M15 5h3v16H6V5h3', 'M9 11h.01M12 11h4M9 15h.01M12 15h4'], s: 1.9 },
   Water: { p: ['M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z'], s: 2 },
   Leaf: { p: ['M5 19c0-9 6-14 15-14 0 9-5 15-14 15', 'M5 19l7-7'], s: 2 },
@@ -90,16 +92,14 @@ export function LinkAction({ label, onClick, back }: { label: string; onClick: (
   return <button class={`link-action ${back ? 'back' : ''}`} onClick={onClick}>{back ? <Icon name="Back" size={16} /> : null}<span>{label}</span></button>;
 }
 
-/** Snackbar (Snackbar on the phone): a glass bar at the top of a screen saying why something is off and what to do. */
-export function Snackbar({ children }: { children: preact.ComponentChildren }) {
-  return <div class="snack glass" role="status"><span class="bang">!</span>{children}</div>;
-}
+/** One step back inside a guide or an editor: the same round arrow as in the brew guide. */
+export const BackLink = ({ label, onClick }: { label: string; onClick: () => void }) => <button class="g2-back" aria-label={label} onClick={onClick}><Icon name="Back" size={20} /></button>;
 
-/** Grey "← Back" + the Cta filling the rest of the row (BackNext on the phone). */
+/** A round arrow back + the Cta filling the rest of the row (BackNext on the phone). */
 export function BackNext({ next, onBack, onNext, backLabel }: { next: string; onBack?: () => void; onNext: () => void; backLabel: string }) {
   return (
     <div class="backnext">
-      {onBack ? <LinkAction label={backLabel} back onClick={onBack} /> : null}
+      {onBack ? <BackLink label={backLabel} onClick={onBack} /> : null}
       <Cta label={next} onClick={onNext} wide />
     </div>
   );
@@ -112,7 +112,7 @@ export function Tag({ children, onClick, amber, cycle }: { children: ComponentCh
 
 export function Chip({ label, icon, on, onClick, count, news }: { label: string; icon?: IconName; on?: boolean; onClick: () => void; count?: number; news?: boolean }) {
   return (
-    <button class={`chip ${on ? 'on' : ''}`} onClick={onClick}>
+    <button class={`chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={onClick}>
       {icon ? <span class="chip-ic"><Icon name={icon} size={16} /></span> : null}
       {count != null ? <span class="count">{count}</span> : null}<span>{label}</span>{news ? <i class="news" /> : null}
     </button>
@@ -144,14 +144,6 @@ export function FromTo({ from, to, word }: { from: string; to: string; word: str
       <span class="metal-ring steel"><span class="h">{to}</span></span>
       <span class="word">{word}</span>
     </div>
-  );
-}
-
-/** Steel knob with the taste's wave: sour jagged, balanced round, bitter a heavy dip. */
-export function TasteKnob({ taste }: { taste: string }) {
-  const d = taste === 'sour' ? 'M6 15 L9 9 L12 14 L15 8 L18 13' : taste === 'balanced' ? 'M5 13 C8 6 10 6 12 12 S16 18 19 11' : 'M5 10 C9 10 10 16 13 16 S17 12 19 12';
-  return (
-    <span class="knob steel"><span class="knob-core"><svg width="44" height="44" viewBox="3 3 18 18"><path d={d} fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></span></span>
   );
 }
 
@@ -256,4 +248,36 @@ export function EarRow({ text, heard, level }: { text: string; heard: boolean; l
 /** The one way back from a sub-screen: a round glass button with an arrow, top left (as in the guides' header). */
 export function BackButton({ onClick, label }: { onClick?: () => void; label?: string }) {
   return <button class="round-ic glass back-btn" aria-label={label ?? t('rc_back')} onClick={(e) => { e.stopPropagation(); (onClick ?? (() => history.back()))(); }}><Icon name="Back" size={18} /></button>;
+}
+
+/** On or off. On is the light pill, like everything else that is chosen. */
+export function OnOff({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
+  return <button class={`onoff ${on ? 'on' : ''}`} role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}><i /></button>;
+}
+
+/**
+ * Where you are, on one line, the same in the guide and the drink editor (owner, 2026-12-26): the steps already made fold into one
+ * tick, the open one is written large, the next ones wait beside it. The tick unfolds them, so any of them can be opened again.
+ * The amber line below is how far you are. [who] it is about shows lying down only; [cross] false: the way out goes one page back.
+ */
+export function StepLine({ names, at, who, locked = false, cross = true, canPick = () => true, onPick, onClose }: { names: string[]; at: number; who?: string; locked?: boolean; cross?: boolean; canPick?: (k: number) => boolean; onPick: (k: number) => void; onClose: () => void }) {
+  const dock = useDock();
+  const [open, setOpen] = useState(false);
+  const line = useRef<HTMLElement>(null);
+  useEffect(() => setOpen(false), [at]);
+  useEffect(() => { line.current?.scrollTo({ left: 0 }); }, [at, open]);
+  const step = (k: number) => (
+    <button key={k} class={`cr ${k === at ? 'on' : k < at ? 'done' : ''}`} disabled={locked || !canPick(k)} aria-current={k === at ? 'step' : undefined} onClick={() => onPick(k)}><span>{names[k]}</span></button>
+  );
+  return (
+    <header class="g2-top" style={{ '--part': (at + 1) / names.length } as any}>
+      <button class="top-ic" aria-label={t(cross ? 'g_close' : 'my_back')} disabled={locked} onClick={onClose}><Icon name={cross ? 'Close' : 'Back'} size={20} /></button>
+      <nav class="crumbs" ref={line} aria-label={t('g_steps')}>
+        {at > 0 ? <button class={`cr-fold ${open ? 'open' : ''}`} aria-expanded={open} aria-label={names.slice(0, at).join(', ')} disabled={locked} onClick={() => setOpen(!open)}><Icon name="Check" size={15} /><b>{at}</b></button> : null}
+        {open ? names.slice(0, at).map((_, k) => step(k)) : null}
+        {names.slice(at).map((_, k) => step(at + k))}
+      </nav>
+      {dock && who ? <span class="g2-who">{who}</span> : null}
+    </header>
+  );
 }

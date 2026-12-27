@@ -1,5 +1,7 @@
 # Vetrina design system: as built (audit 2026-12-12)
 
+**Out of date for type, selection and progress since 2026-12-26: `docs/redesign.md`, "One of each", comes first.**
+
 This is the system as it exists in the code, not as it was designed. Token sources:
 `ui/theme/LuxeTheme.kt` (mirrors `design/luxe.css`). Components: `ui/components/Components.kt`,
 `ui/components/Vetrina.kt`, `ui/components/Clip.kt`. Counts are from `ui/screens` + `ui/components`.

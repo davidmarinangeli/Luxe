@@ -1179,7 +1179,8 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         ticker = viewModelScope.launch {
             while (true) {
                 elapsedS = now()
-                delay(100)
+                // To the next tenth, not "a tenth from now": else the count skips one every second or so.
+                delay(100 - (SystemClock.elapsedRealtime() - startedAt).mod(100L))
             }
         }
     }

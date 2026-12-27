@@ -1,11 +1,11 @@
 package com.luxe.companion.ui.components
 
 import kotlinx.coroutines.launch
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.ui.graphics.drawscope.clipPath
 import kotlinx.coroutines.delay
+import com.luxe.companion.ui.theme.DarkSteel
+import com.luxe.companion.ui.theme.NordicLight
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
-import android.os.SystemClock
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.rememberUpdatedState
@@ -20,10 +20,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -172,15 +169,9 @@ fun H(
 @Composable
 fun Lab(text: String, modifier: Modifier = Modifier, color: Color = LocalLuxe.current.mute, maxLines: Int = 1) {
     BasicText(
-        text = text.uppercase(),
+        text = text,
         modifier = modifier,
-        style = TextStyle(
-            color = color,
-            fontSize = 12.sp,
-            fontFamily = DmSans,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 0.12.em,
-        ),
+        style = TextStyle(color = color, fontSize = 14.sp, fontFamily = DmSans, fontWeight = FontWeight.SemiBold),
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
     )
@@ -314,7 +305,7 @@ fun Modifier.luxeBackground(c: LuxeColors): Modifier = this.drawBehind {
 
 /**
  * Filter chip (.a-chip): 44 dp pill, an icon in a 32 dp circle, a 15 sp label.
- * Selected = inverted with the icon circle in amber. [badge] replaces the icon with a figure (a count).
+ * Selected = inverted, like every picked thing ([Pick]); amber is only for what to touch next. [badge] replaces the icon with a figure (a count).
  */
 @Composable
 fun Pill(
@@ -325,21 +316,23 @@ fun Pill(
     modifier: Modifier = Modifier,
     /** Something new inside: a small amber dot after the label. */
     news: Boolean = false,
+    /** Room beside a label without a sign: less where the pill shares a tight row. */
+    pad: Dp = 18.dp,
     onClick: () -> Unit,
 ) {
     val c = LocalLuxe.current
     val shape = RoundedCornerShape(22.dp)
     val bg by animateColorAsState(if (on) c.inv else c.inv.copy(alpha = 0f), tween(220), label = "pillBg")
     val fg by animateColorAsState(if (on) c.onInv else c.soft, tween(220), label = "pillFg")
-    val dot by animateColorAsState(if (on) c.fill else c.chip, tween(220), label = "pillDot")
-    val glyph by animateColorAsState(if (on) c.onFill else c.mute, tween(220), label = "pillGlyph")
+    val dot by animateColorAsState(if (on) c.onInv.copy(alpha = .12f) else c.chip, tween(220), label = "pillDot")
+    val glyph by animateColorAsState(if (on) c.onInv else c.mute, tween(220), label = "pillGlyph")
     val hasLead = icon != null || badge != null
     Row(
         modifier
             .press(onClick = onClick)
             .height(44.dp)
             .then(if (on) Modifier.clip(shape).background(bg) else Modifier.glass(shape))
-            .padding(start = if (hasLead) 5.dp else 18.dp, end = if (hasLead) 14.dp else 18.dp),
+            .padding(start = if (hasLead) 5.dp else pad, end = if (hasLead) 14.dp else pad),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -349,10 +342,26 @@ fun Pill(
                 else H(badge!!, 14.sp, color = glyph, tabular = true, maxLines = 1)
             }
         }
-        Txt(label, size = 15.sp, weight = FontWeight.SemiBold, color = fg, maxLines = 1, minSize = 13.sp)
+        Txt(label, size = 16.sp, weight = FontWeight.SemiBold, color = fg, maxLines = 1, minSize = 12.sp)
         if (news) NewsDot()
     }
 }
+
+/**
+ * One look for what is picked, everywhere (owner, 2026-12-26): the tile turns light on the dark theme, dark on the light one, and
+ * what stands on it follows. Only a tile that holds a picture keeps its ground and gets a rim instead ([pickRim]).
+ */
+@Composable
+fun Pick(on: Boolean, shape: Shape, modifier: Modifier = Modifier, align: Alignment = Alignment.Center, content: @Composable BoxScope.() -> Unit) {
+    val c = LocalLuxe.current
+    Box(modifier.clip(shape).then(if (on) Modifier.background(c.inv) else Modifier.glass(shape)), contentAlignment = align) {
+        CompositionLocalProvider(LocalLuxe provides if (!on) c else if (c.isLight) DarkSteel else NordicLight) { content() }
+    }
+}
+
+/** The rim of a picked tile that holds a picture. */
+@Composable
+fun Modifier.pickRim(on: Boolean, shape: Shape): Modifier = if (on) border(2.dp, LocalLuxe.current.inv, shape) else this
 
 /** The quiet "something new" mark (a drink from another phone, not opened yet). */
 @Composable
@@ -360,134 +369,27 @@ fun NewsDot(modifier: Modifier = Modifier) {
     Box(modifier.size(9.dp).clip(CircleShape).background(LocalLuxe.current.fill))
 }
 
-/**
- * Round primary action (Community pager, the shelf): the same liquid-metal ring as [Cta] on a circle,
- * a dark core and the glyph in ink (owner, 2026-12-12: "same style of the main CTA").
- */
+/** Round primary action (the shelf): satin on a page, a dark knob on black. */
 @Composable
-fun CtaKnob(
-    size: Dp = 44.dp,
-    icon: IconSpec = Icons.Arrow,
-    style: CtaStyle = LocalCtaStyle.current,
-    /** false keeps the metal still (the shelf: nothing moves there but the drift). */
-    turning: Boolean = true,
-) {
+fun CtaKnob(size: Dp = 44.dp, icon: IconSpec = Icons.Arrow) {
+    MetalRing(size) { LuxeIcon(icon, size * (18f / 44f), LocalLuxe.current.ink) }
+}
+
+/** A round control in the machine's metal (taste knobs, the grind to go to). */
+@Composable
+fun MetalRing(size: Dp, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val c = LocalLuxe.current
-    MetalRing(size, Modifier, style, turning) {
-        LuxeIcon(icon, size * (18f / 44f), if (style == CtaStyle.Turned) Color(0xFF202428) else c.ink)
-    }
-}
-
-/** Any round control in the primary action's material (taste knobs, grind targets): metal rim, dark core. */
-@Composable
-fun MetalRing(
-    size: Dp,
-    modifier: Modifier = Modifier,
-    style: CtaStyle = LocalCtaStyle.current,
-    turning: Boolean = false,
-    content: @Composable BoxScope.() -> Unit,
-) {
-    val c = LocalLuxe.current
-    val spin = rememberCtaSpin(style, turning)
-    Box(modifier.size(size).metal(style, spin, c), contentAlignment = Alignment.Center, content = content)
+    Box(
+        modifier.size(size).then(
+            if (c.isLight) Modifier.satin(SatinButton, CircleShape, 6.dp)
+            else Modifier.clip(CircleShape).background(Color(0xFF1A1D20)).border(2.dp, Color(0xFFC9CED2), CircleShape),
+        ),
+        contentAlignment = Alignment.Center, content = content,
+    )
 }
 
 /**
- * The two steel looks of the primary action (owner, 2026-12-11, canvas 7xB5BBAqsMS6kUMbn3GNvP): one material
- * only, no amber fill, no knob, no arrow. [Ring] "Anello liquido" is in use: a dark core with a liquid-metal
- * rim whose reflection circles it every 5 s, with a warm flash. [Turned] "Acciaio tornito" is kept aside
- * (the owner likes it): the face of the machine's turned knobs, reflections turning every 14 s.
- */
-enum class CtaStyle { Ring, Turned }
-
-/** How long a primary action stays still before its metal starts turning. */
-const val CTA_STILL_MS = 8000L
-
-val LocalCtaStyle = androidx.compose.runtime.staticCompositionLocalOf { CtaStyle.Ring }
-
-private val RING_STOPS = arrayOf(
-    0f to Color(0xFF7D858C), .07f to Color.White, .18f to Color(0xFF30353A), .32f to Color(0xFFD4D8DC),
-    .42f to Color(0xFFF3CF98), .56f to Color(0xFF555C63), .70f to Color.White, .84f to Color(0xFF8B9299),
-    1f to Color(0xFF7D858C),
-)
-private val TURNED_STOPS = arrayOf(
-    0f to Color(0xFFE9ECEF), .11f to Color(0xFF99A1A8), .24f to Color(0xFFF8F9FA), .37f to Color(0xFFA9B0B7),
-    .50f to Color(0xFFE2E5E8), .62f to Color(0xFF8D959C), .75f to Color(0xFFF4F5F6), .88f to Color(0xFFA4ABB2),
-    1f to Color(0xFFE9ECEF),
-)
-
-/** The metal's angle: still for [CTA_STILL_MS], then a turn every 5 s (Ring) or 14 s (Turned). */
-@Composable
-private fun rememberCtaSpin(style: CtaStyle, enabled: Boolean): androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D> {
-    val spin = remember { androidx.compose.animation.core.Animatable(0f) }
-    androidx.compose.runtime.LaunchedEffect(style, enabled) {
-        if (!enabled) return@LaunchedEffect
-        delay(CTA_STILL_MS)
-        while (true) {
-            spin.animateTo(360f, tween(if (style == CtaStyle.Ring) 5000 else 14000, easing = androidx.compose.animation.core.LinearEasing))
-            spin.snapTo(0f)
-        }
-    }
-    return spin
-}
-
-/** The primary action's material on any pill or circle: halo, turning metal, dark core (Ring). */
-private fun Modifier.metal(
-    style: CtaStyle,
-    spin: androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>,
-    c: LuxeColors,
-): Modifier = this.drawBehind {
-                    val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
-                    val pill = androidx.compose.ui.graphics.Path().apply {
-                        addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, size.width, size.height, r))
-                    }
-                    if (style == CtaStyle.Ring) {
-                        // A soft silver halo instead of a real-time blur (too costly on the Snapdragon 625).
-                        for (k in 3 downTo 1) {
-                            val g = k * 3.dp.toPx()
-                            drawRoundRect(
-                                (if (c.isLight) Color(0xFF283440) else Color(0xFFDCE1E6)).copy(alpha = if (c.isLight) .05f else .045f),
-                                Offset(-g, -g), Size(size.width + 2 * g, size.height + 2 * g),
-                                androidx.compose.ui.geometry.CornerRadius(r.x + g),
-                            )
-                        }
-                    } else {
-                        drawRoundRect(Color.Black.copy(alpha = .28f), Offset(0f, 4.dp.toPx()), size, r)
-                    }
-                    // The metal: a sweep gradient turning inside the pill.
-                    clipPath(pill) {
-                        rotate(spin.value) {
-                            val d = maxOf(size.width, size.height) * 1.2f
-                            drawRect(
-                                Brush.sweepGradient(*(if (style == CtaStyle.Ring) RING_STOPS else TURNED_STOPS), center = center),
-                                Offset(center.x - d / 2, center.y - d / 2), Size(d, d),
-                            )
-                        }
-                        if (style == CtaStyle.Turned) {
-                            drawRect(Brush.radialGradient(
-                                listOf(Color.White.copy(alpha = .5f), Color.Transparent),
-                                center = Offset(center.x, 0f), radius = size.width * .55f,
-                            ))
-                            drawRect(Brush.verticalGradient(.6f to Color.Transparent, 1f to Color.Black.copy(alpha = .14f)))
-                            drawRoundRect(Color.White.copy(alpha = .45f), cornerRadius = r, style = Stroke(1.dp.toPx()))
-                        }
-                    }
-                    if (style == CtaStyle.Ring) {
-                        // The dark (or pale) core, leaving a 2 dp rim of metal.
-                        val w = 2.dp.toPx()
-                        drawRoundRect(
-                            Brush.verticalGradient(
-                                if (c.isLight) listOf(Color(0xFFFBFBFC), Color(0xFFECEEF0)) else listOf(Color(0xFF1C2024), Color(0xFF121417)),
-                            ),
-                            Offset(w, w), Size(size.width - 2 * w, size.height - 2 * w),
-                            androidx.compose.ui.geometry.CornerRadius(r.x - w),
-                        )
-                    }
-                }
-
-/**
- * Primary action: one per screen, bottom right, the label centred. [enabled] = false greys it out
- * (say why next to it with [DimReason]). [trailing] is accepted for old call sites and not drawn.
+ * Primary action: one per screen, the label centred. Turned alloy, the same metal as [SteelButton]. [enabled] = false greys it out (say why next to it with [DimReason]).
  */
 @Composable
 fun Cta(
@@ -495,38 +397,29 @@ fun Cta(
     modifier: Modifier = Modifier,
     height: Dp = 56.dp,
     fontSize: TextUnit = 16.sp,
-    @Suppress("UNUSED_PARAMETER") trailing: IconSpec? = Icons.Arrow,
     enabled: Boolean = true,
-    style: CtaStyle = LocalCtaStyle.current,
     onClick: () -> Unit,
 ) {
     val c = LocalLuxe.current
     val shape = RoundedCornerShape(height / 2)
-    val spin = rememberCtaSpin(style, enabled)
-    val turned = enabled && style == CtaStyle.Turned
     Box(
-        modifier
-            .press(enabled, onClick)
-            .height(height)
-            .then(
-                if (!enabled) Modifier.clip(shape).background(c.hover).border(1.dp, c.line, shape)
-                else Modifier.metal(style, spin, c),
-            )
-            .padding(horizontal = 18.dp),
+        modifier.press(enabled, onClick).height(height).then(
+            if (!enabled) Modifier.clip(shape).background(c.hover).border(1.dp, c.line, shape)
+            else Modifier.alloy(shape),
+        ).padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center,
     ) {
         Txt(
-            label, Modifier.fillMaxWidth(), size = fontSize, weight = FontWeight.ExtraBold,
-            color = when {
-                !enabled -> c.mute
-                turned -> Color(0xFF202428)
-                else -> c.ink
-            },
+            label, Modifier.fillMaxWidth(), size = fontSize, weight = FontWeight.Bold,
+            color = if (!enabled) c.mute else AlloyInk,
             maxLines = 1, align = TextAlign.Center, minSize = 13.sp,
-            shadow = if (turned) Shadow(Color.White.copy(alpha = .75f), Offset(0f, 1.5f), 0f) else null,
         )
     }
 }
+
+/** One step back inside a guide or an editor: the same round arrow as in the brew guide. */
+@Composable
+fun BackLink(onBack: () -> Unit) = RoundLeave(onBack, label = androidx.compose.ui.res.stringResource(com.luxe.companion.R.string.brew_back))
 
 /**
  * The step guides' bottom row (brew guide, recipes): "← Indietro" as a quiet grey link, then the main action
@@ -541,19 +434,7 @@ fun BackNext(next: String, onBack: (() -> Unit)?, onNext: () -> Unit, modifier: 
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (onBack != null) {
-            Row(
-                Modifier.press(onClick = onBack).height(44.dp).padding(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                LuxeIcon(Icons.Back, 16.dp, c.mute)
-                Txt(
-                    androidx.compose.ui.res.stringResource(com.luxe.companion.R.string.brew_back),
-                    size = 15.sp, weight = FontWeight.SemiBold, color = c.mute, maxLines = 1,
-                )
-            }
-        }
+        if (onBack != null) BackLink(onBack)
         Cta(next, Modifier.weight(1f), height = 52.dp, onClick = onNext)
     }
 }
@@ -585,7 +466,7 @@ fun Ghost(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) LuxeIcon(icon, 18.dp, c.soft)
-        Txt(label, size = 15.sp, weight = FontWeight.SemiBold, color = c.ink, maxLines = 1, minSize = 13.sp)
+        Txt(label, size = 16.sp, weight = FontWeight.SemiBold, color = c.ink, maxLines = 1, minSize = 11.sp)
     }
 }
 
@@ -598,24 +479,8 @@ fun LinkAction(label: String, modifier: Modifier = Modifier, arrow: Boolean = tr
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Txt(label, size = 15.sp, weight = FontWeight.SemiBold, color = c.acc, maxLines = 1)
+        Txt(label, size = 16.sp, weight = FontWeight.SemiBold, color = c.acc, maxLines = 1)
         if (arrow) LuxeIcon(Icons.Arrow, 16.dp, c.acc)
-    }
-}
-
-/** Inverted solid button (.invb). */
-@Composable
-fun InvButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val c = LocalLuxe.current
-    Box(
-        modifier
-            .press(onClick = onClick)
-            .height(52.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(c.inv),
-        contentAlignment = Alignment.Center,
-    ) {
-        Txt(label, size = 15.sp, weight = FontWeight.Bold, color = c.onInv)
     }
 }
 
@@ -649,33 +514,9 @@ fun RoundButton(symbol: String, description: String, repeat: Boolean = false, si
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Txt(symbol, size = 22.sp * (size / 44.dp), lineHeight = 22.sp * (size / 44.dp))
+        Txt(symbol, size = 24.sp * (size / 44.dp), lineHeight = 22.sp * (size / 44.dp))
     }
 }
-
-/** Label / value line with a hairline underneath (.row). */
-@Composable
-fun InfoRow(label: String, last: Boolean = false, onClick: (() -> Unit)? = null, value: @Composable RowScope.() -> Unit) {
-    val c = LocalLuxe.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.press(onClick = onClick) else Modifier)
-            .drawBehind {
-                if (!last) drawLine(c.line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
-            }
-            .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Txt(label, Modifier.weight(1f), size = 14.sp, color = c.mute, maxLines = 1)
-        value()
-    }
-}
-
-@Composable
-fun Strong(text: String, color: Color = LocalLuxe.current.ink) =
-    Txt(text, size = 15.sp, weight = FontWeight.Bold, color = color, maxLines = 1)
 
 /* ---------- Icons (paths copied from the design SVGs, 24 unit grid) ---------- */
 
@@ -689,6 +530,8 @@ object Icons {
     val Play = IconSpec(listOf("M8 5.5v13l11-6.5z"), filled = true)
     val Arrow = IconSpec(listOf("M5 12h14M13 6l6 6-6 6"), stroke = 2.4f)
     val Back = IconSpec(listOf("M19 12H5M11 6l-6 6 6 6"), stroke = 2.2f)
+    /** The row leads to a page of its own. */
+    val Chevron = IconSpec(listOf("M9.5 5.5L16 12l-6.5 6.5"), stroke = 2.2f)
     // Chip icons from the proposal A boards (stroke 2 at 18 dp).
     val Espresso = IconSpec(listOf("M4 8h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z", "M17 10h1.5a2.5 2.5 0 0 1 0 5H17"), stroke = 2f)
     val Filter = IconSpec(listOf("M5 5h14l-5 7v6l-4 2v-8z"), stroke = 2f)
@@ -717,6 +560,7 @@ object Icons {
     val Edit = IconSpec(listOf("M4 20h4L19 9l-4-4L4 16z", "M13.5 6.5l4 4"), stroke = 2f)
     val Swap = IconSpec(listOf("M4 8h14l-4-4", "M20 16H6l4 4"), stroke = 2f)
     /** Shopping list (owner, 2026-12-15): La mia dispensa. */
+    val Search = IconSpec(listOf("M10.8 4a6.8 6.8 0 1 0 0 13.6a6.8 6.8 0 0 0 0-13.6z", "M15.8 15.8L20 20"), stroke = 2f)
     val ShoppingList = IconSpec(listOf("M9 3.5h6v3H9z", "M15 5h3v16H6V5h3", "M9 11h.01M12 11h4M9 15h.01M12 15h4"), stroke = 1.9f)
     val Bag = IconSpec(listOf("M6 7h12l1 14H5z", "M9 10V6a3 3 0 0 1 6 0v4"), stroke = 2f)
     val Water = IconSpec(listOf("M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"), stroke = 2f)
@@ -743,87 +587,6 @@ fun LuxeIcon(icon: IconSpec, size: Dp, color: Color, modifier: Modifier = Modifi
 }
 
 /* ---------- Left navigation rail ---------- */
-
-enum class Section { DRINKS, BEANS, LOG, CARE }
-
-/**
- * Rail on the very left edge. The Mi A2 Lite notch sits in the middle of that edge
- * (y 120..273 dp of 393 at the design density), so two icons go above it and two below.
- */
-@Composable
-fun NavRail(
-    current: Section,
-    labels: Map<Section, String>,
-    onSecret: () -> Unit = {},
-    onSelect: (Section) -> Unit,
-) {
-    val icons = mapOf(Section.DRINKS to Icons.Cup, Section.BEANS to Icons.Bean, Section.LOG to Icons.Log, Section.CARE to Icons.Drop)
-    val secret by rememberUpdatedState(onSecret)
-    Column(
-        Modifier
-            .width(52.dp)
-            .fillMaxHeight()
-            .padding(start = 6.dp, top = 18.dp, bottom = 18.dp),
-    ) {
-        val (top, bottom) = Section.entries.partition { it == Section.DRINKS || it == Section.BEANS }
-        @Composable
-        fun group(sections: List<Section>) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            sections.forEach { s -> RailButton(icons.getValue(s), labels[s].orEmpty(), s == current) { onSelect(s) } }
-        }
-        group(top)
-        // Empty strip beside the camera notch. 7 quick taps here leave kiosk mode (see Kiosk.leave).
-        Box(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .pointerInput(Unit) {
-                    var taps = 0
-                    var last = 0L
-                    detectTapGestures {
-                        val now = SystemClock.uptimeMillis()
-                        // Each tap must follow the previous one within 1 s.
-                        if (now - last > 1000) taps = 0
-                        last = now
-                        if (++taps >= 7) { taps = 0; secret() }
-                    }
-                },
-        )
-        group(bottom)
-    }
-}
-
-/**
- * Guest mode's rail: back one screen and, under it, the host's menu, both above the notch. It is as wide as [NavRail],
- * so the guides keep their layout and stay clear of the notch.
- */
-@Composable
-fun GuestRail(onBack: () -> Unit, onHome: () -> Unit) {
-    Column(
-        Modifier.width(52.dp).fillMaxHeight().padding(start = 6.dp, top = 18.dp, bottom = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        RailButton(Icons.Back, stringResource(R.string.rc_back), true, onBack)
-        RailButton(Icons.Cup, stringResource(R.string.nav_drinks), false, onHome)
-    }
-}
-
-@Composable
-private fun RailButton(icon: IconSpec, label: String, on: Boolean, onClick: () -> Unit) {
-    val c = LocalLuxe.current
-    val shape = RoundedCornerShape(14.dp)
-    Box(
-        Modifier
-            .press(onClick = onClick)
-            .size(44.dp)
-            .clip(shape)
-            .background(if (on) c.hover else Color.Transparent)
-            .then(if (on) Modifier.border(1.dp, c.glassBd.copy(alpha = c.glassBd.alpha * .6f), shape) else Modifier)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) {
-        LuxeIcon(icon, 22.dp, if (on) c.ink else c.mute)
-    }
-}
 
 /* ---------- QR code ---------- */
 

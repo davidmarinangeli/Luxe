@@ -6,6 +6,7 @@ import { DOCK_KEEP_ON, DOCK_SHELF, DOCK_SHELF_MIN, SHELF_MINUTES, createIdleCont
 import { M, drinkById, profileOf } from './machine';
 import { backupJson, restoreJson, useSetting } from './store';
 import { BackButton, Cta, Ghost, Icon, Lab } from './ui';
+import { THEME, useDark } from './theme';
 import { CLOCK_KEY, type Go, type Route } from './nav';
 import { Home } from './screens/home';
 import { PuckCheck } from './screens/puck';
@@ -24,16 +25,17 @@ import { pairInHash } from './linked';
 import { LinkCard, Pair } from './screens/link';
 import { Guide } from './screens/guide';
 import { Nav } from './screens/menubar';
-import { prefetchArt } from './screens/stage';
 import { Shelf } from './screens/shelf';
 import { Support, supportUrl } from './screens/support';
 import { GuestCard, GuestHome } from './screens/guest';
+import { travel } from './travel';
 import { GUEST_ON, IDLE_MS, guestActive, visitingHost } from './guest';
 import { set } from './store';
 import { COUNT } from './count';
 
 /** The satin pages: your things. Everything about a drink stays on black glass, where the machine is. */
-const LIGHT: Route['name'][] = ['beans', 'log', 'coach', 'care', 'setup', 'pair'];
+/** The places of the menu. Every other screen has the room to itself, with the same round button to leave it. */
+const places = (r: Route) => (r.name === 'home' && !r.cat) || (r.name === 'beans' && !r.edit) || (r.name === 'care' && !r.topic) || r.name === 'log' || r.name === 'setup';
 /** Links and history entries from before the one guide. */
 const known = (r: Route): Route => (r.name === 'brew' || r.name === 'recipe' || r.name === 'timer' ? { name: 'guide', id: r.id } : r);
 
@@ -78,18 +80,19 @@ export function App() {
   const wake = () => { setShelf(false); idleRef.current?.poke(); };
   const go: Go = (to, replace) => {
     const r = known(to);
-    setRoute(r);
+    travel(replace ? 'swap' : 'in', () => setRoute(r));
     if (replace) history.replaceState(r, ''); else history.pushState(r, '');
     document.querySelector('.scr')?.scrollTo(0, 0);
   };
   useEffect(() => {
     // A host's menu keeps its link, so a reload opens it again.
     history.replaceState(route, '', visitingHost() ? location.pathname + location.hash : location.pathname);
-    const onPop = (e: PopStateEvent) => setRoute(e.state ? known(e.state) : { name: 'home' });
+    const onPop = (e: PopStateEvent) => travel('out', () => setRoute(e.state ? known(e.state) : { name: 'home' }));
     addEventListener('popstate', onPop);
     return () => removeEventListener('popstate', onPop);
   }, []);
-  useEffect(() => { document.documentElement.className = LIGHT.includes(route.name) ? 'light steelpage' : 'dark'; }, [route.name]);
+  const dark = useDark();
+  useEffect(() => { document.documentElement.className = dark ? 'dark graphite' : 'light steelpage'; document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#171a1d' : '#e4e7e9'); }, [dark]);
   // Guest / Airbnb mode: only the guest home and the guides; back to the guest home after 2 min without a touch.
   const guest = guestActive();
   useEffect(() => {
@@ -103,7 +106,7 @@ export function App() {
   }, [guest]);
   const switchLang = (l: Lang) => { setLang(l); setL(l); };
   // Ninja's photos for this machine, fetched as soon as it is picked so the guide never waits (the phone's onboarding).
-  useEffect(() => { if (model) { prefetchPhotos(model); prefetchArt(); } }, [model]);
+  useEffect(() => { if (model) { prefetchPhotos(model); } }, [model]);
   const p = profileOf(model || 'es601', region);
   const d = 'id' in route && typeof route.id === 'string' ? drinkById(route.id) : undefined;
   const guide = route.name === 'guide' && d ? <Guide key={`${d.id}-${route.shot ?? ''}`} d={d} p={p} start={route.step} shotId={route.shot} go={go} onBusy={setBusy} /> : null;
@@ -112,14 +115,17 @@ export function App() {
   );
   if (guest) return box('guest-app', guide ?? <GuestHome p={p} go={go} />);
 
-  return box(model ? '' : 'bare', (
+  const menu = !!model && places(route);
+  const leave = !!model && (['mine', 'import', 'pair'].includes(route.name) || (route.name === 'beans' && !!route.edit));
+  return box(menu ? '' : leave ? 'bare left' : 'bare', (
     <>
-      {model ? <Nav route={route} go={go} /> : null}
+      {menu ? <Nav route={route} go={go} /> : null}
+      {leave ? <span class="leave"><BackButton onClick={() => (history.length > 1 ? history.back() : go({ name: 'home' }, true))} /></span> : null}
       {guide}
       {route.name === 'setup' && (
         <Setup model={model} region={region} lang={lang} onLang={switchLang} onRegion={setRegion}
           onPick={(m) => { const first = !model; setModel(m); if (first) go({ name: 'home' }, true); }}
-          onDone={model ? () => go({ name: 'home' }, true) : undefined}
+          at={route.at} onDone={model ? () => go({ name: 'home' }, true) : undefined}
           onOpenClock={() => { go({ name: 'home' }, true); setShelf(true); }}
           onSupport={() => go({ name: 'support' })} go={go}
           onGuest={() => go({ name: 'guest' }, true)}
@@ -136,7 +142,7 @@ export function App() {
       {route.name === 'import' && <ImportDrink key={route.code} p={p} code={route.code} go={go} />}
       {route.name === 'pair' && <Pair key={route.code} code={route.code} go={go} done={route.done} ready={!!model} />}
       {route.name === 'mine' && <MyDrinkEditor key={`${route.id}-${route.page}`} p={p} id={route.id} page={route.page} go={go} />}
-      {route.name === 'support' && <Support go={go} dark />}
+      {route.name === 'support' && <Support go={go} dark={dark} />}
     </>
   ));
 }
@@ -144,6 +150,8 @@ export function App() {
 function Setup(props: {
   model: string; region: string; lang: Lang; onLang: (l: Lang) => void; onRegion: (r: string) => void;
   onPick: (m: string) => void; onDone?: () => void; onOpenClock: () => void; onSupport: () => void; onGuest: () => void; wakeSupported: boolean; go: Go;
+  /** Opened for one card: the puck check sends here for the key. */
+  at?: 'ai';
 }) {
   const [msg, setMsg] = useState('');
   const curIsMini = M.models.find((m) => m.id === props.model)?.isMini ?? false;
@@ -164,15 +172,17 @@ function Setup(props: {
   };
   const restore = (f?: File) => { if (f) f.text().then((txt) => { const n = restoreJson(txt); setMsg(n == null ? t('web_import_bad') : t('web_imported', n)); }); };
   const inst = useInstall();
-  return (
-    <main class="page setup">
-      {props.onDone ? <div class="title-row"><BackButton onClick={props.onDone} /><div class="lab">{t('web_settings')}</div></div> : <div class="lab">{t('onb_eyebrow')}</div>}
-      <h1 class="h title">{t('onb_machine_title')}</h1>
-      <div class="segmented lang-seg">
-        {LANGS.map((l) => (
-          <button class={props.lang === l ? 'on' : ''} onClick={() => props.onLang(l)}>{t(`onb_lang_${l}`)}</button>
-        ))}
-      </div>
+  const mine = M.models.find((m) => m.id === props.model);
+  const [openMachine, setOpenMachine] = useState(false);
+  const languages = (
+    <div class="segmented lang-seg">
+      {LANGS.map((l) => (
+        <button class={props.lang === l ? 'on' : ''} onClick={() => props.onLang(l)}>{t(`onb_lang_${l}`)}</button>
+      ))}
+    </div>
+  );
+  const machine = (
+    <>
       <div class="segmented">
         <button class={!familyMini ? 'on' : ''} onClick={() => { setFamilyMini(false); if (props.model && curIsMini) pick('es601'); }}>{t('onb_family_full')}</button>
         <button class={familyMini ? 'on' : ''} onClick={() => { setFamilyMini(true); if (props.model && !curIsMini) pick('es351'); }}>{t('onb_family_mini')}</button>
@@ -193,50 +203,72 @@ function Setup(props: {
           <button class={props.region === r ? 'on' : ''} onClick={() => props.onRegion(r)}>{t(`region_${r}_short`)}</button>
         ))}
       </div>
-      {props.onDone ? (
-        <>
-          {!standalone() ? (
-            <section class="glass card">
-              <Lab>{t('web_install')}</Lab>
-              <p class="soft">{ios() ? t('web_install_ios') : t('web_install_android')}</p>
-              {inst.can ? <Ghost icon="Arrow" label={t('web_install_go')} onClick={() => void inst.install()} /> : null}
-            </section>
-          ) : null}
-          <LinkCard go={props.go} />
-          <DockCard onOpenClock={props.onOpenClock} wakeSupported={props.wakeSupported} />
-          <AudioCard />
-          <AiCard />
-          <GuestCard p={profileOf(props.model || 'es601', props.region)} model={props.model || 'es601'} region={props.region}
-            onStart={() => { set(GUEST_ON, 'on'); props.onGuest(); }} />
+    </>
+  );
+  if (!props.onDone) return (
+    <main class="page setup">
+      <div class="lab">{t('onb_eyebrow')}</div><h1 class="h title">{t('onb_machine_title')}</h1>
+      {languages}
+      {machine}
+    </main>
+  );
+  // What people change most comes first (owner, 2026-12-26); what is set once, or read once, comes last.
+  return (
+    <main class="page setup settings">
+      <h1 class="h title">{t('set_title')}</h1>
+      <div class="set-cards">
+        <ThemeCard />
+        <AudioCard />
+        <LinkCard go={props.go} />
+        <GuestCard p={profileOf(props.model || 'es601', props.region)} model={props.model || 'es601'} region={props.region}
+          onStart={() => { set(GUEST_ON, 'on'); props.onGuest(); }} />
+        <AiCard at={props.at === 'ai'} />
+        <DockCard onOpenClock={props.onOpenClock} wakeSupported={props.wakeSupported} />
+        {!standalone() ? (
           <section class="glass card">
-            <Lab>{t('web_backup')}</Lab>
-            <p class="soft">{t('web_backup_body')}</p>
-            <div class="row">
-              <Ghost icon="Arrow" label={t('web_export')} onClick={save} />
-              <label class="ghost-btn glass file"><Icon name="Refresh" size={18} /><span>{t('web_import')}</span>
-                <input type="file" accept="application/json,.json" hidden onChange={(e) => restore((e.target as HTMLInputElement).files?.[0])} />
-              </label>
-            </div>
-            {msg ? <p class="caption">{msg}</p> : null}
+            <Lab>{t('web_install')}</Lab>
+            <p class="soft">{ios() ? t('web_install_ios') : t('web_install_android')}</p>
+            {inst.can ? <Ghost icon="Arrow" label={t('web_install_go')} onClick={() => void inst.install()} /> : null}
           </section>
-          <CountCard />
-          <SupportCard onOpen={props.onSupport} />
-          <div class="backnext"><Cta wide label={t('web_done')} onClick={props.onDone} /></div>
-        </>
-      ) : null}
+        ) : null}
+        <section class="glass card"><Lab>{t('set_lang')}</Lab>{languages}</section>
+        <section class="glass card set-machine">
+          <Lab>{t('set_tab_machine')}</Lab>
+          <div class="setting-row">
+            <span><b class="h">{mine ? t(mine.name) : ''}</b><small>{mine?.code}, {t(`region_${props.region}_short`)}</small></span>
+            <button class="ghost-btn glass" aria-expanded={openMachine} onClick={() => setOpenMachine(!openMachine)}><span>{t(openMachine ? 'my_close' : 'coach_change')}</span></button>
+          </div>
+          {openMachine ? machine : null}
+        </section>
+        <section class="glass card">
+          <Lab>{t('web_backup')}</Lab>
+          <p class="soft">{t('web_backup_body')}</p>
+          <div class="row">
+            <Ghost icon="Arrow" label={t('web_export')} onClick={save} />
+            <label class="ghost-btn glass file"><Icon name="Refresh" size={18} /><span>{t('web_import')}</span>
+              <input type="file" accept="application/json,.json" hidden onChange={(e) => restore((e.target as HTMLInputElement).files?.[0])} />
+            </label>
+          </div>
+          {msg ? <p class="caption">{msg}</p> : null}
+        </section>
+        <CountCard />
+        <SupportCard onOpen={props.onSupport} />
+      </div>
     </main>
   );
 }
 
 /** Gemini AI (Settings on the phone): the owner's own free key, kept in this browser and sent only to Google. */
-function AiCard() {
+function AiCard({ at }: { at: boolean }) {
+  const card = useRef<HTMLElement>(null);
+  useEffect(() => { if (at) { card.current?.scrollIntoView({ block: 'start' }); card.current?.querySelector('input')?.focus({ preventScroll: true }); } }, [at]);
   const [key, setKey] = useSetting(GEMINI_KEY, '');
   const [shot, setShot] = useSetting(AI_SHOT, 'on');
   const [text, setText] = useState('');
   const [test, setTest] = useState<string | null>(null);
   const has = key.trim() !== '';
   return (
-    <section class="glass card">
+    <section class="glass card" ref={card}>
       <Lab>{t('set_ai_sec')}</Lab>
       <p class="soft">{t(has ? 'set_ai_key_set' : 'set_ai_key_unset')}</p>
       <div class="pk-key-edit">
@@ -250,6 +282,20 @@ function AiCard() {
         <div class="segmented fill">
           {['off', 'on'].map((v) => <button class={(shot === 'off' ? 'off' : 'on') === v ? 'on' : ''} onClick={() => setShot(v)}>{t(`set_${v}`)}</button>)}
         </div>
+      </div>
+    </section>
+  );
+}
+
+function ThemeCard() {
+  const [theme, setTheme] = useSetting(THEME, 'auto');
+  return (
+    <section class="glass card">
+      <Lab>{t('set_theme')}</Lab>
+      <div class="segmented fill">
+        {([['auto', 'set_units_auto'], ['light', 'set_theme_light'], ['dark', 'set_theme_dark']] as const).map(([v, k]) => (
+          <button class={(theme || 'auto') === v ? 'on' : ''} aria-pressed={(theme || 'auto') === v} onClick={() => setTheme(v)}>{t(k)}</button>
+        ))}
       </div>
     </section>
   );

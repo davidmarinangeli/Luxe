@@ -145,7 +145,7 @@ fun GuidePhotoView(photo: ImageBitmap, spot: PhotoSpot, modifier: Modifier = Mod
         }
         Txt(
             stringResource(com.luxe.companion.R.string.photo_credit), Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 6.dp),
-            size = 11.sp, color = Color.White.copy(alpha = .6f), maxLines = 1,
+            size = 12.sp, color = Color.White.copy(alpha = .6f), maxLines = 1,
         )
     }
 }

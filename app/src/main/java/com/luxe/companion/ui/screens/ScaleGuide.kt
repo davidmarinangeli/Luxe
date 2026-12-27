@@ -1,5 +1,7 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.LocalPortrait
+import com.luxe.companion.ui.components.Paged
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -23,7 +25,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -63,14 +64,12 @@ import com.luxe.companion.ui.components.Clip
 import com.luxe.companion.ui.components.Cta
 import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
-import com.luxe.companion.ui.components.Icons
+import com.luxe.companion.ui.components.Leave
 import com.luxe.companion.ui.components.LinkAction
-import com.luxe.companion.ui.components.LuxeIcon
 import com.luxe.companion.ui.components.OkMark
 import com.luxe.companion.ui.components.QrCode
 import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.glass
-import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalLuxe
 import com.luxe.companion.ui.theme.LocalMachineProfile
@@ -88,6 +87,7 @@ internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, ma
     val c = LocalLuxe.current
     val ctx = LocalContext.current
     BackHandler(onBack = onDone)
+    Leave(onBack = onDone)
     DisposableEffect(Unit) { onDispose { check.leave() } }
 
     var problem by remember { mutableStateOf<Int?>(null) }
@@ -114,9 +114,9 @@ internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, ma
     }
 
     val name = check.picked?.name.orEmpty()
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+    Paged(leftWidth = 320.dp, topHeight = 300.dp, gap = if (LocalPortrait.current) 14.dp else 28.dp, picture = { box ->
         val shape = RoundedCornerShape(26.dp)
-        Box(Modifier.width(320.dp).fillMaxHeight().clip(shape).glass(shape), contentAlignment = Alignment.Center) {
+        Box(box.clip(shape).glass(shape), contentAlignment = Alignment.Center) {
             when {
                 check.stage == Stage.COMPARE -> LiveNumber(check)
                 check.stage == Stage.WORKS -> OkMark(132.dp)
@@ -127,14 +127,8 @@ internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, ma
                 )
             }
         }
-        Column(Modifier.weight(1f).fillMaxHeight()) {
-            Row(
-                Modifier.press(onClick = onDone).height(40.dp).padding(end = 12.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                LuxeIcon(Icons.Back, 18.dp, c.acc)
-                Txt(stringResource(R.string.set_title), size = 16.sp, weight = FontWeight.SemiBold, color = c.soft, maxLines = 1)
-            }
+    }, words = { box ->
+        Column(box) {
             AnimatedContent(
                 check.stage, Modifier.weight(1f).fillMaxWidth(),
                 transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) }, label = "scaleGuide",
@@ -143,7 +137,7 @@ internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, ma
                     when (stage) {
                         Stage.START -> {
                             Words(stringResource(R.string.sg_title), stringResource(problem ?: R.string.sg_start), problem != null)
-                            if (problem == null) Txt(stringResource(R.string.sg_known), Modifier.padding(top = 14.dp), size = 15.sp, lineHeight = 21.sp, color = c.mute)
+                            if (problem == null) Txt(stringResource(R.string.sg_known), Modifier.padding(top = 14.dp), size = 16.sp, lineHeight = 21.sp, color = c.mute)
                             Spacer(Modifier.weight(1f))
                             if (refused) {
                                 // Android asks twice at most, then only its settings can change the answer.
@@ -230,7 +224,7 @@ internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, ma
                             )
                             if (!busy) Txt(
                                 stringResource(if (mail.isEmpty()) { if (code) R.string.sg_report_qr else R.string.sg_report_d } else if (code) R.string.sg_mail_qr else R.string.sg_mail_d),
-                                Modifier.padding(top = 14.dp), size = 15.sp, lineHeight = 21.sp, color = if (code) c.acc else c.mute,
+                                Modifier.padding(top = 14.dp), size = 16.sp, lineHeight = 21.sp, color = if (code) c.acc else c.mute,
                             )
                             Spacer(Modifier.weight(1f))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -245,13 +239,13 @@ internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, ma
                 }
             }
         }
-    }
+    })
 }
 
 @Composable
 private fun Words(title: String, text: String, strong: Boolean = false) {
     val c = LocalLuxe.current
-    H(title, 30.sp, Modifier.padding(top = 14.dp), maxLines = 2, minSize = 22.sp)
+    H(title, 28.sp, Modifier.padding(top = 14.dp), maxLines = 2, minSize = 22.sp)
     Txt(text, Modifier.padding(top = 12.dp), size = 18.sp, lineHeight = 26.sp, color = if (strong) c.acc else c.soft)
 }
 
@@ -278,6 +272,6 @@ private fun LiveNumber(check: ScaleCheck) {
             if (g == null) "—" else "%.1f".format(LocalAppLocale.current, g), 84.sp, Modifier.weight(1f, fill = false).padding(start = 16.dp),
             color = if (check.comparable) c.acc else c.ink, tabular = true, maxLines = 1, minSize = 48.sp,
         )
-        Txt(stringResource(R.string.g), Modifier.padding(end = 16.dp, bottom = 16.dp), size = 26.sp, weight = FontWeight.SemiBold, color = c.mute, align = TextAlign.Start)
+        Txt(stringResource(R.string.g), Modifier.padding(end = 16.dp, bottom = 16.dp), size = 24.sp, weight = FontWeight.SemiBold, color = c.mute, align = TextAlign.Start)
     }
 }

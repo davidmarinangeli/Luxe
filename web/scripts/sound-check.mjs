@@ -46,7 +46,10 @@ for (const on of ['on', 'off']) {
   await p.getByText('Stop', { exact: true }).click();
   check(`${on}: shot ends`, await played(p), want('shot_end'));
   p = await open({ name: 'guide', id: 'cr_matcha_hot', step: 0 }, on);
-  for (let i = 0; i < 12 && await p.locator('.guide2').count(); i++) await p.locator('.g2-foot .steel-btn').click();
+  for (let i = 0; i < 12 && await p.locator('.guide2').count(); i++) {
+    await p.locator('.g2-foot .steel-btn').click();
+    await p.waitForTimeout(60); // the screen leaves with a transition, a frame later
+  }
   check(`${on}: recipe done`, await played(p), want('ready'));
 }
 await browser.close();

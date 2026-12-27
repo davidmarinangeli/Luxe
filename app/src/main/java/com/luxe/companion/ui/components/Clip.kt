@@ -157,6 +157,9 @@ class ClipView(ctx: Context) : TextureView(ctx), TextureView.SurfaceTextureListe
     private var surface: Surface? = null
     private var source: ClipSource? = null
 
+    /** False: plays once and rests on its last frame. */
+    var loops = true
+
     companion object {
         /** Robolectric (screenshot tests) cannot draw a TextureView: there the poster stands in. */
         val ON_JVM = android.os.Build.FINGERPRINT == "robolectric"
@@ -188,7 +191,7 @@ class ClipView(ctx: Context) : TextureView(ctx), TextureView.SurfaceTextureListe
                     }
                 }
                 setSurface(sf)
-                isLooping = true
+                isLooping = loops
                 setVolume(0f, 0f)
                 setOnInfoListener { _, what, _ ->
                     if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) animate().alpha(1f).setDuration(250).start()

@@ -44,6 +44,12 @@ for (const [size, viewport] of Object.entries(sizes)) {
   await chips.first().waitFor();
   const after = await state();
   check(`${size}: kept after a reload`, after.every((v, i) => v !== before[i]), `${after.filter((v, i) => v !== before[i]).length} of ${n}`);
+  const on = page.locator('.tick-chip.on').first();
+  await on.locator('xpath=..').locator('.tick-pen').tap();
+  await page.locator('.note-editor input').fill('Test brand');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(100);
+  check(`${size}: the pencil notes a brand`, (await on.innerText()).includes('Test brand'), await on.innerText());
   const hit = await page.locator('.sub-head .back').evaluate((el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
   check(`${size}: back button reachable`, hit, hit ? 'on top' : 'covered');
   await ctx.close();
