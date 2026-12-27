@@ -309,6 +309,7 @@
     <string name="coach_conflict_head">Chuť ukazuje opačně</string>
     <string name="coach_conflict_body">Kávovar doporučuje %1$d (%2$s), zatímco při chuti „%3$s“ se obvykle postupuje opačně. Zkontroluj RECOMMENDED na displeji; pokud stále ukazuje %1$d, zkus nejdřív to.</string>
     <string name="coach_conflict_next">Stále %1$s? Pak přejdi na sílu (STRENGTH).</string>
+    <string name="coach_machine_aside">Kávovar doporučuje %1$d. Tady víc rozhoduje chuť a samotný shot.</string>
     <string name="coach_done_head">Všechny kroky z manuálu vyzkoušeny</string>
     <string name="coach_done_body">Doporučené mletí, síla i teplota už byly otestované. Dál se podívej na komunitní poznámky níže.</string>
     <string name="coach_done_next">Zkontroluj také čerstvost zrn a přípravu puku — manuál obojí uvádí jako příčinu slabé extrakce.</string>

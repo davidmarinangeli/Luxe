@@ -146,6 +146,8 @@ class CoachAdvice(
     val triedGrind: Int? = null,
     /** How far time/flow back the taste: low means they point the other way. */
     val confidence: Confidence = Confidence.MEDIUM,
+    /** The machine's RECOMMENDED when it points against the taste and the shot itself backs the taste: said in a note, not followed. */
+    val machineAside: Int? = null,
 )
 
 object Coach {
@@ -344,8 +346,9 @@ object Coach {
             if (settlingDone != null && settlingDone < BrewPrefs.SETTLING_SHOTS) add(CoachNote.SETTLING)
             if (r.timeEstimated) add(CoachNote.TIME_ESTIMATED)
         }
+        var aside: Int? = null
         fun advice(step: CoachStep, src: Source, why: Reason, grind: Int? = null, st: Strength? = null, tp: BrewTemp? = null, tried: Int? = null) =
-            CoachAdvice(step, puck, src, why, r, notes, settlingDone, grind, st, tp, tried, confidence)
+            CoachAdvice(step, puck, src, why, r, notes, settlingDone, grind, st, tp, tried, confidence, aside)
 
         if (taste == Taste.BALANCED) return advice(CoachStep.KEEP, Source.MANUAL, Reason.NONE)
         // The puck rules are ours (community); the fixes it points to (tamp to the funnel, clean rim) are the manual's.
@@ -353,11 +356,17 @@ object Coach {
 
         fun wantedWay(to: Int) = if (finer) to < shot.grindUsed else to > shot.grindUsed
 
-        // Manual step 1: match RECOMMENDED.
+        val timeAgrees = (finer && r.time == Level.LOW) || (!finer && r.time == Level.HIGH)
+        // A wet puck says the grind is already too fine: never a finer click against it.
+        val noFiner = wetFine && finer
+
+        // Manual step 1: match RECOMMENDED. When it points against the taste, the shot decides: a time (flow) or a wet puck
+        // that backs the taste beats the machine's number (owner, 2026-12-27: bitter and slow was sent finer still).
         val rec = recNow ?: shot.grindRec
         if (rec != null && rec != shot.grindUsed) {
-            return if (wantedWay(rec)) advice(CoachStep.MATCH_GRIND, Source.MANUAL, Reason.MACHINE_AGREES, grind = rec)
-            else advice(CoachStep.CONFLICT, Source.MANUAL, Reason.NONE, grind = rec)
+            if (wantedWay(rec)) return advice(CoachStep.MATCH_GRIND, Source.MANUAL, Reason.MACHINE_AGREES, grind = rec)
+            if (!(timeAgrees && !noFiner) && !(wetFine && !finer)) return advice(CoachStep.CONFLICT, Source.MANUAL, Reason.NONE, grind = rec)
+            aside = rec
         }
 
         // Time (flow) says the opposite of the taste: before moving a lever, the same shot again with careful prep,
@@ -365,11 +374,8 @@ object Coach {
         val repeatedAlready = earlier.firstOrNull()?.let { Taste.of(it.taste) == taste } == true
         if (confidence == Confidence.LOW && !repeatedAlready && !wetNudge) return advice(CoachStep.REPEAT, Source.COMMUNITY, Reason.NONE)
 
-        // Grind matches. If the time agrees with the taste, one click is the strongest lever,
+        // Grind matches (or the shot overrules it). If the time agrees with the taste, one click is the strongest lever,
         // unless that grind was already tried and tasted the other way.
-        val timeAgrees = (finer && r.time == Level.LOW) || (!finer && r.time == Level.HIGH)
-        // A wet puck says the grind is already too fine: never a finer click against it.
-        val noFiner = wetFine && finer
         if (wetNudge) return advice(CoachStep.GRIND_NUDGE, Source.COMMUNITY, Reason.PUCK_AND_TASTE, grind = nudge)
         if (timeAgrees && !noFiner && !nudgeTried && nudge != shot.grindUsed) {
             return advice(CoachStep.GRIND_NUDGE, Source.COMMUNITY, Reason.TIME_AND_TASTE, grind = nudge)

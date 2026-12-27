@@ -19,8 +19,8 @@ describe('coach parity with the phone', () => {
     it(`case ${c.case}: ${c.taste} → ${c.expect.step}`, () => {
       const a = advise(c.shot, c.taste, c.earlier, c.settlingDone, c.beanDay, c.kind ?? undefined, c.recNow, c.history, c.puck);
       const e = c.expect;
-      expect({ step: a.step, reason: a.reason, source: a.source, notes: a.notes, confidence: a.confidence })
-        .toEqual({ step: e.step, reason: e.reason, source: e.source, notes: e.notes, confidence: e.confidence });
+      expect({ step: a.step, reason: a.reason, source: a.source, notes: a.notes, confidence: a.confidence, machineAside: a.machineAside ?? null })
+        .toEqual({ step: e.step, reason: e.reason, source: e.source, notes: e.notes, confidence: e.confidence, machineAside: e.machineAside });
       expect([a.puck ?? null, a.settlingDone ?? null, a.grindTo ?? null, a.strengthTo ?? null, a.tempTo ?? null, a.triedGrind ?? null])
         .toEqual([e.puck, e.settlingDone, e.grindTo, e.strengthTo, e.tempTo, e.triedGrind]);
       for (const [k, v] of Object.entries(e.reading as Record<string, unknown>)) {

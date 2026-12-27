@@ -306,6 +306,7 @@
     <string name="coach_conflict_head">El sabor apunta al otro lado</string>
     <string name="coach_conflict_body">La máquina recomienda %1$d (%2$s), mientras que un café %3$s suele ir en sentido contrario. Comprueba RECOMMENDED en la máquina; si sigue marcando %1$d, síguelo primero.</string>
     <string name="coach_conflict_next">¿Sigue %1$s después de eso? Pasa ahora a la intensidad (STRENGTH).</string>
+    <string name="coach_machine_aside">La máquina recomienda %1$d. Aquí cuentan más el sabor y el propio café.</string>
     <string name="coach_done_head">Todos los ajustes del manual probados</string>
     <string name="coach_done_body">Ya probaste la molienda recomendada, la intensidad y la temperatura. A partir de aquí, prueba los consejos de la comunidad abajo.</string>
     <string name="coach_done_next">Revisa también la frescura del grano y la preparación de la pastilla — el manual señala ambas causas de mala extracción.</string>

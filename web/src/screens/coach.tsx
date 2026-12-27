@@ -301,6 +301,7 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
                 </div>
               ) : null}
               <p class="soft why">{gemLine ? t('gem_says', gemLine) : shortWhy(shot, pick, advice)}</p>
+              {advice.machineAside != null && !differs ? <p class="aside">{t('coach_machine_aside', advice.machineAside)}</p> : null}
               {next.length ? <p class="caption">{t('coach_applies', drinkName(drinkById(shot.drinkId)!).toLowerCase(), chosen ? changeLabel(chosen) : advice.step === 'STRENGTH' ? t('coach_applies_strength', glyph(advice.strengthTo ?? 0)) : advice.step === 'TEMP' ? t('coach_applies_temp', advice.tempTo ?? '') : t('coach_applies_grind', advice.grindTo ?? 0))}</p> : null}
               {pick === 'balanced' ? (
                 <SupportMilestonePill balancedCount={all.filter((x) => x.id !== shot.id && x.taste === 'balanced').length + 1} go={go} />

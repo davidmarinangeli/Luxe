@@ -306,6 +306,7 @@
     <string name="coach_conflict_head">Le goût indique l\'inverse</string>
     <string name="coach_conflict_body">La machine recommande %1$d (%2$s), alors qu\'un shot %3$s va d\'habitude dans l\'autre sens. Vérifie RECOMMENDED sur la machine ; s\'il affiche toujours %1$d, suis-le d\'abord.</string>
     <string name="coach_conflict_next">Toujours %1$s après ça ? Passe à l\'intensité (STRENGTH) ensuite.</string>
+    <string name="coach_machine_aside">La machine recommande %1$d. Ici, ton goût et le shot comptent plus.</string>
     <string name="coach_done_head">Tous les leviers du manuel essayés</string>
     <string name="coach_done_body">Mouture recommandée, intensité et température ont toutes été testées. Essaie maintenant les pistes communauté ci-dessous.</string>
     <string name="coach_done_next">Vérifie aussi la fraîcheur des grains et la préparation de la galette — le manuel signale ces deux points en cas de mauvaise extraction.</string>

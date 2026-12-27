@@ -186,6 +186,9 @@ everything is still open.
   macina" / "Macino… N s" and a level meter; a full grind heard ending moves to step 3 with a haptic. Tapping on
   still works and marks "next". Recordings `grind_<ms>.wav` + `.json` (grind_on/off + next) kept when the grinder
   was heard or Next tapped; `tools/dock/pull-audio.sh` pulls them. Tune against them next.
+- The shot beats the machine's number (2026-12-27, owner): when RECOMMENDED points against the taste, a time (flow) or a wet puck that
+  backs the taste wins: one click the taste's way, or the next lever if that click was tried; `CoachAdvice.machineAside` keeps the
+  machine's number for a small note. With only the taste against it, `CONFLICT` (follow the machine) stays. `CoachTrustTest`, web parity.
 - Coach v2 (`data/Coach.kt`): reads main-run time (vs 25–30 s), yield and taste. Yield is weighed in
   grams (stored in `shot.yieldMl`, 1 g ≈ 1 ml) and judged ±15 % against "the usual": median of the last
   8 weighed shots of the same drink + strength, any coffee, once there are 3 (`Coach.usualYield`). Before

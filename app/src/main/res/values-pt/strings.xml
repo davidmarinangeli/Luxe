@@ -306,6 +306,7 @@
     <string name="coach_conflict_head">O sabor aponta para o outro lado</string>
     <string name="coach_conflict_body">A máquina recomenda %1$d (%2$s), enquanto um espresso %3$s costuma ir no sentido oposto. Confira RECOMMENDED na máquina; se continuar em %1$d, siga-o primeiro.</string>
     <string name="coach_conflict_next">Ainda ficou %1$s? Passe depois para a intensidade (STRENGTH).</string>
+    <string name="coach_machine_aside">A máquina recomenda %1$d. Aqui contam mais o sabor e o próprio café.</string>
     <string name="coach_done_head">Todos os ajustes do manual testados</string>
     <string name="coach_done_body">Moagem recomendada, intensidade e temperatura já foram testadas. A partir daqui, experimente as dicas da comunidade abaixo.</string>
     <string name="coach_done_next">Verifique também o frescor dos grãos e a preparação da pastilha — o manual aponta ambos para uma má extração.</string>

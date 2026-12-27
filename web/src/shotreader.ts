@@ -45,7 +45,10 @@ const f1 = (v: number) => v.toFixed(1);
 const glyph = (n: number) => '•'.repeat(Math.max(0, n));
 const lower = (s: string) => s.toLowerCase();
 
-function stepText(a: CoachAdvice, s: Shot, tamper: boolean, clicks = 1, hasTempButton = false): string {
+const stepText = (a: CoachAdvice, s: Shot, tamper: boolean, clicks = 1, hasTempButton = false) =>
+  stepWords(a, s, tamper, clicks, hasTempButton) + (a.machineAside != null ? `; the machine's RECOMMENDED ${a.machineAside} points the other way, but the shot itself backs the taste` : '');
+
+function stepWords(a: CoachAdvice, s: Shot, tamper: boolean, clicks: number, hasTempButton: boolean): string {
   const src = a.source === 'COMMUNITY' ? 'community rule of thumb' : "manual's order of levers";
   const tampHint = tamper ? 'pull the integrated tamper lever evenly, clean rim' : 'level, tamp until the tamper meets the funnel, clean rim';
   const why = lower(a.reason);

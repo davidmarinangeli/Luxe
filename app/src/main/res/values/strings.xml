@@ -306,6 +306,7 @@
     <string name="coach_conflict_head">Taste points the other way</string>
     <string name="coach_conflict_body">The machine recommends %1$d (%2$s), while a %3$s shot normally goes the opposite way. Double-check RECOMMENDED on the machine; if it still says %1$d, follow it first.</string>
     <string name="coach_conflict_next">Still %1$s after that? Move to strength (STRENGTH) next.</string>
+    <string name="coach_machine_aside">The machine recommends %1$d. Here your taste and the shot count more.</string>
     <string name="coach_done_head">All manual levers tried</string>
     <string name="coach_done_body">Recommended grind, strength and temperature have all been tested. From here, try the community notes below.</string>
     <string name="coach_done_next">Also check bean freshness and puck prep — the manual flags both for poor extraction.</string>
