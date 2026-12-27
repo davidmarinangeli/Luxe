@@ -92,6 +92,36 @@ class CoachTrustTest {
         assertEquals(false, again.step == CoachStep.REPEAT)
     }
 
+    @Test fun aSlowBitterShotIsNeverSentFiner() {
+        val more = log + shot(40, 33.0, 12.0, 34.0, "balanced")
+        val earlier = more.sortedByDescending { it.atMillis }
+        // 36 g in 30 s = 1.2 g/s, slower than every balanced one, and bitter: too fine twice over. The machine says 14 (finer than 15).
+        val slow = shot(43, 40.0, 10.0, 36.0, "bitter")
+        val a = Coach.advise(slow, Taste.BITTER, earlier, null, null, null, recNow = 14, history = more)
+        assertEquals(CoachStep.GRIND_NUDGE, a.step)
+        assertEquals(16, a.grindTo)
+        assertEquals(Reason.TIME_AND_TASTE, a.reason)
+        assertEquals(14, a.machineAside)
+        // 16 was already sour: the grind stays and the next lever moves, still not the machine's 14.
+        val sour16 = shot(42, 30.0, 12.0, 38.0, "sour").copy(grindUsed = 16)
+        val b = Coach.advise(slow, Taste.BITTER, listOf(sour16) + earlier, null, null, null, recNow = 14, history = more + sour16)
+        assertEquals(CoachStep.STRENGTH, b.step)
+        assertEquals(null, b.grindTo)
+        // The mirror: sour and fast, the machine says coarser.
+        val fast = shot(43, 22.0, 10.0, 36.0, "sour")
+        val c = Coach.advise(fast, Taste.SOUR, earlier, null, null, null, recNow = 17, history = more)
+        assertEquals(CoachStep.GRIND_NUDGE, c.step)
+        assertEquals(14, c.grindTo)
+        // A wet puck backs a bitter taste as a slow shot does.
+        val usual = shot(43, 31.0, 12.0, 34.0, "bitter")
+        val d = Coach.advise(usual, Taste.BITTER, earlier, null, null, null, recNow = 14, history = more, puck = PuckIssue.WET)
+        assertEquals(16, d.grindTo)
+        // Nothing but the taste against the machine: the manual's first step, as before.
+        val e = Coach.advise(usual, Taste.BITTER, earlier, null, null, null, recNow = 14, history = more)
+        assertEquals(CoachStep.CONFLICT, e.step)
+        assertEquals(null, e.machineAside)
+    }
+
     @Test fun doseFarOffNominalIsNoted() {
         val a = Coach.advise(shot(45, 31.0, 12.0, 34.0, "bitter", dose = 10.2), Taste.BITTER, emptyList(), null, null, null)
         assertEquals(true, a.notes.contains(CoachNote.DOSE_OFF))

@@ -402,6 +402,8 @@ private fun Step(shot: ShotEntity, taste: Taste, a: CoachAdvice, bean: BeanEntit
         gem is GemState.Reading -> Txt(shortWhy(shot, taste, a, bean, strength, temp), size = 16.sp, lineHeight = 22.sp, color = c.soft)
         else -> Txt(shortWhy(shot, taste, a, bean, strength, temp), size = 16.sp, lineHeight = 22.sp, color = c.soft)
     }
+    // Not beside Gemini's other idea: two numbers to weigh are enough.
+    a.machineAside?.takeIf { !differs }?.let { Txt(stringResource(R.string.coach_machine_aside, it), size = 14.sp, lineHeight = 19.sp, color = c.mute) }
 }
 
 @Composable

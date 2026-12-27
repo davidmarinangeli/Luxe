@@ -25,7 +25,10 @@ fun ruleChange(a: CoachAdvice): Change? = when (a.step) {
 
 private fun f1(v: Double) = String.format(Locale.US, "%.1f", v)
 
-private fun stepText(a: CoachAdvice, shot: ShotEntity, profile: MachineProfile): String {
+private fun stepText(a: CoachAdvice, shot: ShotEntity, profile: MachineProfile): String =
+    stepWords(a, shot, profile) + (a.machineAside?.let { "; the machine's RECOMMENDED $it points the other way, but the shot itself backs the taste" } ?: "")
+
+private fun stepWords(a: CoachAdvice, shot: ShotEntity, profile: MachineProfile): String {
     val src = if (a.source == Source.COMMUNITY) "community rule of thumb" else "manual's order of levers"
     val tampHint = if (profile.hasIntegratedTamper) "pull the integrated tamper lever evenly, clean rim"
     else "level, tamp until the tamper meets the funnel, clean rim"

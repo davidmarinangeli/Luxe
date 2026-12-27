@@ -306,6 +306,7 @@
     <string name="coach_conflict_head">Il gusto dice l\'opposto</string>
     <string name="coach_conflict_body">La macchina consiglia %1$d (%2$s), ma uno shot %3$s di solito chiede il contrario. Ricontrolla RECOMMENDED sul pannello: se dice ancora %1$d, segui la macchina.</string>
     <string name="coach_conflict_next">Ancora %1$s dopo? Allora il passo dopo è l\'intensità (STRENGTH).</string>
+    <string name="coach_machine_aside">La macchina consiglia %1$d. Qui contano di più il gusto e lo shot.</string>
     <string name="coach_done_head">Le leve del manuale sono finite</string>
     <string name="coach_done_body">Macinatura consigliata, intensità e temperatura sono state provate. Da qui in poi valgono solo i consigli della community qui sotto.</string>
     <string name="coach_done_next">Controlla anche la freschezza dei grani e la pressatura: il manuale li indica per estrazioni scarse.</string>

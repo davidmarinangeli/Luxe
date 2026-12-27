@@ -103,7 +103,7 @@ class WebParityExport {
                     put("step", a.step.name); put("puck", n(a.puck?.key)); put("source", a.source.name); put("reason", a.reason.name)
                     put("notes", JSONArray(a.notes.map { it.name })); put("settlingDone", n(a.settlingDone)); put("grindTo", n(a.grindTo))
                     put("strengthTo", n(a.strengthTo?.dots)); put("tempTo", n(a.tempTo?.name)); put("triedGrind", n(a.triedGrind))
-                    put("confidence", a.confidence.name); put("reading", readingJson(a.reading))
+                    put("confidence", a.confidence.name); put("machineAside", n(a.machineAside)); put("reading", readingJson(a.reading))
                     put("expectedSeconds", range(Coach.expectedSeconds(history, shot.beanId, drink, shot.yieldMl)))
                 })
             })

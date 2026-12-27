@@ -306,6 +306,7 @@
     <string name="coach_conflict_head">Geschmack deutet andersherum</string>
     <string name="coach_conflict_body">Die Maschine empfiehlt %1$d (%2$s), aber bei „%3$s“ geht man normalerweise in die andere Richtung. Prüfe RECOMMENDED an der Maschine; wenn dort weiter %1$d steht, folge erst dem Vorschlag.</string>
     <string name="coach_conflict_next">Danach immer noch %1$s? Geh als Nächstes auf die Stärke (STRENGTH).</string>
+    <string name="coach_machine_aside">Die Maschine empfiehlt %1$d. Hier zählen dein Geschmack und der Shot mehr.</string>
     <string name="coach_done_head">Alle Handbuch-Hebel getestet</string>
     <string name="coach_done_body">Empfohlener Mahlgrad, Stärke und Temperatur wurden alle getestet. Schau als Nächstes in die Community-Hinweise unten.</string>
     <string name="coach_done_next">Prüfe auch Bohnenfrische und Puck-Vorbereitung – beides nennt das Handbuch als Ursache für schwache Extraktion.</string>
