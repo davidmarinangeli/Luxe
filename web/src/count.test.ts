@@ -10,6 +10,9 @@ describe('who opens Luxe', () => {
   });
   it('names the kind of place, never the page', () => {
     expect(from('?from=reddit', '')).toBe('reddit');
+    expect(from('?l', 'https://www.reddit.com/')).toBe('linkedin');
+    expect(from('?r=&utm_source=x', '')).toBe('reddit');
+    expect(from('?lang=it', '')).toBe('direct');
     expect(from('?from=<script>', '')).toBe('direct');
     expect(from('', 'https://www.reddit.com/r/NinjaLuxeCafe/')).toBe('reddit');
     expect(from('', 'https://out.reddit.com/')).toBe('reddit');

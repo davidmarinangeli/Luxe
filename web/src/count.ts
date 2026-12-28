@@ -23,9 +23,14 @@ const SOURCES: [From, RegExp][] = [
   ['reddit', /(^|\.)(reddit\.com|redd\.it)$/], ['linkedin', /(^|\.)(linkedin\.com|lnkd\.in)$/],
   ['google', /(^|\.)google\.[a-z.]+$/], ['github', /(^|\.)github\.com$/],
 ];
-/** Which kind of place a new visitor came from: a link with ?from=reddit says so (apps often hide it), else the page before this one. */
+/** The short tags for links in a post: …/Luxe/?l reads better there than ?from=linkedin, and says the same. */
+const SHORT: [string, From][] = [['l', 'linkedin'], ['r', 'reddit']];
+/** Which kind of place a new visitor came from: a link with ?from=reddit (or ?r) says so (apps often hide it), else the page before this one. */
 export function from(search: string, referrer: string): From {
-  const tag = new URLSearchParams(search).get('from');
+  const query = new URLSearchParams(search);
+  const short = SHORT.find(([k]) => query.has(k));
+  if (short) return short[1];
+  const tag = query.get('from');
   const named = SOURCES.find(([n]) => n === tag);
   if (named) return named[0];
   // Android apps give their package name: android-app://com.linkedin.android/
@@ -68,7 +73,7 @@ export async function countShot() {
   if (!(await send({ shot: 1 }))) localStorage.removeItem(SHOT);
 }
 
-/** Before the app draws: it clears ?from= from the address. A phone that keeps Luxe open counts again on the next day. */
+/** Before the app draws: it clears the tag from the address. A phone that keeps Luxe open counts again on the next day. */
 export function startCount() {
   const source = from(location.search, document.referrer);
   void opened(source);

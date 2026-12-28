@@ -513,7 +513,7 @@ everything is still open.
   one word a day (`new|back|week|month|known`, a source for `new`) and `shot` on a day with a shot; the relay keeps only totals per UTC day. No id,
   no cookie; off with `count.on` = "off" (Settings), DNT or GPC, and never sent off the real host or in a host's guest menu. Never add anything
   that could tell one visitor from another: the README promises it. The numbers: `<relay>/stats` (`relay/src/page.ts`), password = repository
-  secret `STATS_KEY`, uploaded by relay.yml. Post links with `?from=reddit` / `?from=linkedin`: apps often hide where a visitor came from.
+  secret `STATS_KEY`, uploaded by relay.yml. Post links with `?r` (Reddit) / `?l` (LinkedIn), short for `?from=reddit` / `?from=linkedin`: apps often hide where a visitor came from.
 - **New look and one guide, web** (owner approved the prototype 2026-12-25; decisions in `docs/redesign.md`). Web and phone app both have it, so
   the notes above on rail, light/dark switch, "Anello liquido" and on how the brew guide, recipe screen and timer look are history. Web:
   `src/look.css` (satin material, menu pill, first screen, guide; after `styles.css`), `screens/start.tsx` (usual big, recents: a tap moves one into the big spot,
