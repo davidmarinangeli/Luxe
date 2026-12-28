@@ -47,4 +47,9 @@ describe('pump runs, as pumpRun() on the phone', () => {
     expect(pumpRun(20000, 0, true, true)).toBe('main');
     expect(pumpRun(20000, 1, true, false)).toBe('main');
   });
+  it('cold-pressed: no burst ends the shot, however long', () => {
+    expect(pumpRun(1300, 0, false, false, true)).toBe('burst');
+    expect(pumpRun(5300, 0, false, false, true)).toBe('burst');
+    expect(pumpRun(20000, 3, false, false, true)).toBe('burst');
+  });
 });

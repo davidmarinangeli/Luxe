@@ -576,6 +576,8 @@ private fun ShotWords(vm: LuxeViewModel, base: Drink, main: Double?, done: Boole
     val word = when {
         done -> if (main == null || !timed) R.string.sh_done else if (main < lo) R.string.sh_was_short else if (main > hi) R.string.sh_was_long else good
         vm.americanoWater -> R.string.timer_water
+        // Cold-pressed pumps in bursts: between two the machine is silent, and that is right.
+        base.kind == DrinkKind.COLD_PRESSED && vm.pumpListening && !vm.pumpOn -> R.string.sh_soak
         main == null -> if (!timed) R.string.sh_pour else if (if (vm.heard) vm.pumpOn else vm.elapsedS < 1.5) R.string.sh_push else R.string.sh_soak
         main < 4 -> R.string.sh_build
         !timed || main < lo -> R.string.sh_pour
