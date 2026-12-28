@@ -255,6 +255,7 @@ html.steelpage { --ink: #15191c; --soft: #2f363b; --mute: #4b5359; --acc: #7a420
 ::view-transition { pointer-events: none; }
 ::view-transition-group(*) { animation-duration: 240ms; animation-timing-function: cubic-bezier(.23,1,.32,1); }
 ::view-transition-old(root) { animation: go-fade 110ms linear both reverse; } ::view-transition-new(root) { animation: go-fade 200ms linear both; }
+html[data-way=stay]::view-transition-old(root) { animation: none; } html[data-way=stay]::view-transition-new(root) { mix-blend-mode: normal; }
 html[data-way=in]::view-transition-old(root) { animation: go-back 240ms cubic-bezier(.23,1,.32,1) both; } html[data-way=in]::view-transition-new(root) { animation: go-in 280ms cubic-bezier(.23,1,.32,1) both; }
 html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-bezier(.23,1,.32,1) both; z-index: 1; } html[data-way=out]::view-transition-new(root) { animation: go-home 260ms cubic-bezier(.23,1,.32,1) both; }
 @keyframes go-fade { from { opacity: 0; } } @keyframes go-in { from { transform: translateX(56px); opacity: 0; } } @keyframes go-back { to { transform: translateX(-28px); opacity: 0; } }
@@ -360,13 +361,16 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
 /* the cup a drink is served in */
 .home2 .h2-cup { position: absolute; right: var(--m); bottom: 204px; } .home2.long .h2-cup { bottom: 238px; }
 .sh-who { margin: 0 0 6px; font-size: 16px; color: var(--g-mute); } .sh-who b { color: var(--g-ink); font-weight: 600; margin-right: 4px; } .sh-who em { font-style: normal; color: inherit; }
-.cup-head { margin: -50px 0 14px 58px; } .cup-head p { margin: 2px 0 0; font-size: 16px; color: var(--g-mute); }
-.cup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.cup-tile { min-width: 0; min-height: 168px; border: 0; border-radius: 18px; padding: 12px 6px 12px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 8px; color: var(--g-ink); font: 600 16px/1.2 'DM Sans', sans-serif; background: var(--g-tile); box-shadow: inset 0 1px 0 rgb(var(--g-w) / .22); transition: transform 160ms var(--out), box-shadow 200ms; }
-.cup-tile:active { transform: scale(.97); } .cup-tile.on { box-shadow: inset 0 0 0 2px var(--g-ink); }
-.cup-foot { margin-top: 14px; }
+.cup-stage { position: absolute; inset: 0; overflow: hidden; color: var(--g-ink); background: var(--g-bg); } .cup-stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cup-hit { position: absolute; border: 0; background: none; border-radius: 40px; }
+.cup-words { position: absolute; left: var(--m); right: var(--m); bottom: calc(16px + var(--sa-b)); display: flex; flex-direction: column; text-align: center; transition: opacity 220ms; } .cup-stage.moving .cup-words { opacity: 0; }
+.cup-words h1 { font-size: 34px; line-height: 1.1; } .cup-words > p { margin: 4px 0 18px; font-size: 16px; color: var(--g-mute); }
+.cup-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-bottom: 16px; }
+.cup-row button { height: 64px; border: 0; padding: 0 0 6px; border-radius: 14px; background: var(--g-tile); box-shadow: inset 0 1px 0 rgb(var(--g-w) / .18); display: flex; align-items: flex-end; justify-content: center; transition: transform 160ms var(--out), box-shadow 200ms; }
+.cup-row button:active { transform: scale(.94); } .cup-row button.on { box-shadow: inset 0 0 0 2px var(--g-ink); }
+.cup-do { display: flex; flex-direction: column; gap: 6px; } .cup-every { min-height: 44px; border: 0; background: none; color: var(--g-soft); font: 600 16px/1.2 'DM Sans', sans-serif; }
 @container (min-width: 640px) and (orientation: landscape) {
-  .cup-head { margin: 0 0 14px; }
-  .cup-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; } .cup-tile { min-height: 190px; font-size: 14px; padding: 12px 4px; }
   .home2 .h2-cup { position: absolute; right: calc(16px + var(--sa-r)); bottom: auto; top: 44cqh; }
+  .cup-words { right: auto; left: calc(82px + var(--sa-l)); width: 372px; top: calc(22px + var(--sa-t)); text-align: left; } .cup-words > p { margin-bottom: auto; }
+  .cup-do { flex-direction: row; align-items: center; gap: 18px; order: 1; margin-bottom: 18px; } .cup-every { text-align: left; } .cup-row { order: 2; margin: 0; }
 }

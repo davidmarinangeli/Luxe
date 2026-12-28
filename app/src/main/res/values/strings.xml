@@ -1631,6 +1631,8 @@
     <string name="cup_title">Your cup</string>
     <string name="cup_change">Change cup</string>
     <string name="cup_short">Cup</string>
+    <string name="cup_tap">Tap the cup to see the next one</string>
+    <string name="cup_use">Use this cup</string>
     <string name="cup_glass">Double-wall glass</string>
     <string name="cup_cafe">Café glass</string>
     <string name="cup_porcelain">Porcelain</string>

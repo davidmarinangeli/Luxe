@@ -1631,6 +1631,8 @@
     <string name="cup_title">Tu taza</string>
     <string name="cup_change">Cambiar taza</string>
     <string name="cup_short">Taza</string>
+    <string name="cup_tap">Toca la taza para ver la siguiente</string>
+    <string name="cup_use">Usar esta taza</string>
     <string name="cup_glass">Vidrio doble</string>
     <string name="cup_cafe">Vaso de cafetería</string>
     <string name="cup_porcelain">Porcelana</string>

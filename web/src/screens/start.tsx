@@ -1,5 +1,5 @@
 // First screen: the machine, with your usual under its spouts. A recent one tapped takes its place; Start makes it.
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { t, num } from '../i18n';
 import { M, drinkById, drinkName, type Drink, type Profile } from '../machine';
 import { DrinkGlass, glassOf } from '../glass';
@@ -12,6 +12,7 @@ import { allDrinks } from '../pantry';
 import { myDrinks, toDrink } from '../mine';
 import { hasFresh } from '../linked';
 import { InstallChip } from './install';
+import { cupsSeen, flight, sawCups } from '../cupchoice';
 import { useDark } from '../theme';
 import { BrewScene, homeSpot } from './brewscene';
 
@@ -47,17 +48,24 @@ export function Start({ p, go }: { p: Profile; go: Go }) {
   const row = [...picks(p).map((x) => x.drink).filter((x) => x.kind !== 'froth').slice(0, dock ? 5 : 4), ...myDrinks().slice(0, dock ? 3 : 1).map(toDrink),
     ...(dock ? SHELF.filter((x) => p.drinks.includes(x)).map((x) => drinkById(x)!) : [])]
     .filter((d, i, a) => a.findIndex((x) => x.id === d.id) === i).slice(0, dock ? 14 : 5);
-  const [id, setId] = useState(row[0]?.id);
+  const [id, setId] = useState(flight.back ? flight.id : row[0]?.id);
   const d = row.find((x) => x.id === id) ?? row[0] ?? drinkById(p.drinks[0])!;
   const bean = activeBean();
   const all = allDrinks(p);
   const kinds = KINDS.map(([c, ids]) => ({ c, ids, n: c === 'menu' ? all.length : all.filter((x) => x.menuKind === c).length })).filter((k) => k.n);
   // Room for the longest name of the row, so the picture stands still from cup to cup.
   const long = row.some((x) => drinkName(x).length > 18);
-  const cup = <button class="g2-pill h2-cup" aria-label={t('cup_change')} onClick={() => go({ name: 'cup', id: d.id })}><Icon name="Cup" size={18} /><span>{t('cup_short')}</span></button>;
+  const main = useRef<HTMLElement>(null), dark = useDark();
+  // Back from the cups: the cup lands full, it does not pour again.
+  const [landed] = useState(() => { const b = flight.back; flight.back = false; return b ? flight.id : null; });
+  const place = () => { const b = main.current!.querySelector('.brewscene')!.getBoundingClientRect(), s = homeSpot(dock, long)(b.width, b.height); return { x: b.left + s.x, y: b.top + s.y, unit: s.unit }; };
+  const openCup = () => { flight.from = place(); flight.id = d.id; go({ name: 'cup', id: d.id }); };
+  // The cup itself is a button too, though the words lie over it.
+  const onScene = (e: MouseEvent) => { if ((e.target as Element).closest('button, h1, dl')) return; const s = place(); if (Math.abs(e.clientX - s.x) < s.unit * .75 && e.clientY < s.y + 12 && e.clientY > s.y - s.unit * 1.5) openCup(); };
+  const cup = <button class="g2-pill h2-cup" aria-label={t('cup_change')} onClick={openCup}><Icon name="Cup" size={18} /><span>{t('cup_short')}</span></button>;
   return (
-    <main class={`home2 ${long ? 'long' : ''}`}>
-      <BrewScene d={d} dark={useDark()} spot={homeSpot(dock, long)} />
+    <main class={`home2 ${long ? 'long' : ''}`} ref={main} onClick={onScene}>
+      <BrewScene d={d} dark={dark} spot={homeSpot(dock, long)} full={landed === d.id} tease={cupsSeen() ? undefined : sawCups} />
       <div class="h2-words">
         {dock ? null : cup}
         <p class="h2-hi"><span>{greeting()}</span>{bean ? <button onClick={() => go({ name: 'beans' })}><Icon name="Bean" size={15} /><span>{bean.name}</span></button> : null}<InstallChip where="top" /></p>

@@ -81,14 +81,14 @@ export function App() {
   const wake = () => { setShelf(false); idleRef.current?.poke(); };
   const go: Go = (to, replace) => {
     const r = known(to);
-    travel(replace ? 'swap' : 'in', () => setRoute(r));
+    travel(r.name === 'cup' ? 'stay' : replace ? 'swap' : 'in', () => setRoute(r));
     if (replace) history.replaceState(r, ''); else history.pushState(r, '');
     document.querySelector('.scr')?.scrollTo(0, 0);
   };
   useEffect(() => {
     // A host's menu keeps its link, so a reload opens it again.
     history.replaceState(route, '', visitingHost() ? location.pathname + location.hash : location.pathname);
-    const onPop = (e: PopStateEvent) => travel('out', () => setRoute(e.state ? known(e.state) : { name: 'home' }));
+    const onPop = (e: PopStateEvent) => travel(document.querySelector('.cup-stage') ? 'stay' : 'out', () => setRoute(e.state ? known(e.state) : { name: 'home' }));
     addEventListener('popstate', onPop);
     return () => removeEventListener('popstate', onPop);
   }, []);

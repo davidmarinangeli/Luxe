@@ -28,12 +28,13 @@ export const cupLook = (k: Cup | undefined): Look | null => (k && k !== 'glass' 
 /** You see through it all the time; the others only while something is poured in. */
 export const seeThrough = (k: Cup | undefined) => !k || k === 'glass' || k === 'cafe';
 
-/** Half the width at [u], 0 at the rim to 1 at the foot, in halves of the rim. */
-export function outline(k: Cup, u: number): number {
-  const corner = (r: number) => (u <= 1 - r ? 0 : 1 - Math.sqrt(Math.max(0, 1 - Math.pow((u - 1 + r) / r, 2))));
+/** Half the width at [u], 0 at the rim to 1 at the foot, in halves of the rim. [belly]: how square the glass is, 3.6 (a bowl) to 9. */
+export function outline(k: Cup, u: number, belly = 3.6): number {
+  if (k === 'glass') return Math.pow(1 - Math.pow(.935 * u, belly), 1 / 2.3) * (.96 + .055 * Math.sin(Math.PI * Math.min(1, u * 1.5)));
+  const corner = (r: number) => (u <= 1 - r ? 0 : 1 - Math.sqrt(1 - Math.pow((u - 1 + r) / r * .86, 2)));
   if (k === 'cafe') return 1 - .2 * u - .05 * corner(.06);
   if (k === 'porcelain') return Math.max(Math.pow(1 - Math.pow(.955 * u, 3.1), 1 / 1.75), u > .93 ? .5 : 0);
-  if (k === 'stoneware') return 1 + .035 * Math.sin(Math.PI * u) - .2 * corner(.2);
+  if (k === 'stoneware') return 1 + .035 * Math.sin(Math.PI * u) - .22 * corner(.17);
   if (k === 'paper') return 1 - .27 * u;
   return 1 - .1 * u - .12 * corner(.14);
 }
@@ -52,11 +53,15 @@ const BODY: Record<string, Stops> = {
 const RIM: Record<string, [string, string]> = { porcelain: ['#ffffff', '#cfc9be'], stoneware: ['#a5785a', '#6d4b36'], paper: ['#fffefa', '#c9c3b6'], steel: ['#fafbfc', '#8b949a'] };
 const INSIDE: Record<string, [string, string]> = { porcelain: ['#b9b2a6', '#f4f0e8'], stoneware: ['#31403f', '#7c918c'], paper: ['#a8a195', '#ece7dc'], steel: ['#4a5258', '#b9c0c5'] };
 
-export interface CupFrame { kind: Cup; x: number; y: number; h: number; w: number; dark: boolean }
+export interface CupFrame {
+  kind: Cup; x: number; y: number; h: number; w: number; dark: boolean;
+  /** While one cup turns into another: the outline and rim between the two, and how far the handle and saucer are out. */
+  shape?: { out: (u: number) => number; deep: number; wall: number }; grow?: number;
+}
 
 export function cupPainter(f: CupFrame) {
-  const { kind, x, y, h, w, dark } = f, look = cupLook(kind)!, top = y - h, half = w / 2, rx = half, ry = rx * look.deep, thick = look.wall;
-  const at = (u: number) => half * outline(kind, u), bend = ry * .62;
+  const { kind, x, y, h, w, dark } = f, look = cupLook(kind)!, top = y - h, half = w / 2, rx = half, ry = rx * (f.shape?.deep ?? look.deep), thick = f.shape?.wall ?? look.wall, grow = f.grow ?? 1;
+  const at = (u: number) => half * (f.shape ? f.shape.out(u) : outline(kind, u)), bend = ry * .62;
   /** The part of the body from [a] to [b] (0 rim, 1 foot), its edges bent like the rim is. */
   function band(c: Ctx, a: number, b: number) {
     const n = 26, ea = lerp(ry, bend, a), eb = lerp(ry, bend, b), ya = top + h * a, yb = b === 1 ? y - eb : top + h * b; c.beginPath();
@@ -69,8 +74,8 @@ export function cupPainter(f: CupFrame) {
   const fill = (c: Ctx, k: string) => { c.fillStyle = across(c, x - half, x + half, BODY[k]); c.fill(); };
 
   function handle(c: Ctx) {
-    if (kind !== 'porcelain' && kind !== 'stoneware') return;
-    const stone = kind === 'stoneware', a = stone ? .17 : .1, b = stone ? .74 : .6, x0 = x + at(a) - half * .06, x1 = x + at(b) - half * .08, out = w * look.side * (stone ? 1.24 : 1.1), y0 = top + h * a, y1 = top + h * b, t = h * (stone ? .115 : .09);
+    if ((kind !== 'porcelain' && kind !== 'stoneware') || grow < .05) return;
+    const stone = kind === 'stoneware', a = stone ? .17 : .1, b = stone ? .74 : .6, x0 = x + at(a) - half * .06, x1 = x + at(b) - half * .08, out = w * look.side * (stone ? 1.24 : 1.1) * grow, y0 = top + h * a, y1 = top + h * b, t = h * (stone ? .115 : .09);
     const path = (dx: number, dy: number) => { c.beginPath(); c.moveTo(x0, y0 + dy); c.bezierCurveTo(x0 + out * 1.3 + dx, y0 - h * .04 + dy, x + half + out * 1.12 + dx, y1 - h * .06 + dy, x1, y1 + dy); };
     c.lineCap = 'butt';
     c.strokeStyle = stone ? '#22302f' : '#968f83'; c.lineWidth = t * 1.12; path(0, 0); c.stroke();
@@ -79,8 +84,8 @@ export function cupPainter(f: CupFrame) {
     c.strokeStyle = stone ? 'rgba(214,232,226,.4)' : 'rgba(255,255,255,.95)'; c.lineWidth = Math.max(.6, t * .16); path(-t * .06, -t * .2); c.stroke();
   }
   function saucer(c: Ctx) {
-    if (kind !== 'porcelain') return;
-    const sx = w * (.5 + look.side), sy = sx * .15, yy = y - sy * .42;
+    if (kind !== 'porcelain' || grow < .05) return;
+    const sx = lerp(at(1), w * (.5 + look.side), grow), sy = sx * .15, yy = y - sy * .42;
     c.fillStyle = across(c, x - sx, x + sx, [[0, '#8d877c'], [.3, '#cfc9be'], [.7, '#a59f94'], [1, '#7d776d']]); c.beginPath(); c.ellipse(x, yy + sy * .22, sx * .97, sy, 0, 0, Math.PI * 2); c.fill();
     c.fillStyle = across(c, x - sx, x + sx, [[0, '#c9c3b8'], [.27, '#fffdf9'], [.6, '#ece7de'], [1, '#bdb7ac']]); c.beginPath(); c.ellipse(x, yy, sx, sy, 0, 0, Math.PI * 2); c.fill();
     c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = Math.max(.6, h * .008); c.stroke();
@@ -105,7 +110,7 @@ export function cupPainter(f: CupFrame) {
     if (kind === 'stoneware') {
       let s = 41; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
       c.save(); band(c, 0, 1); c.clip();
-      for (let i = 0; i < 70; i++) { const u = .06 + r() * .74, a = (r() * 2 - 1) * 1.35, q = h * (.004 + r() * r() * .013); c.fillStyle = r() < .3 ? 'rgba(196,140,96,.55)' : 'rgba(28,30,28,.62)'; c.beginPath(); c.ellipse(x + at(u) * Math.sin(a), top + h * u + ry * Math.cos(a) * .8, q * Math.max(.35, Math.cos(a)), q, 0, 0, Math.PI * 2); c.fill(); }
+      for (let i = 0; i < 70; i++) { const u = .06 + r() * .66, a = (r() * 2 - 1) * 1.35, q = h * (.004 + r() * r() * .013); c.fillStyle = r() < .3 ? 'rgba(196,140,96,.55)' : 'rgba(28,30,28,.62)'; c.beginPath(); c.ellipse(x + at(u) * Math.sin(a), top + h * u + ry * Math.cos(a) * .8, q * Math.max(.35, Math.cos(a)), q, 0, 0, Math.PI * 2); c.fill(); }
       c.restore(); band(c, .79, 1); fill(c, 'clay'); c.strokeStyle = 'rgba(24,32,31,.55)'; c.lineWidth = Math.max(.6, h * .012); c.beginPath(); c.ellipse(x, top + h * .79, at(.79), lerp(ry, bend, .79), 0, 0, Math.PI); c.stroke();
     }
     if (kind === 'paper') {
