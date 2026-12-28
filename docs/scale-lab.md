@@ -75,6 +75,9 @@ A new kind of scale is added from such a report: write its decoder beside `NScal
 ## Other scales
 
 - **Timemore Black Mirror Dot (TES017) and Basic 3 Link (TES016)**: decoder in `scale/Timemore.kt`, written from the maker's own
-  document (https://github.com/TIMEMORE-COFFEE/open-scale-protocol). Not tried on a real one. The scale talks only to the phone it
-  remembers: hold its button until the light blinks fast to make it forget.
+  document (https://github.com/TIMEMORE-COFFEE/open-scale-protocol). First heard from a real Dot through issue #56 (2026-12-28): the
+  weight was right, then our own "weigh in grams" was answered, as that document
+  says, with `a5 5a 03 06 00 01 01` (done), which Luxe took for "ounces". A reply to
+  an order (opcode `03`) says done or failed, never a value. The scale talks only to the phone it remembers: hold its button until
+  the light blinks fast to make it forget.
 - **AVX K-112E-B**: protocol unknown; needs what the guide in Settings collects.
