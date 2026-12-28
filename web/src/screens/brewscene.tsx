@@ -5,7 +5,7 @@ import { glassOf, type GlassSpec } from '../glass';
 import { vesselOf } from '../glassart';
 import type { Drink } from '../machine';
 import { cupOf } from '../cupchoice';
-import { CUPS } from '../cups';
+import type { Cup } from '../cups';
 import { cupPen } from '../cupturn';
 
 /** Drinks nothing brown runs into: froth, water and the ones made of matcha, cocoa or tea. */
@@ -15,6 +15,8 @@ export interface Spot { x: number; y: number; unit: number }
 export const sceneGeo = (at: Spot, gh: number) => ({ cup: { x: at.x, y: at.y, h: gh }, unit: at.unit, spoutY: at.y - Math.max(at.unit * 1.42, gh + at.unit * .3), ground: at.y - at.unit * .22 });
 
 /** Once, when the first pour is over: the cup under the spouts runs through its other shapes and comes back to its own. */
+/** A few that differ most: all of them would take too long. */
+const SHOWN: Cup[] = ['porcelain', 'drip', 'lagoon', 'speckled', 'steel'];
 const TEASE_AT = 4600, TEASE_TURN = 760, TEASE_REST = 130;
 function Tease({ d, dark, spot, showing, onDone }: { d: Drink; dark: boolean; spot: (w: number, h: number) => Spot; showing: { current: boolean }; onDone: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -22,7 +24,7 @@ function Tease({ d, dark, spot, showing, onDone }: { d: Drink; dark: boolean; sp
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const c = ref.current!, w = c.clientWidth, h = c.clientHeight, x = c.getContext('2d')!, r = Math.min(2, devicePixelRatio || 1), spec = glassOf(d), pen = cupPen(), at = spot(w, h);
     c.width = w * r; c.height = h * r; x.scale(r, r);
-    const mine = cupOf(d.id), line = [mine, ...CUPS.filter((k) => k !== mine), mine];
+    const mine = cupOf(d.id), line = [mine, ...SHOWN.filter((k) => k !== mine), mine];
     let raf = 0, t0 = 0;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame); t0 ||= now;

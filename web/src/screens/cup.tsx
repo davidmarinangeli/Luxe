@@ -6,6 +6,7 @@ import type { Drink } from '../machine';
 import { DrinkGlass, glassOf } from '../glass';
 import { vesselOf } from '../glassart';
 import { CUPS, type Cup } from '../cups';
+import { potLook, skinOf, type Pot } from '../pots';
 import { GLOW, TURN_MS, cupPen, ss } from '../cupturn';
 import { cupOf, flight, sawCups, setCup, setCupForAll } from '../cupchoice';
 import { mountCoffeeScene } from '../coffeescene';
@@ -23,7 +24,15 @@ export function CupPicker({ d }: { d: Drink }) {
   const canvas = useRef<HTMLCanvasElement>(null), hit = useRef<HTMLButtonElement>(null);
   /** What the loop reads: the turn under way, the ones still to come and the way home. */
   const st = useRef({ from: was, to: was, at: 0, next: null as Cup | null, home: 0, done: () => {} }).current;
-  const spec = glassOf(d);
+  const spec = glassOf(d), row = useRef<HTMLDivElement>(null);
+  // The row keeps the cup in its middle, and the next one's skin is made while nothing moves.
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    const r = row.current!, b = r.children[CUPS.indexOf(cup)] as HTMLElement;
+    r.scrollTo({ left: b.offsetLeft - (r.clientWidth - b.offsetWidth) / 2, behavior: first.current ? 'instant' : 'smooth' }); first.current = false;
+    const next = CUPS[(CUPS.indexOf(cup) + 1) % CUPS.length], wait = setTimeout(() => { if (potLook(next)) skinOf(next as Pot, 2); }, TURN_MS + 150);
+    return () => clearTimeout(wait);
+  }, [cup]);
 
   const turn = (c: Cup) => { if (c === cup || st.home) return; show(c); st.next = c; chime('dial'); };
   const leave = (save: () => void) => { if (st.home) return; save(); st.done = () => { flight.back = !!flight.from; history.back(); }; if (flight.from) { setMoving(true); st.home = performance.now(); } else st.done(); };
@@ -75,7 +84,7 @@ export function CupPicker({ d }: { d: Drink }) {
     return () => cancelAnimationFrame(raf);
   }, [dark, dock]);
 
-  const max = dock ? 50 : Math.min(46, (innerWidth - 62) / 6 - 4);
+  const max = 50;
   return (
     <main class={`cup-stage ${moving ? 'moving' : ''}`}>
       <canvas ref={canvas} aria-hidden="true" />
@@ -83,7 +92,7 @@ export function CupPicker({ d }: { d: Drink }) {
       <section class="cup-words">
         <h1 class="h swap" key={cup} aria-live="polite">{t(`cup_${cup}`)}</h1>
         <p>{t('cup_tap')}</p>
-        <div class="cup-row" role="group" aria-label={t('cup_title')}>
+        <div class="cup-row" ref={row} role="group" aria-label={t('cup_title')}>
           {CUPS.map((k) => <button key={k} class={k === cup ? 'on' : ''} aria-pressed={k === cup} aria-label={t(`cup_${k}`)} onClick={() => turn(k)}><DrinkGlass spec={{ ...spec, cup: k }} scale={.95 / Math.max(1, vesselOf({ ...spec, cup: 'glass' }).h)} max={max} /></button>)}
         </div>
         <div class="cup-do">

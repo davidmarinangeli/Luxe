@@ -1,9 +1,11 @@
 // The cups a drink can be served in, besides the double-walled glass of coffeescene.ts. Same painter, same light: the scene asks for the
 // outline and hands over the two moments of painting, behind the drink and in front of it. The phone's twin will be ui/components/Cups.kt.
+import { POTS, potLook, wrap, type Pot } from './pots';
+
 type Ctx = CanvasRenderingContext2D;
 type Stops = [number, string][];
 
-export const CUPS = ['glass', 'cafe', 'porcelain', 'stoneware', 'paper', 'steel'] as const;
+export const CUPS = ['glass', 'cafe', 'porcelain', 'drip', 'dusk', 'bubble', 'lagoon', 'mint', 'celadon', 'stoneware', 'speckled', 'ribbed', 'fluted', 'terracotta', 'twotone', 'dipped', 'paper', 'steel'] as const;
 export type Cup = (typeof CUPS)[number];
 export type Vessel = 'cup' | 'mug' | 'tall' | 'tumbler';
 
@@ -17,20 +19,22 @@ interface Look {
   /** What stands out at the sides, in widths of the cup: handle at the right, saucer on both. */
   side: number;
 }
-const LOOKS: Record<Exclude<Cup, 'glass'>, Look> = {
+const LOOKS: Record<Exclude<Cup, 'glass' | Pot>, Look> = {
   cafe: { size: { cup: [1.04, .94], mug: [1.02, .8], tall: [1, .64], tumbler: [1, .7] }, wall: .07, floor: .09, deep: .13, side: 0 },
   porcelain: { size: { cup: [.86, 1.36], mug: [.84, 1.2], tall: [.8, 1.12], tumbler: [.8, 1.12] }, wall: .06, floor: .15, deep: .19, side: .22 },
   stoneware: { size: { cup: [.92, 1.12], mug: [.92, 1], tall: [.86, .92], tumbler: [.88, .92] }, wall: .09, floor: .08, deep: .19, side: .24 },
   paper: { size: { cup: [1.08, .9], mug: [1.1, .76], tall: [1.04, .66], tumbler: [1.04, .68] }, wall: .035, floor: .04, deep: .17, side: 0 },
   steel: { size: { cup: [1, 1], mug: [1, .84], tall: [.98, .68], tumbler: [.98, .72] }, wall: .07, floor: .07, deep: .18, side: 0 },
 };
-export const cupLook = (k: Cup | undefined): Look | null => (k && k !== 'glass' ? LOOKS[k] : null);
+for (const k of POTS) { const p = potLook(k)!; (LOOKS as Record<string, Look>)[k] = { size: p.size, wall: p.wall, floor: .08, deep: p.deep, side: p.handle ? .24 : 0 }; }
+export const cupLook = (k: Cup | undefined): Look | null => (k && k !== 'glass' ? (LOOKS as Record<string, Look>)[k] : null);
 /** You see through it all the time; the others only while something is poured in. */
 export const seeThrough = (k: Cup | undefined) => !k || k === 'glass' || k === 'cafe';
 
 /** Half the width at [u], 0 at the rim to 1 at the foot, in halves of the rim. [belly]: how square the glass is, 3.6 (a bowl) to 9. */
 export function outline(k: Cup, u: number, belly = 3.6): number {
   if (k === 'glass') return Math.pow(1 - Math.pow(.935 * u, belly), 1 / 2.3) * (.96 + .055 * Math.sin(Math.PI * Math.min(1, u * 1.5)));
+  const pot = potLook(k); if (pot) return pot.out(u);
   const corner = (r: number) => (u <= 1 - r ? 0 : 1 - Math.sqrt(1 - Math.pow((u - 1 + r) / r * .86, 2)));
   if (k === 'cafe') return 1 - .2 * u - .05 * corner(.06);
   if (k === 'porcelain') return Math.max(Math.pow(1 - Math.pow(.955 * u, 3.1), 1 / 1.75), u > .93 ? .5 : 0);
@@ -60,11 +64,11 @@ export interface CupFrame {
 }
 
 export function cupPainter(f: CupFrame) {
-  const { kind, x, y, h, w, dark } = f, look = cupLook(kind)!, top = y - h, half = w / 2, rx = half, ry = rx * (f.shape?.deep ?? look.deep), thick = f.shape?.wall ?? look.wall, grow = f.grow ?? 1;
+  const { kind, x, y, h, w, dark } = f, look = cupLook(kind)!, pot = potLook(kind), top = y - h, half = w / 2, rx = half, ry = rx * (f.shape?.deep ?? look.deep), thick = f.shape?.wall ?? look.wall, grow = f.grow ?? 1;
   const at = (u: number) => half * (f.shape ? f.shape.out(u) : outline(kind, u)), bend = ry * .62;
   /** The part of the body from [a] to [b] (0 rim, 1 foot), its edges bent like the rim is. */
   function band(c: Ctx, a: number, b: number) {
-    const n = 26, ea = lerp(ry, bend, a), eb = lerp(ry, bend, b), ya = top + h * a, yb = b === 1 ? y - eb : top + h * b; c.beginPath();
+    const n = pot || f.shape ? 60 : 26, ea = lerp(ry, bend, a), eb = lerp(ry, bend, b), ya = top + h * a, yb = b === 1 ? y - eb : top + h * b; c.beginPath();
     c.ellipse(x, ya, at(a), ea, 0, Math.PI, 0, true);
     for (let i = 1; i <= n; i++) { const k = Math.sin(i / n * Math.PI / 2); c.lineTo(x + at(lerp(a, b, k)), lerp(ya, yb, k)); }
     c.ellipse(x, yb, at(b), eb, 0, 0, Math.PI);
@@ -74,6 +78,7 @@ export function cupPainter(f: CupFrame) {
   const fill = (c: Ctx, k: string) => { c.fillStyle = across(c, x - half, x + half, BODY[k]); c.fill(); };
 
   function handle(c: Ctx) {
+    if (pot) { potHandle(c); return; }
     if ((kind !== 'porcelain' && kind !== 'stoneware') || grow < .05) return;
     const stone = kind === 'stoneware', a = stone ? .17 : .1, b = stone ? .74 : .6, x0 = x + at(a) - half * .06, x1 = x + at(b) - half * .08, out = w * look.side * (stone ? 1.24 : 1.1) * grow, y0 = top + h * a, y1 = top + h * b, t = h * (stone ? .115 : .09);
     const path = (dx: number, dy: number) => { c.beginPath(); c.moveTo(x0, y0 + dy); c.bezierCurveTo(x0 + out * 1.3 + dx, y0 - h * .04 + dy, x + half + out * 1.12 + dx, y1 - h * .06 + dy, x1, y1 + dy); };
@@ -82,6 +87,15 @@ export function cupPainter(f: CupFrame) {
     const g = c.createLinearGradient(x + half, 0, x + half + out, 0); (stone ? [[0, '#3b504f'], [.6, '#6c837f'], [1, '#4a6160']] : [[0, '#cbc5ba'], [.6, '#fbf8f2'], [1, '#d8d2c7']]).forEach(([p, q]) => g.addColorStop(p as number, q as string));
     c.strokeStyle = g; c.lineWidth = t * .86; path(0, 0); c.stroke();
     c.strokeStyle = stone ? 'rgba(214,232,226,.4)' : 'rgba(255,255,255,.95)'; c.lineWidth = Math.max(.6, t * .16); path(-t * .06, -t * .2); c.stroke();
+  }
+  function potHandle(c: Ctx) {
+    const p = pot!.handle; if (!p || grow < .05) return;
+    const x0 = x + at(p.a) - half * .06, x1 = x + at(p.b) - half * .08, out = w * look.side * 1.22 * grow, y0 = top + h * p.a, y1 = top + h * p.b, t = h * p.thick, g = c.createLinearGradient(0, y0 - t, 0, y1 + t * .4);
+    p.tones.forEach(([q, k]) => g.addColorStop(q, k));
+    const path = (dx: number, dy: number) => { c.beginPath(); c.moveTo(x0, y0 + dy); c.bezierCurveTo(x0 + out * 1.3 + dx, y0 - h * .05 + dy, x + half + out * 1.14 + dx, y1 - h * .04 + dy, x1, y1 + dy); };
+    c.strokeStyle = g; c.lineWidth = t; path(0, 0); c.stroke();
+    // round, like the light on the wall: dark along its inner side, lit on top
+    ([['rgba(24,14,14,.2)', .5, -.2, .27], ['rgba(24,14,14,.16)', .22, -.32, .4], ['rgba(255,255,255,.3)', .3, .1, -.2], ['rgba(255,255,255,.55)', .1, .12, -.27]] as const).forEach(([k, lw, dx, dy]) => { c.strokeStyle = k; c.lineWidth = t * lw; path(t * dx, t * dy); c.stroke(); });
   }
   function saucer(c: Ctx) {
     if (kind !== 'porcelain' || grow < .05) return;
@@ -96,7 +110,7 @@ export function cupPainter(f: CupFrame) {
   /** Behind the drink: saucer, handle, the inside of the cup. */
   function back(c: Ctx) {
     c.save(); saucer(c); handle(c);
-    const [d, l] = INSIDE[kind];
+    const [d, l] = pot?.inside ?? INSIDE[kind];
     // the hollow, seen through the wall while it fills
     band(c, 0, 1); c.fillStyle = across(c, x - half, x + half, [[0, d], [.3, l], [.7, l], [1, d]]); c.globalAlpha = .55; c.fill(); c.globalAlpha = 1;
     const g = c.createLinearGradient(0, top - ry, 0, top + ry); g.addColorStop(0, d); g.addColorStop(1, l); c.fillStyle = g; c.beginPath(); c.ellipse(x, top, rx, ry, 0, 0, Math.PI * 2); c.fill();
@@ -106,7 +120,8 @@ export function cupPainter(f: CupFrame) {
   /** In front of the drink: the wall, [solid] 0 (clear) to 1, and the rim. */
   function front(c: Ctx, solid: number) {
     c.save(); c.globalAlpha = lerp(.16, 1, solid);
-    band(c, 0, 1); fill(c, kind);
+    if (pot) { c.save(); band(c, 0, 1); c.clip(); wrap(c, kind as Pot, { x, top, h, half, ry, bend, at, key: f.shape ? '' : `${h}|${w}` }); c.restore(); }
+    else { band(c, 0, 1); fill(c, kind); }
     if (kind === 'stoneware') {
       let s = 41; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
       c.save(); band(c, 0, 1); c.clip();
@@ -127,7 +142,7 @@ export function cupPainter(f: CupFrame) {
     c.globalAlpha = 1;
     if (solid < 1) { band(c, 0, 1); c.strokeStyle = dark ? `rgba(255,255,255,${.5 * (1 - solid)})` : `rgba(50,64,76,${.5 * (1 - solid)})`; c.lineWidth = 1.2; c.stroke(); }
     // the rim is a ring as thick as the wall
-    const [l, d] = RIM[kind]; c.fillStyle = across(c, x - rx, x + rx, [[0, d], [.28, l], [.62, l], [1, d]]);
+    const [l, d] = pot?.rim ?? RIM[kind]; c.fillStyle = across(c, x - rx, x + rx, [[0, d], [.28, l], [.62, l], [1, d]]);
     c.beginPath(); c.ellipse(x, top, rx * 1.012, ry * 1.03, 0, 0, Math.PI * 2); c.ellipse(x, top, rx * (1 - thick), ry * (1 - thick * 1.7), 0, 0, Math.PI * 2, true); c.fill();
     c.strokeStyle = 'rgba(30,26,22,.28)'; c.lineWidth = Math.max(.5, h * .006); c.beginPath(); c.ellipse(x, top, rx * (1 - thick), ry * (1 - thick * 1.7), 0, 0, Math.PI * 2); c.stroke();
     c.restore();

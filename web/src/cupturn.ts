@@ -11,7 +11,9 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const ss = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** The light that belongs to each cup, on the counter and behind it. */
-export const GLOW: Record<Cup, [number, number, number]> = { glass: [232, 160, 84], cafe: [226, 138, 62], porcelain: [255, 226, 190], stoneware: [96, 168, 156], paper: [214, 150, 92], steel: [150, 184, 212] };
+export const GLOW: Record<Cup, [number, number, number]> = { glass: [232, 160, 84], cafe: [226, 138, 62], porcelain: [255, 226, 190], stoneware: [96, 168, 156], paper: [214, 150, 92], steel: [150, 184, 212],
+  terracotta: [222, 140, 66], ribbed: [240, 214, 158], speckled: [226, 200, 172], fluted: [244, 224, 194], twotone: [186, 142, 128], dipped: [232, 190, 122],
+  dusk: [148, 150, 236], bubble: [236, 130, 190], lagoon: [92, 206, 210], drip: [214, 122, 170], mint: [150, 228, 184], celadon: [112, 196, 146] };
 
 /** A layer of the cup kept between frames, so a turn allocates nothing big. */
 export function cupPen() {
