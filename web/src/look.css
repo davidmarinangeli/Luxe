@@ -364,13 +364,20 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
 .cup-stage { position: absolute; inset: 0; overflow: hidden; color: var(--g-ink); background: var(--g-bg); } .cup-stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cup-hit { position: absolute; border: 0; background: none; border-radius: 40px; }
 .cup-words { position: absolute; left: var(--m); right: var(--m); bottom: calc(16px + var(--sa-b)); display: flex; flex-direction: column; text-align: center; transition: opacity 220ms; } .cup-stage.moving .cup-words { opacity: 0; }
-.cup-words h1 { font-size: 34px; line-height: 1.1; } .cup-words > p { margin: 4px 0 18px; font-size: 16px; color: var(--g-mute); }
-.cup-row { position: relative; display: flex; gap: 6px; margin: 0 calc(-1 * var(--m)) 16px; padding: 0 var(--m); overflow-x: auto; scrollbar-width: none; -webkit-mask: linear-gradient(90deg, transparent, #000 28px calc(100% - 28px), transparent); mask: linear-gradient(90deg, transparent, #000 28px calc(100% - 28px), transparent); } .cup-row::-webkit-scrollbar { display: none; }
-.cup-row button { flex: 0 0 60px; height: 66px; border: 0; padding: 0 0 6px; border-radius: 14px; background: var(--g-tile); box-shadow: inset 0 1px 0 rgb(var(--g-w) / .18); display: flex; align-items: flex-end; justify-content: center; transition: transform 160ms var(--out), box-shadow 200ms; }
-.cup-row button:active { transform: scale(.94); } .cup-row button.on { box-shadow: inset 0 0 0 2px var(--g-ink); }
+.cup-words h1 { font-size: 28px; line-height: 1.1; margin-bottom: 10px; } .cup-stage > .cup-air { pointer-events: none; }
+/* The shelves: six to a board, each board lit from under its edge. A cup that was taken leaves its light on the board. */
+.cup-shelves { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 8px; margin: 0 -4px 18px; }
+.cup-shelves button { position: relative; height: clamp(52px, 9cqh, 110px); border: 0; padding: 0; background: none; display: flex; align-items: flex-end; justify-content: center; }
+.cup-shelves button::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 5px; background: var(--shelf); box-shadow: 0 5px 8px -3px rgb(0 0 0 / .4); }
+.cup-shelves button:nth-child(6n + 1)::after { border-radius: 3px 0 0 3px; } .cup-shelves button:nth-child(6n)::after { border-radius: 0 3px 3px 0; }
+.cup-shelves button::before { content: ''; position: absolute; left: 12%; right: 12%; bottom: 0; height: 9px; border-radius: 50%; background: rgb(var(--g-w) / .5); filter: blur(4px); opacity: 0; transition: opacity 260ms; }
+.cup-shelves button.out::before { opacity: 1; } .cup-shelves .cup-art { position: relative; margin-bottom: -3px; transition: transform 160ms var(--out); } .cup-shelves button:active .cup-art { transform: translateY(-4px); } .cup-shelves .out .cup-art { opacity: 0; }
+.cup-stage { --shelf: linear-gradient(#aeb5ba, #5b6267 45%, #33383c); } .light .cup-stage { --shelf: linear-gradient(#fff, #c9cfd4 45%, #a5adb3); }
+@media (prefers-reduced-motion: no-preference) { .cup-shelves .cup-art { animation: cup-up 380ms var(--out) backwards; } }
+@keyframes cup-up { from { opacity: 0; transform: translateY(-12px); } }
 .cup-do { display: flex; flex-direction: column; gap: 6px; } .cup-every { min-height: 44px; border: 0; background: none; color: var(--g-soft); font: 600 16px/1.2 'DM Sans', sans-serif; }
 @container (min-width: 640px) and (orientation: landscape) {
   .home2 .h2-cup { position: absolute; right: calc(16px + var(--sa-r)); bottom: auto; top: 44cqh; align-self: start; height: max-content; }
-  .cup-words { right: auto; left: calc(82px + var(--sa-l)); width: 372px; top: calc(22px + var(--sa-t)); text-align: left; } .cup-words > p { margin-bottom: auto; }
-  .cup-do { flex-direction: row; align-items: center; gap: 18px; order: 1; margin-bottom: 18px; } .cup-every { text-align: left; } .cup-row { order: 2; margin: 0 0 0 -16px; padding: 0 28px 0 16px; }
+  .cup-words { right: auto; left: calc(82px + var(--sa-l)); width: clamp(372px, 40cqw, 560px); top: calc(22px + var(--sa-t)); bottom: calc(18px + var(--sa-b)); justify-content: space-between; text-align: left; }
+  .cup-do { flex-direction: row; align-items: center; gap: 18px; } .cup-every { text-align: left; } .cup-shelves { margin: 0 0 14px; } .cup-shelves button { height: clamp(56px, 17cqh, 120px); }
 }

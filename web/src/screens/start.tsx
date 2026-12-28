@@ -12,7 +12,7 @@ import { allDrinks } from '../pantry';
 import { myDrinks, toDrink } from '../mine';
 import { hasFresh } from '../linked';
 import { InstallChip } from './install';
-import { cupsSeen, flight, sawCups } from '../cupchoice';
+import { flight } from '../cupchoice';
 import { useDark } from '../theme';
 import { BrewScene, homeSpot } from './brewscene';
 
@@ -65,7 +65,7 @@ export function Start({ p, go }: { p: Profile; go: Go }) {
   const cup = <button class="g2-pill h2-cup" aria-label={t('cup_change')} onClick={openCup}><Icon name="Cup" size={18} /><span>{t('cup_short')}</span></button>;
   return (
     <main class={`home2 ${long ? 'long' : ''}`} ref={main} onClick={onScene}>
-      <BrewScene d={d} dark={dark} spot={homeSpot(dock, long)} full={landed === d.id} tease={cupsSeen() ? undefined : sawCups} />
+      <BrewScene d={d} dark={dark} spot={homeSpot(dock, long)} full={landed === d.id} />
       <div class="h2-words">
         {dock ? null : cup}
         <p class="h2-hi"><span>{greeting()}</span>{bean ? <button onClick={() => go({ name: 'beans' })}><Icon name="Bean" size={15} /><span>{bean.name}</span></button> : null}<InstallChip where="top" /></p>

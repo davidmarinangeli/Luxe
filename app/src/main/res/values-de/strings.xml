@@ -1631,7 +1631,7 @@
     <string name="cup_title">Deine Tasse</string>
     <string name="cup_change">Tasse ändern</string>
     <string name="cup_short">Tasse</string>
-    <string name="cup_tap">Tippe auf die Tasse für die nächste</string>
+    <string name="cup_tap">Einmal herumdrehen</string>
     <string name="cup_use">Diese Tasse nehmen</string>
     <string name="cup_glass">Doppelwandglas</string>
     <string name="cup_cafe">Caféglas</string>

@@ -27,7 +27,7 @@ export interface SceneOptions {
   /** How full each layer should be now, and whether coffee is running. Without it the drink pours itself once. */
   live?: () => { fills: number[]; flow: boolean };
   /** Only the glass, full: the same one as under the spouts, for the lists. [lit]: the layer being changed. */
-  bare?: { lit?: number; /** The wall, clear (0) to solid (1). */ solid?: number; /** Handle and saucer, in (0) to out (1). */ grow?: number; /** The coffee's surface, up or down in heights of the cup. */ bob?: number };
+  bare?: { lit?: number; /** The wall, clear (0) to solid (1). */ solid?: number; /** Handle and saucer, in (0) to out (1). */ grow?: number; /** The coffee's surface, up or down in heights of the cup. */ bob?: number; /** Turned round itself, in radians. */ spin?: number };
   /** Only the machine's group. */
   rig?: boolean;
   /** Already poured: the cup came back from somewhere, full. */
@@ -73,7 +73,7 @@ const floorOf = (k?: Cup) => { const l = cupLook(k); return l ? l.floor + (seeTh
 export function mountCoffeeScene(o: SceneOptions): Scene {
   let W = o.w, H = o.h, G = o.geo, dark = o.dark, snowy = o.snow;
   // At most twice the pixels, and only one each in a big desktop window.
-  let DPR = W * H > 1.6e6 ? 1 : Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+  let DPR = W * H > 1.6e6 ? 1 : Math.min(o.bare && !o.bare.spin && !o.bare.bob ? 3 : 2, Math.max(1, window.devicePixelRatio || 1));
   [o.back, o.front].forEach(function (c) { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); });
   let B = o.back.getContext('2d')!, F = o.front.getContext('2d')!;
   B.setTransform(DPR, 0, 0, DPR, 0, 0); F.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -89,7 +89,7 @@ export function mountCoffeeScene(o: SceneOptions): Scene {
   const from = dk?.cup ?? 'glass', to = dk?.turn?.to ?? from, tk = dk?.turn?.k ?? 0, opaque = !seeThrough(from);
   const between = (f: (k: Cup) => number) => (tk ? lerp(f(from), f(to), tk) : f(from));
   const deep = between((k) => (opaque || tk ? cupLook(k)?.deep ?? .13 : .13));
-  const own = look ? cupPainter({ kind: from, x: g.x, y: g.y, h: gh, w: topW, dark, grow: o.bare?.grow,
+  const own = look ? cupPainter({ kind: from, x: g.x, y: g.y, h: gh, w: topW, dark, grow: o.bare?.grow, spin: o.bare?.spin,
     shape: tk ? { out: (u) => between((k) => outOf(k, u)), deep, wall: between((k) => cupLook(k)?.wall ?? .06) } : undefined }) : null;
   if (tk) ry = rx * deep;
   let top = g.y - gh, inBot = g.y - gh * lerp(floorOf(dk?.cup), floorOf(dk?.turn?.to ?? dk?.cup), dk?.turn?.k ?? 0), SX = D * .37, tipY = G.spoutY;
