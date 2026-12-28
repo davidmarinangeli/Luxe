@@ -6,7 +6,7 @@ import { BeepDetector, GrindDetector } from './grind';
 import { RATE } from './pump';
 
 type Spec = {
-  name: string; seconds: number; noise: number; voice: number; seed: number; hiss: number[][]; tones: number[][];
+  name: string; seconds: number; noise: number; voice: number; dull?: number; seed: number; hiss: number[][]; tones: number[][];
   grind: { on: boolean; sample: number }[]; beep: number[][];
 };
 
@@ -16,11 +16,13 @@ function synth(s: Spec): Int16Array {
   const n = Math.trunc(s.seconds * RATE);
   const out = new Int16Array(n);
   let seed = BigInt(s.seed);
+  const dull = s.dull ?? 0;
+  let r2 = 0;
   for (let i = 0; i < n; i++) {
     seed = next(seed);
     const r = (Number(seed) / 0x7fffffff) * 2 - 1;
     seed = next(seed);
-    const r2 = (Number(seed) / 0x7fffffff) * 2 - 1;
+    r2 = dull * r2 + (1 - dull) * ((Number(seed) / 0x7fffffff) * 2 - 1);
     const t = i / RATE;
     let v = r * s.noise + s.voice * Math.sin(2 * Math.PI * 220 * t) * (0.5 + 0.5 * Math.sin(2 * Math.PI * 3 * t));
     for (const [a, b, amp] of s.hiss) if (t >= a && t < b) v += amp * r2;

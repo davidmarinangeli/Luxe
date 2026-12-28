@@ -4,7 +4,8 @@ import { RATE } from './pump';
 
 /**
  * Hears the built-in grinder: loud, steady, broadband treble (the burrs), unlike the 50 Hz pump and unlike voices.
- * Every 100 ms: level of the sample-to-sample difference vs the room's floor, plus a tone gate (RMS frequency ≥ 2 kHz).
+ * Every 100 ms: level of the sample-to-sample difference vs the room's floor, plus a tone gate (RMS frequency ≥ 2 kHz),
+ * or two level seconds at 1.4 kHz or more (a phone that hears less treble, issue #24; reasons in GrindDetector.kt).
  */
 export class GrindDetector {
   static readonly MIN_TREBLE_HZ = 2000;
@@ -13,6 +14,9 @@ export class GrindDetector {
   static readonly STEADY_DB = 6;
   static readonly ON_FRAMES = 6;
   static readonly OFF_FRAMES = 5;
+  static readonly LONG_FRAMES = 20;
+  static readonly LONG_TRIM = 3;
+  static readonly LONG_TREBLE_HZ = 1400;
   /** Shorter runs are not a dose being ground (a bump, a cup on the tray). */
   static readonly MIN_GRIND_S = 2;
   private static readonly HOP = RATE / 10;
@@ -22,6 +26,8 @@ export class GrindDetector {
   private acc = 0;
   private accRaw = 0;
   private tones: number[] = [];
+  private longLevels: number[] = [];
+  private longTones: number[] = [];
   private count = 0;
   private total = 0;
   private recent: number[] = [];
@@ -51,8 +57,11 @@ export class GrindDetector {
       this.accRaw += x * x;
       this.total++;
       if (++this.count === G.HOP) {
-        this.tones.push(G.rmsHz(this.acc, this.accRaw));
+        const hz = G.rmsHz(this.acc, this.accRaw);
+        this.tones.push(hz);
         if (this.tones.length > G.ON_FRAMES) this.tones.shift();
+        this.longTones.push(hz);
+        if (this.longTones.length > G.LONG_FRAMES) this.longTones.shift();
         this.frame(10 * Math.log10(this.acc / G.HOP + 1));
         this.acc = 0; this.accRaw = 0; this.count = 0;
       }
@@ -63,6 +72,8 @@ export class GrindDetector {
     const G = GrindDetector;
     this.recent.push(level);
     if (this.recent.length > G.ON_FRAMES) this.recent.shift();
+    this.longLevels.push(level);
+    if (this.longLevels.length > G.LONG_FRAMES) this.longLevels.shift();
     if (!this.on) {
       this.history.push(level);
       if (this.history.length > G.FLOOR_FRAMES) this.history.shift();
@@ -71,16 +82,26 @@ export class GrindDetector {
     this.overFloor = level - this.floor;
     if (this.history.length < 10) return;
     const avg = this.tones.reduce((a, b) => a + b, 0) / this.tones.length;
-    const steady = this.recent.length === G.ON_FRAMES && Math.max(...this.recent) - Math.min(...this.recent) < G.STEADY_DB &&
-      (this.on || (avg >= G.MIN_TREBLE_HZ && this.recent.every((v) => v - this.floor > G.RISE_DB)));
-    const want = this.on ? this.overFloor > G.FALL_DB : this.overFloor > G.RISE_DB && steady;
+    const sudden = !this.on && this.recent.length === G.ON_FRAMES && Math.max(...this.recent) - Math.min(...this.recent) < G.STEADY_DB &&
+      avg >= G.MIN_TREBLE_HZ && this.recent.every((v) => v - this.floor > G.RISE_DB);
+    const want = this.on ? this.overFloor > G.FALL_DB : this.overFloor > G.RISE_DB && (sudden || this.sustained());
     this.streak = want !== this.on ? this.streak + 1 : 0;
-    if (this.streak >= (this.on ? G.OFF_FRAMES : 1) && (this.on || steady)) {
+    if (this.streak >= (this.on ? G.OFF_FRAMES : 1)) {
       this.on = want;
       this.streak = 0;
-      const back = this.on ? G.ON_FRAMES : G.OFF_FRAMES;
+      const back = !this.on ? G.OFF_FRAMES : sudden ? G.ON_FRAMES : G.LONG_FRAMES;
       this.onChange(this.on, Math.max(0, this.total - back * G.HOP));
     }
+  }
+
+  /** Two seconds of level noise, a knock or a dip aside, that is not all bass. */
+  private sustained() {
+    const G = GrindDetector;
+    if (this.longLevels.length < G.LONG_FRAMES) return false;
+    if (this.longTones.reduce((a, b) => a + b, 0) / this.longTones.length < G.LONG_TREBLE_HZ) return false;
+    const s = [...this.longLevels].sort((a, b) => a - b);
+    const low = s[G.LONG_TRIM];
+    return low - this.floor > G.RISE_DB && s[G.LONG_FRAMES - 1 - G.LONG_TRIM] - low < G.STEADY_DB;
   }
 }
 

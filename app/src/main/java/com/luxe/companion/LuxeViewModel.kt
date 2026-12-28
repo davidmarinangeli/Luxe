@@ -885,7 +885,9 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
             grindHeard = true
             grindStartedAt = at
             grindShow?.cancel()
-            grindShow = viewModelScope.launch { delay(GRIND_SHOW_MS); if (grindHeard) grinding = true }
+            // A start the detector took two seconds over has already lasted longer than a phantom.
+            val wait = if (SystemClock.elapsedRealtime() - at >= GRIND_SHOW_MS) 0 else GRIND_SHOW_MS
+            grindShow = viewModelScope.launch { delay(wait); if (grindHeard) grinding = true }
             return
         }
         grindShow?.cancel()
