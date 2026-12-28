@@ -726,8 +726,9 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         com.luxe.companion.data.machine.Basket.entries.forEach { put(emptyKey(it), ""); put(emptyAgainKey(it), "") }
     }
 
-    fun emptyWeighed(b: com.luxe.companion.data.machine.Basket, grams: Double) {
-        put(emptyKey(b), com.luxe.companion.scale.Weigher.remember(empties(settings.value, b), grams).joinToString(","))
+    /** [known]: as they were when the step opened, so that weighing again corrects this one and does not add another. */
+    fun emptyWeighed(b: com.luxe.companion.data.machine.Basket, known: List<Double>, grams: Double) {
+        put(emptyKey(b), com.luxe.companion.scale.Weigher.remember(known, grams).joinToString(","))
         put(emptyAgainKey(b), "")
     }
 

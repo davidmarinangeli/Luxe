@@ -29,6 +29,71 @@ class WeigherTest {
         assertEquals(8.9, dose.net, .01)
     }
 
+    /** Feeds readings as the real scale sent them (recording of 2026-12-22); a star there = still. */
+    private fun Weigher.hears(vararg moving: Double) = moving.toList().mapNotNull { on(it, false) }
+    private fun Weigher.rests(at: Double, n: Int = 8) = (1..n).mapNotNull { on(at, true) }
+
+    /** Owner, 2026-12-27, four times: the portafilter ended up as 55 g. The hand presses first, then every weight passes by. */
+    @Test fun takingItOffKeepsWhatWasSaved() {
+        // A glass, a small and a big thing taken off the owner's scale.
+        for ((load, off) in listOf(
+            84.9 to listOf(87.0, 93.7, 56.2, 0.0, 0.0), 45.4 to listOf(50.4, 36.0, 6.4, 0.0, 0.0),
+            840.7 to listOf(922.9, 729.2, 151.8, 8.1, 0.0, 0.0),
+        )) for (task in listOf(WeighTask.EmptyPortafilter, WeighTask.Cup, WeighTask.Yield(null, 34.0, 900.0), WeighTask.Dose(listOf(load - 18), 18.0))) {
+            if (task == WeighTask.EmptyPortafilter && load < 120) continue
+            val w = Weigher(task)
+            w.hears(load * .4)
+            assertEquals(listOf(Event.SETTLED), w.rests(load))
+            val saved = w.net
+            for (g in off) {
+                w.on(g, false)
+                assertEquals("$task at $g", saved, w.net, .0)
+                assertTrue("$task at $g: the big number must not come back", w.stage != Stage.LIVE)
+            }
+            w.rests(0.0)
+            assertEquals(saved, w.net, .0)
+        }
+    }
+
+    @Test fun takingItOffIsHeardOnce() {
+        val w = Weigher(WeighTask.EmptyPortafilter)
+        w.hears(222.7); w.rests(512.4)
+        assertEquals(listOf(Event.LIFTED), w.hears(520.0, 531.0, 505.0, 380.0, 55.0, 0.0) + w.rests(0.0))
+        assertEquals(512.4, w.net, .0)
+        // Slowly, and held for a moment on the way.
+        val slow = Weigher(WeighTask.EmptyPortafilter)
+        slow.rests(512.4)
+        assertEquals(listOf(Event.LIFTED), slow.hears(508.0, 500.0, 495.0, 480.0, 300.0) + slow.rests(300.0, 2) + slow.hears(55.0, 0.0))
+        assertEquals(512.4, slow.net, .0)
+    }
+
+    @Test fun nothingSavedLeavesNothingBehind() {
+        val w = Weigher(WeighTask.EmptyPortafilter)
+        assertEquals(emptyList<Event>(), w.hears(180.0, 430.0, 210.0, 55.0, 0.0) + w.rests(0.0))
+        assertEquals(0.0, w.net, .0)
+    }
+
+    /** The guide moves on as soon as it is lifted: the next step begins with the thing still in the air. */
+    @Test fun whatIsStillOnItsWayOffIsNotTheNextWeight() {
+        val w = Weigher(WeighTask.Dose(listOf(512.4), null), onIt = 480.0)
+        assertEquals(emptyList<Event>(), w.hears(300.0, 55.0, 20.0, 0.0) + w.rests(0.0))
+        assertEquals(Stage.WAITING, w.stage)
+        assertEquals(0.0, w.net, .0)
+        assertEquals(listOf(Event.SETTLED), w.hears(400.0) + w.rests(534.4))
+        assertEquals(22.0, w.net, .01)
+    }
+
+    @Test fun aGlassTakenOffAfterPouringKeepsItsMilk() {
+        val w = Weigher(WeighTask.Fill(Label.MILK, 100.0, inJug = false))
+        w.rests(280.0); w.hears(320.0, 350.0); w.rests(380.0)
+        assertEquals(listOf(Event.LIFTED), w.hears(383.0, 391.0, 340.0, 120.0, 0.0) + w.rests(0.0))
+        assertEquals(100.0, w.net, .01)
+        // A little more poured is followed.
+        w.rests(380.0); w.hears(384.0, 388.0, 392.0, 396.0)
+        assertEquals(116.0, w.net, .01)
+        assertEquals(listOf(Event.LIFTED), w.hears(399.0, 330.0, 55.0, 0.0) + w.rests(0.0))
+    }
+
     @Test fun theEmptyPortafilterIsNoDose() {
         val w = Weigher(WeighTask.Dose(listOf(512.4), 9.0))
         assertEquals(emptyList<Event>(), w.go(0.0, 512.6))
@@ -88,6 +153,8 @@ class WeigherTest {
         assertEquals(listOf(511.9), Weigher.remember(listOf(512.4), 511.9))
         assertEquals(listOf(472.0, 511.9), Weigher.remember(listOf(511.9), 472.0))
         assertEquals(listOf(600.0, 472.0), Weigher.remember(listOf(472.0, 511.9), 600.0))
+        // No funnel weighs that much: a wrong weight from before goes.
+        assertEquals(listOf(512.4), Weigher.remember(listOf(300.0), 512.4))
     }
 
     @Test fun theCupAfterTheShot() {
@@ -169,6 +236,17 @@ class WeigherTest {
         assertEquals("the number stays once the cup is gone", 35.0, m.net, .01)
         m.reset()
         assertEquals(214.0, m.cupG!!, .01)
+    }
+
+    @Test fun takingTheCupAwayKeepsTheCoffee() {
+        val m = CupMeter()
+        repeat(4) { m.on(214.0, true, false, 0) }
+        m.cupG = 214.0
+        m.start()
+        for (k in 1..90) m.on(214.0 + k * .38, false, true, k * 225L)
+        m.stop()
+        repeat(6) { m.on(249.0, true, true, 30_000) }
+        for (g in listOf(251.0, 258.0, 246.0, 238.0, 229.0, 90.0, 0.0)) { m.on(g, false, true, 31_000); assertEquals("at $g", 35.0, m.net, .01) }
     }
 
     @Test fun noCupNoLiveShot() {

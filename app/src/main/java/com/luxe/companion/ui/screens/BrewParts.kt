@@ -97,7 +97,7 @@ internal fun GrindEar(vm: LuxeViewModel) {
     EarRow(
         if (on) stringResource(R.string.grind_ear_on, String.format(locale, "%.1f", (now - vm.grindStartedAt) / 1000.0))
         else stringResource(R.string.grind_ear_listening),
-        heard = on, level = vm::grindLevel,
+        level = vm::grindLevel,
     )
 }
 
@@ -114,5 +114,5 @@ internal fun PumpEar(vm: LuxeViewModel) {
         return
     }
     if (!vm.pumpListening) return
-    EarRow(stringResource(R.string.step_brew_listening), heard = vm.pumpOn, level = vm::pumpLevel)
+    EarRow(stringResource(if (vm.pumpOn) R.string.pump_on else R.string.step_brew_listening), level = vm::pumpLevel)
 }

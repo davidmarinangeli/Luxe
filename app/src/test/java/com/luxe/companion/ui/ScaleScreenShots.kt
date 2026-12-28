@@ -82,8 +82,17 @@ class ScaleScreenShots {
         File(out, "scale_$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    @Test fun everyMoment() {
+    @Test fun everyMoment() = moments("")
+
+    @Test @Config(qualifiers = "it-rIT-w393dp-h852dp-port-xhdpi") fun everyMomentUpright() = moments("up_")
+
+    /** The longest words. */
+    @Test @Config(qualifiers = "fr-rFR-w829dp-h393dp-land-xhdpi") fun everyMomentInFrench() = moments("fr_")
+
+    private fun moments(tag: String) {
         assumeTrue(out != null)
+        fun shot(name: String) = this.shot(tag + name)
+        val portrait = tag == "up_"
         out!!.mkdirs()
         val app = ApplicationProvider.getApplicationContext<Application>()
         val dao = LuxeDatabase.get(app).dao()
@@ -109,13 +118,18 @@ class ScaleScreenShots {
             for (i in 1..steps) hub.read(from + (to - from) * i / steps, false, clock.also { clock += 225 })
             repeat(still) { hub.read(to, true, clock.also { clock += 225 }) }
         }
+        /** Taken off as a hand does it: pressed down first, then every weight on the way to nothing. */
+        fun off(from: Double) = rule.runOnUiThread {
+            for (g in listOf(from + 2.1, from + 8.8, from * .6, 55.0, 0.0)) hub.read(g, false, clock.also { clock += 225 })
+            repeat(4) { hub.read(0.0, true, clock.also { clock += 225 }) }
+        }
         rule.mainClock.autoAdvance = false
         rule.setContent {
-            CompositionLocalProvider(LocalMicGranted provides true, LocalAppLocale provides java.util.Locale.ITALY) {
+            CompositionLocalProvider(com.luxe.companion.ui.components.LocalPortrait provides portrait, LocalMicGranted provides true, LocalAppLocale provides java.util.Locale.ITALY) {
                 val pages = screen == "settings"
                 LuxeTheme(pages) {
                     Box(Modifier.fillMaxSize()) {
-                        AppFrame(pages, bleed = !pages, PaddingValues(start = 40.dp), menu = { split -> MenuPill(if (pages) Place.SETTINGS else Place.DRINKS, emptyMap(), emptySet(), false, split) {} }) {
+                        AppFrame(pages, bleed = !pages, PaddingValues(start = if (portrait) 0.dp else 40.dp), menu = { split -> MenuPill(if (pages) Place.SETTINGS else Place.DRINKS, emptyMap(), emptySet(), false, split) {} }) {
                                 key(screen) {
                                     when (screen) {
                                         "home" -> StartScreen(vm, {}, {}, {}, {}, {})
@@ -135,6 +149,10 @@ class ScaleScreenShots {
         settle()
         run {
             rule.runOnUiThread { hub.pretend(false); vm.scaleForget(); vm.put("scale.taught.cup", ""); vm.put("scale.taught.glass", ""); vm.resetTimer() }
+            for ((name, step) in listOf("setGrindListening" to "dose", "setPumpListening" to "cup")) {
+                screen = step; settle(); rule.runOnUiThread { set(name, true, Boolean::class.javaPrimitiveType!!) }; settle(); shot("00_listening_$step")
+                rule.runOnUiThread { set(name, false, Boolean::class.javaPrimitiveType!!) }
+            }
             screen = "home"; settle(3000)
             rule.runOnUiThread { hub.pretend(true) }
             settle(500); shot("01_island")
@@ -143,12 +161,13 @@ class ScaleScreenShots {
             put(0.0, 512.4, 3, 0); settle(500); shot("04_empty_live")
             put(512.4, 512.4, 1, 4); settle(700); shot("05_empty_ok")
             settle(3000); shot("06_empty_row")
-            put(512.4, 0.0, 2, 3); settle()
+            off(512.4); settle(3000); shot("06_empty_off")
             screen = "dose"; settle(); shot("07_dose_wait")
             put(0.0, 518.6, 3, 0); settle(500); shot("08_dose_live")
             put(518.6, 521.3, 2, 4); settle(700); shot("09_dose_ok")
             settle(3000); shot("10_dose_row")
-            put(521.3, 0.0, 2, 3); settle()
+            off(521.3); settle(3000)
+            org.junit.Assert.assertEquals(512.4, LuxeViewModel.empties(vm.settings.value, com.luxe.companion.data.machine.Basket.SINGLE).first(), .01)
             // The empty one is asked for once; without its funnel it is told how to be recognised, then known both ways.
             screen = "empty"; settle(); shot("10_empty_known")
             screen = "dose"; settle(); put(0.0, 481.3, 3, 4); settle(700); shot("10_funnel_on")
@@ -194,9 +213,10 @@ class ScaleScreenShots {
             put(248.2, 0.0, 2, 3)
             screen = "pour"; settle(); shot("15_teach_pour")
             put(0.0, 280.0, 3, 3); put(280.0, 313.0, 12, 0); settle(700); shot("16_pour_live")
-            put(313.0, 331.0, 6, 4); settle(700); shot("17_pour_ok")
+            put(313.0, 347.0, 6, 4); settle(700); shot("17_pour_ok")
             settle(3000); shot("18_pour_row")
-            put(331.0, 0.0, 2, 3)
+            off(347.0); settle(3000); shot("18_pour_off")
+            if (tag == "fr_") return
             screen = "settings"; settle()
             rule.onNodeWithText("App e audio").performClick()
             settle()

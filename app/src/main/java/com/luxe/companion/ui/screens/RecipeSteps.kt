@@ -551,6 +551,6 @@ internal fun FrothEar(vm: LuxeViewModel) {
     EarRow(
         if (vm.frothing) stringResource(R.string.froth_ear_on, ((now - vm.frothStartedAt) / 1000).toInt())
         else stringResource(R.string.froth_ear_listening),
-        heard = vm.frothing, level = vm::frothLevel,
+        level = vm::frothLevel,
     )
 }
