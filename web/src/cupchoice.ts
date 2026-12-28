@@ -1,0 +1,9 @@
+// Which cup a drink is served in: `cup.<drink id>`, else `cup` for every drink, else the glass. Kept like any other setting, so a backup holds it.
+import { CUPS, type Cup } from './cups';
+import { del, get, set, storeKeys } from './store';
+
+const known = (v: string | null): Cup | null => (CUPS.includes(v as Cup) ? (v as Cup) : null);
+export const cupOf = (id: string): Cup => known(get(`cup.${id}`)) ?? known(get('cup')) ?? 'glass';
+export const setCup = (id: string, c: Cup) => set(`cup.${id}`, c);
+/** One cup for everything: the picks made drink by drink go. */
+export function setCupForAll(c: Cup) { storeKeys().filter((k) => k.startsWith('cup.')).forEach(del); set('cup', c); }

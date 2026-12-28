@@ -18,6 +18,7 @@ import { Coach } from './screens/coach';
 import { Log } from './screens/log';
 import { Beans } from './screens/beans';
 import { Care } from './screens/care';
+import { CupPicker } from './screens/cup';
 import { Inventory, Unlock } from './screens/pantry';
 import { ImportDrink, MyDrinkEditor } from './screens/mydrink';
 import { drinkInHash } from './mine';
@@ -116,7 +117,7 @@ export function App() {
   if (guest) return box('guest-app', guide ?? <GuestHome p={p} go={go} />);
 
   const menu = !!model && places(route);
-  const leave = !!model && (['mine', 'import', 'pair'].includes(route.name) || (route.name === 'beans' && !!route.edit));
+  const leave = !!model && (['mine', 'import', 'pair', 'cup'].includes(route.name) || (route.name === 'beans' && !!route.edit));
   return box(menu ? '' : leave ? 'bare left' : 'bare', (
     <>
       {menu ? <Nav route={route} go={go} /> : null}
@@ -137,6 +138,7 @@ export function App() {
       {route.name === 'log' && <Log p={p} go={go} />}
       {route.name === 'care' && <Care key={route.topic} p={p} topic={route.topic} go={go} />}
       {route.name === 'inventory' && <Inventory go={go} />}
+      {route.name === 'cup' && d ? <CupPicker key={d.id} d={d} /> : null}
       {route.name === 'unlock' && <Unlock p={p} go={go} />}
       {route.name === 'beans' && <Beans key={`${route.edit}-${route.id}`} p={p} edit={route.edit} id={route.id} scanned={route.scanned} go={go} />}
       {route.name === 'import' && <ImportDrink key={route.code} p={p} code={route.code} go={go} />}

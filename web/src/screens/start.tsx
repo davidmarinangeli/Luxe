@@ -54,19 +54,22 @@ export function Start({ p, go }: { p: Profile; go: Go }) {
   const kinds = KINDS.map(([c, ids]) => ({ c, ids, n: c === 'menu' ? all.length : all.filter((x) => x.menuKind === c).length })).filter((k) => k.n);
   // Room for the longest name of the row, so the picture stands still from cup to cup.
   const long = row.some((x) => drinkName(x).length > 18);
+  const cup = <button class="g2-pill h2-cup" aria-label={t('cup_change')} onClick={() => go({ name: 'cup', id: d.id })}><Icon name="Cup" size={18} /><span>{t('cup_short')}</span></button>;
   return (
     <main class={`home2 ${long ? 'long' : ''}`}>
       <BrewScene d={d} dark={useDark()} spot={homeSpot(dock, long)} />
       <div class="h2-words">
+        {dock ? null : cup}
         <p class="h2-hi"><span>{greeting()}</span>{bean ? <button onClick={() => go({ name: 'beans' })}><Icon name="Bean" size={15} /><span>{bean.name}</span></button> : null}<InstallChip where="top" /></p>
         <h1 class="h h2-name swap" key={d.id}>{drinkName(d)}</h1>
         <dl class="h2-facts swap" key={`${d.id}f`}>{facts(d, p).map(([k, v]) => <div><dt>{t(k)}</dt><dd>{v}</dd></div>)}</dl>
         <button class="steel-btn big" onClick={() => go({ name: 'guide', id: d.id })}><Icon name="Play" size={18} />{t('h2_start')}</button>
       </div>
+      {dock ? cup : null}
       <div class={`h2-row ${dock ? 'lay' : ''}`} role="group" aria-label={t('h2_yours')}>
         {row.map((x) => (
           <button class={`h2-pick ${x.id === d.id ? 'on' : ''}`} key={x.id} aria-pressed={x.id === d.id} onClick={() => setId(x.id)}>
-            <DrinkGlass spec={glassOf(x)} scale={dock ? .72 : .82} />
+            <DrinkGlass spec={glassOf(x)} scale={dock ? .72 : .82} max={dock ? 82 : 78} />
             <span class={drinkName(x).length > 16 ? 'long' : ''}>{drinkName(x)}</span>
           </button>
         ))}
@@ -78,7 +81,7 @@ export function Start({ p, go }: { p: Profile; go: Go }) {
           <div class="h2-kinds">
             {kinds.map(({ c, ids, n }) => (
               <button onClick={() => go({ name: 'home', cat: c })}>
-                <span class="kg">{ids.filter((x) => p.drinks.includes(x)).slice(0, c === 'iced' ? 1 : 2).map((x) => <DrinkGlass spec={glassOf(drinkById(x)!)} scale={1} />)}</span>
+                <span class="kg">{ids.filter((x) => p.drinks.includes(x)).slice(0, c === 'iced' ? 1 : 2).map((x) => <DrinkGlass spec={glassOf(drinkById(x)!)} scale={1} max={c === 'iced' ? 96 : 72} />)}</span>
                 <span class="kn">{t(c === 'menu' ? 'h2_all' : M.menuKinds[c])}</span>
                 {c === 'menu' && hasFresh() ? <i class="news" /> : <span class="kc">{n}</span>}
               </button>

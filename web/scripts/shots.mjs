@@ -74,6 +74,7 @@ const screens = {
   find_sweet: { name: 'home', cat: 'sweet' },
   find_froth: { name: 'home', cat: 'froth' },
   unlock: { name: 'unlock' },
+  cup: { name: 'cup', id: 'espresso_single' },
   mine_new: { name: 'mine' },
   mine_edit: { name: 'mine', id: 'my_c' },
   mine_milk: { name: 'mine', id: 'my_c', page: 1 },

@@ -4,6 +4,7 @@ import { mountCoffeeScene, type Scene, type SceneDrink } from '../coffeescene';
 import { glassOf, type GlassSpec } from '../glass';
 import { vesselOf } from '../glassart';
 import type { Drink } from '../machine';
+import { cupOf } from '../cupchoice';
 
 /** Drinks nothing brown runs into: froth, water and the ones made of matcha, cocoa or tea. */
 export const noCoffee = (d: Drink) => d.kind === 'froth' || d.id === 'hot_water' || /matcha_(cloud|hot|iced)|cocoa|london/.test(d.id) || (!!d.mine && !d.mine.base);
@@ -19,7 +20,7 @@ export function BrewScene({ d, dark, spot, live, hand }: { d: Drink; dark: boole
     const build = () => {
       scene?.stop(); w = el.clientWidth; h = el.clientHeight; if (!w || !h) return;
       const spec = glassOf(d), v = vesselOf(spec), at = spot(w, h), gh = at.unit * v.h;
-      const drink: SceneDrink = { ratio: v.ratio, round: v.round, hot: spec.hot, brown: !noCoffee(d), layers: spec.layers, tops: spec.toppings };
+      const drink: SceneDrink = { ratio: v.ratio, round: v.round, hot: spec.hot, brown: !noCoffee(d), layers: spec.layers, tops: spec.toppings, cup: spec.cup };
       scene = mountCoffeeScene({ back: back.current!, front: front.current!, w, h, dark, snow: false, drink, hand, live: now.current ? () => now.current! : undefined,
         geo: { cup: { x: at.x, y: at.y, h: gh }, unit: at.unit, spoutY: at.y - Math.max(at.unit * 1.42, gh + at.unit * .3), ground: at.y - at.unit * .22 } });
       if (calm.matches) scene.still(); else scene.start();
@@ -28,7 +29,7 @@ export function BrewScene({ d, dark, spot, live, hand }: { d: Drink; dark: boole
     const seen = new ResizeObserver(() => { if (el.clientWidth !== w || el.clientHeight !== h) build(); });
     seen.observe(el);
     return () => { seen.disconnect(); scene?.stop(); };
-  }, [d.id, dark, hand]);
+  }, [d.id, dark, hand, cupOf(d.id)]);
   return <div class="brewscene" ref={box} aria-hidden="true"><canvas ref={back} /><canvas ref={front} /></div>;
 }
 

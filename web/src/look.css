@@ -356,3 +356,17 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
 .walk > .g2-top { position: sticky; top: 0; z-index: 8; margin: 0 calc(var(--mr, var(--m)) * -1) 0 calc(var(--ml, var(--m)) * -1); background: var(--g-bg); }
 /* The narrowest phones: three roasts in a row, two buttons in a row. */
 @media (max-width: 345px) { .ed-col .chips { gap: 6px; } .ed-col .chips .chip { padding: 0 13px; font-size: 14px; } .pk-actions { gap: 8px; } .pk-actions .cta-ring .core { padding: 0 12px; } .pk-actions .ghost-btn { padding: 0 12px; gap: 6px; } }
+
+/* the cup a drink is served in */
+.home2 .h2-cup { position: absolute; right: var(--m); bottom: 204px; } .home2.long .h2-cup { bottom: 238px; }
+.sh-who { margin: 0 0 6px; font-size: 16px; color: var(--g-mute); } .sh-who b { color: var(--g-ink); font-weight: 600; margin-right: 4px; } .sh-who em { font-style: normal; color: inherit; }
+.cup-head { margin: -50px 0 14px 58px; } .cup-head p { margin: 2px 0 0; font-size: 16px; color: var(--g-mute); }
+.cup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cup-tile { min-width: 0; min-height: 168px; border: 0; border-radius: 18px; padding: 12px 6px 12px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 8px; color: var(--g-ink); font: 600 16px/1.2 'DM Sans', sans-serif; background: var(--g-tile); box-shadow: inset 0 1px 0 rgb(var(--g-w) / .22); transition: transform 160ms var(--out), box-shadow 200ms; }
+.cup-tile:active { transform: scale(.97); } .cup-tile.on { box-shadow: inset 0 0 0 2px var(--g-ink); }
+.cup-foot { margin-top: 14px; }
+@container (min-width: 640px) and (orientation: landscape) {
+  .cup-head { margin: 0 0 14px; }
+  .cup-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; } .cup-tile { min-height: 190px; font-size: 14px; padding: 12px 4px; }
+  .home2 .h2-cup { position: absolute; right: calc(16px + var(--sa-r)); bottom: auto; top: 44cqh; }
+}

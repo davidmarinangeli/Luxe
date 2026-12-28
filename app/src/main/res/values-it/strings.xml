@@ -1627,4 +1627,15 @@
     <string name="onb_n_machine">Macchina</string>
     <string name="onb_n_mic">Microfono</string>
     <string name="onb_n_ai">IA</string>
+    <!-- The cup a drink is served in -->
+    <string name="cup_title">La tua tazza</string>
+    <string name="cup_change">Cambia tazza</string>
+    <string name="cup_short">Tazza</string>
+    <string name="cup_glass">Vetro doppio</string>
+    <string name="cup_cafe">Vetro da bar</string>
+    <string name="cup_porcelain">Porcellana</string>
+    <string name="cup_stoneware">Gres</string>
+    <string name="cup_paper">Da asporto</string>
+    <string name="cup_steel">Acciaio</string>
+    <string name="cup_every">Usala per tutte le bevande</string>
 </resources>
