@@ -370,7 +370,7 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
 .cup-row button:active { transform: scale(.94); } .cup-row button.on { box-shadow: inset 0 0 0 2px var(--g-ink); }
 .cup-do { display: flex; flex-direction: column; gap: 6px; } .cup-every { min-height: 44px; border: 0; background: none; color: var(--g-soft); font: 600 16px/1.2 'DM Sans', sans-serif; }
 @container (min-width: 640px) and (orientation: landscape) {
-  .home2 .h2-cup { position: absolute; right: calc(16px + var(--sa-r)); bottom: auto; top: 44cqh; }
+  .home2 .h2-cup { position: absolute; right: calc(16px + var(--sa-r)); bottom: auto; top: 44cqh; align-self: start; height: max-content; }
   .cup-words { right: auto; left: calc(82px + var(--sa-l)); width: 372px; top: calc(22px + var(--sa-t)); text-align: left; } .cup-words > p { margin-bottom: auto; }
   .cup-do { flex-direction: row; align-items: center; gap: 18px; order: 1; margin-bottom: 18px; } .cup-every { text-align: left; } .cup-row { order: 2; margin: 0; }
 }
