@@ -147,7 +147,7 @@ private fun GuestGrid(drinks: List<Drink>, settings: Map<String, String>, modifi
         val specOne = fitOneLine(specs, textW, 14.sp, 14.sp, heading = false)
         val nameLines = if (nameOne != null) 1 else 2
         val specLines = if (specOne != null) 1 else 2
-        val tallest = drinks.maxOfOrNull { glassOf(it).h } ?: 1f
+        val tallest = drinks.maxOfOrNull { com.luxe.companion.ui.components.cupSize(glassOf(it)).second } ?: 1f
         val stage = tileH.value - 26f - (17f * 1.15f * nameLines) - (14f * 1.25f * specLines) - 24f
         val scale = ((stage - 14f) / tallest).coerceIn(.6f, 1.5f)
         if (portrait) return@BoxWithConstraints Column(verticalArrangement = Arrangement.spacedBy(gap)) {

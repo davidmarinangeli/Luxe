@@ -20,6 +20,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.luxe.companion.data.BrewPrefs
+import com.luxe.companion.data.Cup
+import com.luxe.companion.data.CupChoice
+import com.luxe.companion.ui.components.Skins
 import com.luxe.companion.data.BagCode
 import com.luxe.companion.data.BeanMeta
 import com.luxe.companion.data.BagScan
@@ -59,6 +62,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -186,6 +190,9 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     val usualDrinkId: StateFlow<String?> =
         dao.usualDrinkId().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /** A setting as it is stored, also right after the app opened, when [settings] may still be empty. */
+    suspend fun stored(name: String): String? = dao.settings().first().firstOrNull { it.name == name }?.value
+
     fun put(name: String, value: String) {
         // Guest / Airbnb mode: the host's grind, intensity and temperature are read-only (Guest.isLockedKey).
         if (com.luxe.companion.data.Guest.isOn(settings.value) && com.luxe.companion.data.Guest.isLockedKey(name)) return
@@ -201,7 +208,14 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     /* ----- the owner's own drinks (MyDrinks): one JSON row each in the setting table ----- */
 
     init {
-        viewModelScope.launch { settings.collect { MyDrinks.sync(it) } }
+        Skins.assets = app.assets
+        viewModelScope.launch { settings.collect { MyDrinks.sync(it); CupChoice.sync(it) } }
+    }
+
+    /** The cup a drink is served in from now on; without a drink, every one of them. */
+    fun pickCup(drinkId: String?, cup: Cup) {
+        val gone = CupChoice.pick(drinkId, cup)
+        viewModelScope.launch { gone.forEach { dao.deleteSetting(it) }; dao.put(SettingEntity(drinkId?.let(CupChoice::key) ?: CupChoice.ALL, cup.key)) }
     }
 
     private val chimes = Chimes(app)

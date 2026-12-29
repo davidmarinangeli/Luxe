@@ -337,6 +337,7 @@ fun GuideScreen(
     val hasClip = clipName != null && remember(profile.model, clipName, clipRev) { ClipAssets.hasClip(ctx, profile.model, clipName) }
 
     val words: @Composable () -> Unit = {
+        if (portrait && base != null && !shot && s.key == StepKey.BREW) Who(base, savedStrength(settings, base))
         if (shotOpen) ShotWords(vm, base!!, main, shot, guest, geminiKey(settings) != null, onPuck = { onPuck(true) }, onKey = onSettings, onAgain = ::arm)
         else StepWords(s, beat, held, why, turn::value, { k -> beat = k; held = true }, { why = !why }, if (hasClip) { { clipOpen = true } } else null, heardStart = vm.pumpListening)
     }
@@ -562,6 +563,13 @@ private fun QuietLink(label: String, icon: IconSpec, onClick: () -> Unit, tone: 
 ) {
     Box(Modifier.size(20.dp).border(1.4.dp, tone.soft, CircleShape), contentAlignment = Alignment.Center) { LuxeIcon(icon, 13.dp, tone.soft) }
     Txt(label, size = 16.sp, weight = FontWeight.SemiBold, color = tone.soft, maxLines = 1)
+}
+
+/** Which coffee is about to run, on a phone: single and double are the same screen, and the cup alone has nothing beside it to compare with. */
+@Composable
+private fun Who(d: Drink, strength: Strength) = Row(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Txt(drinkName(d), Modifier.weight(1f, fill = false), size = 16.sp, weight = FontWeight.SemiBold, color = Tone.now.ink, maxLines = 1)
+    Txt(tileSpec(d, strength).text, size = 16.sp, color = Tone.now.mute, maxLines = 1)
 }
 
 /** The shot: one word, one number, where it should land. Once it is in the cup, what is worth doing before moving on. */

@@ -7,6 +7,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlin.math.sin
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -22,6 +27,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import com.luxe.companion.data.machine.Drink
+import com.luxe.companion.data.CupChoice
 import com.luxe.companion.data.machine.DrinkKind
 import com.luxe.companion.ui.theme.LocalLuxe
 import kotlinx.coroutines.Dispatchers
@@ -41,7 +47,8 @@ internal fun sceneDrink(d: Drink): SceneDrink = sceneDrink(glassOf(d), !noCoffee
 
 internal fun sceneDrink(s: GlassSpec, brown: Boolean): SceneDrink {
     val layers = s.layers.map { SceneDrink.Layer(it.f, it.color.toArgb() and 0xFFFFFF, it.ice) }
-    fun of(h: Float, ratio: Float, round: Float) = SceneDrink(h, ratio, round, s.hot, brown, layers, s.toppings)
+    val look = cupLook(s.cup)
+    fun of(h: Float, ratio: Float, round: Float) = SceneDrink(h * s.size * (look?.high(s.vessel) ?: 1f), look?.wide(s.vessel) ?: ratio, round, s.hot, brown, layers, s.toppings, s.cup)
     return when {
         s.vessel == Vessel.CUP -> of(max(.94f, s.h / 44), 1.16f, 1f)
         s.vessel == Vessel.MUG -> of(1.3f, .84f, .55f)
@@ -64,10 +71,14 @@ object Spots {
 /**
  * The drink under the machine's spouts, painted like "Buy me a coffee" ([CoffeeScene]): one scene for the first screen and
  * the shot, any drink, light or dark. [fills] and [flow]: how full each layer is during a shot; without them it pours itself
- * once. The web's twin is web/src/screens/brewscene.tsx.
+ * once. [home]: its cup can fly to the cups and back ([CupFlight]); it comes back full. [nudge]: the cup makes itself noticed, once: it hops, looks round to
+ * one side and back, and a ring of its own light goes up it. The web's twin is web/src/screens/brewscene.tsx.
  */
 @Composable
-fun BrewScene(d: Drink, spot: (Float, Float) -> Spot, modifier: Modifier = Modifier, fills: List<Float>? = null, flow: Boolean = false, hand: CoffeeScene.Hand? = null) {
+fun BrewScene(
+    d: Drink, spot: (Float, Float) -> Spot, modifier: Modifier = Modifier, fills: List<Float>? = null, flow: Boolean = false, hand: CoffeeScene.Hand? = null,
+    home: Boolean = false, nudge: Boolean = false,
+) {
     val dark = !LocalLuxe.current.isLight
     val calm = rememberCalm()
     val awake = LocalAwake.current
@@ -77,12 +88,15 @@ fun BrewScene(d: Drink, spot: (Float, Float) -> Spot, modifier: Modifier = Modif
     BoxWithConstraints(modifier.background(Tone.now.ground)) {
         val w = maxWidth.value
         val h = maxHeight.value
+        fun make(all: Boolean) = CoffeeScene(w, h, density, dark, snow = false, spot = spot(w, h), drink = sceneDrink(d), live = if (live) ({ now ?: SceneLive(emptyList(), false) }) else null, hand = hand, full = all)
         // Off the main thread: the machine and the light behind it are painted once.
-        val scene by produceState<CoffeeScene?>(null, w, h, density, dark, d.id, d.mine, live, hand) {
-            value = withContext(Dispatchers.Default) {
-                CoffeeScene(w, h, density, dark, snow = false, spot = spot(w, h), drink = sceneDrink(d), live = if (live) ({ now ?: SceneLive(emptyList(), false) }) else null, hand = hand)
-            }.apply { if (calm) still() }
+        val made = remember { if (home) CupFlight.made.also { CupFlight.made = null } else null }
+        var used by remember { mutableStateOf(made == null) }
+        val scene by produceState(made, w, h, density, dark, d.id, d.mine, CupChoice.of(d.id), live, hand) {
+            if (!used) { used = true; return@produceState }
+            value = withContext(Dispatchers.Default) { make(false) }.apply { if (calm) still() }
         }
+        if (home) CupFlight.paint = { make(true) }
         val shown by animateFloatAsState(if (scene != null) 1f else 0f, tween(300), label = "scene")
         var frame by remember { mutableLongStateOf(0L) }
         LaunchedEffect(scene, awake) {
@@ -106,5 +120,43 @@ fun BrewScene(d: Drink, spot: (Float, Float) -> Spot, modifier: Modifier = Modif
             frame
             scene?.draw(drawContext.canvas.nativeCanvas)
         }
+        if (nudge && !calm) Hop(d, spot(w, h), scene, dark, density) { away -> scene?.away = away; frame++ }
     }
 }
+
+private const val HOP = 1500f
+
+@Composable
+private fun Hop(d: Drink, at: Spot, scene: CoffeeScene?, dark: Boolean, density: Float, onAway: (Boolean) -> Unit) {
+    var p by remember { mutableFloatStateOf(-1f) }
+    val scope = rememberCoroutineScope()
+    val spec = glassOf(d)
+    val film = remember(spec, dark, at.unit) { CupFilm(spec, dark, density, at.unit, scope) }
+    DisposableEffect(film, scene) { onDispose { film.close(); onAway(false) } }
+    LaunchedEffect(film, scene) {
+        val s = scene ?: return@LaunchedEffect
+        film.ready(); film.ready(.02f)
+        while (!s.poured) withFrameNanos { }
+        var t0 = 0L
+        while (p < 1) withFrameNanos { t ->
+            if (t0 == 0L) t0 = t
+            p = if (ClipView.ON_JVM) .5f else (t - t0) / 1e6f / HOP
+            if (s.away != p < 1) onAway(p < 1)
+            if (ClipView.ON_JVM) return@withFrameNanos
+        }
+    }
+    Canvas(Modifier.fillMaxSize()) {
+        if (p !in 0f..1f) return@Canvas
+        val up = sin(PIf * min(1f, p / .42f))
+        val again = if (p > .42f && p < .62f) sin(PIf * (p - .42f) / .2f) else 0f
+        val c = drawContext.canvas.nativeCanvas
+        c.save(); c.scale(density, density)
+        film.draw(c, CupPose(
+            at.x, at.y - at.unit * (.13f * up + .025f * again), at.unit, spin = sin(2 * PIf * CoffeeScene.smooth(0f, .8f, p)) * .5f * (1 - p * .5f),
+            bob = sin(p * 24) * .03f * (1 - p) * CoffeeScene.smooth(.05f, .3f, p), ring = CoffeeScene.smooth(.3f, 1f, p),
+        ))
+        c.restore()
+    }
+}
+
+private const val PIf = Math.PI.toFloat()
