@@ -23,9 +23,9 @@ export function CupSpot({ d, box, spot, open, onNudge }: { d: Drink; box: RefObj
     return () => { clearTimeout(start); clearTimeout(end); onNudge(false); };
   }, []);
   if (!at) return null;
-  const half = at.unit * v.h * v.ratio / 2, wide = Math.max(half + 12, 40), edge = at.x - half * (cupOf(d.id) === 'porcelain' ? 1 + 2 * v.side : 1) - 16; // its saucer reaches out, a handle is at the other side
+  const half = at.unit * v.h * v.ratio / 2, wide = Math.max(half + 16, at.unit * .7), high = at.unit * Math.max(v.h + .15, 1.25), edge = at.x - half * (cupOf(d.id) === 'porcelain' ? 1 + 2 * v.side : 1) - 16; // its saucer reaches out, a handle is at the other side
   return <>
-    <button class="cup-spot" aria-label={t('cup_change')} style={{ left: `${at.x - wide}px`, top: `${at.y - at.unit * v.h - 14}px`, width: `${wide * 2}px`, height: `${at.unit * v.h + 20}px` }} onClick={() => { nudged(true); open(); }} />
+    <button class="cup-spot" aria-label={t('cup_change')} style={{ left: `${at.x - wide}px`, top: `${at.y - high}px`, width: `${wide * 2}px`, height: `${high + 6}px` }} onClick={() => { nudged(true); open(); }} />
     {say ? <p class="cup-nudge" role="status" style={{ left: `${edge}px`, top: `${at.y - at.unit * .3}px`, maxWidth: `${Math.min(150, edge - 16)}px` }}>{t('cup_nudge')}</p> : null}
   </>;
 }
