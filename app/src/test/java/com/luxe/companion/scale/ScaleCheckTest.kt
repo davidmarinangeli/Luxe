@@ -38,6 +38,22 @@ class ScaleCheckTest {
         assertEquals(Stage.WORKS, check.stage)
     }
 
+    /** Issue #56: right for a second, then "Set the scale to grams" and no way on. */
+    @Test fun aTimemoreIsPairedAfterItAnswersOurOrder() {
+        fun say(command: Int, opcode: Int, vararg b: Int) =
+            check.frame(ScaleKind.TIMEMORE.channel, Timemore.frame(opcode, command, ByteArray(b.size) { b[it].toByte() }))
+        fun weigh() = repeat(10) { say(1, 1, 0, 0, 0x03, 0xe8, 0, 0, 0, 0, 0) }
+        check.look()
+        check.heard("DD", "TIMEMORE_Dot", -50)
+        weigh()
+        assertTrue(check.comparable)
+        say(6, 3, 1)
+        weigh()
+        assertEquals(100.0, check.reading!!.grams!!, 1e-9)
+        assertTrue(check.comparable)
+        assertEquals("DD", check.same(true))
+    }
+
     @Test fun aRefusedSearchIsSaidUntilTheNextOne() {
         check.deaf()
         assertFalse("nobody is searching", check.deaf)

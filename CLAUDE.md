@@ -189,7 +189,9 @@ everything is still open.
   Thresholds are guesses (synthetic tests only, `GrindDetectorTest`). Brew guide step 2 (Macina) opens the mic via
   `PumpProbe(prefix = "grind")` (now generic over a `MicDetector`): a row on the open card shows "In ascolto della
   macina" / "Macino… N s" and a level meter; a full grind heard ending moves to step 3 with a haptic. Tapping on
-  still works and marks "next". Recordings `grind_<ms>.wav` + `.json` (grind_on/off + next) kept when the grinder
+  still works and marks "next". Second way in since 2026-12-28 (issue #24, ES701): the 2 kHz tone gate lies inside a real grind's own
+  1.6–2.9 kHz, so two level seconds at ≥ 1.4 kHz count too (`LONG_*`, back-dated); Kotlin, `grind.ts` and `grind_replay.py` go together.
+  Checked on David's grinds with treble taken away, not yet on an ES701. Recordings `grind_<ms>.wav` + `.json` (grind_on/off + next) kept when the grinder
   was heard or Next tapped; `tools/dock/pull-audio.sh` pulls them. Tune against them next.
 - The shot beats the machine's number (2026-12-27, owner): when RECOMMENDED points against the taste, a time (flow) or a wet puck that
   backs the taste wins: one click the taste's way, or the next lever if that click was tried; `CoachAdvice.machineAside` keeps the
