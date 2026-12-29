@@ -48,7 +48,9 @@ function useStepEar(kind: EarKind, active: boolean, onDone: () => void) {
           if (isOn) {
             heard = true; startedAt = now;
             if (show) clearTimeout(show);
-            show = setTimeout(() => { if (heard) setBusySince(startedAt); }, GRIND_SHOW_MS);
+            // A start the detector took two seconds over has already lasted longer than a phantom.
+            const wait = performance.now() - now >= GRIND_SHOW_MS ? 0 : GRIND_SHOW_MS;
+            show = setTimeout(() => { if (heard) setBusySince(startedAt); }, wait);
             return;
           }
           if (show) clearTimeout(show);

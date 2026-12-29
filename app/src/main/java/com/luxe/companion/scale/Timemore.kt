@@ -4,9 +4,10 @@ import java.util.UUID
 
 /**
  * Timemore's Black Mirror Dot (TES017) and Basic 3 Link (TES016), from the maker's own published protocol, v1.0.3
- * (github.com/TIMEMORE-COFFEE/open-scale-protocol). Not tried on a real one yet.
+ * (github.com/TIMEMORE-COFFEE/open-scale-protocol). First heard from a real Dot through issue #56.
  *
- *     a5 5a | opcode | command | length (2) | payload | crc (2)      big-endian; command 01 = weight, ten times a second:
+ *     a5 5a | opcode | command | length (2) | payload | crc (2)      big-endian; opcode 01 = it tells, 02 = it answers a question,
+ *     03 = it answers an order (payload 01 done, 00 failed); command 01 = weight, ten times a second:
  *     payload = weight (4, tenths of a gram) | flow (2) | timer (2) | overload (1)
  *
  * Its flow and timer are left alone: Luxe works out the flow from the weight for every scale alike. The CRC of what the scale
@@ -68,8 +69,10 @@ object Timemore {
         private fun u16(i: Int) = ((rest[i].toInt() and 0xff) shl 8) or (rest[i + 1].toInt() and 0xff)
 
         private fun message(command: Int, n: Int): ScaleReading? {
-            if (command == 6 && n == 1) ounces = rest[6].toInt() == 1
-            if (command != 1 || n < 9 || rest[2].toInt() != 1) return null
+            val opcode = rest[2].toInt()
+            // 01 is "ounces" when it tells its unit, but "done" when it answers what we wrote, and we only ever write "grams".
+            if (command == 6 && n == 1) { if (opcode != WRITE_REPLY) ounces = rest[6].toInt() == 1 else if (rest[6].toInt() == 1) ounces = false }
+            if (command != 1 || n < 9 || opcode != 1) return null
             // Past its limit the number means nothing.
             if (rest[14].toInt() != 0) return null
             val tenths = (u16(6) shl 16) or u16(8)
@@ -81,6 +84,8 @@ object Timemore {
             return ScaleReading(if (ounces) null else tenths / 10.0, still)
         }
     }
+
+    private const val WRITE_REPLY = 3
 
     /** It does not say when it stands still: half a second within 0.2 g does. */
     private const val STILL_READINGS = 5

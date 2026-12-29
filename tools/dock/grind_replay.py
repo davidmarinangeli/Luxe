@@ -21,6 +21,7 @@ import numpy as np
 
 HOP = 1600  # 100 ms at 16 kHz
 FLOOR_FRAMES, RISE_DB, FALL_DB, STEADY_DB, ON_FRAMES, OFF_FRAMES = 100, 15.0, 7.0, 6.0, 6, 5
+MIN_TREBLE_HZ, LONG_FRAMES, LONG_TRIM, LONG_TREBLE_HZ, RATE = 2000.0, 20, 3, 1400.0, 16000
 BANDS = [(0, 300), (300, 1500), (1500, 5000), (5000, 8000)]
 
 
@@ -46,14 +47,20 @@ def frames(a, rate):
     return treble, level, shares, flat
 
 
-def detect(treble):
-    """Mirror of GrindDetector.frame(): returns [(on, frame_index)] and over-floor per frame."""
-    events, recent, history, floor, on, streak = [], [], [], float("nan"), False, 0
+def rms_hz(a):
+    """GrindDetector.rmsHz() per frame: the tone the two gates look at."""
+    n = len(a) // HOP
+    x = a[: n * HOP].reshape(n, HOP)
+    d = np.diff(np.concatenate([[0.0], a[: n * HOP]])).reshape(n, HOP)
+    e = np.maximum((x ** 2).sum(axis=1), 1e-9)
+    return np.arccos(np.clip(1 - (d ** 2).sum(axis=1) / e / 2, -1, 1)) * RATE / (2 * np.pi)
+
+
+def detect(treble, hz):
+    """Mirror of GrindDetector.frame(): returns [(on, frame_index, how)] and over-floor per frame."""
+    events, history, floor, on, streak = [], [], float("nan"), False, 0
     over = np.zeros(len(treble))
     for i, lv in enumerate(treble):
-        recent.append(lv)
-        if len(recent) > ON_FRAMES:
-            recent.pop(0)
         if not on:
             history.append(lv)
             if len(history) > FLOOR_FRAMES:
@@ -62,12 +69,21 @@ def detect(treble):
         over[i] = lv - floor
         if len(history) < 10:
             continue
-        steady = len(recent) == ON_FRAMES and max(recent) - min(recent) < STEADY_DB
-        want = over[i] > FALL_DB if on else (over[i] > RISE_DB and steady)
+        how = ""
+        if not on:
+            r = treble[max(0, i + 1 - ON_FRAMES): i + 1]
+            if len(r) == ON_FRAMES and np.ptp(r) < STEADY_DB and r.min() - floor > RISE_DB and hz[i + 1 - ON_FRAMES: i + 1].mean() >= MIN_TREBLE_HZ:
+                how = "sudden"
+            elif i + 1 >= LONG_FRAMES and over[i] > RISE_DB:
+                s = np.sort(treble[i + 1 - LONG_FRAMES: i + 1])
+                low, high = s[LONG_TRIM], s[LONG_FRAMES - 1 - LONG_TRIM]
+                if low - floor > RISE_DB and high - low < STEADY_DB and hz[i + 1 - LONG_FRAMES: i + 1].mean() >= LONG_TREBLE_HZ:
+                    how = "long"
+        want = over[i] > FALL_DB if on else bool(how)
         streak = streak + 1 if want != on else 0
-        if streak >= (OFF_FRAMES if on else 1) and (on or steady):
+        if streak >= (OFF_FRAMES if on else 1):
             on, streak = want, 0
-            events.append((on, i + 1 - (ON_FRAMES if on else OFF_FRAMES)))
+            events.append((on, i + 1 - (OFF_FRAMES if not on else ON_FRAMES if how == "sudden" else LONG_FRAMES), how))
     return events, over
 
 
@@ -77,7 +93,8 @@ def report(wav):
     meta = Path(str(base) + ".json")
     marks = json.loads(meta.read_text()).get("marks", []) if meta.exists() else []
     treble, level, shares, flat = frames(a, rate)
-    events, over = detect(treble)
+    hz = rms_hz(a)
+    events, over = detect(treble, hz)
     kind = base.name.split("_")[0]
     print(f"\n== {base.name}  ({len(a) / rate:.1f} s, {kind}{'' if kind == 'grind' else ': any grind_on here is a phantom'})")
     for m in marks:
@@ -85,8 +102,8 @@ def report(wav):
     if not events:
         print("  detector: nothing")
     runs = []
-    for on, i in events:
-        print(f"  detector {'ON ' if on else 'off'} {i * HOP / rate:7.2f}")
+    for on, i, how in events:
+        print(f"  detector {'ON ' if on else 'off'} {i * HOP / rate:7.2f} {how}")
         if on:
             runs.append([i, len(treble)])
         elif runs:
@@ -105,7 +122,7 @@ def report(wav):
         if m.sum() >= 3:
             b = np.median(shares[m], axis=0)
             print(f"  median {name:<9}: over {np.median(over[m]):5.1f}  level {np.median(level[m]):5.1f}  bands "
-                  + " ".join(f"{v:.2f}" for v in b) + f"  flat {np.median(flat[m]):.2f}  ({m.sum()} frames)")
+                  + " ".join(f"{v:.2f}" for v in b) + f"  flat {np.median(flat[m]):.2f}  tone {np.median(hz[m]):.0f} Hz  ({m.sum()} frames)")
 
 
 def wavs(arg):

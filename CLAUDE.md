@@ -77,6 +77,8 @@ everything is still open.
   timeout turns the screen off; power button wakes straight into the app.
   Brightness from the LTR579 light sensor, t = log10(lux+1)/3: in use 0.40→1.0, shelf
   0.03→0.30 (backlight 0–255; at ~1 lux: 137 in use, 23 on the shelf).
+  Dock (device owner) only since 2026-12-29 (a user could not turn the brightness down): any other phone keeps its own brightness
+  in use, and its shelf dims without ever going above it (`DockLightTest`).
   Test: `am start … --ei shelf_s 15 --ei sleep_s 60` (until restart), `--ez shelf true`.
   Double-tap-to-wake: `/proc/tp_wakeup_gesture` exists (0 by default);
   `tools/dock/dt2w.sh` sets it to 1 at boot (installed 2026-11-12 as `/data/adb/service.d/luxe-dt2w.sh`; physical double tap not tested remotely).
@@ -179,6 +181,9 @@ everything is still open.
   water first, so on an americano a long run before any pulse is the water (`pumpRun` → WATER, once); the next pump
   start restarts the clock ("Americano: prima l'acqua…") and the espresso after it ends the shot. Web mirrors it (`pump.ts`). Not yet tried
   live on the machine.
+  Cold-pressed (2026-12-28, issue #46: the first burst, 5.3 s, ended the shot): pumped in bursts, so no run ends it by its length;
+  `COLD_QUIET_MS` (30 s) of silence does, and the time saved is where the last burst stopped. The real pauses are not measured: the 30 s is
+  a guess on the long side, tune it on a recording (its JSON names the drink). Checks `ColdPressedShotTest`, `npm run check:ear`.
 - Grinder ear (2026-12-09, untuned, backlog item "auto-advance Macina → Pressa"): `audio/GrindDetector.kt`.
   The grinder is loud steady broadband noise, unlike the 50 Hz pump and unlike speech. Every 100 ms: level of the
   sample-to-sample difference (treble; cuts 50 Hz ~34 dB) vs the room's floor (quieter fifth of the last 10 s).
@@ -186,7 +191,9 @@ everything is still open.
   Thresholds are guesses (synthetic tests only, `GrindDetectorTest`). Brew guide step 2 (Macina) opens the mic via
   `PumpProbe(prefix = "grind")` (now generic over a `MicDetector`): a row on the open card shows "In ascolto della
   macina" / "Macino… N s" and a level meter; a full grind heard ending moves to step 3 with a haptic. Tapping on
-  still works and marks "next". Recordings `grind_<ms>.wav` + `.json` (grind_on/off + next) kept when the grinder
+  still works and marks "next". Second way in since 2026-12-28 (issue #24, ES701): the 2 kHz tone gate lies inside a real grind's own
+  1.6–2.9 kHz, so two level seconds at ≥ 1.4 kHz count too (`LONG_*`, back-dated); Kotlin, `grind.ts` and `grind_replay.py` go together.
+  Checked on David's grinds with treble taken away, not yet on an ES701. Recordings `grind_<ms>.wav` + `.json` (grind_on/off + next) kept when the grinder
   was heard or Next tapped; `tools/dock/pull-audio.sh` pulls them. Tune against them next.
 - The shot beats the machine's number (2026-12-27, owner): when RECOMMENDED points against the taste, a time (flow) or a wet puck that
   backs the taste wins: one click the taste's way, or the next lever if that click was tried; `CoachAdvice.machineAside` keeps the

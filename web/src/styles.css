@@ -690,7 +690,8 @@ em { font-style: normal; color: var(--acc); font-weight: 600; }
 .clip-box.photo { aspect-ratio: 4 / 3; width: min(92cqw, 110cqh); }
 .clip-box.photo .gphoto { width: 100%; height: 100%; }
 .clip-box iframe { width: 100%; height: 100%; border: 0; }
-.clip-close { position: absolute; top: 14px; right: 14px; }
+/* Clear of the status bar, which takes the taps on an iPhone's home screen app. */
+.clip-close { position: absolute; top: calc(14px + var(--sa-t)); right: calc(14px + var(--sa-r)); }
 .clip-note { color: rgba(255,255,255,.7); text-align: center; }
 
 /* Gemini's reading in the coach (GeminiParts.kt) */

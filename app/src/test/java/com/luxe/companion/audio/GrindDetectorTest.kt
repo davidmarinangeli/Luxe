@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -44,6 +45,28 @@ class GrindDetectorTest {
         // A podcast or a voice in a loud room: steady and loud, but centred near 700 Hz, not in the burrs' treble.
         val mid = ShortArray(6 * rate) { i -> (5000 * sin(2 * PI * 700 * i / rate) + rnd.nextInt(-60, 61)).toInt().toShort() }
         assertTrue(run(noise(3.0, 60), mid, noise(2.0, 60)).none { it.first })
+    }
+
+    /** Hiss through a one-pole filter: its RMS frequency is [hz], like a grinder on a phone that hears less treble. */
+    private fun dulled(seconds: Double, amp: Int, hz: Double): ShortArray {
+        val keep = cos(2 * PI * hz / rate)
+        var y = 0.0
+        return ShortArray((seconds * rate).toInt()) { y = keep * y + (1 - keep) * rnd.nextInt(-amp, amp + 1); y.toInt().toShort() }
+    }
+
+    @Test fun aGrindOnAPhoneWithLessTrebleIsHeardFromItsStart() {
+        // Issue #24: a real grind is 1.6-2.9 kHz on the dock; a duller phone puts all of it under the 2 kHz gate.
+        val e = run(noise(3.0, 60), dulled(8.0, 20000, 1700.0), noise(3.0, 60))
+        assertEquals(listOf(true, false), e.map { it.first })
+        assertEquals(3.0, e[0].second, .4)
+        assertEquals(11.0, e[1].second, .6)
+    }
+
+    @Test fun aDullNoiseMustBeLevelForTwoSeconds() {
+        // Too short, then coming and going: neither is a grinder.
+        assertTrue(run(noise(3.0, 60), dulled(1.3, 20000, 1700.0), noise(3.0, 60)).none { it.first })
+        val swell = Array(12) { dulled(.4, if (it % 2 == 0) 20000 else 6000, 1700.0) }
+        assertTrue(run(noise(3.0, 60), *swell, noise(2.0, 60)).none { it.first })
     }
 
     @Test fun aMissIsKeptWithItsReason() {

@@ -7,7 +7,7 @@ import { M, type Drink, type Profile } from './machine';
 import { PRE_INFUSION_S, expectedSeconds, timeBand, usualYield, type Shot } from './coach';
 import { activeBean, addMade, addShot, get, mineKey, num0, recKey, shots, tempKey } from './store';
 import { Ear, type EarState } from './ear';
-import { MAIN_MIN_MS, pumpRun } from './pump';
+import { COLD_QUIET_MS, MAIN_MIN_MS, pumpRun } from './pump';
 import { linkBefore } from './puck';
 import { chime } from './sound';
 import { countShot } from './count';
@@ -36,11 +36,15 @@ export function useShot({ d, p, active, recipeId, initial, onSaved }: { d: Drink
   // The pump's state machine runs on refs: its events come from the audio thread, outside a render.
   const live = useRef({ startAt: null as number | null, dripAt: null as number | null, stopped: false, runAt: 0, pulses: 0, main: null as number | null, pumpOn: false, waterDone: false, water: false });
   const stopRef = useRef<(at: number) => void>(() => {});
+  // Cold-pressed only: ends the shot once the pump has been silent for COLD_QUIET_MS.
+  const quiet = useRef(0);
   const earRef = useRef<Ear | null>(null);
   const micOn = get('audio.pump') !== 'off' && Ear.supported();
   const americano = d?.kind === 'americano';
+  const cold = d?.kind === 'cold_pressed';
 
   const begin = (at: number) => {
+    clearTimeout(quiet.current);
     Object.assign(live.current, { startAt: at, dripAt: null, stopped: false, runAt: 0, pulses: 0, main: null, waterDone: false, water: false });
     setShot(null); setStopAt(null); setDripAt(null); setMainStartS(null); setStartAt(at); setWater(false);
     chime('shotStart');
@@ -49,6 +53,7 @@ export function useShot({ d, p, active, recipeId, initial, onSaved }: { d: Drink
     const L = live.current;
     L.pumpOn = on; setPumpOn(on);
     if (on) {
+      clearTimeout(quiet.current);
       if (L.startAt == null) {
         begin(at); setHeard(true);
         L.water = !!americano; setWater(!!americano);
@@ -66,12 +71,17 @@ export function useShot({ d, p, active, recipeId, initial, onSaved }: { d: Drink
       return;
     }
     if (L.startAt == null || L.stopped || L.runAt === 0) return;
-    const run = pumpRun(at - L.runAt, L.pulses, !!americano, L.waterDone);
+    const run = pumpRun(at - L.runAt, L.pulses, !!americano, L.waterDone, cold);
     if (run === 'main') {
       if (L.main == null) { L.main = (L.runAt - L.startAt) / 1000; setMainStartS(L.main); }
       stopRef.current(at);
     } else if (run === 'water') { L.waterDone = true; L.runAt = 0; }
-    else { L.pulses++; L.runAt = 0; }
+    else if (run === 'burst') {
+      // The shot ends where the last burst did, once no other has followed.
+      L.pulses++; L.runAt = 0;
+      clearTimeout(quiet.current);
+      quiet.current = window.setTimeout(() => stopRef.current(at), COLD_QUIET_MS);
+    } else { L.pulses++; L.runAt = 0; }
   };
   const listen = () => {
     if (!earRef.current) earRef.current = Ear.pump(p.mainsHz, (on, at) => onPump(on, at), setEarState);
@@ -84,7 +94,7 @@ export function useShot({ d, p, active, recipeId, initial, onSaved }: { d: Drink
     if (!listenNow || !micOn) return;
     let gone = false;
     void Ear.granted().then((g) => { if (g && !gone) listen(); });
-    return () => { gone = true; earRef.current?.stop(); earRef.current = null; setPumpOn(false); live.current.pumpOn = false; };
+    return () => { gone = true; clearTimeout(quiet.current); earRef.current?.stop(); earRef.current = null; setPumpOn(false); live.current.pumpOn = false; };
   }, [listenNow, d?.id]);
   useEffect(() => {
     if (!running) return;
@@ -116,6 +126,7 @@ export function useShot({ d, p, active, recipeId, initial, onSaved }: { d: Drink
     const L = live.current;
     if (!d || L.startAt == null || L.stopped) return;
     L.stopped = true;
+    clearTimeout(quiet.current);
     chime('shotEnd');
     // Stopped by hand during a long pump run: that run was the main extraction.
     if (L.main == null && !L.water && L.pumpOn && L.runAt > 0 && at - L.runAt >= MAIN_MIN_MS) { L.main = (L.runAt - L.startAt) / 1000; setMainStartS(L.main); }
@@ -137,12 +148,15 @@ export function useShot({ d, p, active, recipeId, initial, onSaved }: { d: Drink
   };
   stopRef.current = stop;
   const reset = () => {
+    clearTimeout(quiet.current);
     Object.assign(live.current, { startAt: null, dripAt: null, stopped: false, runAt: 0, pulses: 0, main: null, waterDone: false, water: false });
     setWater(false); setStartAt(null); setDripAt(null); setStopAt(null); setShot(null); setMainStartS(null); setHeard(false);
   };
   const drip = () => { if (live.current.dripAt == null) { live.current.dripAt = performance.now(); setDripAt(live.current.dripAt); } };
 
   const moment: Moment = shot ? 'done' : !running ? 'wait' : water ? 'water'
+    // Cold-pressed pumps in bursts: between two the machine is silent, and that is right.
+    : cold && ear === 'listening' && !pumpOn ? 'soak'
     : main == null ? (timed ? ((heard ? pumpOn : total < 1.5) ? 'push' : 'soak') : 'pour')
       : main < 4 ? 'build' : !timed || main < band[0] ? 'pour' : main <= band[1] ? 'in' : 'long';
   const windowLine = !timed ? null

@@ -2,7 +2,8 @@
 // Writes a 48 kHz recording of a shot (room noise and a voice-like tone, a 1.3 s pump pulse at 3 s, the pre-infusion
 // pause, an 18 s main run from 13.3 s), feeds it to the browser as its microphone, opens the timer and lets the ear
 // time the shot on its own. Checks the saved shot (total ≈ 28.3 s, extraction start ≈ 10.3 s) and takes screenshots
-// while listening, in the pre-infusion, in the main run and when done. Takes about 40 s (it runs in real time).
+// while listening, in the pre-infusion, in the main run and when done. Beside it, a cold-pressed double (issue #46): bursts
+// of 5.3 s and 8 s with a pause between, ended by 30 s of silence. Takes about a minute (it runs in real time).
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -15,9 +16,9 @@ try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(
 const out = process.argv[2] ?? 'shots/ear';
 mkdirSync(out, { recursive: true });
 
-// The recording.
+// The recordings.
 const SR = 48_000, mains = 50;
-const segs = [['room', 3.0], ['pump', 1.3], ['room', 9.0], ['pump', 18.0], ['room', 6.0]];
+const recording = (name, segs) => {
 const n = Math.round(segs.reduce((a, [, d]) => a + d, 0) * SR);
 const pcm = Buffer.alloc(44 + n * 2);
 let seed = 7, i = 0;
@@ -31,16 +32,21 @@ for (const [kind, d] of segs) for (let k = 0, m = Math.round(d * SR); k < m; k++
 pcm.write('RIFF', 0); pcm.writeUInt32LE(36 + n * 2, 4); pcm.write('WAVEfmt ', 8); pcm.writeUInt32LE(16, 16);
 pcm.writeUInt16LE(1, 20); pcm.writeUInt16LE(1, 22); pcm.writeUInt32LE(SR, 24); pcm.writeUInt32LE(SR * 2, 28);
 pcm.writeUInt16LE(2, 32); pcm.writeUInt16LE(16, 34); pcm.write('data', 36); pcm.writeUInt32LE(n * 2, 40);
-const wav = join(tmpdir(), 'luxe-ear-check.wav');
+const wav = join(tmpdir(), `luxe-ear-check-${name}.wav`);
 writeFileSync(wav, pcm);
+return wav;
+};
+const wav = recording('espresso', [['room', 3.0], ['pump', 1.3], ['room', 9.0], ['pump', 18.0], ['room', 6.0]]);
+const coldWav = recording('cold', [['room', 3.0], ['pump', 5.3], ['room', 9.0], ['pump', 8.0], ['room', 40.0]]);
 
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', '4179', '--strictPort'], { stdio: 'pipe' });
 process.on('exit', () => server.kill()); // a failed check must not leave the preview running
 await new Promise((r) => server.stdout.on('data', (d) => String(d).includes('4179') && r()));
 const url = 'http://localhost:4179/Luxe/';
-const browser = await chromium.launch({
-  args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${wav}%noloop`, '--autoplay-policy=no-user-gesture-required'],
+const launch = (file) => chromium.launch({
+  args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${file}%noloop`, '--autoplay-policy=no-user-gesture-required'],
 });
+const browser = await launch(wav);
 const ctx = await browser.newContext({ viewport: { width: 829, height: 393 }, deviceScaleFactor: 2, locale: 'en-GB', colorScheme: 'dark' });
 await ctx.grantPermissions(['microphone'], { origin: 'http://localhost:4179' });
 await ctx.addInitScript(() => {
@@ -49,12 +55,36 @@ await ctx.addInitScript(() => {
   Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': 'en' }).forEach(([k, v]) => localStorage.setItem(k, v));
   sessionStorage.setItem('seeded', '1');
 });
+let fail = 0;
+const check = (what, ok, got) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}: ${got}`); if (!ok) fail++; };
+
+/** Cold-pressed: the first burst is over five seconds long and must not end the shot; the silence after the last does. */
+async function cold() {
+  const b = await launch(coldWav);
+  const c = await b.newContext({ viewport: { width: 829, height: 393 }, locale: 'en-GB', colorScheme: 'dark' });
+  await c.grantPermissions(['microphone'], { origin: 'http://localhost:4179' });
+  await c.addInitScript(() => { Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': 'en' }).forEach(([k, v]) => localStorage.setItem(k, v)); });
+  const p = await c.newPage(), from = Date.now();
+  const till = (s) => p.waitForTimeout(Math.max(0, s * 1000 - (Date.now() - from)));
+  const saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('shots') ?? '[]').at(-1));
+  await p.goto(url + '#' + encodeURIComponent(JSON.stringify({ name: 'guide', id: 'cold_pressed_double', step: 5 })));
+  await till(13);
+  check('cold: still running in the pause', !(await saved()), await p.locator('.sh-word').innerText());
+  await p.screenshot({ path: `${out}/dock_cold_pause_dark.png` });
+  await till(22);
+  check('cold: the second burst pours', !(await saved()), await p.locator('.sh-word').innerText());
+  await till(60);
+  const s = await saved();
+  check('cold: ends where the last burst did, ≈ 22.3 s', s && Math.abs(s.seconds - 22.3) < 0.6, s?.seconds);
+  check('cold: second burst from ≈ 14.3 s', s && s.mainStartS != null && Math.abs(s.mainStartS - 14.3) < 0.6, s?.mainStartS);
+  await b.close();
+}
+const coldRun = cold();
+
 const page = await ctx.newPage();
 const t0 = Date.now();
 await page.goto(url + '#' + encodeURIComponent(JSON.stringify({ name: 'guide', id: 'espresso_single', step: 5 })));
 const at = (s) => page.waitForTimeout(Math.max(0, s * 1000 - (Date.now() - t0)));
-let fail = 0;
-const check = (what, ok, got) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}: ${got}`); if (!ok) fail++; };
 /** Reads the count ten times a second and keeps every time it went back. */
 const watch = (p) => p.evaluate(() => {
   window.back = []; let was = 0;
@@ -96,5 +126,6 @@ check('total ≈ 28.3 s', shot && Math.abs(shot.seconds - 28.3) < 0.6, shot?.sec
 check('extraction from ≈ 10.3 s', shot && shot.mainStartS != null && Math.abs(shot.mainStartS - 10.3) < 0.6, shot?.mainStartS);
 await page.screenshot({ path: `${out}/dock_timer_heard_done_dark.png` });
 await browser.close();
+await coldRun;
 server.kill();
 process.exit(fail ? 1 : 0);
