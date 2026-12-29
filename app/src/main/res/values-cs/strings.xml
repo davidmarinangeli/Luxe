@@ -1633,4 +1633,29 @@
     <string name="onb_n_machine">Kávovar</string>
     <string name="onb_n_mic">Mikrofon</string>
     <string name="onb_n_ai">AI</string>
+    <!-- The cup a drink is served in -->
+    <string name="cup_title">Tvůj šálek</string>
+    <string name="cup_change">Změnit šálek</string>
+    <string name="cup_nudge">Klepni na šálek a změň ho</string>
+    <string name="cup_tap">Otočit dokola</string>
+    <string name="cup_use">Použít tento šálek</string>
+    <string name="cup_glass">Dvoustěnné sklo</string>
+    <string name="cup_cafe">Kavárenská sklenička</string>
+    <string name="cup_porcelain">Porcelán</string>
+    <string name="cup_stoneware">Kamenina</string>
+    <string name="cup_terracotta">Terakota</string>
+    <string name="cup_ribbed">Vroubkovaný</string>
+    <string name="cup_speckled">Kropenatý</string>
+    <string name="cup_fluted">Žebrovaný</string>
+    <string name="cup_twotone">Dvoubarevný</string>
+    <string name="cup_dipped">Namáčený</string>
+    <string name="cup_dusk">Soumrak</string>
+    <string name="cup_bubble">Bublina</string>
+    <string name="cup_lagoon">Laguna</string>
+    <string name="cup_drip">Stékaná glazura</string>
+    <string name="cup_mint">Máta</string>
+    <string name="cup_celadon">Seladon</string>
+    <string name="cup_paper">S sebou</string>
+    <string name="cup_steel">Ocel</string>
+    <string name="cup_every">Použít pro všechny nápoje</string>
 </resources>

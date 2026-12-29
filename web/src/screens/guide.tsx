@@ -22,6 +22,7 @@ import { MissingBar } from './menu';
 import { YieldCard } from './weigh';
 import { Rich } from './rich';
 import { useDark } from '../theme';
+import { Spec } from './home';
 import { BrewScene, doneSpot, shotSpot } from './brewscene';
 import { PaintedStep } from './painted';
 import { TasteAsk } from './taste';
@@ -95,6 +96,7 @@ export function Guide({ d, p, start = 0, shotId, go, onBusy }: { d: Drink; p: Pr
           <Picture art={s.beats[beat]?.art ?? 'glass'} model={model} p={p} d={d} fills={fills} done={!!shot && s.key === 'brew'} stream={running && (live.main ?? 0) > DRIPS} beat={beat} mine={num0(mineKey(base?.id ?? '', undefined, p.grindMax)) ?? p.grindDefault} rec={num0(recKey(base?.id ?? '', undefined, p.grindMax))} basket={base?.basket} />
           {shotOpen ? <ShotPanel live={live} d={base!} guest={guest} go={go} /> : (
             <section class="g2-card" key={i}>
+              {s.key === 'brew' && base ? <Who d={base} /> : null}
               <h1 class="h g2-title">{s.title}</h1>
               {why && s.why ? <p class="g2-why">{s.why}</p> : (
                 <ol class="g2-beats">
@@ -244,6 +246,11 @@ function PumpEar({ live }: { live: LiveShot }) {
 }
 
 /** The shot: one word, one number, where it should land. Once it is in the cup, what is worth doing before moving on. */
+/** Which coffee is about to run, on a phone: single and double are the same screen, and the cup alone has nothing beside it to compare with. */
+function Who({ d }: { d: Drink }) {
+  return useDock() ? null : <p class="sh-who"><b>{drinkName(d)}</b> <span><Spec d={d} /></span></p>;
+}
+
 function ShotPanel({ live, d, guest, go }: { live: LiveShot; d: Drink; guest: boolean; go: Go }) {
   const { moment, main, total, band, own, shot } = live;
   const done = moment === 'done';
@@ -253,6 +260,7 @@ function ShotPanel({ live, d, guest, go }: { live: LiveShot; d: Drink; guest: bo
   const verdict = main == null || !band ? 'sh_done' : main < band[0] ? 'sh_was_short' : main > band[1] ? 'sh_was_long' : own ? 'sh_in' : 'sh_in_ref';
   return (
     <section class={`shot2 ${done ? 'done' : ''} ${moment === 'in' ? 'inside' : ''}`} aria-live="polite">
+      {done ? null : <Who d={d} />}
       <p class="sh-word">{t(done ? verdict : word[moment] ?? 'sh_pour')}</p>
       <div class="sh-n h">{done ? s1(v) : <Rolling n={Math.floor(v)} />}<small>{done ? 's' : <><i>{s1((Math.floor(v * 10) % 10) / 10).slice(1)}</i> s</>}</small></div>
       {live.windowLine ? <p class="sh-note">{live.windowLine}<b>{main == null ? '' : `${t('coach_tile_time')} ${done ? s1(main) : Math.floor(main)} s`}</b></p> : null}

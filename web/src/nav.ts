@@ -17,6 +17,8 @@ export type Route =
   | { name: 'care'; topic?: 'filter' | 'clean' | 'descale' | 'menu' | 'wrong' }
   | { name: 'inventory' }
   | { name: 'unlock' }
+  /** The cup a drink is served in. */
+  | { name: 'cup'; id: string }
   | { name: 'mine'; id?: string; page?: number }
   | { name: 'puck'; shot?: number; id?: string }
   | { name: 'support' }

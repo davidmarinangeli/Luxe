@@ -2,6 +2,8 @@
 // counter the rest of the year. Plain canvas 2D. The phone draws the same scene in ui/components/CoffeeScene.kt.
 // The group, handle and spouts follow Ninja's front photo of the ES601EU, in units of the handle cap's width.
 
+import { cupLook, cupPainter, outline, seeThrough, type Cup } from './cups';
+
 type Ctx = CanvasRenderingContext2D;
 type Stops = [number, string][];
 export interface Rect { x: number; y: number; w: number; h: number }
@@ -25,7 +27,13 @@ export interface SceneOptions {
   /** How full each layer should be now, and whether coffee is running. Without it the drink pours itself once. */
   live?: () => { fills: number[]; flow: boolean };
   /** Only the glass, full: the same one as under the spouts, for the lists. [lit]: the layer being changed. */
-  bare?: { lit?: number };
+  bare?: { lit?: number; /** The wall, clear (0) to solid (1). */ solid?: number; /** Handle and saucer, in (0) to out (1). */ grow?: number; /** The coffee's surface, up or down in heights of the cup. */ bob?: number; /** Turned round itself, in radians. */ spin?: number };
+  /** Only the machine's group. */
+  rig?: boolean;
+  /** Already poured: the cup came back from somewhere, full. */
+  full?: boolean;
+  /** The cup is somewhere else for a moment. */
+  away?: (poured: boolean) => boolean;
   /** Away from the machine: the glass alone, or a steel jug that pours the layers still rising. */
   hand?: 'glass' | 'jug';
 }
@@ -35,6 +43,8 @@ export interface SceneDrink {
   layers: { f: number; color: string; ice?: boolean }[];
   /** What lies on the full glass. */
   tops?: Topping[];
+  /** The cup it is served in; the double-walled glass when left out. */
+  cup?: Cup;
 }
 type Topping = 'cream' | 'drizzle' | 'cocoa' | 'cinnamon' | 'shavings' | 'nuts';
 export interface Scene { start(): void; stop(): void; pour(): void; still(): void; gust(): void; shake(): void }
@@ -56,10 +66,12 @@ function softDot(size: number, rgb: string, core: number) {
   l[1].fillStyle = g; l[1].fillRect(0, 0, size, size); return l[0];
 }
 
+const floorOf = (k?: Cup) => { const l = cupLook(k); return l ? l.floor + (seeThrough(k) ? 0 : .04) : .13; };
+
 export function mountCoffeeScene(o: SceneOptions): Scene {
   let W = o.w, H = o.h, G = o.geo, dark = o.dark, snowy = o.snow;
   // At most twice the pixels, and only one each in a big desktop window.
-  let DPR = W * H > 1.6e6 ? 1 : Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+  let DPR = W * H > 1.6e6 ? 1 : Math.min(o.bare && !o.bare.spin && !o.bare.bob ? 3 : 2, Math.max(1, window.devicePixelRatio || 1));
   [o.back, o.front].forEach(function (c) { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); });
   let B = o.back.getContext('2d')!, F = o.front.getContext('2d')!;
   B.setTransform(DPR, 0, 0, DPR, 0, 0); F.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -70,10 +82,15 @@ export function mountCoffeeScene(o: SceneOptions): Scene {
   let puffSprite = softDot(bare ? 1 : 128, dark ? '222,228,234' : '255,255,255', .02);
 
   /* ---------- the cup: a low double-walled espresso glass, about as wide as it is tall ---------- */
-  let dk = o.drink, g = G.cup, gh = g.h, D = (G.unit ?? gh) * .8, topW = gh * (dk?.ratio ?? 1.16), botW = topW * .552, eo = dk ? lerp(9, 3.6, dk.round) : 3.6, ei = dk ? lerp(9, 2.9, dk.round) : 2.9, rx = topW * .48, ry = rx * .13;
-  let top = g.y - gh, inBot = g.y - gh * .13, SX = D * .37, tipY = G.spoutY;
-  function outer(y: number) { let u = clamp((y - top) / gh, 0, 1); return topW * .5 * Math.pow(1 - Math.pow(.935 * u, eo), 1 / 2.3) * (.96 + .055 * Math.sin(Math.PI * Math.min(1, u * 1.5))); }
-  function halfAt(y: number) { let u = clamp((y - top) / (inBot - top), 0, 1); return topW * .468 * Math.pow(Math.max(0, 1 - Math.pow(u, ei)), 1 / 1.9) * (1 - .06 * ss(0, .3, u)); }
+  let dk = o.drink, g = G.cup, gh = g.h, D = (G.unit ?? gh) * .8, topW = gh * (dk?.ratio ?? 1.16), look = cupLook(dk?.cup), botW = topW * (look ? outline(dk!.cup!, 1) * 1.02 : .552), eo = dk ? lerp(9, 3.6, dk.round) : 3.6, ei = dk ? lerp(9, 2.9, dk.round) : 2.9, rx = topW * .48, ry = rx * .13;
+  // Another cup than the glass: its own outline, and a wall that turns clear while it fills, so the level can be read.
+  const from = dk?.cup ?? 'glass', opaque = !seeThrough(from);
+  const deep = opaque ? cupLook(from)?.deep ?? .13 : .13;
+  const own = look ? cupPainter({ kind: from, x: g.x, y: g.y, h: gh, w: topW, dark, grow: o.bare?.grow, spin: o.bare?.spin }) : null;
+  let top = g.y - gh, inBot = g.y - gh * floorOf(dk?.cup), SX = D * .37, tipY = G.spoutY;
+  /** Half the width of a cup's wall at [u], and of the room inside it, in halves of the rim. */
+  function outer(y: number) { const u = clamp((y - top) / gh, 0, 1); return topW * .5 * outline(from, u, eo); }
+  function halfAt(y: number) { const k = from; if (k !== 'glass') return Math.max(1, topW * .5 * (outline(k, clamp((y - top) / (gh - topW * .5 * cupLook(k)!.deep * .62), 0, 1)) - cupLook(k)!.wall * 1.4)); let u = clamp((y - top) / (inBot - top), 0, 1); return topW * .468 * Math.pow(Math.max(0, 1 - Math.pow(u, ei)), 1 / 1.9) * (1 - .06 * ss(0, .3, u)); }
   function shape(c: Ctx, fn: (y: number) => number, y0: number, y1: number, open?: boolean) {
     let n = 40, i, y; c.beginPath();
     for (i = 0; i <= n; i++) { y = y0 + (y1 - y0) * Math.sin(i / n * Math.PI / 2); c.lineTo(g.x - fn(y), y); }
@@ -86,9 +103,15 @@ export function mountCoffeeScene(o: SceneOptions): Scene {
   /* ---------- a drink of layers: what is in it now, the layers rising one after the other ---------- */
   let now = o.live ? o.live().fills.slice() : dk ? dk.layers.map(() => 0) : [], flowA = 0, head = 0, self = 0, tip = 0, milkCol = '#f4ead9';
   const total = () => now.reduce((a, v, i) => a + v * dk!.layers[i].f, 0);
-  const surfY = () => lerp(inBot, top + gh * .07, Math.min(1, total() * 1.04));
+  // A full cup is full to just under its rim, or an opaque one would hide its drink; a glass shows how high each drink stands.
+  const brim = dk ? dk.layers.reduce((a, l) => a + l.f, 0) : 1;
+  const surfY = () => (!opaque ? lerp(inBot, top + gh * .07, Math.min(1, total() * 1.04)) : lerp(inBot, top + topW * .5 * cupLook(from)!.deep * .55, Math.min(1, total() / brim))) + gh * (bare?.bob ?? 0);
+  const flat = !opaque ? .15 : cupLook(from)!.deep * .92;
+  let solid = o.bare?.solid ?? 1;
+  if (o.full && dk) { self = 99; now = dk.layers.map(() => 1); }
   function drinkStep(dt: number) {
     self += dt;
+    if (opaque && bare?.solid == null) { const part = total() / brim, clear = bare ? (bare.lit ?? -1) >= 0 : part > .01 && part < .985; solid = self > 9 ? (clear ? 0 : 1) : clamp(solid + (clear ? -dt * 5 : dt * 1.6), 0, 1); }
     const want = o.live ? o.live() : { fills: dk!.layers.map(() => 1), flow: dk!.brown && self < 2.6 };
     flowA = clamp(flowA + (want.flow ? dt * 6 : -dt * 3.5), 0, 1); head = want.flow ? Math.min(1, head + dt * 3.2) : flowA > 0 ? head : 0;
     if (o.hand === 'jug') {
@@ -107,7 +130,7 @@ export function mountCoffeeScene(o: SceneOptions): Scene {
   const light = (h: string) => { const [r, q, b] = rgb(h); return (r * .3 + q * .59 + b * .11) / 255; };
   function paintDrink(c: Ctx) {
     const all = total(); if (all < .012) return;
-    const sy = surfY(), sh = halfAt(sy) - .5, ey = sh * .15, seen = dk!.layers.map((l, i) => ({ ...l, now: now[i] * l.f })).filter((l) => l.now > .002);
+    const sy = surfY(), sh = halfAt(sy) - .5, ey = sh * flat, seen = dk!.layers.map((l, i) => ({ ...l, now: now[i] * l.f })).filter((l) => l.now > .002);
     c.save(); shape(c, halfAt, sy, inBot); c.clip();
     // the layers run into each other where they meet: milk clouds into coffee, foam sits on top with a sharper edge
     const lg = c.createLinearGradient(0, inBot, 0, sy); let acc = 0;
@@ -142,18 +165,22 @@ export function mountCoffeeScene(o: SceneOptions): Scene {
     const low = c.createRadialGradient(g.x + botW * .12, inBot, 0, g.x + botW * .12, inBot, botW * .6); low.addColorStop(0, 'rgba(226,140,60,.34)'); low.addColorStop(1, 'rgba(226,140,60,0)'); c.fillStyle = low; c.fillRect(g.x - topW, sy, topW * 2, gh);
     c.restore();
     // the surface
+    const floes = () => { if (opaque && seen.some((l) => l.ice)) [[-.42, .1, .5], [.3, -.35, -.3], [.12, .45, .2]].forEach(([a, b, turn], i) => {
+      const s = topW * .2, xx = g.x + sh * a, yy = sy + ey * b + Math.sin(t * .8 + i * 2) * .5; c.save(); c.translate(xx, yy); c.rotate(turn * .5);
+      c.beginPath(); c.roundRect(-s / 2, -s * .34, s, s * .52, s * .12); const q = c.createLinearGradient(-s / 2, -s * .34, s / 2, s * .2); q.addColorStop(0, 'rgba(250,253,255,.92)'); q.addColorStop(.5, 'rgba(214,226,234,.5)'); q.addColorStop(1, 'rgba(236,244,249,.72)'); c.fillStyle = q; c.fill(); c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = Math.max(.6, gh * .006); c.stroke(); c.restore();
+    }); };
     const tc = seen[seen.length - 1].color, milk = light(tc) > .6 && seen.some((l) => light(l.color) < .3);
     c.save(); c.beginPath(); c.ellipse(g.x, sy, sh, ey, 0, 0, TAU); c.clip();
     const sg = c.createRadialGradient(g.x - sh * .25, sy - ey * .3, 0, g.x, sy, sh); sg.addColorStop(0, tint(tc, [255, 255, 255], .28)); sg.addColorStop(.62, tc); sg.addColorStop(1, milk ? '#c98d52' : tint(tc, [60, 28, 8], .3));
     c.fillStyle = sg; c.fillRect(g.x - sh, sy - ey, sh * 2, ey * 2); c.lineCap = 'round'; c.lineWidth = Math.max(1, gh * .008);
     for (let m = 0; m < 6; m++) { c.strokeStyle = milk ? 'rgba(176,112,58,.28)' : m % 2 ? 'rgba(60,24,6,.25)' : 'rgba(255,235,200,.3)'; const ph = m * .9 + t * .12, r1 = .3 + m * .11; c.beginPath(); c.ellipse(g.x, sy, sh * r1, ey * r1, 0, ph, ph + 1 + (m % 3) * .5); c.stroke(); }
     if (flowA > .1) [-1, 1].forEach((side, si) => { for (let q = 0; q < 2; q++) { const rr = (t * 1.5 + q / 2 + si * .23) % 1; c.strokeStyle = `rgba(255,233,196,${.65 * (1 - rr) * flowA})`; c.beginPath(); c.ellipse(g.x + side * Math.min(SX, sh * .7), sy, rr * sh * .3, rr * ey * .42, 0, 0, TAU); c.stroke(); } });
-    c.restore();
+    c.restore(); floes();
   }
   /** Toppings lie on the full drink's surface, in its perspective. */
   function paintTops(c: Ctx) {
     const tops = dk!.tops; if (!tops?.length || now.some((v) => v < .985)) return;
-    const y = surfY(), r = halfAt(y), ey = r * .15, cream = tops.includes('cream'), up = cream ? r * .62 : 0, q = r / 26, rnd = (i: number, k = .618034, o = .13) => (o + i * k) % 1;
+    const y = surfY(), r = halfAt(y), ey = r * flat, cream = tops.includes('cream'), up = cream ? r * .62 : 0, q = r / 26, rnd = (i: number, k = .618034, o = .13) => (o + i * k) % 1;
     const spots = (n: number, o = .1) => Array.from({ length: n }, (_, i) => { const a = TAU * rnd(i, .618, o), d = Math.sqrt(rnd(i, .414, o + .2)) * .82; return [g.x + Math.cos(a) * d * r * (cream ? .7 : 1), y + Math.sin(a) * d * ey - up * (1 - d * d) * .9]; });
     if (cream) [[.96, 0, .34], [.72, .24, .32], [.44, .46, .28], [.17, .64, .24]].forEach(([a, u, h]) => {
       const x0 = g.x - r * a, x1 = g.x + r * a, yy = y - r * u; c.beginPath(); c.moveTo(x0, yy); c.bezierCurveTo(g.x - r * a * 1.08, yy - r * h, g.x + r * a * 1.08, yy - r * h * 1.15, x1, yy); c.bezierCurveTo(g.x + r * a * .7, yy + ey * a * 1.1, g.x - r * a * .7, yy + ey * a * 1.1, x0, yy);
@@ -193,6 +220,7 @@ export function mountCoffeeScene(o: SceneOptions): Scene {
   }
 
   function drawGlass(c: Ctx, p: number) {
+    if (opaque) { own!.back(c); paintDrink(c); return; }
     let f = dk ? Math.min(.74, total()) : fillOf(p), sy = levelY(f), sh = halfAt(sy) - .5, flowing = p > .08 && p < .95, wa = dark ? '255,255,255' : '70,88,104';
     c.save();
     // outer wall, then the air between the two walls
@@ -247,6 +275,8 @@ export function mountCoffeeScene(o: SceneOptions): Scene {
     c.restore();
   }
   function glassFront(c: Ctx) {
+    if (opaque) { own!.front(c, solid); return; }
+    if (own) own.flutes(c);
     c.save(); let hi = dark ? 1 : 1.15;
     function streak(x0: number, w0: number, a: number, u0: number, u1: number) {
       let i, y, n = 16; c.beginPath();
@@ -424,7 +454,7 @@ export function mountCoffeeScene(o: SceneOptions): Scene {
     }
   })();
   function glassGround(c: Ctx, p: number) {
-    let f = fillOf(p) / .74; c.save();
+    let f = opaque ? 0 : fillOf(p) / .74; c.save(); // no light comes through a cup
     if (snowy) {
       // warm light through the coffee, and the hollow the glass has melted for itself
       let q = c.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, 'rgba(255,170,80,' + (dark ? .3 + .42 * f : .14 + .24 * f) + ')'); q.addColorStop(.4, 'rgba(250,160,72,' + (dark ? .14 + .16 * f : .06 + .08 * f) + ')'); q.addColorStop(1, 'rgba(250,160,72,0)');
@@ -447,6 +477,7 @@ export function mountCoffeeScene(o: SceneOptions): Scene {
     if (dk) { drinkStep(dt); pull.p = total(); }
     let p = pull.p, hot = dk ? (dk.hot && (o.hand !== 'glass' || dk.layers.length < 2 || now.filter((v) => v > .1).length > 1) ? ss(.1, .5, total()) : 0) : ss(.12, .7, p);
     B.clearRect(0, 0, W, H);
+    if (o.rig) { group(B); return; }
     if (bare) { glassGround(B, p); drawGlass(B, p); paintTops(B); glassFront(B); return; }
     F.clearRect(0, 0, W, H); B.drawImage(bgL[0], 0, 0, W, H);
     if (snowy) { snowStep(dt); drawFlakes(B, 0, .34); }
@@ -454,6 +485,7 @@ export function mountCoffeeScene(o: SceneOptions): Scene {
     const come = dk ? Math.min(1, self / .42) : 1, inn = 1 - Math.pow(1 - come, 4);
     // another drink: its glass slides in under the spouts
     if (come < 1) { B.save(); B.globalAlpha = inn; B.translate((1 - inn) * gh * .9, 0); }
+    if (o.away?.(!dk || now.every((v) => v > .99) && flowA < .02)) { group(B); steam(B, dt, hot); return; }
     glassGround(B, p); drawGlass(B, p); if (dk) paintTops(B); if (come < 1) glassFront(B), B.restore();
     if (o.hand) { if (o.hand === 'jug') jug(B); } else { if (dk) pourDrink(B); else pour(B, p); group(B); }
     if (come >= 1) glassFront(B); if (snowy) snowLip(B); steam(B, dt, hot);

@@ -1627,4 +1627,29 @@
     <string name="onb_n_machine">Maschine</string>
     <string name="onb_n_mic">Mikrofon</string>
     <string name="onb_n_ai">KI</string>
+    <!-- The cup a drink is served in -->
+    <string name="cup_title">Deine Tasse</string>
+    <string name="cup_change">Tasse ändern</string>
+    <string name="cup_nudge">Tippe auf die Tasse für eine andere</string>
+    <string name="cup_tap">Einmal herumdrehen</string>
+    <string name="cup_use">Diese Tasse nehmen</string>
+    <string name="cup_glass">Doppelwandglas</string>
+    <string name="cup_cafe">Caféglas</string>
+    <string name="cup_porcelain">Porzellan</string>
+    <string name="cup_stoneware">Steinzeug</string>
+    <string name="cup_terracotta">Terrakotta</string>
+    <string name="cup_ribbed">Gerillt</string>
+    <string name="cup_speckled">Gesprenkelt</string>
+    <string name="cup_fluted">Geriffelt</string>
+    <string name="cup_twotone">Zweifarbig</string>
+    <string name="cup_dipped">Getaucht</string>
+    <string name="cup_dusk">Abendrot</string>
+    <string name="cup_bubble">Bubble</string>
+    <string name="cup_lagoon">Lagune</string>
+    <string name="cup_drip">Tropfglasur</string>
+    <string name="cup_mint">Minze</string>
+    <string name="cup_celadon">Seladon</string>
+    <string name="cup_paper">To go</string>
+    <string name="cup_steel">Edelstahl</string>
+    <string name="cup_every">Für alle Getränke nehmen</string>
 </resources>

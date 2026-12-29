@@ -1,5 +1,33 @@
 package com.luxe.companion.ui.screens
 
+import android.graphics.Bitmap
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import com.luxe.companion.data.Cup
+import com.luxe.companion.data.CupNudge
+import com.luxe.companion.ui.components.CoffeeScene
+import com.luxe.companion.ui.components.CupFilm
+import com.luxe.companion.ui.components.CupFlight
+import com.luxe.companion.ui.components.LocalAwake
+import com.luxe.companion.ui.components.Spot
+import com.luxe.companion.ui.components.sceneDrink
+import com.luxe.companion.ui.theme.LocalLuxe
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -102,7 +130,7 @@ private val SHELF = listOf(
 @Composable
 fun StartScreen(
     vm: LuxeViewModel, onStart: (Drink) -> Unit, onFind: (MenuKind?) -> Unit, onBeans: () -> Unit, onNewDrink: () -> Unit, onSetup: () -> Unit,
-    now: Long = System.currentTimeMillis(),
+    onCup: (Drink) -> Unit = {}, now: Long = System.currentTimeMillis(),
 ) {
     val portrait = LocalPortrait.current
     val tone = Tone.now
@@ -173,10 +201,11 @@ fun StartScreen(
         }
     }
 
+    var nudge by remember { mutableStateOf(false) }
     if (!portrait) {
         val side = LocalSidePad.current + 8.dp
         Box(Modifier.fillMaxSize().background(tone.ground)) {
-            BrewScene(d, Spots.home(false), Modifier.fillMaxSize())
+            BrewScene(d, Spots.home(false), Modifier.fillMaxSize(), home = true, nudge = nudge)
             Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to tone.ground.copy(alpha = .94f), .08f to tone.ground.copy(alpha = .94f), .34f to tone.ground.copy(alpha = .62f), .52f to Color.Transparent)))
             Column(Modifier.width(370.dp + side).padding(start = side, top = 18.dp)) { hello(); Spacer(Modifier.height(12.dp)); drink() }
             Row(
@@ -184,6 +213,7 @@ fun StartScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) { picks() }
             Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp)) { all() }
+            CupSpot(vm, d, Spots.home(false), Modifier.fillMaxSize(), onCup) { nudge = it }
         }
         return
     }
@@ -195,7 +225,7 @@ fun StartScreen(
     val room = (high - LocalMenuPad.current - head - name - 258.dp).coerceIn(150.dp, 252.dp)
     Column(Modifier.fillMaxSize().background(tone.ground).verticalScroll(rememberScrollState())) {
         Box {
-            BrewScene(d, Spots.home(true, (head + room).value, room.value), Modifier.fillMaxWidth().height(high))
+            BrewScene(d, Spots.home(true, (head + room).value, room.value), Modifier.fillMaxWidth().height(high), home = true, nudge = nudge)
             Box(Modifier.fillMaxWidth().height(high).background(Brush.verticalGradient(0f to tone.ground.copy(alpha = .92f), .05f to tone.ground.copy(alpha = .88f), .15f to Color.Transparent, .4f to Color.Transparent, .68f to tone.ground, 1f to tone.ground)))
             Column(Modifier.padding(top = LocalTopPad.current + 14.dp)) {
                 Column(Modifier.padding(horizontal = 16.dp)) { hello(); Spacer(Modifier.height(room)); drink() }
@@ -210,6 +240,78 @@ fun StartScreen(
                     }
                 }
                 Spacer(Modifier.height(16.dp + LocalMenuPad.current))
+            }
+            CupSpot(vm, d, Spots.home(true, (head + room).value, room.value), Modifier.fillMaxWidth().height(high), onCup) { nudge = it }
+        }
+    }
+}
+
+/** The drink has poured itself by then; the words stay long enough to read twice. */
+private const val NUDGE_WAIT = 4200L
+private const val NUDGE_SAY = 7000L
+
+/**
+ * The cup under the spouts is the way to the other cups ([onCup]): a place to tap without a look of its own, over the painted one. Now and
+ * then the cup says so itself ([onNudge], [CupNudge]).
+ */
+@Composable
+private fun CupSpot(vm: LuxeViewModel, d: Drink, spot: (Float, Float) -> Spot, modifier: Modifier, onCup: (Drink) -> Unit, onNudge: (Boolean) -> Unit) {
+    val tone = Tone.now
+    val dark = !LocalLuxe.current.isLight
+    val density = LocalDensity.current.density
+    val scope = rememberCoroutineScope()
+    val awake = LocalAwake.current
+    var say by remember { mutableStateOf(false) }
+    var root by remember { mutableStateOf(Offset.Zero) }
+    var busy by remember { mutableStateOf(false) }
+    val keep = { v: String -> vm.put(CupNudge.KEY, v) }
+    LaunchedEffect(awake) {
+        if (!awake || ClipView.ON_JVM) return@LaunchedEffect
+        val stored = vm.stored(CupNudge.KEY)
+        if (!CupNudge.here.due(stored, keep)) return@LaunchedEffect
+        delay(NUDGE_WAIT)
+        CupNudge.here.said(false, keep)
+        try { say = true; onNudge(true); delay(NUDGE_SAY) } finally { say = false; onNudge(false) }
+    }
+    if (ClipView.ON_JVM && PreviewHooks.nudge) LaunchedEffect(Unit) { say = true; onNudge(true) }
+    BoxWithConstraints(modifier.onGloballyPositioned { root = it.positionInRoot() }) {
+        val w = maxWidth.value
+        val at = spot(w, maxHeight.value)
+        val spec = glassOf(d)
+        val cup = remember(spec) { sceneDrink(spec, brown = false) }
+        val half = at.unit * cup.h * cup.ratio / 2
+        val wide = maxOf(half + 16, at.unit * .7f)
+        val high = at.unit * maxOf(cup.h + .15f, 1.25f)
+        val change = stringResource(R.string.cup_change)
+        Box(
+            Modifier.offset((at.x - wide).dp, (at.y - high).dp).size((wide * 2).dp, (high + 6).dp).semantics { contentDescription = change }.clickable(remember { MutableInteractionSource() }, null) {
+                if (busy) return@clickable
+                busy = true
+                CupNudge.here.said(true, keep)
+                scope.launch {
+                    val here = Spot(at.x + root.x / density, at.y + root.y / density, at.unit)
+                    val film = CupFilm(spec, dark, density, at.unit, scope)
+                    // The machine as it stands, to draw back.
+                    val rigH = here.y - maxOf(at.unit * 1.42f, at.unit * cup.h + at.unit * .3f) + at.unit * .1f
+                    val rig = withContext(Dispatchers.Default) {
+                        Bitmap.createBitmap((w * density).toInt(), (rigH * density).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888).also {
+                            CoffeeScene(w, rigH, density, dark, snow = false, spot = here, drink = cup, rig = true).draw(android.graphics.Canvas(it))
+                        }
+                    }
+                    film.ready()
+                    CupFlight.from = CupFlight.From(here, d.id, film, rig, w, rigH)
+                    onCup(d)
+                    delay(600)
+                    busy = false
+                }
+            },
+        )
+        // A saucer reaches out at both sides, a handle only at the other one.
+        val edge = at.x - half * (if (spec.cup == Cup.PORCELAIN) 1 + 2 * cup.side else 1f) - 16
+        val room = minOf(150f, edge - 16)
+        AnimatedVisibility(say, Modifier.offset((edge - room).dp, 0.dp).width(room.dp).height((at.y - at.unit * .3f).dp), enter = fadeIn(tween(500)) + slideInHorizontally(tween(500, easing = Out)) { 24 }, exit = fadeOut(tween(700))) {
+            Box(contentAlignment = Alignment.BottomEnd) {
+                Txt(stringResource(R.string.cup_nudge), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, size = 16.sp, weight = FontWeight.SemiBold, color = tone.soft, align = TextAlign.End, lineHeight = 20.sp, maxLines = 4)
             }
         }
     }
@@ -234,7 +336,7 @@ private fun PickTile(d: Drink, name: String, on: Boolean, onClick: () -> Unit) {
     Tile(on, Modifier.press(onClick = onClick).semantics { selected = on }.size(if (portrait) 92.dp else 84.dp, if (portrait) 118.dp else 112.dp)) {
         Column(Modifier.fillMaxSize().padding(start = 5.dp, end = 5.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
             val spec = glassOf(d)
-            DrinkGlass(spec, if (portrait) .82f else .66f)
+            DrinkGlass(spec, if (portrait) .82f else .66f, max = if (portrait) 84f else 76f)
             Box(Modifier.padding(top = 6.dp).height(33.dp), contentAlignment = Alignment.Center) {
                 Txt(name, size = 14.sp, lineHeight = 16.sp, weight = FontWeight.SemiBold, color = if (on) tone.ink else tone.soft, align = TextAlign.Center, maxLines = if (' ' in name) 2 else 1, minSize = 11.sp)
             }
@@ -247,7 +349,7 @@ private fun KindTile(c: MenuKind?, drinks: List<String>, count: Int, news: Boole
     val tone = Tone.now
     Tile(false, modifier.press(onClick = onClick).height(138.dp)) {
         Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 46.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-            drinks.forEach { id -> val s = glassOf(MachineFacts.drink(id)!!); DrinkGlass(s) }
+            drinks.forEach { id -> val s = glassOf(MachineFacts.drink(id)!!); DrinkGlass(s, max = 72f) }
         }
         Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
             H(stringResource(c?.nameRes ?: R.string.h2_all), 16.sp, Modifier.weight(1f), color = tone.ink, maxLines = 1, minSize = 12.sp)

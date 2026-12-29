@@ -80,6 +80,7 @@ import com.luxe.companion.ui.components.luxeBackground
 import com.luxe.companion.ui.screens.BeansScreen
 import com.luxe.companion.ui.screens.GuestScreen
 import com.luxe.companion.ui.screens.GuideScreen
+import com.luxe.companion.ui.screens.CupScreen
 import com.luxe.companion.ui.screens.StartScreen
 import com.luxe.companion.ui.screens.InventoryScreen
 import com.luxe.companion.ui.screens.UnlockScreen
@@ -125,6 +126,9 @@ private const val UPRIGHT_WIDTH_DP = 393f
 /** The menu's own pages; the rest show one round button to leave them. */
 /** How far a screen travels when another takes its place, px. */
 private const val STEP = 140
+
+/** Between the first screen and the cups. */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.cups() = initialState.destination.route == "cup/{id}" || targetState.destination.route == "cup/{id}"
 
 /** Between two places of the menu nothing slides. */
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.sideways() = initialState.destination.route !in MENU_ROUTES || targetState.destination.route !in MENU_ROUTES
@@ -331,7 +335,7 @@ class MainActivity : ComponentActivity() {
                 val shrink = remember { MenuShrink() }
                 LaunchedEffect(route) { shrink.small = false }
                 // Pictures run from edge to edge; the other pages keep their margins.
-                val bleed = route == "guide/{id}" || route == "support" || (route == "main" && !guestOn)
+                val bleed = route == "guide/{id}" || route == "support" || route == "cup/{id}" || (route == "main" && !guestOn)
                 val leaving = remember { Leaving() }
                 // The menu belongs to its four places. Everything else has the room to itself and one way back (owner, 2026-12-26).
                 // A guest has no menu at all: only the host's drinks.
@@ -354,17 +358,23 @@ class MainActivity : ComponentActivity() {
                         startDestination = "main",
                         modifier = Modifier.fillMaxSize().nestedScroll(shrink),
                         // One opened comes in from the right, going back leaves that way, a place of the menu only fades.
-                        enterTransition = { if (sideways()) slideInHorizontally(tween(280, easing = Out)) { STEP } + fadeIn(tween(200)) else fadeIn(tween(200)) },
-                        exitTransition = { if (sideways()) slideOutHorizontally(tween(240, easing = Out)) { -STEP / 2 } + fadeOut(tween(140)) else fadeOut(tween(110)) },
-                        popEnterTransition = { if (sideways()) slideInHorizontally(tween(260, easing = Out)) { -STEP / 2 } + fadeIn(tween(200)) else fadeIn(tween(200)) },
-                        popExitTransition = { if (sideways()) slideOutHorizontally(tween(200, easing = Out)) { STEP } + fadeOut(tween(160)) else fadeOut(tween(110)) },
+                        enterTransition = { if (cups()) fadeIn(tween(140)) else if (sideways()) slideInHorizontally(tween(280, easing = Out)) { STEP } + fadeIn(tween(200)) else fadeIn(tween(200)) },
+                        // To the cups and back the same cup stands in both: the picture below stays until the new one lies over it.
+                        exitTransition = { if (cups()) fadeOut(tween(1, 160)) else if (sideways()) slideOutHorizontally(tween(240, easing = Out)) { -STEP / 2 } + fadeOut(tween(140)) else fadeOut(tween(110)) },
+                        popEnterTransition = { if (cups()) androidx.compose.animation.EnterTransition.None else if (sideways()) slideInHorizontally(tween(260, easing = Out)) { -STEP / 2 } + fadeIn(tween(200)) else fadeIn(tween(200)) },
+                        popExitTransition = { if (cups()) fadeOut(tween(200)) else if (sideways()) slideOutHorizontally(tween(200, easing = Out)) { STEP } + fadeOut(tween(160)) else fadeOut(tween(110)) },
                     ) {
                         composable("main") {
                             if (guestOn) GuestScreen(vm, onDrink = ::openDrink)
                             else StartScreen(
                                 vm, onStart = ::openDrink, onFind = { k -> nav.navigate("drinks/${k?.name ?: "ALL"}") }, onBeans = ::beansRoute,
                                 onNewDrink = { nav.navigate("mydrink/new") }, onSetup = { nav.navigate("setup") },
+                                onCup = { nav.navigate("cup/${it.id}") { launchSingleTop = true } },
                             )
+                        }
+                        composable("cup/{id}") { e ->
+                            val d = MachineFacts.drink(e.arguments?.getString("id"))
+                            if (d == null) LaunchedEffect(Unit) { home() } else CupScreen(vm, d, onDone = { nav.popBackStack() })
                         }
                         composable("drinks/{kind}") { e ->
                             DrinksScreen(

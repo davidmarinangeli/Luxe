@@ -148,6 +148,8 @@ abstract class AllScreensShots {
             val other = dao.insertBean(BeanEntity(name = "Lavazza Tierra", roastEpochDay = LocalDate.now().minusDays(60).toEpochDay(), active = false))
             val bean = dao.insertBean(BeanEntity(name = "Mokador 100% Arabica", roastEpochDay = LocalDate.now().minusDays(24).toEpochDay(), active = true))
             // What the bags say (BeanMeta): one with a roaster + roast level + notes, one with only a roast level.
+            // -Pcup=drip: every drink in that cup.
+            System.getProperty("luxe.cup")?.let { dao.put(SettingEntity(com.luxe.companion.data.CupChoice.ALL, it)) }
             dao.put(SettingEntity(com.luxe.companion.data.BeanMeta.key(bean), com.luxe.companion.data.BeanMeta(roaster = "Mokador", roastLevel = com.luxe.companion.data.RoastLevel.MEDIUM, origin = "Blend", notes = "Cocoa, hazelnut").toJson()))
             dao.put(SettingEntity(com.luxe.companion.data.BeanMeta.key(other), com.luxe.companion.data.BeanMeta(roaster = "Lavazza", roastLevel = com.luxe.companion.data.RoastLevel.DARK).toJson()))
             val tastes = listOf("sour", "sour", "balanced", "bitter", "balanced", "balanced", null)
@@ -231,7 +233,7 @@ abstract class AllScreensShots {
             LuxeTheme(System.getProperty("luxe.light") == "1") {
                     if (screen == "shelf") LuxeTheme(false) { ShelfScreen(vm) }
                     else AppFrame(
-                        satin, bleed = guide || base == "start" || base.startsWith("support") || base.startsWith("onb"),
+                        satin, bleed = guide || base == "start" || base == "start_nudge" || base.startsWith("cup") || base.startsWith("support") || base.startsWith("onb"),
                         cutout = if (!portrait && base.startsWith("support")) PaddingValues() else cut,
                         onBack = leaving.back,
                         menu = if (bare || guide || leaving.back != null || place == Place.DRINKS && !base.startsWith("start") && base != "link_home") null else ({ split -> MenuPill(place, labels, setOf(Place.CARE), small = base == "start_scrolled", split) {} }),
@@ -244,7 +246,8 @@ abstract class AllScreensShots {
                                     GuideScreen(vm, d, {}, startStep = base.substringAfterLast('_').toInt())
                                 } else when (base) {
                                     "support", "support_qr", "support_july" -> com.luxe.companion.ui.screens.SupportScreen({}, startQr = screen == "support_qr", snow = screen != "support_july")
-                                    "start", "start_scrolled" -> StartScreen(vm, {}, {}, {}, {}, {})
+                                    "start", "start_scrolled", "start_nudge" -> StartScreen(vm, {}, {}, {}, {}, {})
+                                    "cup", "cup_drip", "cup_porcelain" -> com.luxe.companion.ui.screens.CupScreen(vm, single, {}, start = com.luxe.companion.data.Cup.of(base.substringAfter("cup_", "glass")))
                                     "timer", "timer_done" -> GuideScreen(vm, single, {}, startStep = 5)
                                     "link_none", "link_phones" -> com.luxe.companion.ui.screens.SettingsScreen(vm, {}, startTab = 4)
                                     "settings_0", "settings_1", "settings_2", "settings_3", "settings_5" -> com.luxe.companion.ui.screens.SettingsScreen(vm, {}, startTab = base.last().digitToInt())
@@ -355,7 +358,7 @@ abstract class AllScreensShots {
             File(out, "${device}_$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
         val screens = listOf(
-            "start", "start_scrolled", "find_cold", "find_espresso", "find_sweet", "find_mine", "find_search", "menu", "menu_all", "menu_end", "unlock", "inventory",
+            "start", "start_scrolled", "start_nudge", "cup", "cup_drip", "cup_porcelain", "find_cold", "find_espresso", "find_sweet", "find_mine", "find_search", "menu", "menu_all", "menu_end", "unlock", "inventory",
             "g_espresso_single_0", "g_espresso_single_1", "g_espresso_single_2", "g_espresso_single_3", "g_espresso_single_4", "g_espresso_single_5", "timer", "timer_done", "g_espresso_single_6",
             "g_recipe_cappuccino_1", "g_recipe_cappuccino_7", "g_recipe_cappuccino_9", "g_mine_0", "g_iced_1", "g_filter_classic_1", "g_froth_thin_1", "g_americano_double_4",
             "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name",
@@ -405,6 +408,7 @@ abstract class AllScreensShots {
                     listOf(MY_SHORT, MY_ICED, MY_LATTE).forEach { com.luxe.companion.data.machine.MyDrinks.upsert(it) }
                 }
                 if (only != null && s !in only) continue
+                com.luxe.companion.ui.screens.PreviewHooks.nudge = s == "start_nudge"
                 if (s.startsWith("link_")) rule.runOnUiThread {
                     val L = com.luxe.companion.data.link.Linked
                     L.offer = com.luxe.companion.data.link.Linked.Offer("https://davidmarinangeli.github.io/Luxe/#pair=q7Zt2mXcV9sKfB4nRw8yLd3HjPa6TeUx", "K7M2 4QPX")

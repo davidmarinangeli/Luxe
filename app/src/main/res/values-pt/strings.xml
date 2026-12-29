@@ -1627,4 +1627,29 @@
     <string name="onb_n_machine">Máquina</string>
     <string name="onb_n_mic">Microfone</string>
     <string name="onb_n_ai">IA</string>
+    <!-- The cup a drink is served in -->
+    <string name="cup_title">A tua chávena</string>
+    <string name="cup_change">Mudar chávena</string>
+    <string name="cup_nudge">Toca na chávena para a mudar</string>
+    <string name="cup_tap">Dar uma volta</string>
+    <string name="cup_use">Usar esta chávena</string>
+    <string name="cup_glass">Vidro duplo</string>
+    <string name="cup_cafe">Copo de café</string>
+    <string name="cup_porcelain">Porcelana</string>
+    <string name="cup_stoneware">Grés</string>
+    <string name="cup_terracotta">Terracota</string>
+    <string name="cup_ribbed">Com anéis</string>
+    <string name="cup_speckled">Salpicada</string>
+    <string name="cup_fluted">Canelada</string>
+    <string name="cup_twotone">Bicolor</string>
+    <string name="cup_dipped">Mergulhada</string>
+    <string name="cup_dusk">Crepúsculo</string>
+    <string name="cup_bubble">Bolha</string>
+    <string name="cup_lagoon">Lagoa</string>
+    <string name="cup_drip">Escorrida</string>
+    <string name="cup_mint">Menta</string>
+    <string name="cup_celadon">Celadon</string>
+    <string name="cup_paper">Para levar</string>
+    <string name="cup_steel">Aço</string>
+    <string name="cup_every">Usar em todas as bebidas</string>
 </resources>

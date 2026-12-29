@@ -1,5 +1,7 @@
 // SVG port of Vetrina.kt's DrinkGlass / StagedGlass and glassOf / recipeGlass: same vessels, sizes and layers.
 import { drinkById, type Drink } from './machine';
+import type { Cup } from './cups';
+import { cupOf } from './cupchoice';
 import { hasMilk, layers as myLayers, type MyDrink } from './mine';
 
 const L = {
@@ -11,7 +13,10 @@ const L = {
 type Vessel = 'cup' | 'mug' | 'tall' | 'tumbler';
 export interface Layer { f: number; color: string; ice?: boolean; label?: string }
 export type Topping = 'cream' | 'drizzle' | 'cocoa' | 'cinnamon' | 'shavings' | 'nuts';
-export interface GlassSpec { vessel: Vessel; w: number; h: number; layers: Layer[]; hot: boolean; toppings?: Topping[] }
+export interface GlassSpec { vessel: Vessel; w: number; h: number; layers: Layer[]; hot: boolean; toppings?: Topping[];
+  /** How much coffee the basket makes, in doubles: the size of an espresso's, americano's or cold-pressed's cup. */
+  size?: number;
+  cup?: Cup }
 const g = (vessel: Vessel, w: number, h: number, layers: Layer[], hot = true): GlassSpec => ({ vessel, w, h, layers, hot });
 const l = (f: number, color: string, ice = false, label?: string): Layer => ({ f, color, ice, label });
 const top = (spec: GlassSpec, ...toppings: Topping[]): GlassSpec => ({ ...spec, toppings });
@@ -89,7 +94,16 @@ export function myGlass(m: MyDrink): GlassSpec {
   return { ...out, toppings };
 }
 
+/** Single, double, quad: a cup a quarter smaller or bigger, so the two are told apart before the name is read. */
+const SIZE: Record<string, number> = { single: .77, double: 1, luxe: 1.22 };
+
+/** What a drink looks like: its layers, in the cup its owner picked for it. */
 export function glassOf(d: Drink): GlassSpec {
+  const cup = cupOf(d.id), size = /^(espresso|americano|cold_pressed)$/.test(d.kind) && !d.mine ? SIZE[d.basket ?? ''] : undefined;
+  return { ...plainGlass(d), cup, size };
+}
+
+function plainGlass(d: Drink): GlassSpec {
   if (d.mine) return myGlass(d.mine);
   const dose = d.doseG ?? 0;
   switch (d.kind) {

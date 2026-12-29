@@ -27,6 +27,8 @@ android {
 
     // The metal grain (art/blast.png) is the web app's: one copy for both.
     sourceSets["main"].assets.srcDir("../web/public")
+    // So are the glazes of the pottery cups.
+    sourceSets["main"].assets.srcDir("../web/src/cupskins")
 
     defaultConfig {
         applicationId = "com.luxe.companion"
@@ -99,11 +101,18 @@ android {
                 test.systemProperty("luxe.relay", it.toString())
                 test.systemProperty("luxe.relay.dir", project.property("relayDir").toString())
             }
+            // -Pfilm: the cups' way there and back, picture by picture (CupTravel).
+            if (project.hasProperty("film")) {
+                test.systemProperty("luxe.film", layout.buildDirectory.dir("shots").get().asFile.path)
+                test.outputs.upToDateWhen { false }
+            }
             if (project.hasProperty("shots")) {
                 test.maxParallelForks = 2
                 test.systemProperty("luxe.shots", layout.buildDirectory.dir("shots").get().asFile.path)
                 // -Pscreens=beans,care renders only those screens of AllScreensShots.
                 project.findProperty("screens")?.let { test.systemProperty("luxe.screens", it.toString()) }
+                // -Pcup=drip serves every drink in that cup.
+                project.findProperty("cup")?.let { test.systemProperty("luxe.cup", it.toString()) }
                 project.findProperty("lang")?.let { test.systemProperty("luxe.lang", it.toString()) }
                 if (project.hasProperty("light")) test.systemProperty("luxe.light", "1")
                 test.outputs.upToDateWhen { false }

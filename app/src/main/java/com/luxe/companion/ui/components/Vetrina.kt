@@ -82,7 +82,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import com.luxe.companion.R
+import com.luxe.companion.data.Cup
+import com.luxe.companion.data.CupChoice
 import com.luxe.companion.data.Taste
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.math.ceil
+import kotlin.math.min
 import com.luxe.companion.data.machine.Basket
 import com.luxe.companion.data.machine.Drink
 import com.luxe.companion.data.machine.DrinkKind
@@ -128,10 +135,10 @@ enum class Vessel { CUP, MUG, TALL, TUMBLER }
 enum class Topping { CREAM, DRIZZLE, COCOA, CINNAMON, SHAVINGS, NUTS }
 
 /** One band of liquid, bottom-up. [ice] draws cubes in it; [label] names it on the recipe screen when its colour does not. */
-class Layer(val f: Float, val color: Color, val ice: Boolean = false, val label: Int? = null, val text: String? = null)
+data class Layer(val f: Float, val color: Color, val ice: Boolean = false, val label: Int? = null, val text: String? = null)
 
 /** A glass in dp at scale 1: body width and height, bottom radius, layers bottom-up. */
-class GlassSpec(
+data class GlassSpec(
     val vessel: Vessel,
     val w: Float,
     val h: Float,
@@ -139,14 +146,27 @@ class GlassSpec(
     val hot: Boolean = true,
     /** Drawn on the surface once every layer is in (owner, 2026-12-15: show what goes on top). */
     val toppings: List<Topping> = emptyList(),
+    /** How much coffee the basket makes, in doubles: the size of an espresso's, americano's or cold-pressed's cup. */
+    val size: Float = 1f,
+    /** What it is served in. */
+    val cup: Cup = Cup.GLASS,
 )
 
 /** A drink's name: the one the owner typed for their own drinks, else the string resource. */
 @Composable
 fun drinkName(d: Drink): String = d.label ?: stringResource(d.nameRes)
 
-/** The glass for each drink. Sizes grow with the dose so single, double and quad read at a glance. */
-fun glassOf(d: Drink): GlassSpec = when (d.kind) {
+/**
+ * What a drink looks like: its layers, in the cup its owner picked for it. A single's cup is a quarter smaller and a quad's a quarter
+ * bigger than a double's, so they are told apart before the name is read.
+ */
+fun glassOf(d: Drink): GlassSpec = plainGlass(d).copy(
+    cup = CupChoice.of(d.id),
+    size = if (d.mine != null || d.kind != DrinkKind.ESPRESSO && d.kind != DrinkKind.AMERICANO && d.kind != DrinkKind.COLD_PRESSED) 1f
+    else when (d.basket) { Basket.SINGLE -> .77f; Basket.LUXE -> 1.22f; else -> 1f },
+)
+
+private fun plainGlass(d: Drink): GlassSpec = when (d.kind) {
     DrinkKind.ESPRESSO -> {
         val fill = when {
             d.id.startsWith("ristretto_") -> -.10f
@@ -292,22 +312,51 @@ private const val GLASS_SIDE = 6f
 private const val GLASS_FOOT = 7f
 
 /**
- * A drink's glass in the lists: the very one that stands under the spouts ([CoffeeScene]), full and still.
- * [lit]: the layer being changed. The web's twin is web/src/glassart.tsx.
+ * A drink's glass in the lists: the very one that stands under the spouts ([CoffeeScene]), full and still. [lit]: the layer being
+ * changed; [max]: the widest it may get in dp, handle and saucer included: a wider cup is drawn smaller. The web's twin is web/src/glassart.tsx.
  */
 @Composable
-fun DrinkGlass(spec: GlassSpec, scale: Float = 1f, modifier: Modifier = Modifier, lit: Int = -1) {
+fun DrinkGlass(spec: GlassSpec, scale: Float = 1f, modifier: Modifier = Modifier, lit: Int = -1, max: Float = 0f) {
     val dark = !LocalLuxe.current.isLight
     val density = LocalDensity.current.density
-    val drink = remember(spec) { sceneDrink(spec, brown = false) }
-    val h = GLASS_UNIT * scale * drink.h
-    val body = h * drink.ratio
-    val w = body + GLASS_SIDE * 2
-    val tall = h + GLASS_FOOT + body * if (Topping.CREAM in spec.toppings) .42f else .08f
-    val scene = remember(drink, w, tall, density, dark, lit) {
-        CoffeeScene(w, tall, density, dark, snow = false, spot = Spot(w / 2, tall - GLASS_FOOT, GLASS_UNIT * scale), drink = drink, bare = true, lit = lit).apply { still() }
+    val box = remember(spec, scale, max) { CupBox(spec, scale, max) }
+    val key = CupKey(spec, box.w, box.tall, density, dark, lit)
+    // Pottery is lit dot by dot: not on the main thread, and kept.
+    if (spec.cup in POTS) {
+        val pic by produceState(CupPictures[key], key) { value = CupPictures[key] ?: if (ClipView.ON_JVM) CupPictures.paint(key, box) else withContext(Dispatchers.Default) { CupPictures.paint(key, box) } }
+        Canvas(modifier.size(box.w.dp, box.tall.dp)) { pic?.let { drawContext.canvas.nativeCanvas.drawBitmap(it, 0f, 0f, null) } }
+        return
     }
-    Canvas(modifier.size(w.dp, tall.dp)) { scene.draw(drawContext.canvas.nativeCanvas) }
+    val scene = remember(key) { box.scene(density, dark, lit) }
+    Canvas(modifier.size(box.w.dp, box.tall.dp)) { scene.draw(drawContext.canvas.nativeCanvas) }
+}
+
+/** The room a cup takes in a list, and the drink in it. */
+internal class CupBox(spec: GlassSpec, want: Float, max: Float) {
+    val drink = sceneDrink(spec, brown = false)
+    val unit = GLASS_UNIT * (GLASS_UNIT * drink.h * drink.ratio * (1 + drink.side * 2)).let { if (max > 0) min(want, max / it) else want }
+    private val body = unit * drink.h * drink.ratio
+    val w = body * (1 + drink.side * 2) + GLASS_SIDE * 2
+    val tall = unit * drink.h + GLASS_FOOT + body * if (Topping.CREAM in spec.toppings) .42f else (cupLook(spec.cup)?.deep ?: .13f) * .62f
+    fun scene(density: Float, dark: Boolean, lit: Int) =
+        CoffeeScene(w, tall, density, dark, snow = false, spot = Spot(w / 2, tall - GLASS_FOOT, unit), drink = drink, bare = true, lit = lit).apply { still() }
+}
+
+/** Width and height of a drink's cup at scale 1, in dp: tiles that show several drinks at one scale make room for the widest and the tallest. */
+internal fun cupSize(spec: GlassSpec): Pair<Float, Float> = sceneDrink(spec, brown = false).let { GLASS_UNIT * it.h * it.ratio * (1 + it.side * 2) to GLASS_UNIT * it.h }
+
+private data class CupKey(val spec: GlassSpec, val w: Float, val tall: Float, val density: Float, val dark: Boolean, val lit: Int)
+
+/** The last cups painted for the lists. */
+private object CupPictures {
+    private val kept = object : android.util.LruCache<CupKey, android.graphics.Bitmap>(12 shl 20) { override fun sizeOf(k: CupKey, v: android.graphics.Bitmap) = v.byteCount }
+    operator fun get(k: CupKey): android.graphics.Bitmap? = kept.get(k)
+    fun paint(k: CupKey, box: CupBox): android.graphics.Bitmap {
+        val b = android.graphics.Bitmap.createBitmap(ceil(k.w * k.density).toInt(), ceil(k.tall * k.density).toInt(), android.graphics.Bitmap.Config.ARGB_8888)
+        box.scene(k.density, k.dark, k.lit).draw(android.graphics.Canvas(b))
+        kept.put(k, b)
+        return b
+    }
 }
 
 /* ---------- Chips and tags ---------- */

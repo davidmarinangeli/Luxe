@@ -1627,4 +1627,29 @@
     <string name="onb_n_machine">Cafetera</string>
     <string name="onb_n_mic">Micrófono</string>
     <string name="onb_n_ai">IA</string>
+    <!-- The cup a drink is served in -->
+    <string name="cup_title">Tu taza</string>
+    <string name="cup_change">Cambiar taza</string>
+    <string name="cup_nudge">Toca la taza para cambiarla</string>
+    <string name="cup_tap">Darle la vuelta</string>
+    <string name="cup_use">Usar esta taza</string>
+    <string name="cup_glass">Vidrio doble</string>
+    <string name="cup_cafe">Vaso de cafetería</string>
+    <string name="cup_porcelain">Porcelana</string>
+    <string name="cup_stoneware">Gres</string>
+    <string name="cup_terracotta">Terracota</string>
+    <string name="cup_ribbed">Con anillos</string>
+    <string name="cup_speckled">Moteada</string>
+    <string name="cup_fluted">Estriada</string>
+    <string name="cup_twotone">Bicolor</string>
+    <string name="cup_dipped">Bañada</string>
+    <string name="cup_dusk">Atardecer</string>
+    <string name="cup_bubble">Burbuja</string>
+    <string name="cup_lagoon">Laguna</string>
+    <string name="cup_drip">Goteo</string>
+    <string name="cup_mint">Menta</string>
+    <string name="cup_celadon">Celadón</string>
+    <string name="cup_paper">Para llevar</string>
+    <string name="cup_steel">Acero</string>
+    <string name="cup_every">Usarla en todas las bebidas</string>
 </resources>

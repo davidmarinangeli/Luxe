@@ -280,7 +280,7 @@ internal fun canUseCamera(ctx: Context): Boolean {
 }
 
 /** Screenshot tests: Robolectric has no camera app. */
-object PreviewHooks { var forceCamera: Boolean? = null; var fakeUrl: String? = null; var incoming: String? = null; var hasKey: Boolean? = null }
+object PreviewHooks { var forceCamera: Boolean? = null; var fakeUrl: String? = null; var incoming: String? = null; var hasKey: Boolean? = null; var nudge = false }
 
 @Composable
 private fun Dots() {

@@ -92,6 +92,7 @@ import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.drinkName
 import com.luxe.companion.ui.components.fitOneLine
 import com.luxe.companion.ui.components.glass
+import com.luxe.companion.ui.components.cupSize
 import com.luxe.companion.ui.components.glassOf
 import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.theme.LocalLuxe
@@ -295,7 +296,8 @@ private fun BigTiles(cells: List<Cell>, settings: Map<String, String>, fresh: Ma
         val names = drinks.map { drinkName(it.drink) }
         val lines = drinks.map { tileLine(it.drink, needsText(it.missing), fresh[it.drink.id], savedStrength(settings, it.drink)).text }
         val nameOne = fitOneLine(names, textW, 20.sp, 16.sp)
-        val nameSize = nameOne ?: 16.sp
+        // On two lines a single long word still has to fit: "Quad-Americano" beside its cup.
+        val nameSize = nameOne ?: fitOneLine(names.flatMap { it.split(' ') }, textW, 16.sp, 14.sp) ?: 14.sp
         val nameLines = if (nameOne != null) 1 else 2
         val lineOne = fitOneLine(lines, textW, 16.sp, 14.sp, heading = false)
         val lineSize = lineOne ?: 14.sp
@@ -306,8 +308,8 @@ private fun BigTiles(cells: List<Cell>, settings: Map<String, String>, fresh: Ma
         val tileH = if (portrait) fair.coerceIn(150.dp + textH, 300.dp) else fair
         // Room left for the glass, the steam above it and the floor glow under it.
         val stage = if (beside) tileH - 28.dp else tileH - 32.dp - textH
-        val tallest = drinks.maxOfOrNull { glassOf(it.drink).h } ?: 1f
-        val widest = drinks.maxOfOrNull { glassOf(it.drink).w } ?: 1f
+        val tallest = drinks.maxOfOrNull { cupSize(glassOf(it.drink)).second } ?: 1f
+        val widest = drinks.maxOfOrNull { cupSize(glassOf(it.drink)).first } ?: 1f
         val scale = minOf((stage.value - 14f) / tallest, ((if (beside) cup else tileW).value - (if (beside) 8f else 44f)) / widest).coerceIn(.5f, 2f)
         Column(if (portrait) Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = pad) else Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap)) {
             cells.chunked(across).forEachIndexed { r, some ->
@@ -379,12 +381,12 @@ private fun Modifier.fadeSides(back: Boolean, more: Boolean, edge: Dp = 48.dp) =
 @Composable
 private fun DrinkCell(drink: Drink, needs: String?, from: String?, strength: Strength, modifier: Modifier, onClick: () -> Unit) {
     val c = LocalLuxe.current
-    val spec = remember(drink) { glassOf(drink) }
+    val spec = glassOf(drink)
     // Came from another phone and not opened here yet: a dot, and whose it is in place of the sizes.
     CellFrame(modifier, onClick, glass = {
         if (from != null) NewsDot(Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 5.dp))
         DrinkGlass(
-            spec, .62f, Modifier.align(Alignment.BottomCenter).alpha(if (needs != null) .42f else 1f),
+            spec, .62f, Modifier.align(Alignment.BottomCenter).alpha(if (needs != null) .42f else 1f), max = 60f,
         )
     }) {
         H(drinkName(drink), 16.sp, color = if (needs != null) c.soft else c.ink, maxLines = 2, minSize = 13.sp)
