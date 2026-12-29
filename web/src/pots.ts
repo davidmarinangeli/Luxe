@@ -79,10 +79,11 @@ const nameOf = (k: Pot, W: number) => `${k}|${W}`;
 function fetchSkin(name: Pot | 'small'): Promise<void> {
   const had = asked.get(name); if (had) return had;
   const W = name === 'small' ? SMALL : LARGE, all: readonly Pot[] = name === 'small' ? POTS : [name];
-  const got = fetch(FILES[`./cupskins/${name}.webp`]).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); }).then(async (b) => {
+  const got = (async () => {
+    const b = new Image(); b.src = FILES[`./cupskins/${name}.webp`]; await b.decode(); // decoded once, off this thread, then cut
     let y = 0; await Promise.all(all.map(async (k) => { const H = skinHeight(k, W), from = y; y += 2 * H; const one = (at: number) => createImageBitmap(b, 0, at, W, H, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); flats.set(nameOf(k, W), await Promise.all([one(from), one(from + H)])); }));
     [...waiting].forEach((f) => f());
-  }).catch(() => { asked.delete(name); }); // no network: plain colours, and asked again next time
+  })().catch(() => { asked.delete(name); }); // no network: plain colours, and asked again next time
   asked.set(name, got); return got;
 }
 /** Tells [f] when a skin has come. */

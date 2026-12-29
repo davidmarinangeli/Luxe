@@ -1,5 +1,5 @@
 // First screen: the machine, with your usual under its spouts. A recent one tapped takes its place; Start makes it.
-import { useRef, useState } from 'preact/hooks';
+import { useMemo, useRef, useState } from 'preact/hooks';
 import { t, num } from '../i18n';
 import { M, drinkById, drinkName, type Drink, type Profile } from '../machine';
 import { DrinkGlass, glassOf } from '../glass';
@@ -13,6 +13,7 @@ import { myDrinks, toDrink } from '../mine';
 import { hasFresh } from '../linked';
 import { InstallChip } from './install';
 import { flight } from '../cupchoice';
+import { CupFact, CupWay, way } from './cupways';
 import { useDark } from '../theme';
 import { BrewScene, homeSpot } from './brewscene';
 
@@ -62,15 +63,17 @@ export function Start({ p, go }: { p: Profile; go: Go }) {
   const openCup = () => { flight.from = place(); flight.id = d.id; go({ name: 'cup', id: d.id }); };
   // The cup itself is a button too, though the words lie over it.
   const onScene = (e: MouseEvent) => { if ((e.target as Element).closest('button, h1, dl')) return; const s = place(); if (Math.abs(e.clientX - s.x) < s.unit * .75 && e.clientY < s.y + 12 && e.clientY > s.y - s.unit * 1.5) openCup(); };
-  const cup = <button class="g2-pill h2-cup" aria-label={t('cup_change')} onClick={openCup}><Icon name="Cup" size={18} /><span>{t('cup_short')}</span></button>;
+  const spot = useMemo(() => homeSpot(dock, long), [dock, long]);
+  const cup = way() !== 'now' ? null : <button class="g2-pill h2-cup" aria-label={t('cup_change')} onClick={openCup}><Icon name="Cup" size={18} /><span>{t('cup_short')}</span></button>;
   return (
     <main class={`home2 ${long ? 'long' : ''}`} ref={main} onClick={onScene}>
       <BrewScene d={d} dark={dark} spot={homeSpot(dock, long)} full={landed === d.id} />
+      <CupWay d={d} box={main} spot={spot} dock={dock} open={openCup} />
       <div class="h2-words">
         {dock ? null : cup}
         <p class="h2-hi"><span>{greeting()}</span>{bean ? <button onClick={() => go({ name: 'beans' })}><Icon name="Bean" size={15} /><span>{bean.name}</span></button> : null}<InstallChip where="top" /></p>
         <h1 class="h h2-name swap" key={d.id}>{drinkName(d)}</h1>
-        <dl class="h2-facts swap" key={`${d.id}f`}>{facts(d, p).map(([k, v]) => <div><dt>{t(k)}</dt><dd>{v}</dd></div>)}</dl>
+        <dl class="h2-facts swap" key={`${d.id}f`}>{facts(d, p).map(([k, v]) => <div><dt>{t(k)}</dt><dd>{v}</dd></div>)}{way() === 'c' ? <CupFact d={d} open={openCup} /> : null}</dl>
         <button class="steel-btn big" onClick={() => go({ name: 'guide', id: d.id })}><Icon name="Play" size={18} />{t('h2_start')}</button>
       </div>
       {dock ? cup : null}
