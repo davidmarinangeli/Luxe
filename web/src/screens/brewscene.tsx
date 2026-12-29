@@ -2,7 +2,7 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { mountCoffeeScene, type Scene, type SceneDrink } from '../coffeescene';
 import { glassOf, type GlassSpec } from '../glass';
-import { vesselOf } from '../glassart';
+import { useSkin, vesselOf } from '../glassart';
 import type { Drink } from '../machine';
 import { cupOf } from '../cupchoice';
 
@@ -14,7 +14,7 @@ export const sceneGeo = (at: Spot, gh: number) => ({ cup: { x: at.x, y: at.y, h:
 
 export function BrewScene({ d, dark, spot, live, hand, full }: { full?: boolean; d: Drink; dark: boolean; hand?: 'glass' | 'jug'; spot: (w: number, h: number) => Spot; live?: { fills: number[]; flow: boolean } }) {
   const box = useRef<HTMLDivElement>(null), back = useRef<HTMLCanvasElement>(null), front = useRef<HTMLCanvasElement>(null);
-  const now = useRef(live); now.current = live;
+  const now = useRef(live); now.current = live; const skin = useSkin(cupOf(d.id), 100);
   useLayoutEffect(() => {
     const el = box.current!, calm = matchMedia('(prefers-reduced-motion: reduce)');
     let scene: Scene | null = null, w = 0, h = 0;
@@ -30,7 +30,7 @@ export function BrewScene({ d, dark, spot, live, hand, full }: { full?: boolean;
     const seen = new ResizeObserver(() => { if (el.clientWidth !== w || el.clientHeight !== h) build(); });
     seen.observe(el);
     return () => { seen.disconnect(); scene?.stop(); };
-  }, [d.id, dark, hand, cupOf(d.id)]);
+  }, [d.id, dark, hand, cupOf(d.id), skin]);
   return <div class="brewscene" ref={box} aria-hidden="true"><canvas ref={back} /><canvas ref={front} /></div>;
 }
 

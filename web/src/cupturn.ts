@@ -2,6 +2,7 @@
 import { mountCoffeeScene } from './coffeescene';
 import { cupLook, outline, type Cup } from './cups';
 import { vesselOf } from './glassart';
+import { skinned } from './pots';
 import type { GlassSpec } from './glass';
 
 type Ctx = CanvasRenderingContext2D;
@@ -20,7 +21,7 @@ export function cupPen() {
   let kept = '';
   return function paint(c: Ctx, spec: GlassSpec, cup: Cup, dark: boolean, { x, y, unit, spin = 0, bob = 0, ring = 0 }: Pose) {
     const v = vesselOf({ ...spec, cup }), foot = unit * .24, w = Math.ceil(unit * (v.h * v.ratio * (1 + 2 * v.side) + .5)), h = Math.ceil(unit * (v.h + .55) + foot), x0 = x - w / 2, y0 = y - h + foot;
-    const key = JSON.stringify([cup, w, h, dark, spec, spin, bob]);
+    const key = JSON.stringify([cup, w, h, dark, spec, spin, bob, spin ? 0 : skinned(cup, unit * v.h * v.ratio / 2 * (devicePixelRatio || 1))]);
     if (key !== kept) {
       kept = key; mountCoffeeScene({ back: a, front: none, w, h, dark, snow: false, bare: { solid: 1, spin, bob }, geo: { cup: { x: w / 2, y: h - foot, h: unit * v.h }, unit, spoutY: 0, ground: 0 },
         drink: { ratio: v.ratio, round: v.round, hot: false, brown: false, layers: spec.layers, tops: spec.toppings, cup } }).still();
@@ -35,6 +36,6 @@ export function cupPen() {
       ([[.055, .25], [.022, .7], [.008, 1]] as const).forEach(([lw, al]) => [0, Math.PI].forEach((far) => { c.strokeStyle = `rgba(${Math.round(lerp(r, 255, al))},${Math.round(lerp(g, 252, al))},${Math.round(lerp(b, 244, al))},${al * on * (far ? .3 : 1)})`; c.lineWidth = Math.max(1, unit * lw); c.beginPath(); c.ellipse(x, line, hw, ry, 0, far, far + Math.PI); c.stroke(); }));
       c.restore();
     }
-    return { layer: a, x: x0, y: y0, w, h, foot };
+    return { key, layer: a, x: x0, y: y0, w, h, foot };
   };
 }

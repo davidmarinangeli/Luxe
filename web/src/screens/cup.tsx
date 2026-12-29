@@ -6,7 +6,7 @@ import type { Drink } from '../machine';
 import { DrinkGlass, glassOf } from '../glass';
 import { vesselOf } from '../glassart';
 import { CUPS, type Cup } from '../cups';
-import { warm } from '../pots';
+import { warm, warmShelf } from '../pots';
 import { GLOW, cupPen, lerp, ss, type Pose } from '../cupturn';
 import { cupOf, flight, setCup, setCupForAll } from '../cupchoice';
 import { mountCoffeeScene } from '../coffeescene';
@@ -16,6 +16,8 @@ import { useDock } from '../ui';
 import { sceneGeo } from './brewscene';
 
 const FLY = 820, TAKE = 1500, LAND = .5, BACK = 520, TURN = 1300, ROUND = Math.PI * 2;
+/** A frame longer than this, on average, is a phone that needs less to do; it is remembered until the app is opened again. */
+const LONG = 26; let slow = false;
 interface Spot { x: number; y: number; unit: number }
 
 export function CupPicker({ d }: { d: Drink }) {
@@ -26,23 +28,26 @@ export function CupPicker({ d }: { d: Drink }) {
   const [moving, setMoving] = useState(!!flight.from);
   const room = useRef<HTMLCanvasElement>(null), air = useRef<HTMLCanvasElement>(null), hit = useRef<HTMLButtonElement>(null), shelves = useRef<HTMLDivElement>(null);
   /** What the loop reads. */
-  const st = useRef({ cup: was, from: null as Spot | null, at: -1e9, turned: -1e9, now: null as Spot | null, back: [] as { cup: Cup; from: Spot; to: Spot; at: number; pen: ReturnType<typeof cupPen> }[], home: 0, done: () => {} }).current;
+  const st = useRef({ cup: was, from: null as Spot | null, at: -1e9, turned: -1e9, now: null as Spot | null, back: [] as { cup: Cup; from: Spot; to: Spot; at: number; pen: ReturnType<typeof cupPen> }[], want: null as Cup | null, home: 0, done: () => {} }).current;
   const spec = glassOf(d), cell = Math.min(96, (dock ? Math.min(560, Math.max(372, innerWidth * .4)) : innerWidth - 24) / 6), max = cell * .98, size = cell / 60 / Math.max(1, vesselOf({ ...spec, cup: 'glass' }).h);
 
   /** Half a rim's width on the counter, in dots. */
   const dots = useRef(200);
   // The shelves fill one cup after another, each as soon as it is painted.
   const [filled, fill] = useState(0);
-  useEffect(() => { if (moving || filled >= CUPS.length) return; const id = requestAnimationFrame(() => fill(filled + 1)); return () => cancelAnimationFrame(id); }, [moving, filled]);
+  const [sheet, setSheet] = useState(false);
+  useEffect(() => { let on = true; warmShelf().then(() => on && setSheet(true)); return () => { on = false; st.want = null; }; }, []);
+  useEffect(() => { if (!sheet || moving || filled >= CUPS.length) return; const id = requestAnimationFrame(() => fill(filled + 1)); return () => cancelAnimationFrame(id); }, [sheet, moving, filled]);
 
   /** Where a cup stands on its shelf, as the loop sees it. */
   const place = (c: Cup): Spot => {
     const b = shelves.current!.querySelector<HTMLElement>(`[data-cup=${c}] .cup-art`)!.getBoundingClientRect(), o = air.current!.getBoundingClientRect(), v = vesselOf({ ...spec, cup: c });
     return { x: b.left + b.width / 2 - o.left, y: b.bottom - 7 - o.top, unit: 46 * Math.min(size, max / (46 * v.h * v.ratio * (1 + 2 * v.side))) };
   };
-  const take = (c: Cup) => {
-    if (st.home) return; if (c === cup) { spin(); return; }
-    warm(c, dots.current); // its large skin first, or the flight would start with a jump
+  const take = async (c: Cup) => {
+    if (st.home) return; if (c === st.cup) { st.want = null; spin(); return; }
+    st.want = c; await warm(c, dots.current); // its large skin first; on a slow line it flies with the small one
+    if (st.want !== c || st.home) return; st.want = null;
     const now = performance.now(); if (st.now) st.back.push({ cup: st.cup, from: st.now, to: place(st.cup), at: now, pen: cupPen() });
     // changed your mind while it flew back: it starts from its place
     st.back = st.back.filter((b) => b.cup !== c); st.from = place(c); st.cup = c; st.at = now; st.turned = -1e9;
@@ -52,24 +57,26 @@ export function CupPicker({ d }: { d: Drink }) {
   const leave = (save: () => void) => { if (st.home) return; save(); st.done = () => { flight.back = !!flight.from; history.back(); }; if (flight.from) { setMoving(true); st.home = performance.now(); } else st.done(); };
 
   useLayoutEffect(() => {
-    const c = room.current!, a = air.current!, box = c.getBoundingClientRect(), w = c.clientWidth, h = c.clientHeight, r = Math.min(2, devicePixelRatio || 1), fine = Math.min(w * h > 1.6e6 ? 1.5 : 3, devicePixelRatio || 1), x = c.getContext('2d')!, y = a.getContext('2d')!, pen = cupPen();
-    c.width = Math.round(w * r); c.height = Math.round(h * r); x.setTransform(r, 0, 0, r, 0, 0); a.width = Math.round(w * fine); a.height = Math.round(h * fine); y.setTransform(fine, 0, 0, fine, 0, 0);
+    const c = room.current!, a = air.current!, box = c.getBoundingClientRect(), w = c.clientWidth, h = c.clientHeight, x = c.getContext('2d')!, y = a.getContext('2d')!, pen = cupPen();
+    // The room is all soft light, so a slow phone paints it with fewer dots, and the cup with a few less.
+    const dpr = devicePixelRatio || 1, fineOf = () => Math.min(slow ? 1.8 : w * h > 1.6e6 ? 1.5 : 3, dpr), size2 = (k: HTMLCanvasElement, q: CanvasRenderingContext2D, r: number) => { k.width = Math.round(w * r); k.height = Math.round(h * r); q.setTransform(r, 0, 0, r, 0, 0); };
+    let light = slow; const fit = () => { light = slow; size2(c, x, Math.min(slow ? 1 : 2, dpr)); size2(a, y, fineOf()); }; fit();
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // One size for all: the tallest and the widest fit.
     const all = CUPS.map((k) => vesselOf({ ...spec, cup: k })), high = Math.max(...all.map((v) => v.h)), wide = Math.max(...all.map((v) => v.h * v.ratio * (1 + 2 * v.side)));
     const words = c.parentElement!.querySelector<HTMLElement>('.cup-words')!, right = words.offsetLeft + words.offsetWidth + 14, top = words.offsetTop, up = Math.min(h * .36 / high, (top - 84) / (high + .14), w * .8 / wide);
     const here = dock ? { x: (right + w) / 2, y: h * .8, unit: Math.min(h * .62 / high, (w - right - 30) / wide) } : { x: w * .5, y: top - 14 - up * .14, unit: up };
     const b = hit.current!.style; b.left = `${here.x - here.unit * wide / 2}px`; b.top = `${here.y - here.unit * high}px`; b.width = `${here.unit * wide}px`; b.height = `${here.unit * high + 16}px`;
-    dots.current = here.unit * .6 * fine;
+    dots.current = here.unit * .6 * fineOf();
     const from = flight.from && { x: flight.from.x - box.left, y: flight.from.y - box.top, unit: flight.from.unit };
     // The machine as it stood on the screen before, ready to draw back.
     let rig: HTMLCanvasElement | null = null, rigH = 0;
     if (from) { rig = document.createElement('canvas'); const v = vesselOf(spec), geo = sceneGeo(from, from.unit * v.h); rigH = geo.spoutY + from.unit * .1; mountCoffeeScene({ back: rig, front: document.createElement('canvas'), w, h, dark, snow: false, rig: true, geo }).still(); }
     const puff = document.createElement('canvas'); puff.width = puff.height = 64; { const p = puff.getContext('2d')!, g = p.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, dark ? 'rgba(222,228,234,1)' : 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); p.fillStyle = g; p.fillRect(0, 0, 64, 64); }
     const mirror = document.createElement('canvas'), m = mirror.getContext('2d')!;
-    let raf = 0, t0 = 0, last: ReturnType<typeof pen> | null = null, tone = [...GLOW[st.cup]], down = true;
+    let raf = 0, t0 = 0, last: ReturnType<typeof pen> | null = null, tone = [...GLOW[st.cup]], down = true, painted = '', before = 0, frames = 0, long = 0, odd = false;
     const frame = (now: number) => {
-      raf = requestAnimationFrame(frame); t0 ||= now;
+      raf = requestAnimationFrame(frame); t0 ||= now; const gap = now - before; before = now;
       const inn = calm || !from ? 1 : ss(0, 1, (now - t0) / FLY), gone = st.home ? ss(0, 1, (now - st.home) / FLY) : 0, e = from ? inn * (1 - gone) : 1;
       if (st.home && (gone >= 1 || calm)) { cancelAnimationFrame(raf); st.done(); return; }
       let s: Pose = from ? { x: lerp(from.x, here.x, e), y: lerp(from.y, here.y, e), unit: lerp(from.unit, here.unit, e) } : { ...here };
@@ -85,7 +92,15 @@ export function CupPicker({ d }: { d: Drink }) {
       const q = (now - st.turned) / TURN; if (q < 1 && !calm) { s.spin = -ROUND * (1 - ss(0, 1, q)); s.y -= Math.sin(Math.PI * q) * here.unit * .05; s.bob = Math.sin(q * 20) * .012 * Math.sin(Math.PI * q); }
       if (Math.abs(s.spin ?? 0) < .002) s.spin = 0; st.now = s;
       GLOW[st.cup].forEach((v, i) => { tone[i] += (v - tone[i]) * .07; });
+      // At rest only the steam moves: every second frame is enough for it, and the room behind stays as it is.
+      const rest = p >= 1 && q >= 1 && inn >= 1 && !gone && !st.back.length;
+      if (!rest && gap < 400) { frames++; long += gap; if (!slow && frames > 20 && long / frames > LONG) slow = true; }
+      if (rest && light !== slow) { fit(); dots.current = here.unit * .6 * fineOf(); painted = ''; }
+      if (rest && painted && (odd = !odd)) return;
       const [cr, cg, cb] = tone.map(Math.round), floor = from ? lerp(from.y, here.y, e) : here.y, u = from ? lerp(from.unit, here.unit, e) : here.unit, cx = from ? lerp(from.x, here.x, e) : here.x, ground = floor - u * .22, lift = p < LAND ? 1 : Math.max(0, floor - s.y) / here.unit;
+      const scene = rest ? [cr, cg, cb, st.cup, last?.key].join() : '';
+      if (!scene || scene !== painted) {
+      painted = scene;
       // the room: a spot on the cup in its own light, and the counter it stands on
       let g = x.createRadialGradient(w * .72, -h * .1, 0, w * .72, -h * .1, Math.max(w, h));
       (dark ? [[0, '#30353a'], [.46, '#171a1d'], [1, '#0c0e10']] : [[0, '#ffffff'], [.48, '#eceef0'], [1, '#d6dbdf']]).forEach(([k, v]) => g.addColorStop(k as number, v as string)); x.fillStyle = g; x.fillRect(0, 0, w, h);
@@ -99,6 +114,7 @@ export function CupPicker({ d }: { d: Drink }) {
       if (rig && e < 1) x.drawImage(rig, 0, -rigH * ss(0, .8, e) * 1.05, w, h);
       // the polished counter gives it back, faintly
       if (last && e > .3 && lift < .06) { const f = last.h - last.foot, tall = Math.ceil(u * .36); mirror.width = last.w; mirror.height = tall; m.save(); m.scale(1, -1); m.drawImage(last.layer, 0, -f, last.w, last.h); m.restore(); m.globalCompositeOperation = 'destination-in'; const k = m.createLinearGradient(0, 0, 0, tall); k.addColorStop(0, '#000'); k.addColorStop(1, 'rgba(0,0,0,0)'); m.fillStyle = k; m.fillRect(0, 0, last.w, tall); x.globalAlpha = (dark ? .3 : .22) * ss(.3, 1, e) * (1 - lift / .06); x.drawImage(mirror, last.x, last.y + f + u * .1); x.globalAlpha = 1; }
+      }
       y.clearRect(0, 0, w, h);
       if (st.back.length) {
         const there = st.back.filter((k) => now - k.at >= (calm ? 0 : BACK)); if (there.length) { st.back = st.back.filter((k) => !there.includes(k)); setOut([st.cup, ...st.back.map((k) => k.cup)]); }
