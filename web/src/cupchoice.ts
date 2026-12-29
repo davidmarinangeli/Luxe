@@ -10,3 +10,17 @@ export const cupOf = (id: string): Cup => known(get(`cup.${id}`)) ?? known(get('
 export const setCup = (id: string, c: Cup) => set(`cup.${id}`, c);
 /** One cup for everything: the picks made drink by drink go. */
 export function setCupForAll(c: Cup) { storeKeys().filter((k) => k.startsWith('cup.')).forEach(del); set('cup', c); }
+
+// Tapping the cup is the only way to the others, so the first screen says it now and then: on the first, third and fifth opening of the app,
+// and never again once the cups were seen.
+const NUDGE = 'nudge.cup';
+let due: boolean | undefined;
+/** Whether this opening is one of those. Counts it, the first time it is asked. */
+export function nudgeDue(): boolean {
+  if (due !== undefined) return due;
+  if (get(NUDGE) === 'done') return (due = false);
+  const n = Number(get(NUDGE) ?? 0) + 1; set(NUDGE, n >= 5 ? 'done' : String(n));
+  return (due = n % 2 === 1);
+}
+/** Said once, or the cups were [seen]: not again before the next opening, or never. */
+export function nudged(seen: boolean) { due = false; if (seen && get(NUDGE) !== 'done') set(NUDGE, 'done'); }

@@ -1636,7 +1636,7 @@
     <!-- The cup a drink is served in -->
     <string name="cup_title">Tvůj šálek</string>
     <string name="cup_change">Změnit šálek</string>
-    <string name="cup_short">Šálek</string>
+    <string name="cup_nudge">Klepni na šálek a změň ho</string>
     <string name="cup_tap">Otočit dokola</string>
     <string name="cup_use">Použít tento šálek</string>
     <string name="cup_glass">Dvoustěnné sklo</string>

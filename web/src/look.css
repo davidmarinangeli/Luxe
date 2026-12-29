@@ -359,7 +359,6 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
 @media (max-width: 345px) { .ed-col .chips { gap: 6px; } .ed-col .chips .chip { padding: 0 13px; font-size: 14px; } .pk-actions { gap: 8px; } .pk-actions .cta-ring .core { padding: 0 12px; } .pk-actions .ghost-btn { padding: 0 12px; gap: 6px; } }
 
 /* the cup a drink is served in */
-.home2 .h2-cup { position: absolute; right: var(--m); bottom: 204px; } .home2.long .h2-cup { bottom: 238px; }
 .sh-who { margin: 0 0 6px; font-size: 16px; color: var(--g-mute); } .sh-who b { color: var(--g-ink); font-weight: 600; margin-right: 4px; } .sh-who em { font-style: normal; color: inherit; }
 .cup-stage { position: absolute; inset: 0; overflow: hidden; color: var(--g-ink); background: var(--g-bg); } .cup-stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cup-hit { position: absolute; border: 0; background: none; border-radius: 40px; }
@@ -377,16 +376,10 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
 @keyframes cup-up { from { opacity: 0; transform: translateY(-12px); } }
 .cup-do { display: flex; flex-direction: column; gap: 6px; } .cup-every { min-height: 44px; border: 0; background: none; color: var(--g-soft); font: 600 16px/1.2 'DM Sans', sans-serif; }
 @container (min-width: 640px) and (orientation: landscape) {
-  .home2 .h2-cup { position: absolute; right: calc(16px + var(--sa-r)); bottom: auto; top: 44cqh; align-self: start; height: max-content; }
   .cup-words { right: auto; left: calc(82px + var(--sa-l)); width: clamp(372px, 40cqw, 560px); top: calc(22px + var(--sa-t)); bottom: calc(18px + var(--sa-b)); justify-content: space-between; text-align: left; }
   .cup-do { flex-direction: row; align-items: center; gap: 18px; } .cup-every { text-align: left; } .cup-shelves { margin: 0 0 14px; } .cup-shelves button { height: clamp(56px, 17cqh, 120px); }
 }
 
-/* Three ways to the cups (one stays): two neighbours in the half dark, a ledge on the wall, a fact among the facts. */
-.cup-mate { position: absolute; z-index: 1; border: 0; padding: 0; background: none; transform: translate(-50%, calc(-100% + 7px)); display: block; line-height: 0; -webkit-tap-highlight-color: transparent; }
-.cup-mate .cup-art { filter: brightness(.5) saturate(.85); } .light .cup-mate .cup-art { filter: brightness(.93) saturate(.7) opacity(.75); } .cup-mate:active .cup-art { filter: none; }
-.cup-ledge { position: absolute; z-index: 1; right: 0; border: 0; padding: 0; background: none; transform: translateY(-100%); display: flex; align-items: flex-end; gap: 4px; overflow: hidden; line-height: 0; box-sizing: border-box; padding: 0 0 6px 6px; }
-.cup-ledge > span { flex: none; margin-bottom: -5px; } .cup-ledge .cup-art { filter: brightness(.78); } .light .cup-ledge .cup-art { filter: none; }
-.cup-ledge::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; border-radius: 3px 0 0 3px; background: linear-gradient(#a9b0b5, #6c7378 55%, #4b5156); box-shadow: 0 8px 14px rgba(0,0,0,.45); } .light .cup-ledge::after { background: linear-gradient(#f4f6f7, #c2c9ce 60%, #a4acb2); box-shadow: 0 7px 12px rgba(30,40,50,.18); }
-.h2-facts .cup-fact { margin: -8px 0 -8px auto; border: 0; background: none; padding: 0; display: flex; align-items: center; gap: 4px; color: var(--g-ink); text-align: left; min-height: 56px; } .cup-fact span { display: flex; flex-direction: column; } .cup-fact b { font: 700 18px/1.25 'Plus Jakarta Sans', sans-serif; } .cup-fact i { font-style: normal; font-size: 14px; color: var(--g-mute); }
-.h2-facts .cup-fact * { white-space: nowrap; } .h2-facts div { white-space: nowrap; } @container (max-width: 385px) { .cup-fact b { display: none; } }
+.cup-spot { position: absolute; z-index: 1; border: 0; padding: 0; background: none; border-radius: 40px; -webkit-tap-highlight-color: transparent; }
+.cup-nudge { position: absolute; z-index: 1; margin: 0; transform: translate(-100%, -100%); width: max-content; font-size: 16px; line-height: 1.25; font-weight: 600; text-align: right; text-wrap: balance; color: var(--g-soft); pointer-events: none; animation: cup-say 7s ease-in-out both; }
+@keyframes cup-say { 0% { opacity: 0; translate: 8px 0; } 7%, 90% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 0; } }

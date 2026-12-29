@@ -1630,7 +1630,7 @@
     <!-- The cup a drink is served in -->
     <string name="cup_title">Your cup</string>
     <string name="cup_change">Change cup</string>
-    <string name="cup_short">Cup</string>
+    <string name="cup_nudge">Tap the cup to change it</string>
     <string name="cup_tap">Turn it round</string>
     <string name="cup_use">Use this cup</string>
     <string name="cup_glass">Double-wall glass</string>

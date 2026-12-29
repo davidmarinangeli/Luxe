@@ -33,7 +33,7 @@ export interface SceneOptions {
   /** Already poured: the cup came back from somewhere, full. */
   full?: boolean;
   /** The cup is somewhere else for a moment. */
-  away?: () => boolean;
+  away?: (poured: boolean) => boolean;
   /** Away from the machine: the glass alone, or a steel jug that pours the layers still rising. */
   hand?: 'glass' | 'jug';
 }
@@ -493,7 +493,7 @@ export function mountCoffeeScene(o: SceneOptions): Scene {
     const come = dk ? Math.min(1, self / .42) : 1, inn = 1 - Math.pow(1 - come, 4);
     // another drink: its glass slides in under the spouts
     if (come < 1) { B.save(); B.globalAlpha = inn; B.translate((1 - inn) * gh * .9, 0); }
-    if (o.away?.()) { group(B); return; }
+    if (o.away?.(!dk || now.every((v) => v > .99) && flowA < .02)) { group(B); steam(B, dt, hot); return; }
     glassGround(B, p); drawGlass(B, p); if (dk) paintTops(B); if (come < 1) glassFront(B), B.restore();
     if (o.hand) { if (o.hand === 'jug') jug(B); } else { if (dk) pourDrink(B); else pour(B, p); group(B); }
     if (come >= 1) glassFront(B); if (snowy) snowLip(B); steam(B, dt, hot);
