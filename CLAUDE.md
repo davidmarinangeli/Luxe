@@ -50,6 +50,13 @@ everything is still open.
   TimerScreen: notes below about those three describe rules and data that still hold, not the layout. The log is Beans → Shots.
 - One sign for listening and weighing (2026-12-27): `SensePill` + `ListenBars` in `Vetrina.kt`, four amber bars like the web's `.ear-bars`; `EarRow` for the
   microphone, `ScaleRow` for the scale (bars while it waits, a tick and the number once saved). Lying down it stands bottom right, upright above the buttons.
+- Cups (2026-12-29, owner: "i love it"): eighteen, one per drink or one for all (`cup.<drinkId>`, `cup`; `data/CupChoice.kt`, web `cupchoice.ts`). A tap on the cup of the
+  first screen is the only way in, no button (owner refused three drawn ones); a hop and one line say so on the 1st, 3rd and 5th opening until the list was seen
+  (`nudge.cup`). Nothing shows itself off or turns by itself. `CupScreen.kt` = `screens/cup.tsx` (shelves, flight), `Cups.kt` = `cups.ts`, `Pots.kt` = `pots.ts` + `potshader.ts`.
+  Glazes are pictures in `web/src/cupskins` (`npm run cupskins`), the APK takes them from there. The web draws the pots with WebGL, Android on the CPU
+  (`CupFilm` paints a turning cup beside the main thread and drops its size when slow), so tests draw what phones draw. Opaque cups turn clear while they fill.
+  Single is smaller and quad bigger than double, in every cup. Checks `CupChoiceTest`, `cupchoice.test.ts`; renders `-Pscreens=start_nudge,cup,cup_drip -Pcup=drip`,
+  the flight frame by frame `-Pfilm --tests '*CupTravel*'`. Speed on the Mi A2 Lite not measured.
 - Pictures of every screen: `./gradlew testDebugUnitTest -Pshots -Pscreens=start,g_<drink>_<step>,care,onb_1 -Plang=de --tests '*DockShots*' --tests
   '*PhoneShots*'` → `app/build/shots/{dock,phone}_<screen>.png` (dark; `-Plight` for light). Look at both, and at German and French: they are the longest.
 

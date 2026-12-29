@@ -1,5 +1,5 @@
 // The cups a drink can be served in, besides the double-walled glass of coffeescene.ts. Same painter, same light: the scene asks for the
-// outline and hands over the two moments of painting, behind the drink and in front of it. The phone's twin will be ui/components/Cups.kt.
+// outline and hands over the two moments of painting, behind the drink and in front of it. The phone's twin is ui/components/Cups.kt.
 import { POTS, paintPot, potLook, type Pot, type Stand } from './pots';
 
 type Ctx = CanvasRenderingContext2D;
@@ -59,18 +59,18 @@ const INSIDE: Record<string, [string, string]> = { porcelain: ['#b9b2a6', '#f4f0
 
 export interface CupFrame {
   kind: Cup; x: number; y: number; h: number; w: number; dark: boolean;
-  /** While one cup turns into another: the outline and rim between the two, and how far the handle and saucer are out. */
-  shape?: { out: (u: number) => number; deep: number; wall: number }; grow?: number;
+  /** How far the handle and saucer are out, 0 to 1. */
+  grow?: number;
   /** Turned round itself, in radians. */
   spin?: number;
 }
 
 export function cupPainter(f: CupFrame) {
-  const { kind, x, y, h, w, dark } = f, look = cupLook(kind)!, pot = potLook(kind), top = y - h, half = w / 2, rx = half, ry = rx * (f.shape?.deep ?? look.deep), thick = f.shape?.wall ?? look.wall, grow = f.grow ?? 1, turn = f.spin ?? 0, side = Math.cos(turn), near = Math.sin(turn);
-  const at = (u: number) => half * (f.shape ? f.shape.out(u) : outline(kind, u)), bend = ry * .62;
+  const { kind, x, y, h, w, dark } = f, look = cupLook(kind)!, pot = potLook(kind), top = y - h, half = w / 2, rx = half, ry = rx * look.deep, thick = look.wall, grow = f.grow ?? 1, turn = f.spin ?? 0, side = Math.cos(turn), near = Math.sin(turn);
+  const at = (u: number) => half * outline(kind, u), bend = ry * .62;
   /** The part of the body from [a] to [b] (0 rim, 1 foot), its edges bent like the rim is. */
   function band(c: Ctx, a: number, b: number) {
-    const n = pot || f.shape ? 60 : 26, ea = lerp(ry, bend, a), eb = lerp(ry, bend, b), ya = top + h * a, yb = b === 1 ? y - eb : top + h * b; c.beginPath();
+    const n = pot ? 60 : 26, ea = lerp(ry, bend, a), eb = lerp(ry, bend, b), ya = top + h * a, yb = b === 1 ? y - eb : top + h * b; c.beginPath();
     c.ellipse(x, ya, at(a), ea, 0, Math.PI, 0, true);
     for (let i = 1; i <= n; i++) { const k = Math.sin(i / n * Math.PI / 2); c.lineTo(x + at(lerp(a, b, k)), lerp(ya, yb, k)); }
     c.ellipse(x, yb, at(b), eb, 0, 0, Math.PI);

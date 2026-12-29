@@ -169,6 +169,8 @@ html.steelpage { --ink: #15191c; --soft: #2f363b; --mute: #4b5359; --acc: #7a420
 @container (min-width: 640px) and (orientation: landscape) {
   .g2-extra { left: auto; right: calc(18px + var(--sa-r)); top: auto; bottom: 16px; width: max-content; max-width: 330px; }   .g2-ear { position: absolute; left: 24px; bottom: 74px; padding: 0; } .sh-links { margin-top: 8px; }
 }
+/* A dock is 393 high: a long name on two lines would push Start under the tiles. */
+@container (max-height: 430px) and (min-width: 640px) and (orientation: landscape) { .h2-name { font-size: 34px; } }
 /* a phone on its side is lower than the dock: smaller words and tiles, so nothing covers Start */
 @container (min-width: 640px) and (orientation: landscape) and (max-height: 370px) {
   .h2-words { padding-top: 10px; } .h2-hi { margin-bottom: 6px; } .h2-name { font-size: 28px; } .h2-facts { margin: 4px 0 8px; } .h2-words .steel-btn.big { min-height: 48px; }
@@ -377,7 +379,7 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
 .cup-do { display: flex; flex-direction: column; gap: 6px; } .cup-every { min-height: 44px; border: 0; background: none; color: var(--g-soft); font: 600 16px/1.2 'DM Sans', sans-serif; }
 @container (min-width: 640px) and (orientation: landscape) {
   .cup-words { right: auto; left: calc(82px + var(--sa-l)); width: clamp(372px, 40cqw, 560px); top: calc(22px + var(--sa-t)); bottom: calc(18px + var(--sa-b)); justify-content: space-between; text-align: left; }
-  .cup-do { flex-direction: row; align-items: center; gap: 18px; } .cup-every { text-align: left; white-space: nowrap; } .cup-shelves { margin: 0 0 14px; } .cup-shelves button { height: clamp(56px, 17cqh, 120px); }
+  .cup-do { flex-direction: row; align-items: center; gap: 18px; } .cup-do > * { flex: none; white-space: nowrap; } .cup-every { text-align: left; } .cup-shelves { margin: 0 0 14px; } .cup-shelves button { height: clamp(56px, 17cqh, 120px); }
 }
 
 .cup-spot { position: absolute; z-index: 1; border: 0; padding: 0; background: none; border-radius: 40px; -webkit-tap-highlight-color: transparent; }

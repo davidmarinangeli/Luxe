@@ -45,8 +45,6 @@ export interface SceneDrink {
   tops?: Topping[];
   /** The cup it is served in; the double-walled glass when left out. */
   cup?: Cup;
-  /** Halfway to another cup: the outline is [k] of the way there, the material is still [cup]'s. */
-  turn?: { to: Cup; k: number };
 }
 type Topping = 'cream' | 'drizzle' | 'cocoa' | 'cinnamon' | 'shavings' | 'nuts';
 export interface Scene { start(): void; stop(): void; pour(): void; still(): void; gust(): void; shake(): void }
@@ -86,18 +84,13 @@ export function mountCoffeeScene(o: SceneOptions): Scene {
   /* ---------- the cup: a low double-walled espresso glass, about as wide as it is tall ---------- */
   let dk = o.drink, g = G.cup, gh = g.h, D = (G.unit ?? gh) * .8, topW = gh * (dk?.ratio ?? 1.16), look = cupLook(dk?.cup), botW = topW * (look ? outline(dk!.cup!, 1) * 1.02 : .552), eo = dk ? lerp(9, 3.6, dk.round) : 3.6, ei = dk ? lerp(9, 2.9, dk.round) : 2.9, rx = topW * .48, ry = rx * .13;
   // Another cup than the glass: its own outline, and a wall that turns clear while it fills, so the level can be read.
-  const from = dk?.cup ?? 'glass', to = dk?.turn?.to ?? from, tk = dk?.turn?.k ?? 0, opaque = !seeThrough(from);
-  const between = (f: (k: Cup) => number) => (tk ? lerp(f(from), f(to), tk) : f(from));
-  const deep = between((k) => (opaque || tk ? cupLook(k)?.deep ?? .13 : .13));
-  const own = look ? cupPainter({ kind: from, x: g.x, y: g.y, h: gh, w: topW, dark, grow: o.bare?.grow, spin: o.bare?.spin,
-    shape: tk ? { out: (u) => between((k) => outOf(k, u)), deep, wall: between((k) => cupLook(k)?.wall ?? .06) } : undefined }) : null;
-  if (tk) ry = rx * deep;
-  let top = g.y - gh, inBot = g.y - gh * lerp(floorOf(dk?.cup), floorOf(dk?.turn?.to ?? dk?.cup), dk?.turn?.k ?? 0), SX = D * .37, tipY = G.spoutY;
+  const from = dk?.cup ?? 'glass', opaque = !seeThrough(from);
+  const deep = opaque ? cupLook(from)?.deep ?? .13 : .13;
+  const own = look ? cupPainter({ kind: from, x: g.x, y: g.y, h: gh, w: topW, dark, grow: o.bare?.grow, spin: o.bare?.spin }) : null;
+  let top = g.y - gh, inBot = g.y - gh * floorOf(dk?.cup), SX = D * .37, tipY = G.spoutY;
   /** Half the width of a cup's wall at [u], and of the room inside it, in halves of the rim. */
-  function outOf(k: Cup, u: number) { return outline(k, u, eo); }
-  function outer(y: number) { const u = clamp((y - top) / gh, 0, 1); return topW * .5 * between((k) => outOf(k, u)); }
-  function halfAt(y: number) { return tk ? lerp(roomOf(from, y), roomOf(to, y), tk) : roomOf(from, y); }
-  function roomOf(k: Cup, y: number) { if (k !== 'glass') return Math.max(1, topW * .5 * (outline(k, clamp((y - top) / (gh - topW * .5 * cupLook(k)!.deep * .62), 0, 1)) - cupLook(k)!.wall * 1.4)); let u = clamp((y - top) / (inBot - top), 0, 1); return topW * .468 * Math.pow(Math.max(0, 1 - Math.pow(u, ei)), 1 / 1.9) * (1 - .06 * ss(0, .3, u)); }
+  function outer(y: number) { const u = clamp((y - top) / gh, 0, 1); return topW * .5 * outline(from, u, eo); }
+  function halfAt(y: number) { const k = from; if (k !== 'glass') return Math.max(1, topW * .5 * (outline(k, clamp((y - top) / (gh - topW * .5 * cupLook(k)!.deep * .62), 0, 1)) - cupLook(k)!.wall * 1.4)); let u = clamp((y - top) / (inBot - top), 0, 1); return topW * .468 * Math.pow(Math.max(0, 1 - Math.pow(u, ei)), 1 / 1.9) * (1 - .06 * ss(0, .3, u)); }
   function shape(c: Ctx, fn: (y: number) => number, y0: number, y1: number, open?: boolean) {
     let n = 40, i, y; c.beginPath();
     for (i = 0; i <= n; i++) { y = y0 + (y1 - y0) * Math.sin(i / n * Math.PI / 2); c.lineTo(g.x - fn(y), y); }
@@ -112,9 +105,8 @@ export function mountCoffeeScene(o: SceneOptions): Scene {
   const total = () => now.reduce((a, v, i) => a + v * dk!.layers[i].f, 0);
   // A full cup is full to just under its rim, or an opaque one would hide its drink; a glass shows how high each drink stands.
   const brim = dk ? dk.layers.reduce((a, l) => a + l.f, 0) : 1;
-  const surfOf = (k: Cup) => (seeThrough(k) ? lerp(inBot, top + gh * .07, Math.min(1, total() * 1.04)) : lerp(inBot, top + topW * .5 * cupLook(k)!.deep * .55, Math.min(1, total() / brim)));
-  const surfY = () => between(surfOf) + gh * (bare?.bob ?? 0);
-  const flat = between((k) => (seeThrough(k) ? .15 : cupLook(k)!.deep * .92));
+  const surfY = () => (!opaque ? lerp(inBot, top + gh * .07, Math.min(1, total() * 1.04)) : lerp(inBot, top + topW * .5 * cupLook(from)!.deep * .55, Math.min(1, total() / brim))) + gh * (bare?.bob ?? 0);
+  const flat = !opaque ? .15 : cupLook(from)!.deep * .92;
   let solid = o.bare?.solid ?? 1;
   if (o.full && dk) { self = 99; now = dk.layers.map(() => 1); }
   function drinkStep(dt: number) {
