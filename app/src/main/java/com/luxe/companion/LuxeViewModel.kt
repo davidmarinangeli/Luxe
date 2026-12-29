@@ -118,15 +118,24 @@ sealed interface GemState {
 /** A pump run at least this long is the main extraction; shorter ones are the pre-infusion pulse. */
 private const val MAIN_MIN_MS = 5_000L
 
+/**
+ * Cold-pressed coffee is pumped in bursts with pauses, for about two and a half minutes: only this much silence after a
+ * burst ends the shot. An espresso's own pause is ~9 s; the cold one is not measured yet, so this errs on the long side.
+ */
+internal const val COLD_QUIET_MS = 30_000L
+
 /** What a pump run that just stopped was. */
-enum class PumpRun { PULSE, WATER, MAIN }
+enum class PumpRun { PULSE, WATER, MAIN, BURST }
 
 /**
  * Names a finished pump run. Short runs are the pre-infusion pulse. On an americano the machine pours the hot
  * water with the same pump (owner, 2026-12-18: the timer stopped as soon as the water was in), so a long run
  * before any pulse is the water, once; the long run after the pulse is the espresso and ends the shot.
+ * A cold-pressed run is never the last one by its length (issue #46: the first, 5.3 s long, ended the shot): it is a
+ * burst, and [COLD_QUIET_MS] of silence ends the shot.
  */
-fun pumpRun(ms: Long, pulses: Int, americano: Boolean, waterDone: Boolean): PumpRun = when {
+fun pumpRun(ms: Long, pulses: Int, americano: Boolean, waterDone: Boolean, coldPressed: Boolean = false): PumpRun = when {
+    coldPressed -> PumpRun.BURST
     ms < MAIN_MIN_MS -> PumpRun.PULSE
     americano && pulses == 0 && !waterDone -> PumpRun.WATER
     else -> PumpRun.MAIN
@@ -991,6 +1000,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         detector = { cb ->
             PumpDetector(mainsHz = currentProfile().mainsHz, onChange = cb).also { pumpDetector = it }
         },
+        tags = { recordingTags() + ("drink" to (setup?.drink?.id ?: "")) },
     ) { on, at -> viewModelScope.launch { onPump(on, at) } }
 
     /** How loud the pump's AC mains hum is over the room, 0..1, for the listening row's meter. */
@@ -1012,7 +1022,8 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun stopProbe(holder: String = "timer") {
         probeHolders -= holder
-        if (probeHolders.isEmpty()) { probe.stop(); pumpOn = false; pumpListening = false }
+        // With nobody listening the silence means nothing.
+        if (probeHolders.isEmpty()) { probe.stop(); pumpOn = false; pumpListening = false; quiet?.cancel() }
     }
     /** The microphone is open for the pump (false: no permission or no recorder). */
     var pumpListening by mutableStateOf(false)
@@ -1030,6 +1041,8 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     private var runStartedAt = 0L
     /** Short pump runs (pre-infusion pulses) heard in this shot. */
     private var pulses = 0
+    /** Cold-pressed only: ends the shot once the pump has been silent for [COLD_QUIET_MS]. */
+    private var quiet: Job? = null
     /** An americano's hot water has been poured; the next pump start is the espresso and restarts the clock. */
     private var waterDone = false
     /** An americano heard from its start whose espresso has not begun yet: the pump is pouring (or about to pour) the water. */
@@ -1040,10 +1053,12 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
      * Pump on/off from the microphone. The machine pumps ~1.3 s, pauses ~9 s, then runs the main
      * extraction; a run of [MAIN_MIN_MS] or more that stops ends the shot. An americano pours its water
      * first: that run is skipped and the espresso after it is timed from its own first pulse ([pumpRun]).
+     * Cold-pressed comes in bursts: the shot ends where the last one did, once no other has followed.
      */
-    private fun onPump(on: Boolean, at: Long) {
+    internal fun onPump(on: Boolean, at: Long) {
         pumpOn = on
         if (on) {
+            quiet?.cancel()
             if (phase == TimerPhase.READY) {
                 startShot(at)
                 heard = true
@@ -1066,7 +1081,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (phase != TimerPhase.RUNNING || runStartedAt == 0L) return
         val americano = setup?.drink?.kind == DrinkKind.AMERICANO
-        when (pumpRun(at - runStartedAt, pulses, americano, waterDone)) {
+        when (pumpRun(at - runStartedAt, pulses, americano, waterDone, setup?.drink?.kind == DrinkKind.COLD_PRESSED)) {
             PumpRun.MAIN -> {
                 if (mainStartS == null) mainStartS = (runStartedAt - startedAt) / 1000.0
                 stopShot(at)
@@ -1078,6 +1093,12 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
             PumpRun.PULSE -> {
                 pulses++
                 runStartedAt = 0L
+            }
+            PumpRun.BURST -> {
+                pulses++
+                runStartedAt = 0L
+                quiet?.cancel()
+                quiet = viewModelScope.launch { delay(COLD_QUIET_MS); stopShot(at) }
             }
         }
     }
@@ -1195,6 +1216,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     fun stopShot(at: Long = SystemClock.elapsedRealtime()) {
         if (phase != TimerPhase.RUNNING) return
         ticker?.cancel()
+        quiet?.cancel()
         elapsedS = (at - startedAt) / 1000.0
         // Stopped by hand during a long pump run: that run was the main extraction.
         if (mainStartS == null && !americanoWater && pumpOn && runStartedAt > 0 && at - runStartedAt >= MAIN_MIN_MS) mainStartS = (runStartedAt - startedAt) / 1000.0
@@ -1230,6 +1252,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resetTimer() {
         ticker?.cancel()
+        quiet?.cancel()
         if (phase == TimerPhase.DONE) scale.newShot()
         yieldWeighed = false
         phase = TimerPhase.READY

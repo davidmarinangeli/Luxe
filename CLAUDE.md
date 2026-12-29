@@ -179,6 +179,9 @@ everything is still open.
   water first, so on an americano a long run before any pulse is the water (`pumpRun` → WATER, once); the next pump
   start restarts the clock ("Americano: prima l'acqua…") and the espresso after it ends the shot. Web mirrors it (`pump.ts`). Not yet tried
   live on the machine.
+  Cold-pressed (2026-12-28, issue #46: the first burst, 5.3 s, ended the shot): pumped in bursts, so no run ends it by its length;
+  `COLD_QUIET_MS` (30 s) of silence does, and the time saved is where the last burst stopped. The real pauses are not measured: the 30 s is
+  a guess on the long side, tune it on a recording (its JSON names the drink). Checks `ColdPressedShotTest`, `npm run check:ear`.
 - Grinder ear (2026-12-09, untuned, backlog item "auto-advance Macina → Pressa"): `audio/GrindDetector.kt`.
   The grinder is loud steady broadband noise, unlike the 50 Hz pump and unlike speech. Every 100 ms: level of the
   sample-to-sample difference (treble; cuts 50 Hz ~34 dB) vs the room's floor (quieter fifth of the last 10 s).
