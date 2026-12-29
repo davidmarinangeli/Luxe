@@ -11,9 +11,14 @@ const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'previe
 process.on('exit', () => server.kill()); // a failed check must not leave the preview running
 await new Promise((r) => server.stdout.on('data', (d) => String(d).includes('4182') && r()));
 const browser = await chromium.launch();
+// Answers like YouTube's player when its sound is turned on, and says which commands it gets.
+const PLAYER = `<body style="background:#000"><script>
+  addEventListener('message', (e) => { const m = JSON.parse(e.data); if (m.event === 'command') console.log('player: ' + m.func); });
+  addEventListener('click', () => parent.postMessage(JSON.stringify({ event: 'infoDelivery', info: { muted: false, volume: 100 } }), '*'));
+</script></body>`;
 const ctx = await browser.newContext({ viewport: { width: 829, height: 393 }, locale: 'en-GB' });
 await ctx.addInitScript(() => { localStorage.setItem('machine.model', 'es601'); localStorage.setItem('machine.region', 'eu'); localStorage.setItem('app.lang', 'en'); });
-await ctx.route('https://www.youtube-nocookie.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<body style="background:#000"></body>' }));
+await ctx.route('https://www.youtube-nocookie.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: PLAYER }));
 await ctx.route('https://assets.sharkninja.com/**', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1600"><rect width="1600" height="1600" fill="#777"/></svg>' }));
 let fail = 0;
 const check = (what, ok, got) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}: ${got}`); if (!ok) fail++; };
@@ -33,6 +38,39 @@ for (const [n, [from, to]] of Object.entries(expect)) {
   await page.locator('.clip-close').click();
   check(`step ${n} clip closes`, (await page.locator('.clip-over').count()) === 0, 'close button');
   await page.close();
+}
+// The clip must not go on by itself (an iPhone owner, 2026-12-29): no sound, nothing left once the page is hidden, and a
+// close button below the status bar of a home screen app.
+{
+  const phone = await browser.newContext({ viewport: { width: 393, height: 852 }, locale: 'en-GB' });
+  await phone.addInitScript(() => { localStorage.setItem('machine.model', 'es601'); localStorage.setItem('machine.region', 'eu'); localStorage.setItem('app.lang', 'en'); });
+  await phone.route('https://www.youtube-nocookie.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: PLAYER }));
+  page = await phone.newPage();
+  await (await phone.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34 } });
+  const sent = [];
+  page.on('console', (m) => m.text().startsWith('player: ') && sent.push(m.text().slice(8)));
+  await page.goto(`http://localhost:4182/Luxe/#${encodeURIComponent(JSON.stringify({ name: 'guide', id: 'espresso_single', step: 1 }))}`);
+  const open = async () => { await page.getByText('Show step clip').click(); await page.frameLocator('.clip-over iframe').locator('body').waitFor(); };
+  await open();
+  const top = (await page.locator('.clip-close').boundingBox()).y;
+  check('iPhone: close button below the status bar', top >= 59, `${top} px`);
+  await page.locator('.clip-box').click();
+  await page.waitForTimeout(200);
+  check('clip: its sound is put back off', sent.includes('mute'), sent.join(' ') || 'no command');
+  for (const how of ['visibilitychange', 'pagehide']) {
+    if (how === 'pagehide') await open();
+    // Read in the same task, before anything is drawn again: iOS may freeze the page there.
+    const left = await page.evaluate((e) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (e === 'pagehide' ? 'visible' : 'hidden') });
+      (e === 'pagehide' ? window : document).dispatchEvent(new Event(e));
+      return document.querySelectorAll('iframe').length;
+    }, how);
+    await page.evaluate(() => { delete document.visibilityState; });
+    check(`clip: ${how} takes the player away`, left === 0, `${left} players`);
+    await page.waitForTimeout(100);
+    check(`clip: ${how} closes it`, (await page.locator('.clip-over').count()) === 0, 'back on the step');
+  }
+  await phone.close();
 }
 // Walk the steps of an ES701 in one page, as a person does: steps 3 and 4 share a photo, which is then already cached and
 // used to stay hidden (David, 2026-12-16).
