@@ -276,6 +276,7 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
 @container (min-width: 640px) and (orientation: landscape) {
   .g2-card { padding-top: 14px; } .g2-beats button { padding-top: 4px; padding-bottom: 4px; min-height: 34px; line-height: 1.28; }
   .guide2.dock:has(.g2-ear .g2-pill) .g2-ear { left: 170px; bottom: 74px; } .guide2.dock:has(.g2-ear .g2-pill) .g2-ear .g2-pill { min-height: 40px; }
+  .guide2.dock.shooting:has(.g2-ear .g2-pill) .g2-ear { left: var(--ml); }
 }
 @container (max-width: 639px) { .editor-head { flex-wrap: wrap; } .editor-head .ed-title { flex: 1 0 100%; font-size: 24px; } .editor-head .ghost-btn { flex: 1; } .edit-actions { flex-wrap: wrap; } }
 .h2-hi button { font-size: 14px; } .editor-head .ghost-btn, .log-row .rate { white-space: nowrap; }
