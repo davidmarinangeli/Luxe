@@ -115,7 +115,8 @@ class WebParityExport {
 
     /**
      * Audio both sides can make sample for sample: an LCG for the room noise (integer maths), hum bursts at
-     * [hz] with harmonics, a voice-ish tone, everything rounded to 16-bit. Same code in web/src/pump.test.ts.
+     * [hz] with harmonics (or, with "noBass", only its overtones from the 4th up, as a phone that cuts the bass hears
+     * the pump), a voice-ish tone, everything rounded to 16-bit. Same code in web/src/pump.test.ts.
      */
     private fun synth(spec: JSONObject): ShortArray {
         val rate = PumpProbe.RATE
@@ -124,6 +125,7 @@ class WebParityExport {
         val noise = spec.getDouble("noise")
         val bursts = spec.getJSONArray("bursts")
         val voice = spec.optDouble("voice", 0.0)
+        val noBass = spec.optBoolean("noBass")
         var seed = spec.getLong("seed")
         return ShortArray(n) { i ->
             seed = (seed * 1103515245L + 12345L) and 0x7fffffffL
@@ -132,7 +134,8 @@ class WebParityExport {
             var v = r * noise + voice * sin(2 * PI * 220 * t) * (0.5 + 0.5 * sin(2 * PI * 3 * t))
             for (b in 0 until bursts.length()) {
                 val o = bursts.getJSONArray(b)
-                if (t >= o.getDouble(0) && t < o.getDouble(1)) v += o.getDouble(2) * (sin(2 * PI * hz * t) + 0.3 * sin(2 * PI * 2 * hz * t))
+                if (t >= o.getDouble(0) && t < o.getDouble(1)) v += o.getDouble(2) *
+                    if (noBass) (4..12).sumOf { sin(2 * PI * it * hz * t) } else sin(2 * PI * hz * t) + 0.3 * sin(2 * PI * 2 * hz * t)
             }
             v.coerceIn(-32768.0, 32767.0).roundToInt().toShort()
         }
@@ -148,6 +151,11 @@ class WebParityExport {
                 .put("bursts", JSONArray(listOf(burst(1.5, 2.8, 4000.0), burst(11.8, 30.0, 4000.0)))),
             JSONObject().put("name", "us_60").put("hz", 60.0).put("seconds", 35.0).put("noise", 80.0).put("seed", 3)
                 .put("bursts", JSONArray(listOf(burst(2.0, 3.3, 2500.0), burst(12.3, 29.0, 2500.0)))),
+            // An iPhone may cut everything under 200 Hz: only the pump's overtones are left.
+            JSONObject().put("name", "no_bass_50").put("hz", 50.0).put("seconds", 30.0).put("noise", 200.0).put("voice", 1500.0).put("noBass", true).put("seed", 13)
+                .put("bursts", JSONArray(listOf(burst(2.0, 3.3, 150.0), burst(12.3, 27.0, 150.0)))),
+            JSONObject().put("name", "no_bass_60").put("hz", 60.0).put("seconds", 25.0).put("noise", 80.0).put("noBass", true).put("seed", 17)
+                .put("bursts", JSONArray(listOf(burst(2.0, 3.3, 100.0), burst(12.3, 22.0, 100.0)))),
             // Talk and noise only: never on.
             JSONObject().put("name", "voice_only").put("hz", 50.0).put("seconds", 20.0).put("noise", 700.0).put("voice", 3000.0).put("seed", 5)
                 .put("bursts", JSONArray()),

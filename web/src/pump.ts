@@ -5,6 +5,9 @@
 // above a quiet kitchen and clear of a podcast. Every 100 ms it looks at the last 200 ms: power at the mains
 // frequency against its neighbours (± 15 Hz) and against the room's own hum floor. Three frames in a row switch it on
 // or off; events carry the sample where the change began. Samples are 16 kHz mono, 16-bit values.
+//
+// An iPhone may cut everything under 200 Hz, and that hum with it. The pump's overtones, 4 to 12 times the mains
+// frequency, stay, so they count too: PumpDetector.kt says how.
 export const RATE = 16_000;
 const SIDE_OFFSET_HZ = 15;
 const HOP = RATE / 10;
@@ -12,6 +15,16 @@ const WIN = HOP * 2;
 const FRAMES = 3;
 const RISE_DB = 18;
 const TONE_DB = 10;
+const SURE_DB = 33;
+const FIRST_TONE = 4;
+const TONES = 9;
+const OVER_RISE_DB = 12;
+const OVER_CLEAR_DB = 8;
+const HOLD_RISE_DB = 9;
+const HOLD_CLEAR_DB = 4;
+const HOLD_TONES = 2;
+const FALL_DB = 12;
+const DECAY_DB = 0.1;
 
 export class PumpDetector {
   private window = new Int16Array(WIN);
@@ -23,6 +36,11 @@ export class PumpDetector {
   private history: number[] = [];
   private floor = 0;
   private streak = 0;
+  private toneStreak = 0;
+  private toneHistory: number[][] = [];
+  private toneFloor: number[] = new Array(TONES).fill(0);
+  private toneLevel = 0;
+  private humPeak = 0;
   on = false;
   /** dB of the hum over the room's floor in the last frame, for a live meter. */
   overFloor = 0;
@@ -47,15 +65,46 @@ export class PumpDetector {
       if (this.history.length > 100) this.history.shift();
       this.floor = [...this.history].sort((a, b) => a - b)[Math.floor(this.history.length / 10)];
     }
-    this.overFloor = p - this.floor;
-    const loud = p > this.floor + RISE_DB && p - side > TONE_DB;
-    this.streak = loud !== this.on ? this.streak + 1 : 0;
-    if (this.streak >= FRAMES) {
-      this.on = loud;
-      this.streak = 0;
-      // The change began about FRAMES hops before now, plus half a window.
-      this.onChange(this.on, Math.max(0, this.total - FRAMES * HOP - WIN / 2));
+    const over = p - this.floor;
+    const hum = over > RISE_DB && p - side > TONE_DB;
+
+    const tones = Array.from({ length: TONES }, (_, i) => db(this.goertzel(this.mainsHz * (i + FIRST_TONE))));
+    if (!this.on) {
+      this.toneHistory.push(tones);
+      if (this.toneHistory.length > 100) this.toneHistory.shift();
+      this.toneFloor = tones.map((_, i) => this.toneHistory.map((h) => h[i]).sort((a, b) => a - b)[Math.floor(this.toneHistory.length / 10)]);
     }
+    let odd = 0, even = 0, held = 0;
+    for (let i = 0; i < TONES; i++) {
+      const f = this.mainsHz * (i + FIRST_TONE), rise = tones[i] - this.toneFloor[i];
+      if (rise <= HOLD_RISE_DB) continue;
+      const clear = tones[i] - db((this.goertzel(f - SIDE_OFFSET_HZ) + this.goertzel(f + SIDE_OFFSET_HZ)) / 2);
+      if (clear > HOLD_CLEAR_DB) held++;
+      if (rise > OVER_RISE_DB && clear > OVER_CLEAR_DB) { if ((i + FIRST_TONE) % 2) odd++; else even++; }
+    }
+    const level = mean(tones);
+    const overtones = odd >= 2 && even >= 2;
+    this.overFloor = overtones || (this.on && held >= HOLD_TONES) ? Math.max(over, level - mean(this.toneFloor)) : over;
+
+    if (!this.on) {
+      this.streak = hum ? this.streak + 1 : 0;
+      this.toneStreak = overtones ? this.toneStreak + 1 : 0;
+      if (this.streak < FRAMES && this.toneStreak < FRAMES) return;
+      this.humPeak = this.streak >= FRAMES ? over : 0;
+      this.toneLevel = level;
+    } else {
+      const holding = held >= HOLD_TONES && level > this.toneLevel - FALL_DB;
+      if (holding) this.toneLevel = Math.max(this.toneLevel - DECAY_DB, level);
+      this.humPeak = Math.max(this.humPeak, over);
+      // A hum this clear says by itself when the pump stops; the overtones ring on for a second.
+      this.streak = hum || (holding && this.humPeak < SURE_DB) ? 0 : this.streak + 1;
+      if (this.streak < FRAMES) return;
+    }
+    this.on = !this.on;
+    this.streak = 0;
+    this.toneStreak = 0;
+    // The change began about FRAMES hops before now, plus half a window.
+    this.onChange(this.on, Math.max(0, this.total - FRAMES * HOP - WIN / 2));
   }
 
   private goertzel(f: number) {
@@ -69,16 +118,23 @@ export class PumpDetector {
   }
 }
 
+const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
 const db = (v: number) => 10 * Math.log10(v + 1);
 
 /** A pump run at least this long is the main extraction, shorter ones are the pre-infusion pulse (MAIN_MIN_MS). */
 export const MAIN_MIN_MS = 5000;
 
 /**
- * Cold-pressed coffee is pumped in bursts with pauses, for about two and a half minutes: only this much silence after a
- * burst ends the shot (COLD_QUIET_MS on the phone). An espresso's own pause is ~9 s; the cold one is not measured yet.
+ * Cold-pressed coffee is pumped in bursts, and the machine takes about 2 min 20 s over it. On a recorded one (issue #46)
+ * the pump ran 5.4 s, paused 14.6 s, ran 4 s and was then silent for at least 39 s, so no short silence can mean the end:
+ * the shot is never ended by silence before COLD_BREW_MS, and after that only by this much of it. As on the phone.
  */
 export const COLD_QUIET_MS = 30_000;
+/** Longer than a cold-pressed brew takes on the machine (~142 s on issue #46, 2.5 min in a review). */
+export const COLD_BREW_MS = 180_000;
+
+/** How long the pump must stay silent after a cold-pressed burst that stopped [sinceStart] ms into the shot. */
+export const coldQuietMs = (sinceStart: number) => Math.max(COLD_QUIET_MS, COLD_BREW_MS - sinceStart);
 
 export type PumpRun = 'pulse' | 'water' | 'main' | 'burst';
 
@@ -86,7 +142,7 @@ export type PumpRun = 'pulse' | 'water' | 'main' | 'burst';
  * Names a finished pump run, as pumpRun() in LuxeViewModel.kt. Short runs are the pre-infusion pulse. An americano
  * pours its hot water with the same pump, so a long run before any pulse is the water, once; the long run after the
  * pulse is the espresso and ends the shot. A cold-pressed run never ends the shot by its length (issue #46: the first,
- * 5.3 s long, did): it is a burst, and COLD_QUIET_MS of silence ends the shot.
+ * 5.3 s long, did): it is a burst, and a long silence ends the shot (coldQuietMs).
  */
 export function pumpRun(ms: number, pulses: number, americano: boolean, waterDone: boolean, coldPressed = false): PumpRun {
   if (coldPressed) return 'burst';
