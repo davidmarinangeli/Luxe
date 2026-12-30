@@ -1455,7 +1455,7 @@
     <string name="set_tab_phones">Telefoner</string>
     <string name="link_scan">Länka en telefon</string>
     <string name="link_scan_body">Skanna med telefonen: dina drycker och ditt förråd hålls lika på båda.</string>
-    <string name="link_code">Eller skriv in den här koden</string>
+    <string name="link_code">Eller skriv in koden</string>
     <string name="link_offline">Anslut dockan till wifi för att länka en telefon.</string>
     <string name="link_phones">Länkade telefoner</string>
     <string name="link_none">Ingen telefon än</string>
