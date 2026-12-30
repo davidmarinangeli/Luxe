@@ -86,6 +86,7 @@ everything is still open.
   0.03→0.30 (backlight 0–255; at ~1 lux: 137 in use, 23 on the shelf).
   Dock (device owner) only since 2026-12-29 (a user could not turn the brightness down): any other phone keeps its own brightness
   in use, and its shelf dims without ever going above it (`DockLightTest`).
+  The shelf shows the phone's battery on every phone (`kiosk/Battery.kt`, issue #63): the app hides the status bar. Android only.
   Test: `am start … --ei shelf_s 15 --ei sleep_s 60` (until restart), `--ez shelf true`.
   Double-tap-to-wake: `/proc/tp_wakeup_gesture` exists (0 by default);
   `tools/dock/dt2w.sh` sets it to 1 at boot (installed 2026-11-12 as `/data/adb/service.d/luxe-dt2w.sh`; physical double tap not tested remotely).

@@ -94,7 +94,9 @@ export function shotPrompt(
             ? '"mais lento que os teus shots equilibrados", "100% arábica", "puck húmido"'
             : l === 'fr'
               ? '"plus lent que tes shots équilibrés", "100% arabica", "galette humide"'
-              : '"slower than your balanced shots", "100% arabica", "wet puck"';
+              : l === 'sv'
+                ? '"långsammare än dina balanserade shots", "100% arabica", "blöt puck"'
+                : '"slower than your balanced shots", "100% arabica", "wet puck"';
   const tempHow = hasTempButton ? 'hold TEMP/STRENGTH 3 s (not in the hidden menu on this model)' : 'hidden menu _h06';
   const preInfusion = isMini ? 'Each shot starts with a pre-infusion phase before the main run.'
     : 'Each shot starts with ~1.3 s of pump, a ~9 s pause (pre-infusion), then the main run.';

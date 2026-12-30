@@ -348,10 +348,10 @@ private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: ()
             { ScaleSetting(vm, s, onScale) },
         )
 
-        val langCodes = listOf("system", "en", "it", "de", "cs", "es", "pt", "fr")
+        val langCodes = listOf("system", "en", "it", "de", "cs", "es", "pt", "fr", "sv")
         val langIdx = langCodes.indexOf(s[AppPrefs.LANG]).coerceAtLeast(0)
         SettingRow(stringResource(R.string.set_lang)) {
-            // Eight choices never fit one line of an upright phone: they wrap.
+            // Nine choices never fit one line of an upright phone: they wrap.
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 (listOf(stringResource(R.string.set_lang_sys)) + langCodes.drop(1).map { it.uppercase() }).forEachIndexed { i, name ->
                     Pill(name, on = i == langIdx, pad = 14.dp) { vm.put(AppPrefs.LANG, langCodes[i]) }

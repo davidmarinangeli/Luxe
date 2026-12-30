@@ -254,7 +254,7 @@ data class MachineProfile(
 object AppPrefs {
     const val THEME = "theme" // "auto" | "light" | "dark"
     const val ONBOARDING_DONE = "app.onboarding"
-    const val LANG = "app.lang" // "system" | "en" | "it" | "de" | "cs" | "es" | "pt" | "fr"
+    const val LANG = "app.lang" // "system" | "en" | "it" | "de" | "cs" | "es" | "pt" | "fr" | "sv"
     const val MODEL = "machine.model" // "es301" | "es351" | "es352" | "es501" | "es601" | "es701"
     const val REGION = "machine.region" // "eu" | "us"
     const val SINGLE_BASKET = "machine.single" // "auto" | "on" | "off"
@@ -284,7 +284,7 @@ object AppPrefs {
         },
     )
 
-    /** Effective language code: "en", "it", "de", "cs", "es", "pt", or "fr". */
+    /** Effective language code: "en", "it", "de", "cs", "es", "pt", "fr", or "sv". */
     fun effectiveLang(s: Map<String, String>, deviceLocale: Locale = Locale.getDefault()): String = when (s[LANG]) {
         "it" -> "it"
         "de" -> "de"
@@ -292,6 +292,7 @@ object AppPrefs {
         "es" -> "es"
         "pt" -> "pt"
         "fr" -> "fr"
+        "sv" -> "sv"
         "en" -> "en"
         else -> when (deviceLocale.language.lowercase()) {
             "it" -> "it"
@@ -300,6 +301,7 @@ object AppPrefs {
             "es" -> "es"
             "pt" -> "pt"
             "fr" -> "fr"
+            "sv" -> "sv"
             else -> "en"
         }
     }
