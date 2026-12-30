@@ -6,6 +6,7 @@ import { RATE } from './pump';
  * Hears the built-in grinder: loud, steady, broadband treble (the burrs), unlike the 50 Hz pump and unlike voices.
  * Every 100 ms: level of the sample-to-sample difference vs the room's floor, plus a tone gate (RMS frequency ≥ 2 kHz),
  * or two level seconds at 1.4 kHz or more (a phone that hears less treble, issue #24; reasons in GrindDetector.kt).
+ * A grinder already running when the listening begins is reported whole, start and end, once it stops.
  */
 export class GrindDetector {
   static readonly MIN_TREBLE_HZ = 2000;
@@ -17,6 +18,8 @@ export class GrindDetector {
   static readonly LONG_FRAMES = 20;
   static readonly LONG_TRIM = 3;
   static readonly LONG_TREBLE_HZ = 1400;
+  static readonly OPEN_WAIT_FRAMES = 40;
+  static readonly OPEN_MAX_FRAMES = 300;
   /** Shorter runs are not a dose being ground (a bump, a cup on the tray). */
   static readonly MIN_GRIND_S = 2;
   private static readonly HOP = RATE / 10;
@@ -35,6 +38,11 @@ export class GrindDetector {
   private floor = NaN;
   on = false;
   private streak = 0;
+  private opening = true;
+  private openFrames = 0;
+  private openStart = 0;
+  private openLevel = NaN;
+  private openGone = 0;
   /** dB over the room's floor in the last frame, for a live meter. */
   overFloor = 0;
 
@@ -88,20 +96,44 @@ export class GrindDetector {
     this.streak = want !== this.on ? this.streak + 1 : 0;
     if (this.streak >= (this.on ? G.OFF_FRAMES : 1)) {
       this.on = want;
+      if (want) this.opening = false;
       this.streak = 0;
       const back = !this.on ? G.OFF_FRAMES : sudden ? G.ON_FRAMES : G.LONG_FRAMES;
       this.onChange(this.on, Math.max(0, this.total - back * G.HOP));
     }
+    if (this.opening) this.followOpening(level);
   }
 
-  /** Two seconds of level noise, a knock or a dip aside, that is not all bass. */
-  private sustained() {
+  /** Two seconds of level noise, a knock or a dip aside, that is not all bass: its lowest level, or null. */
+  private levelRun(): number | null {
     const G = GrindDetector;
-    if (this.longLevels.length < G.LONG_FRAMES) return false;
-    if (this.longTones.reduce((a, b) => a + b, 0) / this.longTones.length < G.LONG_TREBLE_HZ) return false;
+    if (this.longLevels.length < G.LONG_FRAMES) return null;
+    if (this.longTones.reduce((a, b) => a + b, 0) / this.longTones.length < G.LONG_TREBLE_HZ) return null;
     const s = [...this.longLevels].sort((a, b) => a - b);
     const low = s[G.LONG_TRIM];
-    return low - this.floor > G.RISE_DB && s[G.LONG_FRAMES - 1 - G.LONG_TRIM] - low < G.STEADY_DB;
+    return s[G.LONG_FRAMES - 1 - G.LONG_TRIM] - low < G.STEADY_DB ? low : null;
+  }
+
+  private sustained() {
+    const low = this.levelRun();
+    return low != null && low - this.floor > GrindDetector.RISE_DB;
+  }
+
+  /** A noise that was there from the start: a grind if it stops. */
+  private followOpening(level: number) {
+    const G = GrindDetector;
+    this.openFrames++;
+    const run = this.levelRun();
+    if (run != null) {
+      if (Number.isNaN(this.openLevel)) this.openStart = Math.max(0, this.total - G.LONG_FRAMES * G.HOP);
+      this.openLevel = run;
+    }
+    if (this.openFrames > G.OPEN_MAX_FRAMES || (Number.isNaN(this.openLevel) && this.openFrames >= G.OPEN_WAIT_FRAMES)) this.opening = false;
+    this.openGone = this.openLevel - level > G.RISE_DB ? this.openGone + 1 : 0;
+    if (this.openGone < G.OFF_FRAMES) return;
+    this.opening = false;
+    this.onChange(true, this.openStart);
+    this.onChange(false, this.total - G.OFF_FRAMES * G.HOP);
   }
 }
 

@@ -3,6 +3,7 @@ package com.luxe.companion.ui.screens
 import android.content.Intent
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
+import com.luxe.companion.data.Support
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -32,5 +33,7 @@ class ShareRecordingsTest {
         val uri = send.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)!!
         assertEquals("content", uri.scheme)
         assertEquals(uri, send.clipData!!.getItemAt(0).uri)
+        // A mail app starts a new mail to us: a reply by email to the GitHub issue loses the file.
+        assertEquals(listOf(Support.MAIL), send.getStringArrayExtra(Intent.EXTRA_EMAIL)!!.toList())
     }
 }
