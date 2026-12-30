@@ -3,7 +3,7 @@
 // pause, an 18 s main run from 13.3 s), feeds it to the browser as its microphone, opens the timer and lets the ear
 // time the shot on its own. Checks the saved shot (total ≈ 28.3 s, extraction start ≈ 10.3 s) and takes screenshots
 // while listening, in the pre-infusion, in the main run and when done. Beside it, a cold-pressed double (issue #46): bursts
-// of 5.3 s and 8 s with a pause between, ended by 30 s of silence. Takes about a minute (it runs in real time).
+// of 5.3 s and 8 s with a pause between, ended by 30 s of silence; and an iPhone, whose browser forgets that the mic was allowed. Takes about a minute (it runs in real time).
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -38,6 +38,9 @@ return wav;
 };
 const wav = recording('espresso', [['room', 3.0], ['pump', 1.3], ['room', 9.0], ['pump', 18.0], ['room', 6.0]]);
 const coldWav = recording('cold', [['room', 3.0], ['pump', 5.3], ['room', 9.0], ['pump', 8.0], ['room', 40.0]]);
+
+// An iPhone's shot: the pump is heard only from the soak on.
+const phoneWav = recording('phone', [['room', 7.0], ['pump', 9.0], ['room', 40.0]]);
 
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', '4179', '--strictPort'], { stdio: 'pipe' });
 process.on('exit', () => server.kill()); // a failed check must not leave the preview running
@@ -80,6 +83,55 @@ async function cold() {
   await b.close();
 }
 const coldRun = cold();
+
+/**
+ * An iPhone: the browser answers "prompt" however often the mic was allowed, so nothing listens before the first tap.
+ * A shot started by hand can still be given the mic during the soak, and then ends by itself; from then on the brew
+ * step listens without a tap; a call that takes the mic away shows, and listening resumes after it.
+ */
+async function iphone() {
+  const b = await launch(phoneWav);
+  const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'en-GB', colorScheme: 'dark' });
+  await c.addInitScript(() => {
+    Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': 'en' }).forEach(([k, v]) => localStorage.setItem(k, v));
+    navigator.permissions.query = async () => ({ state: 'prompt' });
+    const ask = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = async (o) => (window.mic = await ask(o));
+  });
+  const p = await c.newPage();
+  const guide = url + '#' + encodeURIComponent(JSON.stringify({ name: 'guide', id: 'espresso_double', step: 5 }));
+  const pill = p.getByRole('button', { name: 'Enable microphone' }), row = p.getByText('Listening for the pump');
+  const saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('shots') ?? '[]').at(-1));
+  await p.goto(guide);
+  await p.waitForTimeout(800);
+  check('iphone: first time, the button and no listening', await pill.isVisible() && !(await row.isVisible()), 'button shown');
+  await p.locator('.g2-foot .steel-btn').click();
+  await p.waitForTimeout(600);
+  const offered = await pill.isVisible();
+  check('iphone: started by hand, the mic is still offered', offered, offered);
+  await p.screenshot({ path: `${out}/phone_hand_mic_dark.png` });
+  if (offered) await pill.click();
+  await p.waitForTimeout(19_000);
+  const s = await saved();
+  check('iphone: the pump ends a shot started by hand', s && s.mainStartS != null && Math.abs(s.seconds - s.mainStartS - 9) < 0.6, JSON.stringify(s && [s.seconds, s.mainStartS]));
+  await p.evaluate(() => localStorage.setItem('shots', '[]'));
+  await p.reload();
+  await p.goto('about:blank');
+  await p.goto(guide);
+  await p.waitForTimeout(1500);
+  const again = await row.isVisible();
+  check('iphone: allowed once, listens without a tap', again, again);
+  if (again) {
+    await p.evaluate(() => { window.was = window.mic; window.mic.getAudioTracks()[0].dispatchEvent(new Event('mute')); });
+    await p.waitForTimeout(200);
+    check('iphone: a call takes the mic: no longer "listening"', await pill.isVisible() && !(await row.isVisible()), 'button back');
+    await p.evaluate(() => window.mic.getAudioTracks()[0].dispatchEvent(new Event('unmute')));
+    await p.waitForTimeout(1500);
+    check('iphone: listens again after it, on a fresh mic', await row.isVisible() && await p.evaluate(() => window.mic !== window.was && window.was.getAudioTracks()[0].readyState === 'ended'), 'row back');
+  }
+  await b.close();
+}
+const phoneRun = iphone();
 
 const page = await ctx.newPage();
 const t0 = Date.now();
@@ -127,5 +179,6 @@ check('extraction from ≈ 10.3 s', shot && shot.mainStartS != null && Math.abs(
 await page.screenshot({ path: `${out}/dock_timer_heard_done_dark.png` });
 await browser.close();
 await coldRun;
+await phoneRun;
 server.kill();
 process.exit(fail ? 1 : 0);

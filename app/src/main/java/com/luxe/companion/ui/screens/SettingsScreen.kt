@@ -776,14 +776,17 @@ private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
 /**
  * Hands the recordings zip to the system share sheet. [ctx] is the locale context from createConfigurationContext, not
  * the activity (issue #24: without FLAG_ACTIVITY_NEW_TASK the start threw and the button did nothing), so the chooser
- * starts a new task; the read grant travels on the ClipData to whichever app is picked.
+ * starts a new task; the read grant travels on the ClipData to whichever app is picked. A mail app opens a new mail to
+ * [Support.MAIL] with the zip in it: a zip sent as an email reply to a GitHub issue is dropped by GitHub.
  */
 internal fun shareZip(ctx: android.content.Context, zip: java.io.File) {
     val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", zip)
     val send = android.content.Intent(android.content.Intent.ACTION_SEND)
         .setType("application/zip")
         .putExtra(android.content.Intent.EXTRA_STREAM, uri)
+        .putExtra(android.content.Intent.EXTRA_SUBJECT, "Luxe recordings")
         .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    if (Support.MAIL.isNotBlank()) send.putExtra(android.content.Intent.EXTRA_EMAIL, arrayOf(Support.MAIL))
     send.clipData = android.content.ClipData.newRawUri(zip.name, uri)
     ctx.startActivity(
         android.content.Intent.createChooser(send, null)

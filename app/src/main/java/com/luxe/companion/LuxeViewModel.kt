@@ -76,6 +76,8 @@ import com.luxe.companion.scale.WeighTask
 private const val SAME_END_MS = 3000L
 /** Recordings in one "Share recordings" zip (a grind is ~1 MB of WAV). */
 private const val SHARE_MAX = 20
+/** GitHub and most mailboxes refuse a file over 25 MB: older recordings stay out of the zip past this (their size before zipping). */
+private const val SHARE_MAX_BYTES = 24_000_000L
 /** "Macino…" shows once a heard grind has lasted this long past the detector's on-edge (phantom starts are 0.7–1.6 s). */
 private const val GRIND_SHOW_MS = 1000L
 /** A grinder beep heard sooner than this after the grinder started is the START GRIND press, not the end. */
@@ -828,7 +830,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * The saved debug recordings (newest [SHARE_MAX] of them, with their JSON and motion logs) zipped in the cache,
+     * The saved debug recordings (newest [SHARE_MAX] of them, up to [SHARE_MAX_BYTES], with their JSON and motion logs) zipped in the cache,
      * for "Share recordings" in Settings: a release build's files are private, so this is how they leave the phone.
      */
     fun recordingsZip(): File? {
@@ -838,10 +840,12 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         if (wavs.isEmpty()) return null
         val out = File(app.cacheDir, "share").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
         val zip = File(out, "luxe-recordings-${System.currentTimeMillis()}.zip")
+        val sets = wavs.map { w -> dir.listFiles { f -> f.name.startsWith(w.name.removeSuffix(".wav") + ".") }?.toList().orEmpty() }
         java.util.zip.ZipOutputStream(zip.outputStream().buffered()).use { z ->
-            wavs.forEach { w ->
-                val base = w.name.removeSuffix(".wav")
-                dir.listFiles { f -> f.name.startsWith("$base.") }?.forEach { f ->
+            var left = SHARE_MAX_BYTES
+            // The newest one always goes, whatever its size.
+            sets.takeWhile { set -> left -= set.sumOf { it.length() }; left >= 0 || set === sets[0] }.forEach { set ->
+                set.forEach { f ->
                     z.putNextEntry(java.util.zip.ZipEntry(f.name))
                     f.inputStream().use { it.copyTo(z) }
                     z.closeEntry()

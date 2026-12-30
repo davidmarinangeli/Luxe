@@ -11,6 +11,7 @@ fun GrindDetector.debugJson(): JSONObject = JSONObject()
     .put("minTrebleHz", GrindDetector.MIN_TREBLE_HZ)
     .put("longTrebleHz", GrindDetector.LONG_TREBLE_HZ)
     .put("longStarts", longStarts)
+    .put("openRuns", openRuns)
     .put("floorsAtOn", JSONArray(floorsAtOn.map { Math.round(it * 10) / 10.0 }))
     .put("misses", JSONArray().apply {
         misses.forEach { m ->

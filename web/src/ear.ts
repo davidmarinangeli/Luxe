@@ -6,6 +6,16 @@
 // more than the Mi A2 Lite's does (VERIFY on real phones). Echo cancellation, noise suppression and automatic gain
 // are switched off: each of them would treat a steady hum as noise and remove it.
 import { PumpDetector, RATE } from './pump';
+import { del, get, set } from './store';
+
+/**
+ * "yes" once the visitor has let Luxe listen in this browser. An iPhone forgets the permission after a minute without
+ * listening (and answers "prompt" when asked), so without this note every step waited for another tap on "Enable
+ * microphone", and a shot nobody tapped for was never heard.
+ */
+const MIC_YES = 'audio.mic';
+/** An AudioContext the browser will not start without a tap may leave resume() open for good: wait this long. */
+const RESUME_MS = 1500;
 
 /** Copies the mic's first channel out in blocks of 2048 samples (16 render quanta). */
 const WORKLET = `
@@ -42,6 +52,8 @@ export class Ear {
   private pos = 0;
   /** performance.now() of the first 16 kHz sample fed, so a sample position becomes a time on the page's clock. */
   private t0 = 0;
+  /** Counts the listening sessions, so an answer that comes after stop() is dropped. */
+  private turn = 0;
 
   /**
    * [make] builds the detector for one listening session; [at] turns its sample positions into performance.now()
@@ -58,8 +70,9 @@ export class Ear {
     return typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof AudioWorkletNode !== 'undefined';
   }
 
-  /** The browser already allows the mic for this site: the timer can listen without a tap. */
+  /** Listen without a tap: the browser allows the mic for this site, or did before (then it asks again by itself). */
   static async granted(): Promise<boolean> {
+    if (get(MIC_YES) === 'yes') return true;
     try {
       const p = await navigator.permissions?.query({ name: 'microphone' as PermissionName });
       return p?.state === 'granted';
@@ -74,21 +87,31 @@ export class Ear {
   async start() {
     if (this.state === 'listening' || this.state === 'asking') return;
     if (!Ear.supported()) return this.set('unsupported');
+    if (this.stream) this.stop();
     this.set('asking');
+    const turn = ++this.turn;
+    let stream: MediaStream;
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({
+      stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
       });
     } catch {
+      if (turn !== this.turn) return;
+      del(MIC_YES);
       return this.set('blocked');
     }
+    // The step was left while the browser was still asking: this microphone belongs to nobody.
+    if (turn !== this.turn) { stream.getTracks().forEach((t) => t.stop()); return; }
+    this.stream = stream;
+    if (get(MIC_YES) !== 'yes') set(MIC_YES, 'yes');
     try {
       const ctx = new AudioContext();
       this.ctx = ctx;
       const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
       await ctx.audioWorklet.addModule(url);
       URL.revokeObjectURL(url);
-      const src = ctx.createMediaStreamSource(this.stream);
+      if (turn !== this.turn) return;
+      const src = ctx.createMediaStreamSource(stream);
       const node = new AudioWorkletNode(ctx, 'luxe-tap', { numberOfInputs: 1, numberOfOutputs: 0 });
       this.node = node;
       const step = RATE / ctx.sampleRate;
@@ -112,18 +135,30 @@ export class Ear {
         }
       };
       src.connect(node);
-      if (ctx.state === 'suspended') await ctx.resume().catch(() => {});
-      // Safari and Chrome start an AudioContext suspended until the page has had a tap: ask for one then.
-      if (ctx.state !== 'running') { this.stop(); return this.set('blocked'); }
-      this.wake = await (navigator as any).wakeLock?.request('screen').catch(() => null) ?? null;
+      if (ctx.state !== 'running') await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, RESUME_MS))]);
+      if (turn !== this.turn) return;
+      // Without a tap a browser may keep the sound suspended: offer the button again, a tap starts it.
+      if ((ctx.state as string) !== 'running') return this.stop();
       this.set('listening');
+      // A call, Siri or a look at another app takes the microphone away and the page hears silence: say so (the button is
+      // back) and start afresh once it returns, because the lost seconds would put every later time off.
+      const lost = () => { if (turn === this.turn && this.state === 'listening') this.set('off'); };
+      const back = () => { if (turn === this.turn && this.state === 'off') void this.start(); };
+      stream.getAudioTracks().forEach((t) => { t.onended = lost; t.onmute = lost; t.onunmute = back; });
+      ctx.onstatechange = () => (ctx.state === 'running' ? back() : lost());
+      const wake = await (navigator as any).wakeLock?.request('screen').catch(() => null) ?? null;
+      if (turn === this.turn) this.wake = wake; else wake?.release().catch(() => {});
     } catch {
+      if (turn !== this.turn) return;
       this.stop();
       this.set('unsupported');
     }
   }
 
   stop() {
+    this.turn++;
+    if (this.ctx) this.ctx.onstatechange = null;
+    this.stream?.getTracks().forEach((t) => { t.onended = null; t.onmute = null; t.onunmute = null; });
     this.node?.port.close();
     this.node?.disconnect();
     this.stream?.getTracks().forEach((t) => t.stop());

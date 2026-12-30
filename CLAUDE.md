@@ -191,6 +191,11 @@ everything is still open.
   Cold-pressed (2026-12-28, issue #46: the first burst, 5.3 s, ended the shot): pumped in bursts, so no run ends it by its length;
   `COLD_QUIET_MS` (30 s) of silence does, and the time saved is where the last burst stopped. The real pauses are not measured: the 30 s is
   a guess on the long side, tune it on a recording (its JSON names the drink). Checks `ColdPressedShotTest`, `npm run check:ear`.
+- Web mic on an iPhone (2026-12-30, a German user's shot was not heard): Safari forgets the permission after about a minute without
+  listening and answers "prompt", so `audio.mic` = "yes" (this browser only, not in backups) remembers the visitor's own yes and the
+  steps then listen without a tap. A shot started by hand offers the mic until the main run. Mic lost (call, other app) = button back,
+  fresh start when it returns. Open: whether an iPhone's mic passes the 50 Hz hum at all; iOS cuts bass outside its measurement mode.
+  Check `npm run check:ear` (the `iphone:` lines).
 - Grinder ear (2026-12-09, untuned, backlog item "auto-advance Macina → Pressa"): `audio/GrindDetector.kt`.
   The grinder is loud steady broadband noise, unlike the 50 Hz pump and unlike speech. Every 100 ms: level of the
   sample-to-sample difference (treble; cuts 50 Hz ~34 dB) vs the room's floor (quieter fifth of the last 10 s).
@@ -200,7 +205,9 @@ everything is still open.
   macina" / "Macino… N s" and a level meter; a full grind heard ending moves to step 3 with a haptic. Tapping on
   still works and marks "next". Second way in since 2026-12-28 (issue #24, ES701): the 2 kHz tone gate lies inside a real grind's own
   1.6–2.9 kHz, so two level seconds at ≥ 1.4 kHz count too (`LONG_*`, back-dated); Kotlin, `grind.ts` and `grind_replay.py` go together.
-  Checked on David's grinds with treble taken away, not yet on an ES701. Recordings `grind_<ms>.wav` + `.json` (grind_on/off + next) kept when the grinder
+  Checked on David's grinds with treble taken away, not yet on an ES701. Third (2026-12-30): a grinder already running when the step opens
+  is its own floor, so a level noise there from the start counts once it drops by 15 dB (`OPEN_*`), start and end reported together; no "Grinding…" meanwhile.
+  A tap or a hood switched off just then would count too. Recordings `grind_<ms>.wav` + `.json` (grind_on/off + next) kept when the grinder
   was heard or Next tapped; `tools/dock/pull-audio.sh` pulls them. Tune against them next.
 - The shot beats the machine's number (2026-12-27, owner): when RECOMMENDED points against the taste, a time (flow) or a wet puck that
   backs the taste wins: one click the taste's way, or the next lever if that click was tried; `CoachAdvice.machineAside` keeps the

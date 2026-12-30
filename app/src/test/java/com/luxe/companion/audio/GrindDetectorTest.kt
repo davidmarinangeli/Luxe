@@ -69,6 +69,30 @@ class GrindDetectorTest {
         assertTrue(run(noise(3.0, 60), *swell, noise(2.0, 60)).none { it.first })
     }
 
+    @Test fun aGrinderAlreadyRunningIsReportedWhenItStops() {
+        // Issue #24: the step opened late, so the grinder is the floor and nothing rises over it.
+        for (hz in listOf(1700.0, 3000.0)) for (room in listOf(0.0, .5)) {
+            val e = run(noise(room, 60), dulled(6.0, 20000, hz), noise(4.0, 60))
+            assertEquals("$hz Hz after $room s", listOf(true, false), e.map { it.first })
+            assertEquals(room, e[0].second, .5)
+            assertEquals(room + 6.0, e[1].second, .3)
+        }
+    }
+
+    @Test fun aSecondGrindAfterALateStartIsHeardToo() {
+        val e = run(noise(5.0, 6000), noise(4.0, 60), noise(5.0, 6000), noise(3.0, 60))
+        assertEquals(listOf(true, false, true, false), e.map { it.first })
+        assertEquals(9.0, e[2].second, .3)
+    }
+
+    @Test fun aRoomThatStaysOrStopsLateIsNotAGrind() {
+        // A fan that never stops, one that stops after half a minute, a hum of voices that stops, a noise under 2 s.
+        assertTrue(run(noise(40.0, 6000)).isEmpty())
+        assertTrue(run(noise(33.0, 6000), noise(3.0, 60)).isEmpty())
+        assertTrue(run(dulled(6.0, 20000, 700.0), noise(3.0, 60)).isEmpty())
+        assertTrue(run(noise(1.2, 6000), noise(6.0, 60)).isEmpty())
+    }
+
     @Test fun aMissIsKeptWithItsReason() {
         // Issue #24: a loud steady sound that fails the treble gate is logged as "dull", with no start.
         val mid = ShortArray(6 * rate) { i -> (5000 * sin(2 * PI * 700 * i / rate) + rnd.nextInt(-60, 61)).toInt().toShort() }
