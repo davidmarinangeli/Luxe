@@ -165,8 +165,8 @@
     <string name="ed_day_back">En dag tidigare</string>
     <string name="ed_day_fwd">En dag senare</string>
     <plurals name="ed_days_ago">
-        <item quantity="one">för %d dag sedan</item>
-        <item quantity="other">för %d dagar sedan</item>
+        <item quantity="one">%d dag sedan</item>
+        <item quantity="other">%d dagar sedan</item>
     </plurals>
     <string name="ed_cancel">Avbryt</string>
     <string name="ed_save">Spara</string>
@@ -359,7 +359,7 @@
     <string name="care_st_last">Senast</string>
     <string name="care_st_never">aldrig</string>
     <string name="care_filter">Vattenfilter</string>
-    <string name="care_filter_on">Monterat %1$s. Byt varannan månad med hjälp av ratten på filtret.</string>
+    <string name="care_filter_on">Monterat %1$s, byt varannan månad med hjälp av ratten på filtret.</string>
     <string name="care_filter_none">Byt varannan månad. Tryck på Bytt när du satt i ett nytt filter.</string>
     <string name="care_filter_late">Monterat %1$s: över 2 månader — dags att byta.</string>
     <string name="care_clean">Rengöringscykel</string>
@@ -1323,9 +1323,9 @@
     <string name="my_import_steps">Steg</string>
     <string name="my_import_home">Inte nu</string>
     <!-- Bean bag: roaster, roast level, origin, notes, photo; label read by Gemini -->
-    <string name="roast_light">Ljusrost</string>
-    <string name="roast_medium">Mellanrost</string>
-    <string name="roast_dark">Mörkrost</string>
+    <string name="roast_light">Ljus</string>
+    <string name="roast_medium">Mellan</string>
+    <string name="roast_dark">Mörk</string>
     <string name="ed_roast_level">Rostningsgrad</string>
     <string name="ed_roaster">Rosteri</string>
     <string name="ed_roaster_hint">Vem som rostat det</string>
@@ -1355,8 +1355,8 @@
 
     <!-- Clock format & system clock (Settings → App) -->
     <string name="set_clock">Klockformat</string>
-    <string name="set_clock_12">12 h</string>
-    <string name="set_clock_24">24 h</string>
+    <string name="set_clock_12">12h</string>
+    <string name="set_clock_24">24h</string>
     <string name="set_clock_system_hint">Luxe hämtar tid och AM/PM från telefonens systemklocka</string>
     <string name="set_clock_system">Datum &amp; tid</string>
     <!-- Bluetooth scale -->
