@@ -161,13 +161,14 @@ export function picks(p: Profile, now = Date.now()): Pick[] {
 }
 
 // ----- Backup: every key this app keeps, as one JSON file (the browser may clear storage; there is no account) -----
-// The link to a dock is this browser's own (it holds the key): never in a file, never overwritten by one.
-const LINK_OWN = /^link\.(state|items|fresh)$/;
+// The link to a dock is this browser's own (it holds the key), and so is the yes to its microphone: never in a file,
+// never overwritten by one.
+const OWN = /^(link\.(state|items|fresh)|audio\.mic)$/;
 /** A backup file gets mailed and put in shared folders: the Gemini key stays out of it. Older files with one still restore. */
 const SECRET = 'gemini.key';
 export function backupJson(): string {
   const data: Record<string, string> = {};
-  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i)!; if (!LINK_OWN.test(k) && k !== SECRET) data[k] = localStorage.getItem(k)!; }
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i)!; if (!OWN.test(k) && k !== SECRET) data[k] = localStorage.getItem(k)!; }
   return JSON.stringify({ app: 'luxe-web', version: 1, at: new Date().toISOString(), data }, null, 1);
 }
 /** Restores a backup; returns the number of shots in it, or null when the file is not a Luxe backup. */
@@ -175,7 +176,7 @@ export function restoreJson(text: string): number | null {
   try {
     const b = JSON.parse(text);
     if (b?.app !== 'luxe-web' || typeof b.data !== 'object') return null;
-    for (const [k, v] of Object.entries(b.data)) if (typeof v === 'string' && !LINK_OWN.test(k)) localStorage.setItem(k, v);
+    for (const [k, v] of Object.entries(b.data)) if (typeof v === 'string' && !OWN.test(k)) localStorage.setItem(k, v);
     emit();
     return shots().length;
   } catch { return null; }

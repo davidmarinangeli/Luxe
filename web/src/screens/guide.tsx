@@ -123,7 +123,7 @@ export function Guide({ d, p, start = 0, shotId, go, onBusy }: { d: Drink; p: Pr
           </div>
           <div class="g2-ear">
             {s.key === 'grind' || s.ear ? <StepEar key={i} kind={s.ear ? 'froth' : 'grind'} active onDone={() => { if (!last) jump(i + 1); }} />
-              : s.key === 'brew' && !shotOpen ? <PumpEar live={live} /> : null}
+              : s.key === 'brew' && (!shotOpen || (running && live.main == null && (live.ear === 'off' || live.ear === 'asking'))) ? <PumpEar live={live} /> : null}
           </div>
           <footer class="g2-foot">
             {running ? (
@@ -237,7 +237,10 @@ function GrindWindow({ base, p, guest }: { base: Drink; p: Profile; guest: boole
   );
 }
 
-/** Listening for the pump, or what it takes to listen. */
+/**
+ * Listening for the pump, or what it takes to listen. A shot started by hand keeps the button through the soak: heard
+ * from there, the main run still ends the shot by itself.
+ */
 function PumpEar({ live }: { live: LiveShot }) {
   if (!live.micOn || live.ear === 'unsupported') return null;
   if (live.ear === 'listening') return <EarRow text={t(live.pumpOn ? 'pump_on' : 'step_brew_listening')} heard={live.pumpOn} level={live.level} />;
