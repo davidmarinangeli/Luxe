@@ -1423,7 +1423,7 @@
     <string name="scale_funnel_d">Jako při vážení naprázdno. Příště to Luxe pozná sama.</string>
     <string name="sg_title">Funguje tvoje váha s Luxe?</string>
     <string name="sg_start">Zapni ji, zavři její aplikaci a měj ji blízko. Zabere to minutu.</string>
-    <string name="sg_known">Zatím známe Huajun 5 kg / 0,1 g (aplikace SmartApple). Timemore Dot a Basic 3 Link by měly fungovat také.</string>
+    <string name="sg_known">Zatím známe Huajun 5 kg / 0,1 g (aplikace SmartApple). Timemore Dot, Basic 3 Link a Bookoo Themis by měly fungovat také.</string>
     <string name="sg_search">Najít</string>
     <string name="sg_perm">Luxe potřebuje Bluetooth, aby váhu našla. Povol ho, až se Android zeptá.</string>
     <string name="sg_perm_loc">K hledání zařízení Bluetooth chce tento Android přístup k poloze. Povol ho, až se zeptá.</string>
