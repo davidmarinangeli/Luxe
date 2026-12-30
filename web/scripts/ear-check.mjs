@@ -27,6 +27,8 @@ for (const [kind, d] of segs) for (let k = 0, m = Math.round(d * SR); k < m; k++
   const t = i / SR;
   let v = 0.02 * rnd() + 0.02 * Math.sin(2 * Math.PI * 220 * t) * (0.5 + 0.5 * Math.sin(2 * Math.PI * 3 * t));
   if (kind === 'pump') v += 0.25 * (Math.sin(2 * Math.PI * mains * t) + 0.3 * Math.sin(2 * Math.PI * 2 * mains * t));
+  // The pump through a phone that cuts the bass: its overtones from 200 Hz up.
+  if (kind === 'thin') for (let h = 4; h <= 12; h++) v += 0.012 * Math.sin(2 * Math.PI * h * mains * t);
   pcm.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32767), 44 + i * 2);
 }
 pcm.write('RIFF', 0); pcm.writeUInt32LE(36 + n * 2, 4); pcm.write('WAVEfmt ', 8); pcm.writeUInt32LE(16, 16);
@@ -39,8 +41,8 @@ return wav;
 const wav = recording('espresso', [['room', 3.0], ['pump', 1.3], ['room', 9.0], ['pump', 18.0], ['room', 6.0]]);
 const coldWav = recording('cold', [['room', 3.0], ['pump', 5.3], ['room', 9.0], ['pump', 8.0], ['room', 40.0]]);
 
-// An iPhone's shot: the pump is heard only from the soak on.
-const phoneWav = recording('phone', [['room', 7.0], ['pump', 9.0], ['room', 40.0]]);
+// An iPhone's shot: the pump is heard only from the soak on, and without its bass.
+const phoneWav = recording('phone', [['room', 7.0], ['thin', 9.0], ['room', 40.0]]);
 
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', '4179', '--strictPort'], { stdio: 'pipe' });
 process.on('exit', () => server.kill()); // a failed check must not leave the preview running
