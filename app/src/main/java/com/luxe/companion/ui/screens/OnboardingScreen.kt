@@ -1,5 +1,13 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.BackLink
+import com.luxe.companion.ui.components.pickRim
+import com.luxe.companion.ui.components.Pick
+import com.luxe.companion.ui.components.LocalPortrait
+import com.luxe.companion.ui.components.LinkAction
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
@@ -34,6 +42,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -51,7 +60,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -60,7 +68,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.luxe.companion.GEMINI_KEY
@@ -68,6 +76,7 @@ import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
 import com.luxe.companion.data.machine.AppPrefs
 import com.luxe.companion.data.machine.MachineModel
+import com.luxe.companion.data.machine.MachineProfile
 import com.luxe.companion.data.machine.MachineRegion
 import com.luxe.companion.ui.components.BackNext
 import com.luxe.companion.ui.components.Cta
@@ -86,6 +95,11 @@ import com.luxe.companion.ui.theme.LocalLuxe
 import com.luxe.companion.ui.theme.LocalMachineProfile
 import com.luxe.companion.ui.theme.LocalMicGranted
 import com.luxe.companion.ui.theme.LocalRequestMic
+import com.luxe.companion.ui.components.StepLine
+import com.luxe.companion.ui.components.StepsAt
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.asPaddingValues
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -94,17 +108,26 @@ import kotlin.math.sin
  * Runs in landscape with zero clutter; switches language and machine profile live.
  */
 @Composable
-fun OnboardingScreen(vm: LuxeViewModel, onFinished: () -> Unit) {
+fun OnboardingScreen(vm: LuxeViewModel, startStep: Int = 0, onFinished: () -> Unit) {
     val c = LocalLuxe.current
     val settings by vm.settings.collectAsState()
     val profile = LocalMachineProfile.current
     val micGranted = LocalMicGranted.current
     val requestMic = LocalRequestMic.current
 
-    var step by rememberSaveable { mutableIntStateOf(0) }
+    val portrait = LocalPortrait.current
+    var step by rememberSaveable { mutableIntStateOf(startStep) }
     val savedKey = settings[GEMINI_KEY].orEmpty()
     var apiKey by rememberSaveable(savedKey) { mutableStateOf(savedKey) }
-    val total = 4
+
+    // "Next" on the mic step asks for the permission and moves on once it is given; only "Skip" goes on without it.
+    var nextAskedMic by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(micGranted, nextAskedMic) {
+        if (micGranted && nextAskedMic) {
+            nextAskedMic = false
+            if (step == 2) step = 3
+        }
+    }
 
     fun finish() {
         val trimmed = apiKey.trim()
@@ -113,34 +136,17 @@ fun OnboardingScreen(vm: LuxeViewModel, onFinished: () -> Unit) {
         onFinished()
     }
 
+    val names = listOf(R.string.onb_n_lang, R.string.onb_n_machine, R.string.onb_n_mic, R.string.onb_n_ai).map { stringResource(it) }
+    val cut = WindowInsets.displayCutout.asPaddingValues()
+    Column(Modifier.fillMaxSize().padding(cut)) {
+    // No way out here: the app needs its machine. A step already made opens again with a tap.
+    StepLine(StepsAt(names, step, stringResource(R.string.onb_eyebrow), canPick = { it < step }) { nextAskedMic = false; step = it }, onClose = null)
     Column(
         Modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp, vertical = 14.dp),
+            .padding(horizontal = if (portrait) 16.dp else 24.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        /* ----- top bar: brand + step progress ----- */
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Lab(stringResource(R.string.onb_eyebrow) + " · " + stringResource(R.string.onb_step_of, step + 1, total), color = c.acc)
-            }
-            // Ninja's photos for the guides start downloading once the machine is picked.
-            if (step >= 2) {
-                PhotoProgress(vm, Modifier.padding(end = 16.dp))
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (i in 0 until total) {
-                    Box(
-                        Modifier
-                            .width(if (i == step) 32.dp else 14.dp)
-                            .height(5.dp)
-                            .clip(RoundedCornerShape(3.dp))
-                            .background(if (i <= step) c.fill else c.track),
-                    )
-                }
-            }
-        }
-
         /* ----- step body ----- */
         AnimatedContent(
             step,
@@ -176,19 +182,27 @@ fun OnboardingScreen(vm: LuxeViewModel, onFinished: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             when (step) {
-                0 -> Cta(stringResource(R.string.ob_next), Modifier.width(220.dp)) { step = 1 }
+                0 -> Cta(stringResource(R.string.ob_next), if (portrait) Modifier.fillMaxWidth() else Modifier.width(220.dp)) { step = 1 }
                 1 -> BackNext(stringResource(R.string.ob_next), onBack = { step = 0 }, onNext = { vm.syncPhotos(profile.model); step = 2 })
-                2 -> {
-                    Ghost(stringResource(R.string.ob_back), height = 48.dp, onClick = { step = 1 })
-                    Spacer(Modifier.weight(1f))
+                2 -> if (portrait) Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    // Only "Skip" goes on without the microphone.
+                    if (!micGranted) LinkAction(stringResource(R.string.onb_mic_skip), arrow = false) { nextAskedMic = false; step = 3 }
+                    BackNext(stringResource(R.string.ob_next), onBack = { nextAskedMic = false; step = 1 }, onNext = { if (micGranted) step = 3 else { nextAskedMic = true; requestMic() } })
+                } else {
+                    BackLink({ nextAskedMic = false; step = 1 })
+                    // Ninja's photos for the guides start downloading once the machine is picked.
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { PhotoProgress(vm) }
                     if (!micGranted) {
-                        Ghost(stringResource(R.string.onb_mic_skip), height = 48.dp, onClick = { step = 3 })
+                        Ghost(stringResource(R.string.onb_mic_skip), height = 48.dp, onClick = { nextAskedMic = false; step = 3 })
                     }
-                    Cta(stringResource(R.string.ob_next), Modifier.width(200.dp)) { step = 3 }
+                    Cta(stringResource(R.string.ob_next), Modifier.width(200.dp)) {
+                        if (micGranted) step = 3 else { nextAskedMic = true; requestMic() }
+                    }
                 }
-                else -> {
-                    Ghost(stringResource(R.string.ob_back), height = 48.dp, onClick = { step = 2 })
-                    Spacer(Modifier.weight(1f))
+                else -> if (portrait) BackNext(stringResource(if (apiKey.isBlank()) R.string.onb_ai_skip else R.string.onb_ai_done), onBack = { step = 2 }, onNext = { finish() })
+                else {
+                    BackLink({ step = 2 })
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { PhotoProgress(vm) }
                     if (apiKey.isBlank()) {
                         Cta(stringResource(R.string.onb_ai_skip), Modifier.width(240.dp)) { finish() }
                     } else {
@@ -198,51 +212,32 @@ fun OnboardingScreen(vm: LuxeViewModel, onFinished: () -> Unit) {
             }
         }
     }
+    }
 }
 
 @Composable
 private fun StepLanguage(current: String, onPick: (String) -> Unit) {
     val c = LocalLuxe.current
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)) {
-        H(stringResource(R.string.onb_lang_title), 26.sp)
-        Txt(stringResource(R.string.onb_lang_body), size = 15.sp, color = c.soft, lineHeight = 20.sp)
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            LangCard("English", "EN", selected = current == "en", Modifier.weight(1f)) { onPick("en") }
-            LangCard("Italiano", "IT", selected = current == "it", Modifier.weight(1f)) { onPick("it") }
-            LangCard("Deutsch", "DE", selected = current == "de", Modifier.weight(1f)) { onPick("de") }
-            LangCard("Čeština", "CS", selected = current == "cs", Modifier.weight(1f)) { onPick("cs") }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            LangCard("Español", "ES", selected = current == "es", Modifier.weight(1f)) { onPick("es") }
-            LangCard("Português", "PT", selected = current == "pt", Modifier.weight(1f)) { onPick("pt") }
-            LangCard("Français", "FR", selected = current == "fr", Modifier.weight(1f)) { onPick("fr") }
-            LangCard("Svenska", "SV", selected = current == "sv", Modifier.weight(1f)) { onPick("sv") }
+        H(stringResource(R.string.onb_lang_title), 24.sp)
+        Txt(stringResource(R.string.onb_lang_body), size = 16.sp, color = c.soft, lineHeight = 20.sp)
+        val across = if (LocalPortrait.current) 2 else 4
+        listOf("English" to "en", "Italiano" to "it", "Deutsch" to "de", "Čeština" to "cs", "Español" to "es", "Português" to "pt", "Français" to "fr", "Svenska" to "sv").chunked(across).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { (name, code) -> LangCard(name, code.uppercase(), selected = current == code, Modifier.weight(1f)) { onPick(code) } }
+                repeat(across - row.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
     }
 }
 
 @Composable
 private fun LangCard(title: String, sub: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val c = LocalLuxe.current
-    val shape = RoundedCornerShape(20.dp)
-    Row(
-        modifier
-            .height(72.dp)
-            .glass(shape)
-            .then(if (selected) Modifier.border(2.dp, c.acc, shape) else Modifier)
-            .press(onClick = onClick)
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            H(title, 18.sp, color = if (selected) c.acc else c.ink, maxLines = 1)
-            Txt(sub, size = 13.sp, color = c.soft)
-        }
-        if (selected) {
-            Box(Modifier.size(28.dp).clip(CircleShape).background(c.fill), contentAlignment = Alignment.Center) {
-                LuxeIcon(Icons.Check, 16.dp, c.onFill)
-            }
+    Pick(selected, RoundedCornerShape(20.dp), modifier.height(72.dp).press(onClick = onClick), Alignment.CenterStart) {
+        val c = LocalLuxe.current
+        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            H(title, 18.sp, color = c.ink, maxLines = 1)
+            Txt(sub, size = 14.sp, color = c.soft)
         }
     }
 }
@@ -267,58 +262,75 @@ private fun StepMachine(
         0f, 1f, infiniteRepeatable(tween(4200, easing = LinearEasing)), label = "phase",
     )
 
+    val familyMini = model.isMini
+    val familyModels = remember(familyMini) { MachineModel.entries.filter { it.isMini == familyMini } }
+
+    val portrait = LocalPortrait.current
+    val family: @Composable (Modifier) -> Unit = { m ->
+        Segmented(listOf(stringResource(R.string.onb_family_full), stringResource(R.string.onb_family_mini)), if (familyMini) 1 else 0, m, fill = true) { idx ->
+            val wantMini = idx == 1
+            if (wantMini != familyMini) onModel(if (wantMini) MachineModel.ES351 else MachineModel.ES601)
+        }
+    }
     Column(
         Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(if (portrait) 12.dp else 8.dp),
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Box(
-                Modifier.matchParentSize().drawBehind {
-                    val b = .5f + .5f * sin(2f * PI.toFloat() * phase.value)
-                    val rad = size.height * (1.7f + .6f * b)
-                    drawCircle(
-                        Brush.radialGradient(listOf(c.fillSh.copy(alpha = c.fillSh.alpha * (.45f + .45f * b)), Color.Transparent), center, rad),
-                        rad, center,
-                    )
-                },
-            )
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                H(stringResource(R.string.onb_machine_title), 26.sp, maxLines = 1)
-                Txt(stringResource(R.string.onb_machine_sub), size = 13.sp, color = c.soft, maxLines = 1)
-            }
-        }
-
         Row(
-            Modifier.fillMaxWidth().weight(1f).padding(top = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+            Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            MachineModel.entries.forEachIndexed { idx, m ->
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                Box(
+                    Modifier.matchParentSize().drawBehind {
+                        val b = .5f + .5f * sin(2f * PI.toFloat() * phase.value)
+                        val rad = size.height * (1.7f + .6f * b)
+                        drawCircle(
+                            Brush.radialGradient(listOf(c.fillSh.copy(alpha = c.fillSh.alpha * (.45f + .45f * b)), Color.Transparent), center, rad),
+                            rad, center,
+                        )
+                    },
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    H(stringResource(R.string.onb_machine_title), 24.sp, maxLines = if (portrait) 2 else 1, minSize = if (portrait) TextUnit.Unspecified else 18.sp)
+                    Txt(stringResource(R.string.onb_machine_sub), size = 14.sp, color = c.soft, maxLines = 2, minSize = 11.sp)
+                }
+            }
+            if (!portrait) { Spacer(Modifier.width(12.dp)); family(Modifier.width(260.dp)) }
+        }
+        if (portrait) family(Modifier.fillMaxWidth())
+
+        val cards: @Composable (Modifier) -> Unit = { box ->
+            familyModels.forEachIndexed { idx, m ->
                 MachineHeroCard(
                     model = m,
+                    region = region,
                     phase = phase,
                     index = idx,
                     selected = m == model,
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    modifier = box,
                     onClick = { onModel(m) },
                 )
             }
         }
+        if (portrait) Column(Modifier.fillMaxWidth().weight(1f).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { cards(Modifier.fillMaxWidth().weight(1f)) }
+        else Row(Modifier.fillMaxWidth().weight(1f).padding(top = 4.dp), Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) { cards(Modifier.weight(1f).fillMaxHeight()) }
 
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Lab(stringResource(R.string.onb_region_label))
+            if (!portrait) Lab(stringResource(R.string.onb_region_label))
             Segmented(
                 MachineRegion.entries.map { stringResource(it.labelRes) },
                 MachineRegion.entries.indexOf(region),
                 Modifier.weight(1f),
                 fill = true,
             ) { onRegion(MachineRegion.entries[it]) }
-            if (model == MachineModel.ES501 || (model == MachineModel.ES601 && region == MachineRegion.US_CA) || singleOverride != null) {
+            if (!MachineProfile(model, region).hasSingleBasket || singleOverride != null) {
                 val has = profile.hasSingleBasket
                 val chipShape = RoundedCornerShape(18.dp)
                 Row(
@@ -332,8 +344,8 @@ private fun StepMachine(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    if (has) LuxeIcon(Icons.Check, 15.dp, c.acc)
-                    Txt(stringResource(R.string.onb_single_basket), size = 13.sp, weight = FontWeight.SemiBold, color = if (has) c.onInv else c.soft, maxLines = 1)
+                    if (has) LuxeIcon(Icons.Check, 15.dp, c.onInv)
+                    Txt(stringResource(R.string.onb_single_basket), size = 14.sp, weight = FontWeight.SemiBold, color = if (has) c.onInv else c.soft, maxLines = 1)
                 }
             }
         }
@@ -343,6 +355,7 @@ private fun StepMachine(
 @Composable
 private fun MachineHeroCard(
     model: MachineModel,
+    region: MachineRegion,
     phase: State<Float>,
     index: Int,
     selected: Boolean,
@@ -357,27 +370,20 @@ private fun MachineHeroCard(
     val shape = RoundedCornerShape(24.dp)
 
     val tagRes = when (model) {
+        MachineModel.ES301 -> R.string.model_es301_tag
+        MachineModel.ES351 -> R.string.model_es351_tag
+        MachineModel.ES352 -> R.string.model_es352_tag
         MachineModel.ES501 -> R.string.model_es501_tag
         MachineModel.ES601 -> R.string.model_es601_tag
         MachineModel.ES701 -> R.string.model_es701_tag
     }
 
-    Column(
+    Row(
         modifier
             .offset(y = lift)
             .graphicsLayer { alpha = fade; scaleX = scale; scaleY = scale }
             .drawBehind {
-                if (selected) {
-                    val b = .5f + .5f * sin(2f * PI.toFloat() * phase.value)
-                    val sw = 7.dp.toPx() * (.65f + .35f * b)
-                    drawRoundRect(
-                        c.fillSh.copy(alpha = c.fillSh.alpha * (.55f + .45f * b)),
-                        topLeft = Offset(-sw / 2, -sw / 2),
-                        size = Size(size.width + sw, size.height + sw),
-                        cornerRadius = CornerRadius(24.dp.toPx() + sw / 2),
-                        style = Stroke(sw),
-                    )
-                } else {
+                if (!selected) {
                     val b = .5f + .5f * sin(2f * PI.toFloat() * (phase.value - index * .14f))
                     val sw = 4.dp.toPx() * b
                     drawRoundRect(
@@ -391,39 +397,17 @@ private fun MachineHeroCard(
             }
             .press(onClick = onClick)
             .glass(shape)
-            .then(if (selected) Modifier.border(2.dp, c.fill, shape) else Modifier)
+            .pickRim(selected, shape)
             .padding(horizontal = 14.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Lab(model.code, color = if (selected) c.acc else c.mute)
-            if (selected) {
-                Box(Modifier.size(20.dp).clip(CircleShape).background(c.fill), contentAlignment = Alignment.Center) {
-                    LuxeIcon(Icons.Check, 12.dp, c.onFill)
-                }
-            }
-        }
-
-        // Animated brushed-steel Ninja Luxe Café illustration unique to each model.
-        NinjaMachineArt(
-            model = model,
-            selected = selected,
-            phase = phase,
-            leverPull = leverPull,
-            modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 2.dp),
-        )
-
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            H(stringResource(model.shortRes), 19.sp, color = if (selected) c.acc else c.ink, maxLines = 1)
-            Txt(
-                stringResource(tagRes),
-                size = 13.sp,
-                weight = FontWeight.Medium,
-                color = if (selected) c.ink else c.soft,
-                maxLines = 1,
-                align = TextAlign.Center,
-            )
+        // Beside the words, never above them: the dock and a short phone have no height for both.
+        NinjaMachineArt(model = model, selected = selected, phase = phase, leverPull = leverPull, modifier = Modifier.weight(.38f).fillMaxHeight().padding(vertical = 2.dp))
+        Column(Modifier.weight(.62f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Lab(model.code, color = c.mute)
+            H(stringResource(model.shortRes), 20.sp, color = c.ink, maxLines = 1, minSize = 16.sp)
+            Txt(stringResource(tagRes), size = 14.sp, weight = FontWeight.Medium, color = if (selected) c.ink else c.soft, maxLines = 2, minSize = 12.sp)
         }
     }
 }
@@ -443,8 +427,9 @@ private fun NinjaMachineArt(
     modifier: Modifier,
 ) {
     val c = LocalLuxe.current
-    Canvas(modifier) {
-        val h = size.height.coerceAtLeast(60f)
+    // As big as the box allows either way, in its middle: beside the words it is narrower than tall.
+    Canvas(modifier.graphicsLayer { translationY = (size.height - minOf(size.height, size.width * .95f)) / 2 }) {
+        val h = minOf(size.height, size.width * .95f).coerceAtLeast(60f)
         val cx = size.width / 2f
         val breath = .5f + .5f * sin(2f * PI.toFloat() * phase.value)
 
@@ -462,6 +447,7 @@ private fun NinjaMachineArt(
         }
 
         val bodyW = h * when (model) {
+            MachineModel.ES301, MachineModel.ES351, MachineModel.ES352 -> .78f
             MachineModel.ES501 -> .84f
             MachineModel.ES601 -> .98f
             MachineModel.ES701 -> 1.04f
@@ -526,7 +512,7 @@ private fun NinjaMachineArt(
         drawCircle(Color(0xFFE5EAF0), dialR * .35f, dialCenter)
 
         // Cold Brew icy-blue shimmer indicator on Premier & Pro
-        if (model != MachineModel.ES501) {
+        if (model == MachineModel.ES601 || model == MachineModel.ES701) {
             val iceAlpha = if (selected) (.55f + .45f * breath) else .30f
             drawCircle(
                 Color(0xFF6EC6FF).copy(alpha = iceAlpha),
@@ -639,14 +625,18 @@ private fun NinjaMachineArt(
     }
 }
 
+/** One card over the page: a sign and its words, beside each other or, upright, one under the other. */
+@Composable
+private fun Spread(gap: Dp, content: @Composable (Modifier) -> Unit) {
+    val card = Modifier.fillMaxSize().glass(24.dp).padding(gap)
+    if (LocalPortrait.current) Column(card.verticalScroll(rememberScrollState()), Arrangement.spacedBy(gap, Alignment.CenterVertically), Alignment.CenterHorizontally) { content(Modifier.fillMaxWidth()) }
+    else Row(card, Arrangement.spacedBy(gap), Alignment.CenterVertically) { content(Modifier.weight(1f)) }
+}
+
 @Composable
 private fun StepMic(granted: Boolean, onRequest: () -> Unit) {
     val c = LocalLuxe.current
-    Row(
-        Modifier.fillMaxSize().glass(24.dp).padding(24.dp),
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Spread(24.dp) { words ->
         Box(
             Modifier.size(92.dp).clip(CircleShape).background(if (granted) c.fill else c.chip)
                 .border(1.5.dp, if (granted) c.fill else c.acc.copy(alpha = .5f), CircleShape),
@@ -654,9 +644,9 @@ private fun StepMic(granted: Boolean, onRequest: () -> Unit) {
         ) {
             LuxeIcon(if (granted) Icons.Check else Icons.Mic, 40.dp, if (granted) c.onFill else c.acc)
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(words, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             H(stringResource(R.string.onb_mic_title), 24.sp)
-            Txt(stringResource(R.string.onb_mic_body), size = 15.sp, color = c.soft, lineHeight = 21.sp)
+            Txt(stringResource(R.string.onb_mic_body), size = 16.sp, color = c.soft, lineHeight = 21.sp)
             Spacer(Modifier.height(4.dp))
             if (granted) {
                 Txt(stringResource(R.string.onb_mic_granted), size = 16.sp, weight = FontWeight.Bold, color = c.acc)
@@ -677,11 +667,7 @@ private fun StepAi(vm: LuxeViewModel, apiKey: String, hasKey: Boolean, onKey: (S
         qrUrl = vm.keyQrUrl()
         onDispose { vm.stopPuckServer() }
     }
-    Row(
-        Modifier.fillMaxSize().glass(24.dp).padding(20.dp),
-        horizontalArrangement = Arrangement.spacedBy(20.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Spread(20.dp) { words ->
         Column(
             Modifier.width(164.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -689,19 +675,19 @@ private fun StepAi(vm: LuxeViewModel, apiKey: String, hasKey: Boolean, onKey: (S
         ) {
             if (qrUrl != null) {
                 QrCode(qrUrl!!, 132.dp)
-                Txt(stringResource(R.string.set_ai_qr_title), size = 13.sp, weight = FontWeight.SemiBold, color = c.acc)
+                Txt(stringResource(R.string.set_ai_qr_title), size = 14.sp, weight = FontWeight.SemiBold, color = c.acc)
             } else {
-                Txt(stringResource(R.string.set_ai_qr_nowifi), size = 13.sp, color = c.mute)
+                Txt(stringResource(R.string.set_ai_qr_nowifi), size = 14.sp, color = c.mute)
             }
         }
         Column(
-            Modifier.weight(1f),
+            words,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            H(stringResource(R.string.onb_ai_title), 22.sp)
+            H(stringResource(R.string.onb_ai_title), 24.sp)
             Txt(stringResource(R.string.onb_ai_body), size = 14.sp, color = c.soft, lineHeight = 19.sp)
             if (hasKey) {
-                Txt(stringResource(R.string.set_ai_key_set), size = 15.sp, weight = FontWeight.Bold, color = c.acc)
+                Txt(stringResource(R.string.set_ai_key_set), size = 16.sp, weight = FontWeight.Bold, color = c.acc)
             }
             Box(
                 Modifier

@@ -8,4 +8,8 @@ local.properties
 captures/
 tools/dock/audio/
 media/source/
-app/src/main/assets/clips/
+app/src/main/assets/clips/*
+!app/src/main/assets/clips/shared/
+app/src/main/assets/clips/shared/*
+# The scale guide is our own 3D render (tools/scale-video).
+!app/src/main/assets/clips/shared/scale_*

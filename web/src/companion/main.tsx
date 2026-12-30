@@ -10,7 +10,7 @@ import './companion.css';
 
 type Cfg =
   | { kind: 'home' }
-  | { kind: 'puck'; token: string; stage: 'before' | 'after'; maxPx?: number }
+  | { kind: 'puck'; token: string; stage: 'before' | 'after' | 'bag'; maxPx?: number }
   | { kind: 'key'; token: string }
   | { kind: 'clips'; token: string; model: string }
   | { kind: 'expired'; what?: 'puck' | 'key' | 'clips' };
@@ -134,14 +134,16 @@ function CheckLine({ line }: { line: string }) {
   );
 }
 
-function Puck({ token, stage, maxPx = 1600 }: { token: string; stage: 'before' | 'after'; maxPx?: number }) {
+function Puck({ token, stage, maxPx = 1600 }: { token: string; stage: 'before' | 'after' | 'bag'; maxPx?: number }) {
+  // The bean editor's "Scan the bag" on the dock: same upload, another title and tips; the dock reads the label.
+  const bag = stage === 'bag';
   const input = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<{ url: string; blob: Blob } | null>(null);
   const [phase, setPhase] = useState<'pick' | 'preparing' | 'preview' | 'sending' | 'sent' | 'error'>('pick');
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
   const status = useStatus(phase === 'sent' ? token : null);
-  const title = t(stage === 'before' ? 'cmp_before' : 'cmp_after');
+  const title = t(bag ? 'cmp_bag' : stage === 'before' ? 'cmp_before' : 'cmp_after');
 
   const take = () => input.current?.click();
   const picked = async () => {
@@ -170,11 +172,21 @@ function Puck({ token, stage, maxPx = 1600 }: { token: string; stage: 'before' |
     return (
       <Shell title={title} action={<Cta wide icon="Camera" label={phase === 'preparing' ? t('cmp_preparing') : t('cmp_take')} onClick={take} disabled={phase === 'preparing'} />}>
         {file}
-        <Framing />
+        {bag ? null : <Framing />}
         <div class="cmp-tips glass card">
-          <Tip icon="Arrow" text={t('cmp_tip_above')} />
-          <Tip icon="Check" text={t('cmp_tip_rim')} />
-          <Tip icon="Drop" text={t('cmp_tip_light')} />
+          {bag ? (
+            <>
+              <Tip icon="Check" text={t('cmp_bag_tip_label')} />
+              <Tip icon="Arrow" text={t('cmp_bag_tip_date')} />
+              <Tip icon="Drop" text={t('cmp_tip_light')} />
+            </>
+          ) : (
+            <>
+              <Tip icon="Arrow" text={t('cmp_tip_above')} />
+              <Tip icon="Check" text={t('cmp_tip_rim')} />
+              <Tip icon="Drop" text={t('cmp_tip_light')} />
+            </>
+          )}
         </div>
       </Shell>
     );
@@ -191,6 +203,15 @@ function Puck({ token, stage, maxPx = 1600 }: { token: string; stage: 'before' |
         {file}
         <PhotoRing src={photo!.url} progress={phase === 'sending' ? progress : undefined} />
         {error ? <p class="note-card">{error}</p> : null}
+      </Shell>
+    );
+  }
+
+  if (bag) {
+    return (
+      <Shell title={title}>
+        <PhotoRing src={photo!.url} />
+        <p class="caption center">{t('cmp_bag_sent')}</p>
       </Shell>
     );
   }

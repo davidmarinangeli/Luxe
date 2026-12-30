@@ -2,16 +2,17 @@
 // The rules are coach.ts (a port of Coach.kt). The after-brew puck photo (puck.ts) feeds the rules as on the phone.
 import { useEffect, useState } from 'preact/hooks';
 import { t, num } from '../i18n';
-import { M, drinkById, drinkName } from '../machine';
-import { advise, read, type CoachAdvice, type PuckIssue, type Reading, type Shot, type Taste } from '../coach';
+import { M, drinkById, drinkName, codes, profileOf } from '../machine';
+import { advise, read, shotScale, type CoachAdvice, type PuckIssue, type Reading, type Shot, type Taste } from '../coach';
 import { afterPuck, analyse, geminiKey, shotContext, type Puck } from '../puck';
 import { usePhoto } from './puck';
-import { BEAN_OK_DAYS, beanDay, beans, deleteShot, goodKey, mineKey, recKey, scopeOf, set, settlingDone, shots, tempKey, updateShot, useStore, num0 } from '../store';
-import { BackButton, Bar, Cta, FromTo, Icon, Lab, LinkAction, TasteKnob } from '../ui';
+import { TasteAsk } from './taste';
+import { BEAN_OK_DAYS, beanDay, beans, deleteShot, get, goodKey, mineKey, recKey, scopeOf, set, settlingDone, shots, tempKey, updateShot, useStore, num0 } from '../store';
+import { BackButton, Bar, Cta, FromTo, Icon, Lab, LinkAction, useDock } from '../ui';
 import { glyph, s1, whenLabel, type Go } from '../nav';
 import { beanInfo, gemFor, gemSig, readShot, type BeanInfo, type Change, type Compare, type GemState } from '../shotreader';
+import { SupportMilestonePill } from './support';
 
-const TASTES: Taste[] = ['sour', 'balanced', 'bitter'];
 const tasteLabel = (x: string) => t(`taste_${x}`);
 const way = (to: number, from: number) => t(to > from ? 'coach_way_coarser' : 'coach_way_finer');
 export const shotName = (s: Shot) => {
@@ -56,7 +57,7 @@ function nextText(taste: Taste, a: CoachAdvice) {
   const w = tasteLabel(taste).toLowerCase();
   return ({
     PUCK_PREP: t('coach_prep_next', w), REPEAT: t('coach_repeat_next', w), MATCH_GRIND: t('coach_next_strength', w), GRIND_NUDGE: t('coach_next_strength', w),
-    CONFLICT: t('coach_conflict_next', w), STRENGTH: t('coach_next_temp', w), TEMP: t('coach_next_grind', w), DONE_ALL: t('coach_done_next'), KEEP: t('coach_keep_next'),
+    CONFLICT: t('coach_conflict_next', w), STRENGTH: codes(profileOf(get('machine.model') || 'es601', get('machine.region') || 'eu'), t('coach_next_temp', w)), TEMP: t('coach_next_grind', w), DONE_ALL: t('coach_done_next'), KEEP: t('coach_keep_next'),
   } as Record<string, string>)[a.step];
 }
 function notes(s: Shot, taste: Taste, a: CoachAdvice): string[] {
@@ -79,7 +80,7 @@ function notes(s: Shot, taste: Taste, a: CoachAdvice): string[] {
 /** The settings the advice changes for the next shot (grind, intensity or temperature), same keys as the phone. */
 function nextSettings(a: CoachAdvice, s: Shot): [string, string][] {
   switch (a.step) {
-    case 'MATCH_GRIND': case 'GRIND_NUDGE': case 'CONFLICT': return a.grindTo != null ? [[mineKey(s.drinkId, scopeOf(s.beanId)), String(a.grindTo)]] : [];
+    case 'MATCH_GRIND': case 'GRIND_NUDGE': case 'CONFLICT': return a.grindTo != null ? [[mineKey(s.drinkId, scopeOf(s.beanId), shotScale(s)), String(a.grindTo)]] : [];
     case 'STRENGTH': return a.strengthTo != null ? [[`strength.${s.drinkId}`, String(a.strengthTo)]] : [];
     case 'TEMP': return a.tempTo ? [[tempKey(scopeOf(s.beanId)), a.tempTo]] : [];
     default: return [];
@@ -103,7 +104,7 @@ function changeHead(c: Change, s: Shot) {
 const changeLabel = (c: Change) => (c.lever === 'grind' ? t('coach_applies_grind', parseInt(c.to, 10) || 0) : t(c.lever === 'strength' ? 'coach_applies_strength' : 'coach_applies_temp', toValue(c)));
 function changeSettings(c: Change, s: Shot): [string, string][] {
   const sc = scopeOf(s.beanId);
-  return c.lever === 'grind' ? [[mineKey(s.drinkId, sc), c.to]] : c.lever === 'strength' ? [[`strength.${s.drinkId}`, c.to]] : [[tempKey(sc), c.to]];
+  return c.lever === 'grind' ? [[mineKey(s.drinkId, sc, shotScale(s)), c.to]] : c.lever === 'strength' ? [[`strength.${s.drinkId}`, c.to]] : [[tempKey(sc), c.to]];
 }
 
 /** Beside the panel's label: where Gemini stands. Nothing when it failed (Details says why). */
@@ -191,30 +192,26 @@ export function TasteChip({ taste }: { taste: string }) {
 
 export function Coach({ id, startDetails, go }: { id: number; startDetails?: boolean; go: Go }) {
   useStore();
+  const dock = useDock();
   const all = shots();
   const shot = all.find((s) => s.id === id);
   const [pick, setPick] = useState<Taste | null>((shot?.taste as Taste) ?? null);
   const [evaluated, setEvaluated] = useState(!!shot?.taste);
-  const [armed, setArmed] = useState<Taste | null>(null);
   const [details, setDetails] = useState(!!startDetails);
   const [delArmed, setDelArmed] = useState(false);
   const [useGem, setUseGem] = useState(() => localStorage.getItem(`gem.${id}.pick`) === 'gemini');
   const [sigNow, setSigNow] = useState<string | null>(null);
-  useEffect(() => {
-    if (!armed) return;
-    const h = setTimeout(() => { setEvaluated(true); setArmed(null); }, 800);
-    return () => clearTimeout(h);
-  }, [armed]);
   if (!shot) return <main class="page"><p class="soft">{t('log_empty')}</p></main>;
   const earlier = all.filter((s) => s.beanId === shot.beanId && s.drinkId === shot.drinkId && s.atMillis < shot.atMillis).sort((a, b) => b.atMillis - a.atMillis);
   const newest = !all.some((s) => s.beanId === shot.beanId && s.drinkId === shot.drinkId && s.atMillis > shot.atMillis);
-  const recNow = newest ? num0(recKey(shot.drinkId, scopeOf(shot.beanId))) : null;
+  const scale = shotScale(shot);
+  const recNow = newest ? num0(recKey(shot.drinkId, scopeOf(shot.beanId), scale)) : null;
   const d = drinkById(shot.drinkId);
   const bean = beans().find((b) => b.id === shot.beanId) ?? null;
   const settling = bean ? settlingDone(bean, (id) => drinkById(id)?.kind === 'espresso') : null;
   const puck = afterPuck(shot.id);
   const issue = (puck?.issue ?? null) as PuckIssue | null;
-  const advice = pick ? advise(shot, pick, earlier, settling, bean ? beanDay(bean) : null, d?.kind, recNow, all, issue) : null;
+  const advice = pick ? advise(shot, pick, earlier, settling, bean ? beanDay(bean) : null, d?.kind, recNow, all, issue, scale, scale > M.grind.coarsest ? 2 : 1) : null;
   const reading = read(shot, all);
   const just = Date.now() - shot.atMillis < 10 * 60_000;
   const label = t('coach_when', shotName(shot), just ? t('coach_just_now') : whenLabel(shot.atMillis));
@@ -229,20 +226,11 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
   const retry = () => { if (pick && advice) void readShot(shot, pick, advice, all, true); };
 
   if (!evaluated) {
-    const sub = [label, reading.mainS != null ? `${s1(reading.mainS)} s` : '', reading.yieldG != null ? t('value_g', num(reading.yieldG)) : ''].filter(Boolean).join(' · ');
+    const fact = [label, reading.mainS != null ? `${s1(reading.mainS)} s` : '', reading.yieldG != null ? t('value_g', num(reading.yieldG)) : ''].filter(Boolean).join(', ');
     return (
-      <main class="page ask">
-        <p class="soft center ask-label">{sub}</p>
-        <h1 class="h display center">{t('coach_ask_short')}</h1>
-        <div class="tastes">
-          {TASTES.map((x) => (
-            <button class={`glass taste-card ${pick === x ? 'on' : ''} ${armed && armed !== x ? 'dim' : ''}`} onClick={() => { if (!armed) { setPick(x); setArmed(x); } }}>
-              <TasteKnob taste={x} />
-              <span class="h head">{tasteLabel(x)}</span>
-              <span class="caption">{t(`coach_feel_${x}`)}</span>
-            </button>
-          ))}
-        </div>
+      <main class={`guide2 ${dock ? 'dock' : 'hand'} asking`}>
+        <span class="leave"><BackButton onClick={() => (shot.taste && pick ? setEvaluated(true) : history.length > 1 ? history.back() : go({ name: 'log' }, true))} /></span>
+        <TasteAsk d={drinkById(shot.recipeId) ?? d ?? M.drinks[0]} fact={fact} now={pick} onTaste={(x) => { setPick(x); setEvaluated(true); }} />
       </main>
     );
   }
@@ -255,8 +243,8 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
     // Balanced: this coffee's known-good settings for the drink, and its grind becomes "my grind" (rate() on the phone).
     if (pick === 'balanced') {
       const sc = scopeOf(shot.beanId);
-      set(goodKey(shot.drinkId, sc), `${shot.grindUsed}|${shot.strengthDots}|${shot.brewTemp ?? ''}`);
-      set(mineKey(shot.drinkId, sc), String(shot.grindUsed));
+      set(goodKey(shot.drinkId, sc, scale), `${shot.grindUsed}|${shot.strengthDots}|${shot.brewTemp ?? ''}`);
+      set(mineKey(shot.drinkId, sc, scale), String(shot.grindUsed));
     }
     go({ name: 'log' }, true);
   };
@@ -313,7 +301,11 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
                 </div>
               ) : null}
               <p class="soft why">{gemLine ? t('gem_says', gemLine) : shortWhy(shot, pick, advice)}</p>
+              {advice.machineAside != null && !differs ? <p class="aside">{t('coach_machine_aside', advice.machineAside)}</p> : null}
               {next.length ? <p class="caption">{t('coach_applies', drinkName(drinkById(shot.drinkId)!).toLowerCase(), chosen ? changeLabel(chosen) : advice.step === 'STRENGTH' ? t('coach_applies_strength', glyph(advice.strengthTo ?? 0)) : advice.step === 'TEMP' ? t('coach_applies_temp', advice.tempTo ?? '') : t('coach_applies_grind', advice.grindTo ?? 0))}</p> : null}
+              {pick === 'balanced' ? (
+                <SupportMilestonePill balancedCount={all.filter((x) => x.id !== shot.id && x.taste === 'balanced').length + 1} go={go} />
+              ) : null}
             </>
           ) : <p class="soft">{t('coach_pick')}</p>}
           </div>
@@ -327,14 +319,16 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
   );
 }
 
-/** The shot in four tiles (extraction, cup, grind, strength · temp): on the evaluation's left and in Details. */
+/** The shot in tiles: extraction and cup on the evaluation's left ([wide]), in Details also grind and strength · temp. */
 function ShotTiles({ shot, r, pick, wide }: { shot: Shot; r: Reading; pick: Taste; wide?: boolean }) {
   return (
     <div class={`tiles ${wide ? 'wide' : ''}`}>
       <div class="glass tile-s"><Lab>{t('coach_tile_time')}</Lab><span class={`h tv ${r.time && r.time !== 'OK' && pick !== 'balanced' ? 'off' : ''}`}>{r.mainS != null ? `${s1(r.mainS)} s` : '—'}</span><span class="caption">{t('coach_tile_total')} {s1(shot.seconds)} s</span></div>
       <div class="glass tile-s"><Lab>{t('coach_tile_yield')}</Lab><span class="h tv">{r.yieldG != null ? t('value_g', num(r.yieldG)) : '—'}</span><span class="caption">{r.ratio != null ? t('coach_tile_ratio', s1(r.ratio)) : r.usualG != null ? t('coach_tile_usual', num(r.usualG)) : r.targetMl != null ? t('coach_tile_preset', num(r.targetMl)) : t('coach_tile_not_weighed')}</span></div>
+      {wide ? null : <>
       <div class="glass tile-s"><Lab>{t('coach_tile_grind')}</Lab><span class="h tv">{shot.grindUsed}</span><span class="caption">{shot.grindRec != null ? t('coach_tile_rec', shot.grindRec) : ' '}</span></div>
       <div class="glass tile-s"><Lab>{t('coach_tile_strength')}</Lab><span class="h tv">{glyph(shot.strengthDots)} · {shot.brewTemp ?? '—'}</span><span class="caption">{t(`coach_ratio_${shot.strengthDots}`)}</span></div>
+      </>}
     </div>
   );
 }

@@ -17,7 +17,7 @@ enum class Lever(val key: String) {
     }
 }
 
-/** One setting change, checked against the machine: grind 1–25, intensity 1–3 dots, temperature LO / M / HI. */
+/** One setting change, checked against the machine: grind 1..grindMax (25 full-size, 60 Mini), intensity 1–3 dots, temperature LO / M / HI. */
 data class Change(val lever: Lever, val to: String)
 
 data class Cause(val label: String, val warn: Boolean)
@@ -78,7 +78,7 @@ data class BeanInfo(val species: String?, val roast: String?, val origin: String
 private fun JSONObject.str(k: String): String? = if (isNull(k)) null else optString(k).trim().takeIf { it.isNotEmpty() }
 
 /** The settings of the shot as brewed, to check a change against. */
-data class Current(val grind: Int, val strengthDots: Int, val temp: BrewTemp?)
+data class Current(val grind: Int, val strengthDots: Int, val temp: BrewTemp?, val grindMax: Int = MachineFacts.GRIND_COARSEST)
 
 /**
  * The Gemini calls behind the coach's reading: [lookup] (Google Search, once per coffee) and [read] (the shot,
@@ -269,7 +269,7 @@ object ShotReader {
 
     /** The change in the app's own terms, or null when it is not a setting this machine has or changes nothing. */
     internal fun valid(c: Change, cur: Current): Change? = when (c.lever) {
-        Lever.GRIND -> c.to.trim().toIntOrNull()?.takeIf { it in MachineFacts.GRIND_FINEST..MachineFacts.GRIND_COARSEST && it != cur.grind }
+        Lever.GRIND -> c.to.trim().toIntOrNull()?.takeIf { it in MachineFacts.GRIND_FINEST..cur.grindMax && it != cur.grind }
             ?.let { Change(Lever.GRIND, it.toString()) }
         Lever.STRENGTH -> (c.to.trim().toIntOrNull() ?: c.to.count { it == '•' }.takeIf { it > 0 })
             ?.takeIf { it in 1..3 && it != cur.strengthDots }?.let { Change(Lever.STRENGTH, it.toString()) }

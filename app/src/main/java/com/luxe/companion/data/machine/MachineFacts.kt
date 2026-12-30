@@ -5,7 +5,7 @@ import com.luxe.companion.R
 
 /*
  * Every machine value in the app lives in this file.
- * Source of truth: docs/es601eu-manual-facts.md (official ES600EU series manual).
+ * Source of truth: docs/es601eu-manual-facts.md (ES600EU manual) and docs/luxe-mini-facts.md (Mini ES301/ES351/ES352).
  * Do not add community advice here: that goes in CommunityAdvice.kt.
  * A null value means "the manual does not state it" (VERIFY), never a guess.
  */
@@ -84,6 +84,16 @@ class Drink(
     /** True when the step-by-step brew guide with the grind dial applies. */
     val hasBrewGuide: Boolean
         get() = kind == DrinkKind.ESPRESSO || kind == DrinkKind.AMERICANO || kind == DrinkKind.COLD_PRESSED
+
+    /**
+     * Output in ml for [strength]: the manual's preset when stated (every americano strength, default espresso /
+     * cold-pressed strength), else dose × the manual's water-to-grounds ratio for standard espresso drinks
+     * (• 4:1, •• 2.5:1, ••• 2:1). Ristretto/lungo (empty [outputMl]) stay null so their volume is never guessed.
+     */
+    fun outputFor(strength: Strength): Double? = outputMl[strength]
+        ?: if (kind == DrinkKind.ESPRESSO && outputMl.isNotEmpty() && doseG != null) {
+            doseG * MachineFacts.ESPRESSO_RATIO.getValue(strength)
+        } else null
 }
 
 /**
@@ -103,9 +113,10 @@ class CommunityRecipe(
 class OfficialRecipe(val base: String, val milkMl: Int?, val froth: Froth, val creamMl: Int? = null)
 
 object MachineFacts {
-    /** Side grind dial: 1 is finest, 25 is coarsest. */
+    /** Side grind dial: 1 is finest; coarsest is 25 on full-size (ES501/601/701) and 60 on Mini (ES301/351). Read via MachineProfile.grindMax. */
     const val GRIND_FINEST = 1
     const val GRIND_COARSEST = 25
+    const val GRIND_COARSEST_MINI = 60
 
     /** "Use within 20 days of roast date." */
     const val BEAN_FRESH_DAYS = 20

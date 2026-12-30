@@ -7,13 +7,11 @@ on:
     branches: [main]
     paths: ['web/**', 'app/src/main/res/values/strings.xml', 'app/src/main/res/values-*/strings.xml', 'app/src/main/res/font/**', '.github/workflows/web.yml']
   pull_request:
-    paths: ['web/**', 'app/src/main/assets/companion/**', 'app/src/main/res/values/strings.xml', 'app/src/main/res/values-*/strings.xml', '.github/workflows/web.yml']
+    paths: ['web/**', 'app/src/main/assets/companion/**', 'app/src/main/assets/painted.json', 'app/src/main/res/values/strings.xml', 'app/src/main/res/values-*/strings.xml', '.github/workflows/web.yml']
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages-${{ github.ref }}
@@ -41,9 +39,9 @@ jobs:
       - name: Companion page is up to date
         run: |
           npm run companion
-          if [ -n "$(git status --porcelain -- ../app/src/main/assets/companion)" ]; then
-            git status --short -- ../app/src/main/assets/companion
-            echo "::error::Run 'npm run companion' in web/ and commit app/src/main/assets/companion"
+          if [ -n "$(git status --porcelain -- ../app/src/main/assets/companion ../app/src/main/assets/painted.json)" ]; then
+            git status --short -- ../app/src/main/assets/companion ../app/src/main/assets/painted.json
+            echo "::error::Run 'npm run companion' in web/ and commit app/src/main/assets/companion and painted.json"
             exit 1
           fi
       - uses: actions/upload-pages-artifact@v3
@@ -54,6 +52,9 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

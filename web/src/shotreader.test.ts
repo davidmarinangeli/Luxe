@@ -60,4 +60,11 @@ describe('ShotReader', () => {
     expect(check({ ...r, change: { lever: 'temp', to: 'LO' } }, cur, null, 'sour')).toBeNull();
     expect(check({ ...r, change: { lever: 'strength', to: '1' } }, cur, null, 'sour')!.change).toEqual({ lever: 'strength', to: '1' });
   });
+
+  it('validates 60-step Mini grind range', () => {
+    const miniCur: Current = { grind: 18, strengthDots: 2, temp: 'M', grindMax: 60 };
+    expect(valid({ lever: 'grind', to: '40' }, miniCur)).toEqual({ lever: 'grind', to: '40' });
+    expect(valid({ lever: 'grind', to: '61' }, miniCur)).toBeNull();
+    expect(valid({ lever: 'grind', to: '26' }, cur)).toBeNull();
+  });
 });

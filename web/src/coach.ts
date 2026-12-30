@@ -8,7 +8,10 @@ export interface Shot {
   grindUsed: number; grindRec: number | null; strengthDots: number; brewTemp: string | null;
   seconds: number; firstDripSeconds: number | null; yieldMl: number | null;
   taste?: string | null; notes?: string | null; recipeId?: string | null; mainStartS?: number | null; doseG?: number | null;
+  grindMax?: number | null;
 }
+
+export const shotScale = (s: Shot) => s.grindMax ?? M.grind.coarsest;
 
 export type Taste = 'sour' | 'balanced' | 'bitter';
 export type Level = 'LOW' | 'OK' | 'HIGH';
@@ -35,6 +38,8 @@ export interface CoachAdvice {
   step: CoachStep; puck: PuckIssue | null; source: 'MANUAL' | 'COMMUNITY'; reason: Reason; reading: Reading;
   notes: CoachNote[]; settlingDone: number | null; grindTo?: number; strengthTo?: number; tempTo?: string;
   triedGrind?: number; confidence: Confidence;
+  /** The machine's RECOMMENDED when it points against the taste and the shot itself backs the taste: said in a note, not followed. */
+  machineAside?: number;
 }
 
 export const PRE_INFUSION_S = 10.0;
@@ -144,15 +149,17 @@ export function read(s: Shot, history: Shot[] = []): Reading {
 export function advise(
   shot: Shot, taste: Taste, earlier: Shot[], settlingDone: number | null, beanDay: number | null,
   kind: string | undefined, recNow: number | null = null, history: Shot[] = earlier, puck: PuckIssue | null = null,
+  grindMax = shotScale(shot), clicks = grindMax > M.grind.coarsest ? 2 : 1,
 ): CoachAdvice {
   const r = read(shot, history);
   const sour = taste === 'sour';
   const badPrep = puck === 'channeling' || puck === 'uneven';
   const prepFirst = taste !== 'balanced' && badPrep;
   const finer = sour;
-  const nudge = Math.max(M.grind.finest, Math.min(M.grind.coarsest, shot.grindUsed + (finer ? -1 : 1)));
+  const nudge = Math.max(M.grind.finest, Math.min(grindMax, shot.grindUsed + (finer ? -clicks : clicks)));
   const opposite: Taste = sour ? 'bitter' : 'sour';
-  const nudgeTried = earlier.some((s) => s.grindUsed === nudge && s.taste === opposite);
+  const sameScaleEarlier = earlier.filter((s) => shotScale(s) === grindMax);
+  const nudgeTried = sameScaleEarlier.some((s) => s.grindUsed === nudge && s.taste === opposite);
   const wetFine = puck === 'wet' && drinkById(shot.drinkId)?.basket !== 'luxe';
   const wetNudge = wetFine && taste === 'bitter' && !nudgeTried && nudge !== shot.grindUsed;
   const nominalDose = drinkById(shot.drinkId)?.doseG;
@@ -177,23 +184,27 @@ export function advise(
   if (settlingDone != null && settlingDone < SETTLING_SHOTS) notes.push('SETTLING');
   if (r.timeEstimated) notes.push('TIME_ESTIMATED');
 
+  let aside: number | undefined;
   const advice = (step: CoachStep, source: 'MANUAL' | 'COMMUNITY', reason: Reason, extra: Partial<CoachAdvice> = {}): CoachAdvice =>
-    ({ step, puck, source, reason, reading: r, notes, settlingDone, confidence, ...extra });
+    ({ step, puck, source, reason, reading: r, notes, settlingDone, confidence, machineAside: aside, ...extra });
 
   if (taste === 'balanced') return advice('KEEP', 'MANUAL', 'NONE');
   if (prepFirst) return advice('PUCK_PREP', 'COMMUNITY', 'NONE');
 
   const wantedWay = (to: number) => (finer ? to < shot.grindUsed : to > shot.grindUsed);
+  const timeAgrees = (finer && r.time === 'LOW') || (!finer && r.time === 'HIGH');
+  const noFiner = wetFine && finer;
+  // When RECOMMENDED points against the taste, the shot decides: a time (flow) or a wet puck that backs the taste beats it.
   const rec = recNow ?? shot.grindRec;
   if (rec != null && rec !== shot.grindUsed) {
-    return wantedWay(rec) ? advice('MATCH_GRIND', 'MANUAL', 'MACHINE_AGREES', { grindTo: rec }) : advice('CONFLICT', 'MANUAL', 'NONE', { grindTo: rec });
+    if (wantedWay(rec)) return advice('MATCH_GRIND', 'MANUAL', 'MACHINE_AGREES', { grindTo: rec });
+    if (!(timeAgrees && !noFiner) && !(wetFine && !finer)) return advice('CONFLICT', 'MANUAL', 'NONE', { grindTo: rec });
+    aside = rec;
   }
 
   const repeatedAlready = earlier[0]?.taste === taste;
   if (confidence === 'LOW' && !repeatedAlready && !wetNudge) return advice('REPEAT', 'COMMUNITY', 'NONE');
 
-  const timeAgrees = (finer && r.time === 'LOW') || (!finer && r.time === 'HIGH');
-  const noFiner = wetFine && finer;
   if (wetNudge) return advice('GRIND_NUDGE', 'COMMUNITY', 'PUCK_AND_TASTE', { grindTo: nudge });
   if (timeAgrees && !noFiner && !nudgeTried && nudge !== shot.grindUsed) return advice('GRIND_NUDGE', 'COMMUNITY', 'TIME_AND_TASTE', { grindTo: nudge });
   const triedNote = nudgeTried ? nudge : undefined;

@@ -1,17 +1,18 @@
 // Shot log (LogScreen on the phone): filter chips, day groups, one roomy row per shot; a row reopens the coach.
 import { useState } from 'preact/hooks';
 import { t, num } from '../i18n';
-import { drinkById } from '../machine';
-import { mainRun, type Shot } from '../coach';
+import { drinkById, type Profile } from '../machine';
+import { mainRun, shotScale, type Shot } from '../coach';
 import { shots, useStore } from '../store';
 import { DrinkGlass, glassOf } from '../glass';
 import { Chip } from '../ui';
 import { dayLabel, hm, s1, type Go } from '../nav';
+import { BeansSeg } from './beansseg';
 import { TasteChip, shotName } from './coach';
 
 const isMilk = (s: Shot) => !!s.recipeId;
 
-export function Log({ go, top }: { go: Go; top?: preact.ComponentChildren }) {
+export function Log({ p, go, top }: { p: Profile; go: Go; top?: preact.ComponentChildren }) {
   useStore();
   const [f, setF] = useState<'all' | 'espresso' | 'milk'>('all');
   const all = shots().sort((a, b) => b.atMillis - a.atMillis);
@@ -19,7 +20,7 @@ export function Log({ go, top }: { go: Go; top?: preact.ComponentChildren }) {
   const days: [string, Shot[]][] = [];
   list.forEach((s) => { const k = dayLabel(s.atMillis); const last = days[days.length - 1]; if (last?.[0] === k) last[1].push(s); else days.push([k, [s]]); });
   return (
-    <main class="page log">
+    <><BeansSeg on="log" go={go} /><main class="page log">
       <header class="log-top">
         <h1 class="h title">{t('log_title')}</h1>
         {top}
@@ -39,20 +40,20 @@ export function Log({ go, top }: { go: Go; top?: preact.ComponentChildren }) {
             return (
               <button class="glass log-row" style={{ animationDelay: `${i * 30}ms` }} onClick={() => go({ name: 'coach', shot: s.id })}>
                 <span class="row-top">
-                  {d ? <DrinkGlass spec={glassOf(d)} scale={0.7} pour={false} steam={false} /> : null}
+                  {d ? <DrinkGlass spec={glassOf(d)} scale={0.6} /> : null}
                   <span class="row-name"><span class="h">{shotName(s)}</span><span class="caption">{hm(s.atMillis)}</span></span>
                   {s.taste ? <TasteChip taste={s.taste} /> : <span class="rate"><i />{t('log_to_rate')}</span>}
                 </span>
                 <span class="row-nums">
                   <span class="n"><b class={m != null && s.taste && s.taste !== 'balanced' ? 'acc' : ''}>{m != null ? s1(m) : s1(s.seconds)}<small>s</small></b><span class="caption">{m != null ? t('log_extraction_est') : t('log_total')}</span></span>
                   <span class="n"><b>{s.yieldMl != null ? <>{num(s.yieldMl)}<small>g</small></> : '—'}</b><span class="caption">{s.yieldMl != null ? t('log_in_cup') : t('log_not_weighed')}</span></span>
-                  <span class="n"><b>{s.grindUsed}</b><span class="caption">{s.grindRec != null ? t('log_grind_rec', s.grindRec) : t('log_grind_only')}</span></span>
+                  <span class="n"><b>{s.grindUsed}</b><span class="caption">{(s.grindRec != null ? t('log_grind_rec', s.grindRec) : t('log_grind_only')) + (shotScale(s) !== p.grindMax ? ` · ${t('log_grind_old_scale', shotScale(s))}` : '')}</span></span>
                 </span>
               </button>
             );
           })}
         </section>
       ))}
-    </main>
+    </main></>
   );
 }

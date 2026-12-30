@@ -10,15 +10,31 @@ export interface Drink {
   community?: { base?: string; milkMl?: number; tag?: string; source?: string; url?: string };
   /** The Menu (Pantry on the phone): kind of drink, where it comes from, what it needs (each need: any of these). */
   menuKind?: string; source?: string; needs?: string[][];
+  /** The phone's recipe glass: how many layers it has and the step that pours each (RecipeScreen.pourMap). */
+  glassLayers?: number; pours?: number[];
   /** The owner's own drinks (mine.ts): their name as typed, and their parts. */
   label?: string; mine?: import('./mine').MyDrink;
 }
 export interface Ingredient { id: string; name: string; shelf: string; default: boolean }
-export interface Profile { drinks: string[]; singleBasket: boolean; integratedTamper: boolean; jugMinMl: number; jugMaxMl: number; mainsHz: number; froths: string[] }
-export interface Model { id: string; code: string; name: string; short: string; summary: string }
+export interface Profile {
+  code: string; isMini: boolean; grindMax: number; grindDefault: number; grindNudgeClicks: number;
+  drinks: string[]; singleBasket: boolean; quadBasket: boolean; luxeBasket: boolean;
+  hasAmericano: boolean; hasTempButton: boolean; hasMilkTempSetting: boolean; integratedTamper: boolean;
+  /** Hidden-menu codes: froth temperature and water hardness (they moved down one on the Minis). */
+  frothTempCode: string; hardnessCode: string;
+
+  jugMinMl: number; jugMaxMl: number; mainsHz: number;
+  frothMode: 'auto' | 'manual'; froths: string[]; frothChoices: string[]; filterSizes: string[];
+}
+export interface Model { id: string; code: string; promptName: string; isMini: boolean; name: string; short: string; summary: string }
 
 export const M = data as unknown as {
   grind: { finest: number; coarsest: number };
+  espressoRatio?: Record<string, number>;
+  supportUrl?: string;
+  /** Where linked devices meet (relay/); blank = linking is hidden. */
+  relayUrl?: string;
+  filterSizesMl: Record<string, number>;
   baskets: Record<string, { name: string; short: string }>;
   froths: Record<string, string>;
   categories: Record<string, string>;
@@ -33,6 +49,10 @@ export const M = data as unknown as {
   menuKinds: Record<string, string>;
   sources: Record<string, string>;
 };
+
+/** MachineProfile.codes on the phone: on the Minis and the ES701, brew temperature is the TEMP button and froth temperature is _h06. */
+export const codes = (p: Profile, text: string) => (!p.hasTempButton ? text
+  : text.replace(/_h06/g, '\u0000').replace(/_h07/g, '_h06').replace(/\u0000/g, 'TEMP'));
 
 // Drinks that live in the store (the owner's own, mine.ts), registered at start so every screen finds them by id.
 let extra: () => Drink[] = () => [];

@@ -1,5 +1,6 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.LocalPortrait
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -38,29 +39,28 @@ import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.Lab
-import com.luxe.companion.ui.components.LuxeIcon
 import com.luxe.companion.ui.components.Txt
-import com.luxe.companion.ui.components.core
 import com.luxe.companion.ui.components.luxeBackground
-import com.luxe.companion.ui.components.steel
 import com.luxe.companion.ui.components.CtaKnob
 import com.luxe.companion.ui.theme.LocalAppLocale
+import com.luxe.companion.ui.theme.LocalClock24h
 import com.luxe.companion.ui.theme.LocalLuxe
 import com.luxe.companion.ui.theme.LocalMachineProfile
+import com.luxe.companion.ui.theme.formatClockParts
+import com.luxe.companion.ui.theme.formatClockTime
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Composable
 fun ShelfScreen(vm: LuxeViewModel) {
     val c = LocalLuxe.current
     val locale = LocalAppLocale.current
+    val use24h = LocalClock24h.current
     val profile = LocalMachineProfile.current
-    val timeFmt = remember(locale) { DateTimeFormatter.ofPattern("HH:mm", locale) }
     val dateFmt = remember(locale) { DateTimeFormatter.ofPattern("EEEE d MMMM", locale) }
     val bean by vm.activeBean.collectAsState()
     val settings by vm.settings.collectAsState()
@@ -80,6 +80,7 @@ fun ShelfScreen(vm: LuxeViewModel) {
     val dy by animateFloatAsState(((minute * 104729 % 19) - 9).toFloat(), tween(4000), label = "dy")
 
     val at = LocalDateTime.ofInstant(Instant.ofEpochMilli(now), ZoneId.systemDefault())
+    val portrait = LocalPortrait.current
 
     Box(
         Modifier
@@ -94,19 +95,29 @@ fun ShelfScreen(vm: LuxeViewModel) {
                     translationX = dx.dp.toPx()
                     translationY = dy.dp.toPx()
                 }
-                .padding(start = 84.dp, top = 30.dp, end = 44.dp, bottom = 30.dp),
+                .padding(start = if (portrait) 28.dp else 84.dp, top = if (portrait) 64.dp else 30.dp, end = if (portrait) 28.dp else 44.dp, bottom = if (portrait) 48.dp else 30.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Lab(stringResource(R.string.shelf_label))
                 Lab(at.format(dateFmt))
             }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    H(
-                        at.format(timeFmt), 128.sp, tabular = true, maxLines = 1,
-                        letterSpacing = (-0.05).em,
-                    )
+            val words: @Composable (Modifier) -> Unit = { m ->
+                Column(m, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val (clockDigits, clockPeriod) = formatClockParts(at, locale, use24h)
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        H(
+                            clockDigits, if (portrait) 96.sp else 128.sp, tabular = true, maxLines = 1,
+                            letterSpacing = (-0.05).em,
+                        )
+                        if (clockPeriod != null) {
+                            H(
+                                clockPeriod, 34.sp,
+                                modifier = Modifier.padding(bottom = 22.dp),
+                                color = c.soft, maxLines = 1,
+                            )
+                        }
+                    }
                     val b = bean
                     val scope = BrewPrefs.scope(b)
                     if (b != null) {
@@ -139,20 +150,24 @@ fun ShelfScreen(vm: LuxeViewModel) {
                         }
                     }
                     val usual = MachineFacts.drink(usualId)?.takeIf { profile.supports(it) } ?: MachineFacts.defaultDrink(profile)
-                    val grind = BrewPrefs.mine(settings, scope, usual.id) ?: BrewPrefs.rec(settings, scope, usual.id)
+                    val grind = BrewPrefs.mine(settings, scope, usual.id, profile.grindMax) ?: BrewPrefs.rec(settings, scope, usual.id, profile.grindMax)
                     val temp = BrewPrefs.temp(settings, scope).label
                     Txt(
                         if (grind == null) stringResource(R.string.shelf_usual_nogrind, drinkName(usual), temp)
                         else stringResource(R.string.shelf_usual, drinkName(usual), grind, temp),
                         Modifier.padding(start = 6.dp),
-                        size = 15.sp, color = c.mute, maxLines = 1, minSize = 13.sp,
+                        size = 16.sp, color = c.mute, maxLines = 1, minSize = 13.sp,
                     )
                 }
+            }
+            val wake: @Composable () -> Unit = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    CtaKnob(76.dp, Icons.Cup, turning = false)
+                    CtaKnob(76.dp, Icons.Cup)
                     Txt(stringResource(R.string.shelf_wake), size = 14.sp, color = c.mute, weight = FontWeight.Medium)
                 }
             }
+            if (portrait) { words(Modifier.fillMaxWidth()); Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { wake() } }
+            else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) { words(Modifier.weight(1f)); wake() }
         }
     }
 }
@@ -160,8 +175,9 @@ fun ShelfScreen(vm: LuxeViewModel) {
 @Composable
 private fun lastShot(atMillis: Long, today: LocalDate): String {
     val locale = LocalAppLocale.current
+    val use24h = LocalClock24h.current
     val t = LocalDateTime.ofInstant(Instant.ofEpochMilli(atMillis), ZoneId.systemDefault())
-    val time = t.format(DateTimeFormatter.ofPattern("HH:mm", locale))
+    val time = formatClockTime(t, locale, use24h)
     return when (t.toLocalDate()) {
         today -> stringResource(R.string.shelf_last_today, time)
         today.minusDays(1) -> stringResource(R.string.shelf_last_yesterday, time)

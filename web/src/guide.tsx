@@ -36,7 +36,11 @@ export const brewClip = (model: string, step: number): ClipRef | null =>
 
 /**
  * The clip over the whole screen (the phone's "?" on a step): YouTube's privacy-enhanced player, muted, looping the
- * step's seconds. It talks to the player with postMessage (no YouTube script on the page). A tap closes it.
+ * step's seconds. It talks to the player with postMessage (no YouTube script on the page). A tap outside closes it.
+ *
+ * It must never outlive the screen (an iPhone owner, 2026-12-29: "no matter what I did it continued to play"). A tap on
+ * a muted YouTube player turns its sound on, and iOS lets a page with sound play on in the background, even a home screen
+ * app. So the sound is put back off, and the player is taken off the page the moment the page is hidden.
  */
 export function ClipOverlay({ clip, onClose }: { clip: ClipRef; onClose: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -48,16 +52,25 @@ export function ClipOverlay({ clip, onClose }: { clip: ClipRef; onClose: () => v
       if (e.origin !== origin || typeof e.data !== 'string') return;
       try {
         const m = JSON.parse(e.data);
+        if (m.info?.muted === false) send('mute');
         const time = m.info?.currentTime;
         // Ended (state 0) or past the step's end: back to its start.
         if (m.info?.playerState === 0 || (typeof time === 'number' && time >= clip.to - 0.15)) { send('seekTo', [clip.from, true]); send('playVideo'); }
       } catch { /* not the player's message */ }
     };
     addEventListener('message', onMsg);
+    // Taken out here and not by the next render: iOS may freeze the page before that one comes.
+    const away = () => { if (document.visibilityState === 'hidden') gone(); };
+    const gone = () => { send('stopVideo'); frame.current?.remove(); onClose(); };
+    document.addEventListener('visibilitychange', away);
+    addEventListener('pagehide', gone);
     const listen = setInterval(() => frame.current?.contentWindow?.postMessage(JSON.stringify({ event: 'listening' }), origin), 500);
     const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     addEventListener('keydown', key);
-    return () => { removeEventListener('message', onMsg); removeEventListener('keydown', key); clearInterval(listen); };
+    return () => {
+      removeEventListener('message', onMsg); removeEventListener('keydown', key); clearInterval(listen);
+      document.removeEventListener('visibilitychange', away); removeEventListener('pagehide', gone);
+    };
   }, [clip.video, clip.from, clip.to]);
   return (
     <div class="clip-over" onClick={onClose} role="dialog" aria-label={t('brew_video_label')}>
@@ -69,11 +82,6 @@ export function ClipOverlay({ clip, onClose }: { clip: ClipRef; onClose: () => v
       <span class="caption clip-note">{t('web_clip_close')} · {t('web_clip_source')}</span>
     </div>
   );
-}
-
-/** The "?" in a step card's corner that opens the step's clip. */
-export function ClipButton({ onClick }: { onClick: () => void }) {
-  return <button class="clip-btn glass" onClick={onClick} aria-label={t('brew_video_show')}><Icon name="Help" size={20} /></button>;
 }
 
 /**

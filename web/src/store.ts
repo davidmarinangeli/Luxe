@@ -3,14 +3,36 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Shot } from './coach';
 import { drinkById, type Drink, type Profile } from './machine';
 
-export const get = (k: string) => localStorage.getItem(k);
-export const set = (k: string, v: string) => { localStorage.setItem(k, v); emit(); };
-export const del = (k: string) => { localStorage.removeItem(k); emit(); };
+// A guest who opens a host's countertop QR (#guest=…) gets a sandbox: every read and write stays in memory, so the
+// visitor's own Luxe in this browser is never touched (guest.ts).
+let sandbox: Map<string, string> | null = null;
+/** Guest mode, on this device or from a host's link: the host's grind, intensity and temperature are read-only. */
+export const lockedKey = (k: string) => /^(grind|strength|temp|good|recipe\.single)\./.test(k);
+const locked = (k: string) => lockedKey(k) && (sandbox != null || localStorage.getItem('guest.on') === 'on');
+export const get = (k: string) => (sandbox ? sandbox.get(k) ?? null : localStorage.getItem(k));
+export const set = (k: string, v: string) => {
+  if (locked(k)) return;
+  if (sandbox) sandbox.set(k, v); else localStorage.setItem(k, v);
+  emit();
+};
+export const del = (k: string) => { if (sandbox) sandbox.delete(k); else localStorage.removeItem(k); emit(); };
+/** Starts (with the keys it holds) or ends (null) the in-memory sandbox. */
+export function setSandbox(seed: Record<string, string> | null) { sandbox = seed ? new Map(Object.entries(seed)) : null; emit(); }
+export const sandboxed = () => sandbox != null;
+/** Every key in the store now (the sandbox's, or this browser's). */
+export function storeKeys(): string[] {
+  if (sandbox) return [...sandbox.keys()];
+  const out: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) out.push(localStorage.key(i)!);
+  return out;
+}
 
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
 /** Re-render store readers after a change kept outside localStorage (e.g. a Gemini reading in progress). */
 export const ping = () => emit();
+/** Calls [f] on every change; returns how to stop. */
+export const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 /** Re-render on any change to the store (settings or shots). */
 export function useStore() {
   const [, tick] = useState(0);
@@ -37,29 +59,31 @@ export const activeBean = () => beans().find((b) => b.active) ?? null;
 /** The settings scope: the active coffee's id, "none" before the first coffee (as on the phone). */
 export const scopeOf = (beanId: number | null | undefined) => (beanId == null ? 'none' : String(beanId));
 export const scope = () => scopeOf(activeBean()?.id);
-export const mineKey = (drink: string, sc = scope()) => `grind.mine.${sc}.${drink}`;
-export const recKey = (drink: string, sc = scope()) => `grind.rec.${sc}.${drink}`;
+const scaleSuffix = (scale = 25) => (scale === 25 ? '' : `@${scale}`);
+export const mineKey = (drink: string, sc = scope(), scale = 25) => `grind.mine.${sc}.${drink}${scaleSuffix(scale)}`;
+export const recKey = (drink: string, sc = scope(), scale = 25) => `grind.rec.${sc}.${drink}${scaleSuffix(scale)}`;
 export const tempKey = (sc = scope()) => `temp.${sc}`;
 export const bagKey = (sc: string) => `bag.${sc}`;
-export const goodKey = (drink: string, sc: string) => `good.${sc}.${drink}`;
+export const goodKey = (drink: string, sc: string, scale = 25) => `good.${sc}.${drink}${scaleSuffix(scale)}`;
 export const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000);
 /** Days since roast, null when the bag gives no date. */
 export const beanDay = (b: Bean) => (b.roastEpochDay < 0 ? null : Math.max(0, today() - b.roastEpochDay));
 
 const activate = (list: Bean[], id: number) => list.map((b) => ({ ...b, active: b.id === id }));
 /** A new coffee becomes the one in use. The first one is the coffee already dialled in: it takes over the grind set before. */
-export function addBean(name: string, roastEpochDay: number, temp: string, drinkIds: string[]) {
+export function addBean(name: string, roastEpochDay: number, temp: string, drinkIds: string[], scale = 25): number {
   const list = beans();
   const id = list.reduce((m, b) => Math.max(m, b.id), 0) + 1;
   const sc = String(id);
   set(tempKey(sc), temp);
   if (list.length) set(bagKey(sc), String(Date.now()));
   else drinkIds.forEach((d) => {
-    const m = get(mineKey(d, 'none')), r = get(recKey(d, 'none'));
-    if (m != null) set(mineKey(d, sc), m);
-    if (r != null) set(recKey(d, sc), r);
+    const m = get(mineKey(d, 'none', scale)), r = get(recKey(d, 'none', scale));
+    if (m != null) set(mineKey(d, sc, scale), m);
+    if (r != null) set(recKey(d, sc, scale), r);
   });
   saveBeans(activate([...list, { id, name: name.trim(), roastEpochDay, active: false }], id));
+  return id;
 }
 /** Same coffee, fresh bag: new roast date, the settling count starts again. */
 export function newBag(b: Bean, roastEpochDay: number) {
@@ -74,7 +98,10 @@ export function switchTo(b: Bean) {
   set(bagKey(String(b.id)), String(Date.now()));
   saveBeans(activate(beans(), b.id));
 }
-export function deleteBean(b: Bean) { saveBeans(beans().filter((x) => x.id !== b.id)); }
+export function deleteBean(b: Bean) {
+  del(`bean.meta.${b.id}`);
+  saveBeans(beans().filter((x) => x.id !== b.id));
+}
 /** Espresso shots since the current bag went in; null without a bag date (the first coffee needs no settling). */
 export function settlingDone(b: Bean, isEspresso: (drinkId: string) => boolean): number | null {
   const since = Number(get(bagKey(String(b.id))));
@@ -134,9 +161,13 @@ export function picks(p: Profile, now = Date.now()): Pick[] {
 }
 
 // ----- Backup: every key this app keeps, as one JSON file (the browser may clear storage; there is no account) -----
+// The link to a dock is this browser's own (it holds the key): never in a file, never overwritten by one.
+const LINK_OWN = /^link\.(state|items|fresh)$/;
+/** A backup file gets mailed and put in shared folders: the Gemini key stays out of it. Older files with one still restore. */
+const SECRET = 'gemini.key';
 export function backupJson(): string {
   const data: Record<string, string> = {};
-  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i)!; data[k] = localStorage.getItem(k)!; }
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i)!; if (!LINK_OWN.test(k) && k !== SECRET) data[k] = localStorage.getItem(k)!; }
   return JSON.stringify({ app: 'luxe-web', version: 1, at: new Date().toISOString(), data }, null, 1);
 }
 /** Restores a backup; returns the number of shots in it, or null when the file is not a Luxe backup. */
@@ -144,7 +175,7 @@ export function restoreJson(text: string): number | null {
   try {
     const b = JSON.parse(text);
     if (b?.app !== 'luxe-web' || typeof b.data !== 'object') return null;
-    for (const [k, v] of Object.entries(b.data)) if (typeof v === 'string') localStorage.setItem(k, v);
+    for (const [k, v] of Object.entries(b.data)) if (typeof v === 'string' && !LINK_OWN.test(k)) localStorage.setItem(k, v);
     emit();
     return shots().length;
   } catch { return null; }

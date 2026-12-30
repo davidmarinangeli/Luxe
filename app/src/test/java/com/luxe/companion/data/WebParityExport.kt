@@ -41,6 +41,7 @@ class WebParityExport {
         put("brewTemp", s.brewTemp ?: JSONObject.NULL); put("seconds", s.seconds); put("firstDripSeconds", s.firstDripSeconds ?: JSONObject.NULL)
         put("yieldMl", s.yieldMl ?: JSONObject.NULL); put("taste", s.taste ?: JSONObject.NULL); put("recipeId", s.recipeId ?: JSONObject.NULL)
         put("mainStartS", s.mainStartS ?: JSONObject.NULL); put("doseG", s.doseG ?: JSONObject.NULL)
+        put("grindMax", s.grindMax ?: JSONObject.NULL)
     }
 
     private fun r1(v: Double) = (v * 10).roundToInt() / 10.0
@@ -102,7 +103,7 @@ class WebParityExport {
                     put("step", a.step.name); put("puck", n(a.puck?.key)); put("source", a.source.name); put("reason", a.reason.name)
                     put("notes", JSONArray(a.notes.map { it.name })); put("settlingDone", n(a.settlingDone)); put("grindTo", n(a.grindTo))
                     put("strengthTo", n(a.strengthTo?.dots)); put("tempTo", n(a.tempTo?.name)); put("triedGrind", n(a.triedGrind))
-                    put("confidence", a.confidence.name); put("reading", readingJson(a.reading))
+                    put("confidence", a.confidence.name); put("machineAside", n(a.machineAside)); put("reading", readingJson(a.reading))
                     put("expectedSeconds", range(Coach.expectedSeconds(history, shot.beanId, drink, shot.yieldMl)))
                 })
             })
@@ -172,7 +173,7 @@ class WebParityExport {
 
     /**
      * Room noise from the same LCG as [synth], plus bursts of white hiss (a second LCG draw: the grinder's burrs),
-     * a 4065 Hz tone (the machine's beep) and a voice-ish tone. Same code in web/src/grind.test.ts.
+     * a 4065 Hz tone (the machine's beep) and a voice-ish tone; `dull` (0..1) takes treble out of the hiss. Same code in web/src/grind.test.ts.
      */
     private fun synthNoise(spec: JSONObject): ShortArray {
         val rate = PumpProbe.RATE
@@ -181,12 +182,14 @@ class WebParityExport {
         val hiss = spec.getJSONArray("hiss")
         val tones = spec.getJSONArray("tones")
         val voice = spec.optDouble("voice", 0.0)
+        val dull = spec.optDouble("dull", 0.0)
+        var r2 = 0.0
         var seed = spec.getLong("seed")
         return ShortArray(n) { i ->
             seed = (seed * 1103515245L + 12345L) and 0x7fffffffL
             val r = seed.toDouble() / 0x7fffffffL * 2 - 1
             seed = (seed * 1103515245L + 12345L) and 0x7fffffffL
-            val r2 = seed.toDouble() / 0x7fffffffL * 2 - 1
+            r2 = dull * r2 + (1 - dull) * (seed.toDouble() / 0x7fffffffL * 2 - 1)
             val t = i.toDouble() / rate
             var v = r * noise + voice * sin(2 * PI * 220 * t) * (0.5 + 0.5 * sin(2 * PI * 3 * t))
             for (b in 0 until hiss.length()) {
@@ -222,6 +225,8 @@ class WebParityExport {
             spec("grind_quiet", 16.0, 80.0, 7, listOf(burst(4.0, 11.5, 6000.0)), listOf(burst(11.44, 11.92, 3000.0))),
             // Same over talk and a louder room.
             spec("grind_noisy", 18.0, 600.0, 13, listOf(burst(5.0, 12.0, 9000.0)), listOf(burst(11.94, 12.42, 4000.0)), voice = 2500.0),
+            // The same grind on a phone that hears less treble (issue #24): only the two level seconds hear it.
+            spec("grind_dull", 16.0, 80.0, 11, listOf(burst(4.0, 11.5, 20000.0)), listOf(burst(11.44, 11.92, 3000.0))).put("dull", 0.785),
             // A knock-length burst only: no grind.
             spec("bump", 12.0, 80.0, 5, listOf(burst(4.0, 4.6, 6000.0)), emptyList()),
             // The frother: start beep, steam (hiss), three end beeps a second apart.

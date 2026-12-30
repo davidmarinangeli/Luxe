@@ -59,19 +59,19 @@ export function Inventory({ go }: { go: Go }) {
           <FreshRing fraction={day == null ? 0 : day / BEAN_OK_DAYS} size={30} stale={day != null && day > BEAN_OK_DAYS} />
           <span class="hopper-text">
             <span class="lab">{t('inv_bean')}</span>
-            <b>{[b?.name ?? t('bean_none'), day != null ? t('bean_day_of', day, BEAN_OK_DAYS) : null].filter(Boolean).join(' · ')}</b>
+            <b>{b?.name ?? t('bean_none')}</b>
           </span>
           <Icon name="Arrow" size={16} />
         </button>
       </Head>
       <div class="shelves">
         {Object.keys(M.shelves).map((s) => (
-          <section class={`glass shelf ${s}`} key={s}>
+          <section class={`glass inv-shelf inv-${s}`} key={s}>
             <Lab>{t(M.shelves[s])}</Lab>
             <div class="ticks">
               {M.ingredients.filter((i) => i.shelf === s).map((i) => (
                 <TickChip key={i.id} label={ingName(i)} note={note(i.id)} on={h.has(i.id)}
-                  onTap={() => tick(i.id, !h.has(i.id))} onLong={() => setEditing(i.id)} />
+                  onTap={() => tick(i.id, !h.has(i.id))} onNote={() => setEditing(i.id)} />
               ))}
             </div>
           </section>
@@ -82,19 +82,16 @@ export function Inventory({ go }: { go: Go }) {
   );
 }
 
-function TickChip({ label, note, on, onTap, onLong }: { label: string; note: string | null; on: boolean; onTap: () => void; onLong: () => void }) {
-  const timer = useRef<number | undefined>(undefined);
-  const long = useRef(false);
-  const down = () => { long.current = false; timer.current = window.setTimeout(() => { long.current = true; onLong(); }, 500); };
-  const up = () => clearTimeout(timer.current);
+/** One ingredient: a tap ticks it; once ticked, its pencil adds a brand or a note. */
+function TickChip({ label, note, on, onTap, onNote }: { label: string; note: string | null; on: boolean; onTap: () => void; onNote: () => void }) {
   return (
-    <button class={`tick-chip ${on ? 'on' : ''} ${note ? 'noted' : ''}`} aria-pressed={on}
-      onPointerDown={down} onPointerUp={up} onPointerLeave={up} onPointerCancel={up}
-      onClick={() => { if (!long.current) onTap(); long.current = false; }}
-      onContextMenu={(e) => { e.preventDefault(); clearTimeout(timer.current); if (!long.current) onLong(); }}>
-      <span class="tick">{on ? <Icon name="Check" size={16} /> : null}</span>
-      <span class="tick-text"><b>{label}</b>{note ? <span>{note}</span> : null}</span>
-    </button>
+    <span class="tick-wrap">
+      <button class={`tick-chip ${on ? 'on' : ''} ${note ? 'noted' : ''}`} aria-pressed={on} onClick={onTap}>
+        <span class="tick">{on ? <Icon name="Check" size={16} /> : null}</span>
+        <span class="tick-text"><b>{label}</b>{note ? <span>{note}</span> : null}</span>
+      </button>
+      {on ? <button class="tick-pen" aria-label={`${t('inv_note_hint')}: ${label}`} onClick={onNote}><Icon name="Edit" size={15} /></button> : null}
+    </span>
   );
 }
 

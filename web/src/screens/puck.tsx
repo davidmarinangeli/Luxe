@@ -2,11 +2,11 @@
 // with the other stage as a floating pill, the verdict on the right. On the web the phone in your hand takes the photo.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n';
-import { shots, useStore, set, get, activeBean, num0, mineKey, recKey, tempKey, DEFAULT_GRIND } from '../store';
+import { shots, useStore, get, activeBean, num0, mineKey, recKey, tempKey, DEFAULT_GRIND } from '../store';
 import { drinkById } from '../machine';
-import { Cta, Ghost, Icon, Lab, LinkAction, Snackbar, useDock, BackButton } from '../ui';
+import { Cta, Ghost, Icon, Lab, useDock, BackButton } from '../ui';
 import { hm, type Go } from '../nav';
-import { addPuck, analyse, GEMINI_KEY, geminiKey, photoBlob, pucks, setupContext, shotContext, type Puck, type Stage } from '../puck';
+import { addPuck, analyse, geminiKey, photoBlob, pucks, setupContext, shotContext, type Puck, type Stage } from '../puck';
 
 /** An object URL for a stored photo, revoked when it changes. */
 export function usePhoto(key: string | null | undefined) {
@@ -43,31 +43,26 @@ function Check({ line }: { line: string }) {
   );
 }
 
-/** No Gemini key: why the check is off, and the key itself (kept in this browser, sent only to Google). */
-function NoKeyBar() {
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState('');
+/** No Gemini key: what the check does, what it needs, and the way to the one place that takes the key (Settings, AI). */
+function NeedsKey({ go }: { go: Go }) {
   return (
-    <Snackbar>
-      {!open ? <>
-        <span class="snack-text">{t('pk_nokey_bar')}</span>
-        <LinkAction label={t('pk_key_add')} onClick={() => setOpen(true)} />
-      </> : <>
-        <input class="well snack-field" type="password" autoComplete="off" placeholder={t('pk_key_hint')} value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} />
-        <LinkAction label={t('pk_key_save')} onClick={() => { if (text.trim()) set(GEMINI_KEY, text.trim()); setText(''); setOpen(false); }} />
-      </>}
-    </Snackbar>
+    <section class="glass card pk-needs">
+      <span class="pk-empty-ic"><Icon name="Camera" size={28} /></span>
+      <p class="h head">{t('pk_off_title')}</p>
+      <p class="soft">{t('pk_off_body')}</p>
+      <Cta label={t('pk_key_add')} onClick={() => go({ name: 'setup', at: 'ai' })} />
+    </section>
   );
 }
 
 /** The right panel before there is a verdict: one icon, one line, maybe a hint, a pulse while it waits. */
-function Status({ title, hint, busy = true }: { title: string; hint?: string; busy?: boolean }) {
+function Status({ title, hint }: { title: string; hint?: string }) {
   return (
     <div class="pk-status">
       <span class="pk-empty-ic"><Icon name="Camera" size={28} /></span>
       <p class="h head">{title}</p>
       {hint ? <p class="soft">{hint}</p> : null}
-      {busy ? <span class="pk-dots" aria-hidden="true"><i /><i /><i /></span> : null}
+      <span class="pk-dots" aria-hidden="true"><i /><i /><i /></span>
     </div>
   );
 }
@@ -77,7 +72,7 @@ function Status({ title, hint, busy = true }: { title: string; hint?: string; bu
  * the other stage is never shown. Left: the back button, the title and the framing guide, or the photo once it is in.
  * Right: what is happening (waiting → preparing → analysing → verdict) and the one action, taking the photo.
  */
-export function PuckCheck({ shot: shotId, id, go }: { shot?: number; id?: string; go: Go }) {
+export function PuckCheck({ p: profile, shot: shotId, id, go }: { p: import('../machine').Profile; shot?: number; id?: string; go: Go }) {
   useStore();
   const dock = useDock();
   const afterShot = shotId != null;
@@ -99,7 +94,7 @@ export function PuckCheck({ shot: shotId, id, go }: { shot?: number; id?: string
     if (s) return shotContext(p.stage, s, shots());
     const d = drinkById(id);
     const bean = activeBean();
-    return setupContext(id ?? null, d ? num0(mineKey(d.id)) ?? num0(recKey(d.id)) ?? DEFAULT_GRIND : null, d ? num0(recKey(d.id)) : null,
+    return setupContext(id ?? null, d ? num0(mineKey(d.id, undefined, profile.grindMax)) ?? num0(recKey(d.id, undefined, profile.grindMax)) ?? profile.grindDefault : null, d ? num0(recKey(d.id, undefined, profile.grindMax)) : null,
       d ? Number(get(`strength.${d.id}`) ?? d.defaultStrength) : 2, get(tempKey()), bean?.id ?? null);
   };
   const run = async (p: Puck) => {
@@ -123,14 +118,10 @@ export function PuckCheck({ shot: shotId, id, go }: { shot?: number; id?: string
   const hasKey = geminiKey() != null;
   const title = t(afterShot ? 'pk_after_brew' : 'pk_before_brew');
 
-  // Without Gemini the check has nothing to say (photo quality alone is no verdict): switched off, the snackbar says why.
+  // Without Gemini the check has nothing to say (photo quality alone is no verdict): the page says what it would do and
+  // what it needs, instead of a switched-off camera. A verdict that exists still shows.
   const off = !hasKey && capture;
-  const header = (
-    <div class="pk-head">
-      <div class="title-row"><BackButton /><h1 class="h title">{title}</h1></div>
-      {!hasKey ? <NoKeyBar /> : null}
-    </div>
-  );
+  const header = <div class="pk-head"><div class="title-row"><BackButton /><h1 class="h title">{title}</h1></div></div>;
   const left = capture ? (
     <section class="glass card pk-camera">
       <Lab>{t('web_pk_this_phone')}</Lab>
@@ -145,7 +136,7 @@ export function PuckCheck({ shot: shotId, id, go }: { shot?: number; id?: string
   );
   // The one action sits inside the status card: take the photo; after a verdict Retake is secondary and taste leads.
   const actions = capture
-    ? <div class="pk-actions"><Cta wide icon="Camera" label={t('cmp_take')} disabled={off || preparing} onClick={take} /></div>
+    ? <div class="pk-actions"><Cta wide icon="Camera" label={t('cmp_take')} disabled={preparing} onClick={take} /></div>
     : (
       <div class="pk-actions">
         <Ghost icon="Camera" label={t('pk_retake')} disabled={!hasKey} onClick={() => { setRetake(true); take(); }} />
@@ -156,7 +147,7 @@ export function PuckCheck({ shot: shotId, id, go }: { shot?: number; id?: string
     <section class="glass card pk-verdict">
       <div class="pk-verdict-body">
         {preparing ? <Status title={t('pk_preparing')} />
-          : capture ? <Status title={t(afterShot ? 'pk_waiting_after' : 'pk_waiting_before')} hint={t(afterShot ? 'web_pk_hint_after' : 'web_pk_hint_before')} busy={!off} />
+          : capture ? <Status title={t(afterShot ? 'pk_waiting_after' : 'pk_waiting_before')} hint={t(afterShot ? 'web_pk_hint_after' : 'web_pk_hint_before')} />
           : analysing ? <Status title={t('pk_analysing')} />
           : <>
             <Lab>{t('pk_verdict')}</Lab>
@@ -173,17 +164,10 @@ export function PuckCheck({ shot: shotId, id, go }: { shot?: number; id?: string
   return (
     <main class={`page puck ${dock ? 'dock' : ''}`}>
       {file}
-      {dock ? (
-        <div class="pk-body">
-          {header}
-          <div class={`pk-cards ${off ? 'off' : ''}`}>{left}{status}</div>
-        </div>
-      ) : (
-        <div class="pk-body">
-          {header}
-          <div class={`pk-cards ${off ? 'off' : ''}`}>{left}{status}</div>
-        </div>
-      )}
+      <div class="pk-body">
+        {header}
+        {off ? <NeedsKey go={go} /> : <div class="pk-cards">{left}{status}</div>}
+      </div>
     </main>
   );
 }

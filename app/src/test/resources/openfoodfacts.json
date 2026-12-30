@@ -1,0 +1,33 @@
+[
+  {
+    "why": "a real answer (8000070012783): Italy and Non European Union are no origin",
+    "lang": "it",
+    "answer": {"code": "8000070012783", "product": {"brands": "Lavazza", "categories_tags": ["en:coffees", "en:arabica-coffees"], "image_front_url": "https://images.openfoodfacts.org/images/products/800/007/001/2783/front_it.44.400.jpg", "ingredients_text": "Roasted ground coffee.", "labels": "100% arabica, Green Dot, Made in Italy, Triman", "origins": "Italy, Non European Union, Non UK", "product_name": "Qualità Oro", "product_name_it": "Qualità Oro"}, "status": 1},
+    "scan": {"name": "Qualità Oro", "roaster": "Lavazza", "origin": null, "roastLevel": null, "notes": "100% Arabica"},
+    "image": true
+  },
+  {
+    "why": "a full entry: brand and weight leave the name, shares become notes, the roast is said",
+    "lang": "it",
+    "answer": {"status": 1, "product": {"product_name": "Lavazza Qualità Oro 1000 g", "product_name_it": "", "brands": "Lavazza, Luigi Lavazza", "origins": "Honduras, Etiopia", "labels": "Medium roast", "ingredients_text": "Caffè 80% arabica, 20% robusta", "categories_tags": ["en:coffees", "en:coffee-beans"], "image_front_url": "https://images.openfoodfacts.org/images/products/800/007/002/5035/front_it.4.400.jpg"}},
+    "scan": {"name": "Qualità Oro", "roaster": "Lavazza", "origin": "Honduras, Etiopia", "roastLevel": "medium", "notes": "80% Arabica, 20% Robusta"},
+    "image": true
+  },
+  {
+    "why": "the name in the app's language wins; espresso and forte are no roast",
+    "lang": "it",
+    "answer": {"status": 1, "product": {"product_name": "Whole beans", "product_name_it": "Espresso Forte in grani", "brands": "Kimbo", "categories_tags": ["en:coffee-beans"], "image_front_url": "http://elsewhere.example/x.jpg"}},
+    "scan": {"name": "Espresso Forte in grani", "roaster": "Kimbo", "origin": null, "roastLevel": null, "notes": null},
+    "image": false
+  },
+  {
+    "why": "no category, but the ingredients say coffee; the name is only the brand",
+    "lang": "de",
+    "answer": {"status": 1, "product": {"product_name": "Dallmayr", "brands": "Dallmayr", "ingredients_text": "100% Arabica"}},
+    "scan": {"name": "Dallmayr", "roaster": "Dallmayr", "origin": null, "roastLevel": null, "notes": "100% Arabica"},
+    "image": false
+  },
+  {"why": "not coffee", "lang": "en", "answer": {"status": 1, "product": {"product_name": "Oat drink", "brands": "Oatly", "categories_tags": ["en:beverages"]}}, "scan": null},
+  {"why": "nothing usable", "lang": "en", "answer": {"status": 1, "product": {"product_name": "", "categories_tags": ["en:coffees"]}}, "scan": null},
+  {"why": "not in the database", "lang": "en", "answer": {"status": 0, "status_verbose": "product not found"}, "scan": null}
+]

@@ -1,0 +1,60 @@
+package com.luxe.companion
+
+import android.app.Application
+import android.os.Looper
+import android.os.SystemClock
+import androidx.test.core.app.ApplicationProvider
+import com.luxe.companion.data.machine.MachineFacts
+import com.luxe.companion.data.machine.Strength
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.time.Duration
+
+/** The heard timer on a drink pumped in bursts (issue #46), and on an espresso, which must not have changed. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [29])
+class ColdPressedShotTest {
+    private val vm by lazy { LuxeViewModel(ApplicationProvider.getApplicationContext<Application>()) }
+
+    private fun wait(s: Double) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis((s * 1000).toLong()))
+    private fun pump(s: Double) {
+        vm.onPump(true, SystemClock.elapsedRealtime()); wait(s)
+        vm.onPump(false, SystemClock.elapsedRealtime())
+    }
+    private fun arm(id: String) = vm.startTimerFor(BrewSetup(MachineFacts.drink(id)!!, 4, 3, Strength.TWO, null))
+
+    @Test fun `bursts with pauses are one shot, ended by silence at the last burst`() {
+        arm("cold_pressed_double")
+        pump(5.3); wait(12.0)
+        assertEquals(TimerPhase.RUNNING, vm.phase)
+        repeat(4) { pump(8.0); wait(12.0) }
+        pump(20.0)
+        wait(29.0)
+        assertEquals(TimerPhase.RUNNING, vm.phase)
+        wait(2.0)
+        assertEquals(TimerPhase.DONE, vm.phase)
+        assertEquals(5.3 + 12 + 4 * 20 + 20, vm.elapsedS, 0.05)
+        assertEquals(17.3, vm.mainStartS!!, 0.05)
+    }
+
+    @Test fun `Stop by hand in a pause ends it there, and the silence does not touch the next shot`() {
+        arm("cold_pressed_double")
+        pump(5.3); wait(10.0)
+        vm.stopShot()
+        assertEquals(15.3, vm.elapsedS, 0.05)
+        arm("cold_pressed_double")
+        vm.startShot(); wait(25.0)
+        assertEquals(TimerPhase.RUNNING, vm.phase)
+    }
+
+    @Test fun `an espresso still ends with its main run`() {
+        arm("espresso_double")
+        pump(1.3); wait(9.0); pump(18.0)
+        assertEquals(TimerPhase.DONE, vm.phase)
+        assertEquals(28.3, vm.elapsedS, 0.05)
+    }
+}

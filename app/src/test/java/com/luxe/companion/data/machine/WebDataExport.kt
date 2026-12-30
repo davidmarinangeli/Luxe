@@ -7,7 +7,10 @@ import com.luxe.companion.data.MenuKind
 import com.luxe.companion.data.Pantry
 import com.luxe.companion.data.RecipeSource
 import com.luxe.companion.data.Shelf
+import com.luxe.companion.data.Support
 import com.luxe.companion.guide.GuidePhotos
+import com.luxe.companion.ui.components.recipeGlass
+import com.luxe.companion.ui.screens.pourMap
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -54,10 +57,14 @@ class WebDataExport {
             })
         }
         // The Menu (Pantry): its kind, where it comes from, and what it needs (each need: any of these ingredients).
+        put("menuKind", Pantry.kind(d).name.lowercase())
         if (d.category == Category.RECIPES || d.category == Category.COMMUNITY) {
-            put("menuKind", Pantry.kind(d).name.lowercase())
             put("source", Pantry.source(d).name.lowercase())
             put("needs", JSONArray(Pantry.needs(d).map { n -> JSONArray(n.alts.map { it.id }) }))
+            // Parity check for the web's own glass and step code (glass.tsx, POURS in brew.tsx): layer count and the
+            // step that pours each layer, from Vetrina.recipeGlass and RecipeScreen.pourMap.
+            put("glassLayers", recipeGlass(d.id).layers.size)
+            pourMap(d.id)?.let { put("pours", JSONArray(it)) }
         }
     }
 
@@ -67,21 +74,39 @@ class WebDataExport {
         for (m in MachineModel.entries) for (r in MachineRegion.entries) {
             val p = MachineProfile(model = m, region = r)
             profiles.put("${m.id}-${r.id}", JSONObject().apply {
+                put("code", p.code)
+                put("isMini", p.isMini)
+                put("grindMax", p.grindMax)
+                put("grindDefault", p.grindDefault)
+                put("grindNudgeClicks", p.grindNudgeClicks)
                 put("drinks", JSONArray(all.filter { p.supports(it) }.map { it.id }))
                 put("singleBasket", p.hasSingleBasket)
+                put("quadBasket", p.hasQuadBasket)
+                put("luxeBasket", p.hasLuxeBasket)
+                put("hasAmericano", p.hasAmericano)
+                put("hasTempButton", p.hasTempButton)
+                put("hasMilkTempSetting", p.hasMilkTempSetting)
+                put("frothTempCode", p.frothTempCode)
+                put("hardnessCode", p.hardnessCode)
                 put("integratedTamper", p.hasIntegratedTamper)
                 put("jugMinMl", p.jugMinMl)
                 put("jugMaxMl", p.jugMaxMl)
                 put("mainsHz", p.mainsHz)
+                put("frothMode", p.frothMode.name.lowercase())
                 put("froths", JSONArray(Froth.entries.filter { it in p.frothPresets }.map { it.name.lowercase() }))
+                put("frothChoices", JSONArray(Froth.entries.filter { it in p.frothChoices }.map { it.name.lowercase() }))
+                put("filterSizes", JSONArray(p.filterSizes))
             })
         }
         val models = JSONArray(MachineModel.entries.map {
-            JSONObject().put("id", it.id).put("code", it.code).put("name", key(it.nameRes)).put("short", key(it.shortRes))
+            JSONObject().put("id", it.id).put("code", it.code).put("promptName", it.promptName).put("isMini", it.isMini)
+                .put("name", key(it.nameRes)).put("short", key(it.shortRes))
                 .put("summary", key(it.summaryRes))
         })
         return JSONObject().apply {
             put("grind", JSONObject().put("finest", MachineFacts.GRIND_FINEST).put("coarsest", MachineFacts.GRIND_COARSEST))
+            put("supportUrl", Support.URL)
+            put("relayUrl", com.luxe.companion.data.link.Linked.RELAY_URL)
             put("beanFreshDays", MachineFacts.BEAN_FRESH_DAYS)
             put("espressoRatio", JSONObject().apply { MachineFacts.ESPRESSO_RATIO.forEach { (s, r) -> put(s.dots.toString(), r) } })
             put("brewTempDefault", MachineFacts.BREW_TEMP_DEFAULT.name)

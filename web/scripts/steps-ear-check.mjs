@@ -54,7 +54,7 @@ async function run(file, route, viewport, size, steps) {
   await ctx.addInitScript(() => {
     if (sessionStorage.getItem('seeded')) return;
     localStorage.clear();
-    Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': 'en', theme: 'dark' }).forEach(([k, v]) => localStorage.setItem(k, v));
+    Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': 'en' }).forEach(([k, v]) => localStorage.setItem(k, v));
     sessionStorage.setItem('seeded', '1');
   });
   const page = await ctx.newPage();
@@ -71,15 +71,15 @@ async function run(file, route, viewport, size, steps) {
 }
 const vis = (txt) => async (p) => [await p.getByText(txt, { exact: false }).first().isVisible(), txt];
 for (const [size, viewport] of [['dock', { width: 829, height: 393 }], ['phone', { width: 393, height: 852 }]]) {
-  await run(grindWav, { name: 'brew', id: 'espresso_single', step: 1 }, viewport, size, [
+  await run(grindWav, { name: 'guide', id: 'espresso_single', step: 1 }, viewport, size, [
     [2.5, 'listening on the grind step', vis('Listening for the grinder'), 'grind_listening'],
     [7.5, 'hears the grinder', vis('Grinding…'), 'grind_on'],
-    [11.5, 'moves on to Tamp after the grind', async (p) => [await p.locator('.step-title').innerText() === 'Tamp', await p.locator('.step-title').innerText()], 'grind_done'],
+    [11.5, 'moves on to Tamp after the grind', async (p) => { const s = await p.locator('.cr.on').innerText(); return [s === 'Tamp', s]; }, 'grind_done'],
   ]);
-  await run(frothWav, { name: 'recipe', id: 'recipe_latte', step: 3 }, viewport, size, [
+  await run(frothWav, { name: 'guide', id: 'recipe_latte', step: 7 }, viewport, size, [
     [2.5, 'listening on the froth step', vis('Listening for the frother'), 'froth_listening'],
     [9, 'frothing since the start beep', vis('Frothing…'), 'froth_on'],
-    [18.5, 'moves on to Pour after three beeps', async (p) => { const s = await p.locator('.step-card.open .step-title').innerText(); return [s.startsWith('Pour') || s.startsWith('Swirl'), s]; }, 'froth_done'],
+    [18.5, 'moves on to Pour after three beeps', async (p) => { const s = await p.locator('.cr.on').innerText(); return [s === 'Pour' || s === 'Swirl', s]; }, 'froth_done'],
   ]);
 }
 server.kill();

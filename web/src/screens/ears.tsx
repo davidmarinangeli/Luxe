@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n';
 import { Ear, type EarState, type MicDetector } from '../ear';
 import { BeepDetector, GrindDetector } from '../grind';
+import { chime } from '../sound';
 import { get } from '../store';
 import { EarRow, Icon } from '../ui';
 
@@ -39,7 +40,7 @@ function useStepEar(kind: EarKind, active: boolean, onDone: () => void) {
     let heard = false;
     let startedAt = 0;
     let show: ReturnType<typeof setTimeout> | null = null;
-    const finish = () => { navigator.vibrate?.(40); done.current(); };
+    const finish = () => { navigator.vibrate?.(40); chime('step'); done.current(); };
     if (kind === 'grind') {
       return new Ear((at) => {
         const grind = on('audio.grind') ? new GrindDetector((isOn, sample) => {
@@ -47,7 +48,9 @@ function useStepEar(kind: EarKind, active: boolean, onDone: () => void) {
           if (isOn) {
             heard = true; startedAt = now;
             if (show) clearTimeout(show);
-            show = setTimeout(() => { if (heard) setBusySince(startedAt); }, GRIND_SHOW_MS);
+            // A start the detector took two seconds over has already lasted longer than a phantom.
+            const wait = performance.now() - now >= GRIND_SHOW_MS ? 0 : GRIND_SHOW_MS;
+            show = setTimeout(() => { if (heard) setBusySince(startedAt); }, wait);
             return;
           }
           if (show) clearTimeout(show);
@@ -118,10 +121,10 @@ export function StepEar({ kind, active, onDone }: { kind: EarKind; active: boole
     const text = e.busySince != null ? t(kind === 'grind' ? 'grind_ear_on' : 'froth_ear_on', secs) : t(kind === 'grind' ? 'grind_ear_listening' : 'froth_ear_listening');
     return <div class="step-ear"><EarRow text={text} heard={e.busySince != null} level={e.level} /></div>;
   }
-  if (e.state === 'blocked') return <p class="caption step-ear">{t('web_mic_blocked')}</p>;
+  if (e.state === 'blocked') return <p class="g2-blocked step-ear">{t('web_mic_blocked')}</p>;
   if (e.state === 'unsupported') return null;
   return (
-    <button class="link-action step-ear" onClick={(ev) => { ev.stopPropagation(); e.listen(); }} disabled={e.state === 'asking'}>
+    <button class="g2-pill step-ear" onClick={(ev) => { ev.stopPropagation(); e.listen(); }} disabled={e.state === 'asking'}>
       <Icon name="Mic" size={18} /><span>{t('mic_enable_short')}</span>
     </button>
   );

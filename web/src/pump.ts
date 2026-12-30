@@ -74,14 +74,22 @@ const db = (v: number) => 10 * Math.log10(v + 1);
 /** A pump run at least this long is the main extraction, shorter ones are the pre-infusion pulse (MAIN_MIN_MS). */
 export const MAIN_MIN_MS = 5000;
 
-export type PumpRun = 'pulse' | 'water' | 'main';
+/**
+ * Cold-pressed coffee is pumped in bursts with pauses, for about two and a half minutes: only this much silence after a
+ * burst ends the shot (COLD_QUIET_MS on the phone). An espresso's own pause is ~9 s; the cold one is not measured yet.
+ */
+export const COLD_QUIET_MS = 30_000;
+
+export type PumpRun = 'pulse' | 'water' | 'main' | 'burst';
 
 /**
  * Names a finished pump run, as pumpRun() in LuxeViewModel.kt. Short runs are the pre-infusion pulse. An americano
  * pours its hot water with the same pump, so a long run before any pulse is the water, once; the long run after the
- * pulse is the espresso and ends the shot.
+ * pulse is the espresso and ends the shot. A cold-pressed run never ends the shot by its length (issue #46: the first,
+ * 5.3 s long, did): it is a burst, and COLD_QUIET_MS of silence ends the shot.
  */
-export function pumpRun(ms: number, pulses: number, americano: boolean, waterDone: boolean): PumpRun {
+export function pumpRun(ms: number, pulses: number, americano: boolean, waterDone: boolean, coldPressed = false): PumpRun {
+  if (coldPressed) return 'burst';
   if (ms < MAIN_MIN_MS) return 'pulse';
   if (americano && pulses === 0 && !waterDone) return 'water';
   return 'main';

@@ -26,4 +26,11 @@ class PumpRunTest {
     @Test fun americanoEspressoFirstEndsOnTheEspresso() {
         assertEquals(PumpRun.MAIN, pumpRun(20_000, pulses = 1, americano = true, waterDone = false))
     }
+
+    /** Issue #46: the first cold-pressed burst, 5.3 s long, was taken for the whole shot. */
+    @Test fun coldPressedBurstsNeverEndTheShotByLength() {
+        assertEquals(PumpRun.BURST, pumpRun(1_300, pulses = 0, americano = false, waterDone = false, coldPressed = true))
+        assertEquals(PumpRun.BURST, pumpRun(5_300, pulses = 0, americano = false, waterDone = false, coldPressed = true))
+        assertEquals(PumpRun.BURST, pumpRun(20_000, pulses = 3, americano = false, waterDone = false, coldPressed = true))
+    }
 }

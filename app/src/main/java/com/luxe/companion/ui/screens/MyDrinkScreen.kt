@@ -1,5 +1,16 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.Pick
+import com.luxe.companion.ui.components.StepsAt
+import com.luxe.companion.ui.components.BackLink
+import com.luxe.companion.ui.components.Leave
+import com.luxe.companion.ui.components.LocalPortrait
+import com.luxe.companion.ui.components.NameH
+import com.luxe.companion.ui.components.LocalMenuPad
+import com.luxe.companion.ui.components.Sides
+import com.luxe.companion.ui.components.Push
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,6 +36,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -52,8 +64,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import com.luxe.companion.ui.components.QrCode
+import com.luxe.companion.ui.components.Ghost
+import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
+import com.luxe.companion.data.link.Linked
 import com.luxe.companion.data.machine.Drink
 import com.luxe.companion.data.machine.DrinkKind
 import com.luxe.companion.data.machine.Extra
@@ -72,13 +89,16 @@ import com.luxe.companion.ui.components.LinkAction
 import com.luxe.companion.ui.components.Liquid
 import com.luxe.companion.ui.components.Pill
 import com.luxe.companion.ui.components.RoundButton
-import com.luxe.companion.ui.components.StagedGlass
+import com.luxe.companion.ui.components.DrinkGlass
+import com.luxe.companion.ui.components.GLASS_UNIT
+import com.luxe.companion.ui.components.sceneDrink
 import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.glass
 import com.luxe.companion.ui.components.myGlass
 import com.luxe.companion.ui.components.press
 import com.luxe.companion.ui.theme.DmSans
 import com.luxe.companion.ui.theme.Jakarta
+import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalLuxe
 import com.luxe.companion.ui.theme.LocalMachineProfile
 
@@ -135,16 +155,25 @@ fun MyDrinkScreen(
         vm.saveMyDrink(clean)
         onSaved(clean.id)
     }
+    val steps: @Composable () -> StepsAt = {
+        StepsAt(MyPage.entries.map { stringResource(it.res) }, page.coerceAtLeast(0), d.name.trim().ifEmpty { null }, cross = !saved) { page = it }
+    }
+    Leave({ Lab(stringResource(R.string.my_eyebrow_edit)) }, steps = steps.takeIf { page >= 0 }) { if (saved && page >= 0) page = -1 else onCancel() }
     BackHandler(enabled = page > 0 || (page == 0 && saved)) { page = if (saved) -1 else page - 1 }
 
+    var sharing by rememberSaveable { mutableStateOf(false) }
     if (page < 0) {
-        Summary(d, canDelete = saved && start == null, onPage = { page = it.ordinal }, onDelete = { vm.deleteMyDrink(d.id); onDeleted() }, onCancel = onCancel, onSave = ::save)
+        Box(Modifier.fillMaxSize()) {
+            Summary(
+                d, canDelete = saved && start == null, onPage = { page = it.ordinal }, onDelete = { vm.deleteMyDrink(d.id); onDeleted() },
+                onCancel = onCancel, onSave = ::save, onShare = { sharing = true }.takeIf { saved && why(d) == null },
+            )
+            if (sharing) ShareDrinkSheet(d, vm.settings.collectAsState().value[Linked.SIGNATURE], onSign = { vm.put(Linked.SIGNATURE, it) }) { sharing = false }
+        }
     } else {
         val p = MyPage.entries[page]
         LayerPage(
             d, p,
-            onPage = { page = it.ordinal },
-            onClose = { if (saved) page = -1 else onCancel() },
             onBack = { page = if (page == 0) -1 else page - 1 }.takeIf { page > 0 || saved },
             onNext = { page += 1 },
             onSave = ::save,
@@ -163,32 +192,104 @@ fun MyDrinkScreen(
 /* ------------------------------------------------------------------ summary */
 
 @Composable
-private fun Summary(d: MyDrink, canDelete: Boolean, onPage: (MyPage) -> Unit, onDelete: () -> Unit, onCancel: () -> Unit, onSave: () -> Unit) {
+private fun Summary(
+    d: MyDrink, canDelete: Boolean, onPage: (MyPage) -> Unit, onDelete: () -> Unit, onCancel: () -> Unit, onSave: () -> Unit,
+    onShare: (() -> Unit)? = null,
+) {
     val c = LocalLuxe.current
     var askDelete by rememberSaveable { mutableStateOf(false) }
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        GlassPanel(d, null, Modifier.width(270.dp)) {
-            Lab(stringResource(R.string.my_eyebrow_edit), color = c.acc)
+    val portrait = LocalPortrait.current
+    Sides(leftWidth = 270.dp, gap = if (portrait) 12.dp else 16.dp, left = { box ->
+        GlassPanel(d, null, if (portrait) box.height(270.dp) else box) {
+            if (!portrait) Lab(stringResource(R.string.my_eyebrow_edit))
             H(d.name.ifBlank { stringResource(R.string.my_name_placeholder) }, 24.sp, maxLines = 2, minSize = 18.sp)
         }
-        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    }, right = { box ->
+        Column(box, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SummaryRow(null, MyPage.NAME, d.name.ifBlank { "—" }, onPage)
             SummaryRow(Liquid.Coffee, MyPage.COFFEE, coffeeLine(d), onPage)
             SummaryRow(Liquid.Milk, MyPage.MILK, milkLine(d), onPage)
             SummaryRow(Liquid.Syrup, MyPage.GLASS, glassLine(d), onPage)
             SummaryRow(c.acc, MyPage.TOP, topLine(d), onPage)
-            Spacer(Modifier.weight(1f))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Push(4.dp)
+            val why = why(d)
+            val delete: @Composable () -> Unit = {
                 if (canDelete) {
                     LinkAction(stringResource(if (askDelete) R.string.my_delete_sure else R.string.my_delete), arrow = false) {
                         if (askDelete) onDelete() else askDelete = true
                     }
                 }
+            }
+            val share: @Composable () -> Unit = { if (onShare != null) LinkAction(stringResource(R.string.my_share), arrow = false, onClick = onShare) }
+            if (portrait) {
+                if (why != null) DimReason(why)
+                Cta(stringResource(R.string.my_save), Modifier.fillMaxWidth(), enabled = why == null, onClick = onSave)
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    LinkAction(stringResource(R.string.my_cancel), arrow = false, onClick = onCancel); share(); delete()
+                }
+            } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                delete(); share()
                 Spacer(Modifier.weight(1f))
-                val why = why(d)
                 if (why != null) DimReason(why, Modifier.weight(1.4f)) else LinkAction(stringResource(R.string.my_cancel), arrow = false, onClick = onCancel)
                 Cta(stringResource(R.string.my_save), Modifier.width(210.dp), enabled = why == null, onClick = onSave)
             }
+        }
+    })
+}
+
+/** The drink as a QR and a link (#drink=…): the web app opens it on a preview with "Add to my drinks". */
+@Composable
+internal fun ShareDrinkSheet(d: MyDrink, sign: String?, onSign: (String) -> Unit = {}, onClose: () -> Unit) {
+    val c = LocalLuxe.current
+    val ctx = LocalContext.current
+    val url = remember(d) { MyDrinks.shareUrl(d, sign) }
+    Box(
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = .55f)).press(onClick = onClose),
+        contentAlignment = Alignment.Center,
+    ) {
+        val body: @Composable (Modifier) -> Unit = { words ->
+            Box(Modifier.clip(RoundedCornerShape(14.dp)).background(Color.White).padding(8.dp)) { QrCode(url, 170.dp) }
+            Column(words, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Lab(stringResource(R.string.my_share), color = c.acc)
+                H(stringResource(R.string.my_share_title, d.name.trim()), 24.sp, maxLines = 2, minSize = 16.sp)
+                Txt(stringResource(R.string.my_share_body), size = 16.sp, color = c.soft, lineHeight = 20.sp)
+                if (d.by != null) Txt(stringResource(R.string.sign_by, d.by), size = 16.sp, weight = FontWeight.SemiBold, maxLines = 1)
+                else SignatureRow(sign?.ifBlank { null }, onSign)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Ghost(stringResource(R.string.my_share_link), icon = Icons.Share) { shareText(ctx, url) }
+                    LinkAction(stringResource(R.string.my_close), arrow = false, onClick = onClose)
+                }
+            }
+        }
+        val card = Modifier.clip(RoundedCornerShape(26.dp)).background(c.bg0).glass(26.dp).press { }.padding(22.dp)
+        if (LocalPortrait.current) Column(card.fillMaxWidth(), Arrangement.spacedBy(18.dp), Alignment.CenterHorizontally) { body(Modifier.fillMaxWidth()) }
+        else Row(Modifier.width(600.dp).then(card), Arrangement.spacedBy(22.dp), Alignment.CenterVertically) { body(Modifier.weight(1f)) }
+    }
+}
+
+/** Who the recipe is signed by: asked once, then one quiet line with "Change". */
+@Composable
+private fun SignatureRow(name: String?, onSign: (String) -> Unit) {
+    val c = LocalLuxe.current
+    var editing by remember(name) { mutableStateOf(name == null) }
+    var draft by remember(name) { mutableStateOf(name.orEmpty()) }
+    Row(Modifier.fillMaxWidth().height(46.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (!editing && name != null) {
+            Txt(stringResource(R.string.sign_by, name), size = 16.sp, weight = FontWeight.SemiBold, maxLines = 1)
+            LinkAction(stringResource(R.string.sign_change), arrow = false) { editing = true }
+        } else {
+            val shape = RoundedCornerShape(14.dp)
+            Box(
+                Modifier.weight(1f).height(44.dp).clip(shape).background(c.well).border(1.dp, c.line, shape).padding(horizontal = 14.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (draft.isEmpty()) Txt(stringResource(R.string.sign_hint), size = 16.sp, color = c.mute, maxLines = 1)
+                BasicTextField(
+                    draft, { draft = it.take(Linked.SIGNATURE_MAX) }, Modifier.fillMaxWidth(), singleLine = true,
+                    textStyle = androidx.compose.ui.text.TextStyle(color = c.ink, fontSize = 16.sp, fontFamily = DmSans), cursorBrush = SolidColor(c.acc),
+                )
+            }
+            LinkAction(stringResource(R.string.sign_save), arrow = false) { onSign(draft.trim()); editing = draft.isBlank() }
         }
     }
 }
@@ -202,9 +303,9 @@ private fun SummaryRow(dot: Color?, page: MyPage, value: String, onPage: (MyPage
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(14.dp).clip(CircleShape).background(dot ?: Color.Transparent).border(1.5.dp, if (dot == null) c.edge else Color.Transparent, CircleShape))
-        Lab(stringResource(page.res), Modifier.width(116.dp))
-        H(value, 17.sp, Modifier.weight(1f), maxLines = 1, minSize = 13.sp)
-        Txt("›", size = 22.sp, color = c.mute)
+        Lab(stringResource(page.res), Modifier.width(if (LocalPortrait.current) 98.dp else 116.dp))
+        H(value, if (LocalPortrait.current) 16.sp else 18.sp, Modifier.weight(1f), maxLines = 2, minSize = 13.sp)
+        Txt("›", size = 24.sp, color = c.mute)
     }
 }
 
@@ -214,41 +315,37 @@ private fun SummaryRow(dot: Color?, page: MyPage, value: String, onPage: (MyPage
 private fun LayerPage(
     d: MyDrink,
     page: MyPage,
-    onPage: (MyPage) -> Unit,
-    onClose: () -> Unit,
     onBack: (() -> Unit)?,
     onNext: () -> Unit,
     onSave: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val c = LocalLuxe.current
+    val portrait = LocalPortrait.current
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        // The steps: tap any to jump there; done ones are ticked.
-        Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            LinkAction("✕  " + stringResource(R.string.my_close), arrow = false, onClick = onClose)
-            Spacer(Modifier.weight(1f))
-            MyPage.entries.forEach { p ->
-                val label = (if (p.ordinal < page.ordinal) "✓ " else "${p.ordinal + 1} · ") + stringResource(p.res)
-                Pill(label, on = p == page) { onPage(p) }
-            }
-            Spacer(Modifier.weight(1f))
-        }
-        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            GlassPanel(d, page, Modifier.width(190.dp)) {}
-            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                // The layer's own content takes every bit of height the actions leave (owner, 2026-12-15).
-                Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+        val actions: @Composable () -> Unit = {
                 if (page == MyPage.NAME) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        LinkAction("←  " + stringResource(R.string.my_back), arrow = false) { onBack?.invoke() }
+                        if (onBack != null) BackLink(onBack)
                         val why = why(d)
                         if (why != null) DimReason(why, Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
-                        Cta(stringResource(R.string.my_save), Modifier.width(230.dp), enabled = why == null, onClick = onSave)
+                        Cta(stringResource(R.string.my_save), Modifier.width(if (portrait) 170.dp else 230.dp), enabled = why == null, onClick = onSave)
                     }
                 } else {
                     val next = MyPage.entries[page.ordinal + 1]
-                    BackNext(stringResource(R.string.my_next, stringResource(next.res).lowercase()), onBack, onNext)
+                    BackNext(stringResource(R.string.my_next, inside(next.res)), onBack, onNext)
                 }
+        }
+        // Upright: the glass above, the choices scroll under it, the buttons stay at the thumb.
+        if (portrait) Column(Modifier.weight(1f).fillMaxWidth().padding(bottom = LocalMenuPad.current), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            GlassPanel(d, page, Modifier.fillMaxWidth().height(190.dp)) {}
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+            actions()
+        } else Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            GlassPanel(d, page, Modifier.width(190.dp).fillMaxHeight()) {}
+            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                // The layer's own content takes every bit of height the actions leave (owner, 2026-12-15).
+                Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+                actions()
             }
         }
     }
@@ -268,7 +365,7 @@ private fun GlassPanel(d: MyDrink, page: MyPage?, modifier: Modifier, header: @C
     val c = LocalLuxe.current
     val panel = RoundedCornerShape(24.dp)
     Column(
-        modifier.fillMaxHeight().clip(panel).glass(panel).padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier.clip(panel).glass(panel).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
         horizontalAlignment = if (page == null) Alignment.Start else Alignment.CenterHorizontally,
     ) {
@@ -283,10 +380,11 @@ private fun GlassPanel(d: MyDrink, page: MyPage?, modifier: Modifier, header: @C
                     MyPage.GLASS -> layers.indexOf(MyLayer.CUP)
                     else -> -1
                 }
-                val k = minOf((maxHeight.value - 30f) / spec.h, (maxWidth.value - 20f) / spec.outerW, 200f / spec.outerW).coerceAtLeast(.4f)
-                StagedGlass(spec, k, spec.layers.map { 1f }, lit, Modifier.padding(bottom = 8.dp))
+                val v = remember(spec) { sceneDrink(spec, brown = false) }
+                val high = GLASS_UNIT * v.h * (if (spec.toppings.isEmpty()) 1.05f else 1.3f) + 7
+                DrinkGlass(spec, minOf((maxHeight.value - 12f) / high, (maxWidth.value - 24f) / (GLASS_UNIT * v.h * v.ratio), 4f).coerceAtLeast(.4f), lit = lit)
             } else {
-                Txt(stringResource(R.string.my_glass_empty), Modifier.padding(bottom = 40.dp), size = 15.sp, color = c.mute, align = TextAlign.Center)
+                Txt(stringResource(R.string.my_glass_empty), Modifier.padding(bottom = 40.dp), size = 16.sp, color = c.mute, align = TextAlign.Center)
             }
         }
         if (page != null) {
@@ -311,14 +409,12 @@ private fun CoffeePage(d: MyDrink, set: (MyDrink) -> Unit) {
     val kind = CoffeeKind.entries.firstOrNull { k -> k.prefix != null && d.base?.startsWith(k.prefix) == true } ?: CoffeeKind.NONE
     val kinds = CoffeeKind.entries.filter { k -> k == CoffeeKind.NONE || bases.any { it.id.startsWith(k.prefix!!) } }
     Lab(stringResource(R.string.my_q_coffee))
-    Row(Modifier.fillMaxWidth().height(96.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        kinds.forEach { k ->
+    Choices(kinds, 96.dp, 4) { k ->
             Choice(stringResource(k.res), if (k == CoffeeKind.NONE) stringResource(R.string.my_coffee_none_sub) else null, k == kind) {
                 // Keep the size when switching kind, where that kind has it.
                 val size = d.base?.substringAfterLast('_')
                 set(d.copy(base = if (k == CoffeeKind.NONE) null else bases.firstOrNull { it.id == k.prefix + size }?.id ?: bases.first { it.id.startsWith(k.prefix!!) }.id))
             }
-        }
     }
     if (kind != CoffeeKind.NONE) {
         Lab(stringResource(R.string.my_q_size), Modifier.padding(top = 4.dp))
@@ -338,12 +434,13 @@ private fun MilkPage(d: MyDrink, set: (MyDrink) -> Unit) {
     val frothMax = profile.jugMaxMl
     val milkMax = if (d.froth == null) 400 else frothMax
     Lab(stringResource(R.string.my_q_milk))
-    Row(Modifier.fillMaxWidth().height(66.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Choice(stringResource(R.string.my_none), null, !d.hasMilk, labelSize = 16.sp) { set(d.copy(milkMl = 0, froth = null)) }
-        Choice(stringResource(R.string.my_milk_cold_short), null, d.hasMilk && d.froth == null, labelSize = 16.sp) {
+    // None, cold, then each way of frothing.
+    Choices(listOf<Any>(0, 1) + Froth.entries.filter { it in profile.frothChoices }, 66.dp, 8) { f ->
+        if (f == 0) Choice(stringResource(R.string.my_none), null, !d.hasMilk, labelSize = 16.sp) { set(d.copy(milkMl = 0, froth = null)) }
+        else if (f == 1) Choice(stringResource(R.string.my_milk_cold_short), null, d.hasMilk && d.froth == null, labelSize = 16.sp) {
             set(d.copy(milkMl = if (d.hasMilk) d.milkMl else 150, froth = null))
         }
-        Froth.entries.filter { it in profile.frothPresets }.forEach { f ->
+        else if (f is Froth) {
             Choice(stringResource(f.nameRes).replaceFirstChar { it.uppercase() }, null, d.hasMilk && d.froth == f, labelSize = 16.sp) {
                 set(d.copy(milkMl = (if (d.hasMilk) d.milkMl else 120).coerceIn(20, frothMax), froth = f))
             }
@@ -359,10 +456,12 @@ private fun MilkPage(d: MyDrink, set: (MyDrink) -> Unit) {
             }
             RoundButton("+", stringResource(R.string.my_more_milk), repeat = true, size = 60.dp) { set(d.copy(milkMl = (d.milkMl + 10).coerceAtMost(milkMax))) }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Lab(stringResource(R.string.my_q_milk_type), Modifier.padding(end = 6.dp))
-            Pill(stringResource(R.string.my_dairy), on = !d.plant) { set(d.copy(plant = false)) }
-            Pill(stringResource(R.string.my_plant), on = d.plant) { set(d.copy(plant = true)) }
+        if (profile.frothMode == com.luxe.companion.data.machine.FrothMode.AUTO) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Lab(stringResource(R.string.my_q_milk_type), Modifier.padding(end = 6.dp))
+                Pill(stringResource(R.string.my_dairy), on = !d.plant) { set(d.copy(plant = false)) }
+                Pill(stringResource(R.string.my_plant), on = d.plant) { set(d.copy(plant = true)) }
+            }
         }
     }
 }
@@ -406,7 +505,8 @@ private fun ExtrasPage(d: MyDrink, top: Boolean, set: (MyDrink) -> Unit) {
         }
     }
     // The rows share the height down to the buttons (owner, 2026-12-15: the cards were short, space was left over).
-    Column(Modifier.fillMaxSize().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    if (LocalPortrait.current) Choices(tiles, 96.dp, 4) { it() }
+    else Column(Modifier.fillMaxSize().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         tiles.chunked(4).forEach { row ->
             Row(Modifier.fillMaxWidth().weight(1f).heightIn(max = 150.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { it() }
@@ -425,11 +525,11 @@ private fun RowScope.ExtraTile(k: ExtraKind, e: Extra?, onToggle: () -> Unit, on
     }
     TileBox(true, Modifier.weight(1f)) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)) {
-            H(name, 17.sp, Modifier.press(onClick = onToggle).padding(horizontal = 8.dp), maxLines = 1, minSize = 12.sp)
+            H(name, 18.sp, Modifier.press(onClick = onToggle).padding(horizontal = 8.dp), maxLines = 1, minSize = 12.sp)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                RoundButton("−", stringResource(R.string.my_less_x, name), size = 38.dp) { onAmount((e.tsp - 1).coerceAtLeast(1)) }
-                H(pluralStringResource(R.plurals.my_tsp, e.tsp, e.tsp), 16.sp, Modifier.width(46.dp), maxLines = 1, minSize = 11.sp, align = TextAlign.Center)
-                RoundButton("+", stringResource(R.string.my_more_x, name), size = 38.dp) { onAmount((e.tsp + 1).coerceAtMost(12)) }
+                RoundButton("−", stringResource(R.string.my_less_x, name), size = 34.dp) { onAmount((e.tsp - 1).coerceAtLeast(1)) }
+                H(pluralStringResource(R.plurals.my_tsp, e.tsp, e.tsp), 16.sp, Modifier.width(40.dp), maxLines = 1, minSize = 11.sp, align = TextAlign.Center)
+                RoundButton("+", stringResource(R.string.my_more_x, name), size = 34.dp) { onAmount((e.tsp + 1).coerceAtMost(12)) }
             }
         }
     }
@@ -438,7 +538,6 @@ private fun RowScope.ExtraTile(k: ExtraKind, e: Extra?, onToggle: () -> Unit, on
 /** "Your own": picked, it becomes a field for the owner's words. */
 @Composable
 private fun RowScope.OtherTile(e: Extra?, onToggle: () -> Unit, onText: (String) -> Unit) {
-    val c = LocalLuxe.current
     if (e == null) {
         Choice("+ " + stringResource(R.string.my_other_title), stringResource(R.string.my_other_hint), false, onClick = onToggle)
         return
@@ -446,17 +545,18 @@ private fun RowScope.OtherTile(e: Extra?, onToggle: () -> Unit, onText: (String)
     val focus = remember { FocusRequester() }
     val inspection = LocalInspectionMode.current
     TileBox(true, Modifier.weight(1f)) {
+        val c = LocalLuxe.current
         Column(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Lab(stringResource(R.string.my_other_title), Modifier.weight(1f), color = c.acc)
-                Txt("✕", Modifier.press(onClick = onToggle).padding(horizontal = 6.dp), size = 15.sp, color = c.mute)
+                Lab(stringResource(R.string.my_other_title), Modifier.weight(1f))
+                Txt("✕", Modifier.press(onClick = onToggle).padding(horizontal = 6.dp), size = 16.sp, color = c.mute)
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (e.text.isEmpty()) Txt(stringResource(R.string.my_other_hint), size = 15.sp, color = c.mute, maxLines = 2)
+                if (e.text.isEmpty()) Txt(stringResource(R.string.my_other_hint), size = 16.sp, color = c.mute, maxLines = 2)
                 BasicTextField(
                     value = e.text,
                     onValueChange = { onText(it.take(40)) },
-                    textStyle = TextStyle(color = c.ink, fontSize = 15.sp, fontFamily = DmSans, fontWeight = FontWeight.Medium),
+                    textStyle = TextStyle(color = c.ink, fontSize = 16.sp, fontFamily = DmSans, fontWeight = FontWeight.Medium),
                     cursorBrush = SolidColor(c.acc),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, imeAction = ImeAction.Done),
                     modifier = Modifier.fillMaxSize().focusRequester(focus),
@@ -497,29 +597,40 @@ private fun NamePage(d: MyDrink, set: (MyDrink) -> Unit) {
 /* ------------------------------------------------------------------ tiles */
 
 @Composable
-private fun TileBox(on: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
-    val c = LocalLuxe.current
-    val shape = RoundedCornerShape(18.dp)
-    Box(
-        modifier.fillMaxHeight().clip(shape)
-            .then(if (on) Modifier.background(c.fill.copy(alpha = .16f)).border(2.dp, c.fill, shape) else Modifier.glass(shape)),
-        contentAlignment = Alignment.Center,
-    ) { content() }
+private fun TileBox(on: Boolean, modifier: Modifier, content: @Composable () -> Unit) =
+    Pick(on, RoundedCornerShape(18.dp), modifier.fillMaxHeight()) { content() }
+
+/** Big choices in one row, [across] at most; upright two by two. */
+@Composable
+private fun <T> Choices(items: List<T>, height: Dp, across: Int, tile: @Composable RowScope.(T) -> Unit) {
+    val n = if (LocalPortrait.current) 2 else across
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        items.chunked(n).forEach { row ->
+            Row(Modifier.fillMaxWidth().height(height), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { tile(it) }
+                if (items.size > n) repeat(n - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
 }
 
-/** A big choice: a word, maybe a line under it; picked = amber rim. */
+/** A big choice: a word, maybe a line under it. */
 @Composable
-private fun RowScope.Choice(label: String, sub: String?, on: Boolean, labelSize: TextUnit = 17.sp, onClick: () -> Unit) {
-    val c = LocalLuxe.current
+private fun RowScope.Choice(label: String, sub: String?, on: Boolean, labelSize: TextUnit = 16.sp, onClick: () -> Unit) {
     TileBox(on, Modifier.weight(1f).press(onClick = onClick)) {
+        val c = LocalLuxe.current
         Column(Modifier.padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            H(label, labelSize, maxLines = 2, minSize = 11.sp, align = TextAlign.Center)
-            if (sub != null) Txt(sub, size = 13.sp, color = c.mute, maxLines = 1, minSize = 10.sp, align = TextAlign.Center)
+            NameH(label, labelSize, 12.sp)
+            if (sub != null) Txt(sub, size = 14.sp, color = c.mute, maxLines = 1, minSize = 10.sp, align = TextAlign.Center)
         }
     }
 }
 
 /* ------------------------------------------------------------------ lines */
+
+/** A word of the app inside a sentence: small letters, but German keeps its nouns ("Weiter: Ins Glas", "Eis"). */
+@Composable
+private fun inside(res: Int): String = stringResource(res).let { if (LocalAppLocale.current.language == "de") it else it.lowercase() }
 
 @Composable
 private fun coffeeLine(d: MyDrink): String = d.base?.let { MachineFacts.drink(it) }?.let { com.luxe.companion.ui.components.drinkName(it) }
@@ -529,11 +640,11 @@ private fun coffeeLine(d: MyDrink): String = d.base?.let { MachineFacts.drink(it
 private fun milkLine(d: MyDrink): String = if (!d.hasMilk) stringResource(R.string.my_milk_none) else listOfNotNull(
     (d.froth?.let { stringResource(it.nameRes) } ?: stringResource(R.string.my_milk_cold)).replaceFirstChar { it.uppercase() },
     stringResource(R.string.value_ml, d.milkMl.toString()).replace(' ', ' '),
-    if (d.plant) stringResource(R.string.my_plant).lowercase() else null,
+    if (d.plant) inside(R.string.my_plant) else null,
 ).joinToString(" · ")
 
 @Composable
-private fun glassLine(d: MyDrink): String = (d.cup.map { extraText(it) }.filter { it.isNotEmpty() } + listOfNotNull(if (d.ice) stringResource(R.string.my_x_ice).lowercase() else null))
+private fun glassLine(d: MyDrink): String = (d.cup.map { extraText(it) }.filter { it.isNotEmpty() } + listOfNotNull(if (d.ice) inside(R.string.my_x_ice) else null))
     .joinToString(" · ").replaceFirstChar { it.uppercase() }.ifEmpty { stringResource(R.string.my_x_nothing) }
 
 @Composable

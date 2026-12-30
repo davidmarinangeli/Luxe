@@ -20,7 +20,7 @@ import java.nio.file.Files
 class PuckServerTest {
     private val dir: File = Files.createTempDirectory("pucks").toFile()
     private val page = """<script>window.LUXE = "__LUXE_CFG__";</script>"""
-    private var photo: Triple<String, String, File>? = null
+    @Volatile private var photo: Triple<String, String, File>? = null
     private val server = PuckServer(
         dir,
         langProvider = { "it" },
@@ -57,6 +57,17 @@ class PuckServerTest {
 
     private fun cfg(html: String) = JSONObject(html.substringAfter("window.LUXE = ").substringBefore(";</script>"))
 
+    @Test fun clipCodeIsDroppedAfterTooManyWrongOnes() {
+        val base = "http://127.0.0.1:${PuckServer.PORT}/c/"
+        val pin = server.newClipsUrl("es601")!!.substringAfterLast('/')
+        repeat(19) { assertEquals(410, get(base + "x$it").first) }
+        assertEquals(200, get(base + pin).first)
+        assertEquals(410, get(base + "x").first)
+        assertEquals(410, get(base + pin).first)
+        // A new code starts counting again.
+        assertEquals(200, get(base + server.newClipsUrl("es601")!!.substringAfterLast('/')).first)
+    }
+
     @Test fun puckPageUploadAndVerdict() {
         val url = server.newUrl("after")
         val pageUrl = local(url!!)
@@ -90,6 +101,20 @@ class PuckServerTest {
         val (gone, again) = get(pageUrl)
         assertEquals(410, gone)
         assertEquals("expired", cfg(again).getString("kind"))
+    }
+
+    /** "Scan the bag" from the dock: the QR's page asks for the bag, and the photo reaches the bean editor's stage. */
+    @Test fun bagPhotoComesInThroughTheQr() {
+        val url = server.newUrl("bag")!!
+        val token = url.substringAfterLast('/')
+        assertEquals("bag", cfg(get(url).second).getString("stage"))
+        val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 1, 2, 3)
+        assertEquals(200, post("http://127.0.0.1:${PuckServer.PORT}/u/$token", jpeg))
+        // The server answers the phone first, then hands the photo over.
+        val until = System.currentTimeMillis() + 5_000
+        while (photo == null && System.currentTimeMillis() < until) Thread.sleep(10)
+        assertEquals("bag", photo?.second)
+        assertTrue(photo!!.third.readBytes().contentEquals(jpeg))
     }
 
     @Test fun keyIsSentOnceAndTested() {

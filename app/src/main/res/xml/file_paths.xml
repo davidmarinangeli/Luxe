@@ -2,4 +2,6 @@
 <!-- The camera app writes the puck photo here (puck/CameraPhoto.kt). -->
 <paths>
     <cache-path name="puckcam" path="puckcam/" />
+    <!-- Debug recordings zipped for "Share recordings" in Settings. -->
+    <cache-path name="share" path="share/" />
 </paths>

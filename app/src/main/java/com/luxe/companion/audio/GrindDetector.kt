@@ -19,12 +19,20 @@ import kotlin.math.log10
  * starts (talk, a podcast, knocks in a loud room) at 0.35–1.3 kHz and only +16…+22 dB. So a start also needs the
  * frames' RMS frequency (from E[Δx²]/E[x²]: 2 − 2cos ω for a tone) at [MIN_TREBLE_HZ] or more on average, and all
  * [ON_FRAMES] frames over the rise, not only the last. Replayed: keeps 6/6 grinds (lowest 2131 Hz), drops 6/7 short phantoms.
+ *
+ * Second way in (2026-12-28, issue #24: an ES701 heard halfway through or not at all): the tone gate sits inside the
+ * grinder's own range (a real grind drifts between 1.6 and 2.9 kHz), so a phone or a spot that takes a little treble
+ * away hears it late or never. Nothing else on the dock's grind-step recordings stays level for two seconds, so a
+ * start also counts when [LONG_FRAMES] frames are all but [LONG_TRIM] at each end over the rise and within [STEADY_DB]
+ * of each other, at [LONG_TREBLE_HZ] or more. It is reported with the sample where those two seconds began.
  */
 class GrindDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) : MicDetector {
     private var prev = 0
     private var acc = 0.0
     private var accRaw = 0.0
     private val tones = ArrayDeque<Double>()
+    private val longLevels = ArrayDeque<Double>()
+    private val longTones = ArrayDeque<Double>()
     private var count = 0
     private var total = 0L
     private val recent = ArrayDeque<Double>()
@@ -33,6 +41,29 @@ class GrindDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) :
     var on = false
         private set
     private var streak = 0
+
+    /**
+     * Loud runs that did not start a grind, and why (issue #24: an ES701 grinder heard late or not at all). Each frame
+     * over [RISE_DB] while off is counted under the first gate it failed: `building` (fewer than [ON_FRAMES] loud
+     * frames yet), `unsteady` (the last frames spread over [STEADY_DB]), `dull` (RMS frequency under [MIN_TREBLE_HZ]).
+     * Kept in the saved recording's JSON so a stranger's files say which gate to move.
+     */
+    class Miss(val startSample: Long) {
+        var frames = 0
+        var maxOver = 0.0
+        var trebleSum = 0.0
+        var trebleMin = Double.MAX_VALUE
+        val reasons = sortedMapOf<String, Int>()
+        /** The run ended with a grind heard (it started late), not with silence. */
+        var thenOn = false
+    }
+    val misses = mutableListOf<Miss>()
+    private var miss: Miss? = null
+    /** The floor when each grind was heard starting (dB), to compare rooms and phones. */
+    val floorsAtOn = mutableListOf<Double>()
+    /** How many starts only the two-second way in heard. */
+    var longStarts = 0
+        private set
 
     /** dB over the room's floor in the last frame, for a live meter (read from any thread). */
     @Volatile var overFloor = 0.0
@@ -47,8 +78,11 @@ class GrindDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) :
             accRaw += x.toDouble() * x
             total++
             if (++count == HOP) {
-                tones.addLast(rmsHz(acc, accRaw))
+                val hz = rmsHz(acc, accRaw)
+                tones.addLast(hz)
                 if (tones.size > ON_FRAMES) tones.removeFirst()
+                longTones.addLast(hz)
+                if (longTones.size > LONG_FRAMES) longTones.removeFirst()
                 frame(10 * log10(acc / HOP + 1))
                 acc = 0.0
                 accRaw = 0.0
@@ -60,6 +94,8 @@ class GrindDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) :
     private fun frame(level: Double) {
         recent.addLast(level)
         if (recent.size > ON_FRAMES) recent.removeFirst()
+        longLevels.addLast(level)
+        if (longLevels.size > LONG_FRAMES) longLevels.removeFirst()
         if (!on) {
             history.addLast(level)
             if (history.size > FLOOR_FRAMES) history.removeFirst()
@@ -68,19 +104,52 @@ class GrindDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) :
         overFloor = level - floor
         // Wait for a second of room before judging anything.
         if (history.size < 10) return
-        val steady = recent.size == ON_FRAMES && recent.max() - recent.min() < STEADY_DB &&
-            (on || (tones.average() >= MIN_TREBLE_HZ && recent.all { it - floor > RISE_DB }))
-        val want = if (on) overFloor > FALL_DB else overFloor > RISE_DB && steady
+        val sudden = !on && recent.size == ON_FRAMES && recent.max() - recent.min() < STEADY_DB &&
+            tones.average() >= MIN_TREBLE_HZ && recent.all { it - floor > RISE_DB }
+        val want = if (on) overFloor > FALL_DB else overFloor > RISE_DB && (sudden || sustained())
+        if (!on && !want) noteMiss(overFloor > RISE_DB)
         streak = if (want != on) streak + 1 else 0
-        if (streak >= (if (on) OFF_FRAMES else 1) && (on || steady)) {
+        if (streak >= (if (on) OFF_FRAMES else 1)) {
             on = want
+            if (on) {
+                miss?.thenOn = true
+                miss = null
+                if (floorsAtOn.size < 50) floorsAtOn += floor
+                if (!sudden) longStarts++
+            }
             streak = 0
-            val back = if (on) ON_FRAMES else OFF_FRAMES
+            val back = if (!on) OFF_FRAMES else if (sudden) ON_FRAMES else LONG_FRAMES
             onChange(on, (total - back * HOP).coerceAtLeast(0))
         }
     }
 
+    /** Two seconds of level noise, a knock or a dip aside, that is not all bass (see the class note). */
+    private fun sustained(): Boolean {
+        if (longLevels.size < LONG_FRAMES || longTones.average() < LONG_TREBLE_HZ) return false
+        val s = longLevels.sorted()
+        val low = s[LONG_TRIM]
+        return low - floor > RISE_DB && s[LONG_FRAMES - 1 - LONG_TRIM] - low < STEADY_DB
+    }
+
+    private fun noteMiss(loud: Boolean) {
+        if (!loud) { miss = null; return }
+        val m = miss ?: Miss((total - HOP).coerceAtLeast(0)).also { if (misses.size < MAX_MISSES) misses += it; miss = it }
+        val treble = tones.average()
+        val why = when {
+            recent.size < ON_FRAMES || !recent.all { it - floor > RISE_DB } -> "building"
+            recent.max() - recent.min() >= STEADY_DB -> "unsteady"
+            treble < MIN_TREBLE_HZ -> "dull"
+            else -> "other"
+        }
+        m.frames++
+        m.maxOver = maxOf(m.maxOver, overFloor)
+        m.trebleSum += treble
+        m.trebleMin = minOf(m.trebleMin, treble)
+        m.reasons[why] = (m.reasons[why] ?: 0) + 1
+    }
+
     companion object {
+        private const val MAX_MISSES = 200
         /** RMS frequency of a frame from its difference energy [d] and raw energy [x]: E[Δx²]/E[x²] = 2 − 2cos ω. */
         fun rmsHz(d: Double, x: Double): Double {
             if (x <= 0.0) return 0.0
@@ -97,6 +166,9 @@ class GrindDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) :
         const val STEADY_DB = 6.0
         const val ON_FRAMES = 6
         const val OFF_FRAMES = 5
+        const val LONG_FRAMES = 20
+        const val LONG_TRIM = 3
+        const val LONG_TREBLE_HZ = 1400.0
         /** Shorter runs are not a dose being ground (a bump, a cup on the tray). */
         const val MIN_GRIND_S = 2.0
     }

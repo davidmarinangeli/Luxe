@@ -1,21 +1,28 @@
 {
   "name": "luxe-web",
   "version": "1.0.0",
-  "description": "Luxe web app (PWA) for the Ninja Luxe Caf\u00e9",
+  "description": "Luxe web app (PWA) for the Ninja Luxe Café",
   "scripts": {
     "strings": "node scripts/strings.mjs",
     "dev": "npm run strings && vite",
     "build": "npm run strings && tsc && vite build",
     "preview": "vite preview",
     "shots": "node scripts/shots.mjs",
-    "companion": "npm run strings && tsc && vite build -c vite.companion.config.ts",
+    "companion": "npm run strings && tsc && vite build -c vite.companion.config.ts && node scripts/painted.mjs",
+    "cupskins": "node scripts/cupskins.mjs",
     "companion-shots": "node scripts/companion-shots.mjs",
     "test": "npm run strings && vitest run",
     "check:ear": "node scripts/ear-check.mjs",
     "check:puck": "node scripts/puck-check.mjs",
+    "check:menu": "node scripts/menu-check.mjs",
+    "check:inventory": "node scripts/inventory-check.mjs",
     "check:guide": "node scripts/guide-check.mjs",
     "check:gemini": "node scripts/gemini-check.mjs",
-    "check:steps-ear": "node scripts/steps-ear-check.mjs"
+    "check:bag": "node scripts/bag-check.mjs",
+    "check:link": "node scripts/link-check.mjs",
+    "check:steps-ear": "node scripts/steps-ear-check.mjs",
+    "check:sound": "node scripts/sound-check.mjs",
+    "check:weight": "node scripts/weight-check.mjs"
   },
   "license": "MIT",
   "devDependencies": {
@@ -25,6 +32,7 @@
     "vitest": "^3.2.7"
   },
   "dependencies": {
+    "@zxing/library": "^0.21.3",
     "preact": "^11.3.0"
   },
   "private": true,
