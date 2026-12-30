@@ -12,6 +12,7 @@
     "cupskins": "node scripts/cupskins.mjs",
     "companion-shots": "node scripts/companion-shots.mjs",
     "test": "npm run strings && vitest run",
+    "replay:pump": "node scripts/pump-replay.mjs",
     "check:ear": "node scripts/ear-check.mjs",
     "check:puck": "node scripts/puck-check.mjs",
     "check:menu": "node scripts/menu-check.mjs",
