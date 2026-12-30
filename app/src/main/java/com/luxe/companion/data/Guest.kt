@@ -26,7 +26,7 @@ object Guest {
     const val IDLE_MS = 120_000L
     private const val VERSION = 1
     private const val MAX_PAYLOAD = 4_000
-    private val LANGS = setOf("en", "it", "de", "cs", "es", "pt", "fr")
+    private val LANGS = setOf("en", "it", "de", "cs", "es", "pt", "fr", "sv")
     private val TEMPS = setOf("LO", "M", "HI")
     private val ID = Regex("^[a-z0-9_]{1,40}$")
 

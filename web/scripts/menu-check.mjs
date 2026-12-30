@@ -82,7 +82,7 @@ for (const [size, viewport] of Object.entries(sizes)) {
   await page.context().close();
 }
 
-for (const lang of ['en', 'it', 'de', 'cs', 'es', 'fr', 'pt']) for (const [size, viewport] of Object.entries(sizes)) {
+for (const lang of ['en', 'it', 'de', 'cs', 'es', 'fr', 'pt', 'sv']) for (const [size, viewport] of Object.entries(sizes)) {
   const page = await open(viewport, lang);
   const over = await page.evaluate(() => [...document.querySelectorAll('.menu-cell')]
     .filter((c) => { const t = c.querySelector('.menu-text'); return t.scrollWidth > t.clientWidth + 1 || t.offsetHeight > c.clientHeight; }).map((c) => c.textContent));

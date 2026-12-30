@@ -51,7 +51,7 @@ And also:
 - **Puck check.** Take a photo of the puck and, with your own Gemini key, get a word on channeling, an uneven tamp or a soupy one.
 - **Guest mode.** Pick a few drinks for guests or an Airbnb, and they get a simple menu with a QR code, without touching your settings.
 - **A clock when nobody's brewing.** Leave it on the machine and it dims to the time, your beans and your last shot.
-- **Seven languages.** English, Italian, German, Czech, Spanish, Portuguese and French.
+- **Eight languages.** English, Italian, German, Czech, Spanish, Portuguese, French and Swedish.
 
 ## Try it
 
@@ -244,9 +244,9 @@ Every push to `main` touching `web/` or the string files deploys automatically t
 
 ### Translations
 
-Luxe currently ships in English, Italian, German, Czech, Spanish, Portuguese and French. Both the Android app and the web app pull their copy from the same two places:
+Luxe currently ships in English, Italian, German, Czech, Spanish, Portuguese, French and Swedish. Both the Android app and the web app pull their copy from the same two places:
 
-- [`app/src/main/res/values/strings.xml`](app/src/main/res/values/strings.xml) (shared app strings; translations live in `values-it/`, `values-de/`, `values-cs/`, `values-es/`, `values-pt/`, `values-fr/`)
+- [`app/src/main/res/values/strings.xml`](app/src/main/res/values/strings.xml) (shared app strings; translations live in `values-it/`, `values-de/`, `values-cs/`, `values-es/`, `values-pt/`, `values-fr/`, `values-sv/`)
 - [`web/src/web-strings.ts`](web/src/web-strings.ts) (a handful of web-only labels like Install, dock mode and backup)
 
 If you'd like to refine an existing translation or add another language (Dutch, Polish, Japanese, …), open an issue or PR with a translated copy of those two files.

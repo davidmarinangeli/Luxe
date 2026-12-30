@@ -222,7 +222,7 @@ private fun StepLanguage(current: String, onPick: (String) -> Unit) {
         H(stringResource(R.string.onb_lang_title), 24.sp)
         Txt(stringResource(R.string.onb_lang_body), size = 16.sp, color = c.soft, lineHeight = 20.sp)
         val across = if (LocalPortrait.current) 2 else 4
-        listOf("English" to "en", "Italiano" to "it", "Deutsch" to "de", "Čeština" to "cs", "Español" to "es", "Português" to "pt", "Français" to "fr").chunked(across).forEach { row ->
+        listOf("English" to "en", "Italiano" to "it", "Deutsch" to "de", "Čeština" to "cs", "Español" to "es", "Português" to "pt", "Français" to "fr", "Svenska" to "sv").chunked(across).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { (name, code) -> LangCard(name, code.uppercase(), selected = current == code, Modifier.weight(1f)) { onPick(code) } }
                 repeat(across - row.size) { Spacer(Modifier.weight(1f)) }
