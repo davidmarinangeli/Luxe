@@ -10,7 +10,7 @@ fun interface ScaleReader {
     fun read(b: ByteArray): List<ScaleReading>
 }
 
-/** The scales Luxe can read. What is known of each is in its own file ([NScale], [Timemore]) and in `docs/scale-lab.md`. */
+/** The scales Luxe can read. What is known of each is in its own file ([NScale], [Timemore], [Bookoo]) and in `docs/scale-lab.md`. */
 enum class ScaleKind(
     val service: UUID,
     val notify: UUID,
@@ -21,7 +21,8 @@ enum class ScaleKind(
     val bonds: Boolean = false,
 ) {
     HUAJUN(NScale.SERVICE, NScale.NOTIFY),
-    TIMEMORE(Timemore.SERVICE, Timemore.NOTIFY, Timemore.WRITE, Timemore.GRAMS, bonds = true);
+    TIMEMORE(Timemore.SERVICE, Timemore.NOTIFY, Timemore.WRITE, Timemore.GRAMS, bonds = true),
+    BOOKOO(Bookoo.SERVICE, Bookoo.NOTIFY);
 
     /** "ffb0/ffb2", as [ScaleProbe] names it. */
     val channel get() = "${ScaleProbe.short(service)}/${ScaleProbe.short(notify)}"
@@ -29,6 +30,7 @@ enum class ScaleKind(
     fun reader(): ScaleReader = when (this) {
         HUAJUN -> ScaleReader { listOfNotNull(NScale.parse(it)) }
         TIMEMORE -> Timemore.Reader()
+        BOOKOO -> Bookoo.Reader()
     }
 
     companion object {
@@ -36,6 +38,7 @@ enum class ScaleKind(
         fun named(name: String?): ScaleKind? = when {
             NScale.isScale(name) -> HUAJUN
             Timemore.isScale(name) -> TIMEMORE
+            Bookoo.isScale(name) -> BOOKOO
             else -> null
         }
     }

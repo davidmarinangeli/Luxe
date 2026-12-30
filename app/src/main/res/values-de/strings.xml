@@ -1418,7 +1418,7 @@
     <string name="scale_funnel_d">Wie beim Leerwiegen. Nächstes Mal erkennt Luxe es selbst.</string>
     <string name="sg_title">Funktioniert deine Waage mit Luxe?</string>
     <string name="sg_start">Schalte sie ein, schließ ihre eigene App und halte sie in der Nähe. Es dauert eine Minute.</string>
-    <string name="sg_known">Bisher bekannt: die Huajun 5 kg / 0,1 g (App SmartApple). Timemore Dot und Basic 3 Link sollten auch gehen.</string>
+    <string name="sg_known">Bisher bekannt: die Huajun 5 kg / 0,1 g (App SmartApple). Timemore Dot, Basic 3 Link und Bookoo Themis sollten auch gehen.</string>
     <string name="sg_search">Suchen</string>
     <string name="sg_perm">Luxe braucht Bluetooth, um die Waage zu finden. Erlaube es, wenn Android fragt.</string>
     <string name="sg_perm_loc">Um Bluetooth-Geräte zu finden, will dieses Android die Standortfreigabe. Erlaube sie, wenn es fragt.</string>

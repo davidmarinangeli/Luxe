@@ -1418,7 +1418,7 @@
     <string name="scale_funnel_d">Como quando o pesaste vazio. Da próxima vez a Luxe percebe sozinha.</string>
     <string name="sg_title">A tua balança funciona com a Luxe?</string>
     <string name="sg_start">Liga-a, fecha a app dela e mantém-na perto. Demora um minuto.</string>
-    <string name="sg_known">Até agora conhecemos a Huajun 5 kg / 0,1 g (app SmartApple). A Timemore Dot e a Basic 3 Link também devem funcionar.</string>
+    <string name="sg_known">Até agora conhecemos a Huajun 5 kg / 0,1 g (app SmartApple). A Timemore Dot, a Basic 3 Link e a Bookoo Themis também devem funcionar.</string>
     <string name="sg_search">Procurar</string>
     <string name="sg_perm">A Luxe precisa de Bluetooth para encontrar a balança. Permite quando o Android pedir.</string>
     <string name="sg_perm_loc">Para encontrar dispositivos Bluetooth, este Android quer a permissão de localização. Permite quando pedir.</string>

@@ -1418,7 +1418,7 @@
     <string name="scale_funnel_d">Precis som när det vägdes tomt. Nästa gång märker Luxe det själv.</string>
     <string name="sg_title">Fungerar din våg med Luxe?</string>
     <string name="sg_start">Slå på den, stäng dess egen app och håll den nära. Det tar en minut.</string>
-    <string name="sg_known">Kända hittills: Huajun 5 kg / 0,1 g (appen SmartApple). Timemore Dot och Basic 3 Link bör också fungera.</string>
+    <string name="sg_known">Kända hittills: Huajun 5 kg / 0,1 g (appen SmartApple). Timemore Dot, Basic 3 Link och Bookoo Themis bör också fungera.</string>
     <string name="sg_search">Sök efter den</string>
     <string name="sg_perm">Luxe behöver Bluetooth för att hitta vågen. Tillåt det när Android frågar.</string>
     <string name="sg_perm_loc">För att hitta Bluetooth-enheter kräver den här Android-versionen platsbehörighet. Tillåt det när den frågar.</string>

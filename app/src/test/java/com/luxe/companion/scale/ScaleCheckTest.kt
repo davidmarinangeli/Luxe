@@ -54,6 +54,19 @@ class ScaleCheckTest {
         assertEquals("DD", check.same(true))
     }
 
+    /** What a Themis Ultra said to 0.2.10, which answered "not yet". */
+    @Test fun aBookooIsFoundByItselfAndRead() {
+        check.look()
+        check.heard("EE", "BOOKOO_SC_U 123456", -60)
+        assertEquals(Stage.TRYING, check.stage)
+        check.offered("0ffe/ff11 1a")
+        check.frame("0ffe/ff11", BookooTest.hex("030b000000012b00a7c62b000046005a05010070"))
+        assertEquals(Stage.COMPARE, check.stage)
+        assertEquals(429.5, check.reading!!.grams!!, 1e-9)
+        assertTrue(check.loaded)
+        assertEquals("EE", check.same(true))
+    }
+
     @Test fun aRefusedSearchIsSaidUntilTheNextOne() {
         check.deaf()
         assertFalse("nobody is searching", check.deaf)

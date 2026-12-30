@@ -47,7 +47,7 @@ It works upright in your hand too, in light or dark.
 And also:
 
 - **It listens.** The timer starts and stops with the pump, and the guide moves on when the grinder or the frother is done. The sound is worked out on the phone and goes nowhere, and every step has a button if you'd rather tap.
-- **It weighs** (Android app). With a [supported Bluetooth scale](docs/scale-lab.md) the grams of coffee, espresso and milk show up by themselves, and the cup's weight comes off on its own. It's tested with a cheap Huajun scale (Bluetooth name `NSCALE`). The Timemore Dot and Basic 3 Link are in too, but I haven't had one to try. **Settings → App & Audio → Bluetooth scale** tells you if yours works.
+- **It weighs** (Android app). With a [supported Bluetooth scale](docs/scale-lab.md) the grams of coffee, espresso and milk show up by themselves, and the cup's weight comes off on its own. It's tested with a cheap Huajun scale (Bluetooth name `NSCALE`). The Timemore Dot, the Basic 3 Link and the Bookoo Themis are in too, but I haven't had one to try. **Settings → App & Audio → Bluetooth scale** tells you if yours works.
 - **Puck check.** Take a photo of the puck and, with your own Gemini key, get a word on channeling, an uneven tamp or a soupy one.
 - **Guest mode.** Pick a few drinks for guests or an Airbnb, and they get a simple menu with a QR code, without touching your settings.
 - **A clock when nobody's brewing.** Leave it on the machine and it dims to the time, your beans and your last shot.

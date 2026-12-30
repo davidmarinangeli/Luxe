@@ -80,4 +80,8 @@ A new kind of scale is added from such a report: write its decoder beside `NScal
   says, with `a5 5a 03 06 00 01 01` (done), which Luxe took for "ounces". A reply to
   an order (opcode `03`) says done or failed, never a value. The scale talks only to the phone it remembers: hold its button until
   the light blinks fast to make it forget.
+- **Bookoo Themis (`BOOKOO_SC …`) and Themis Ultra (`BOOKOO_SC_U …`)**: decoder in `scale/Bookoo.kt`, from the maker's own document
+  (https://github.com/BooKooCode/OpenSource) and a report a user mailed from a real Ultra (2026-12-30, Luxe 0.2.10): twenty messages, all with a
+  correct checksum, 429.5 to 432.8 g and back to 0 (`BookooTest`). Weight on `0ffe/ff11`, no pairing, no greeting. How often it speaks is
+  not in the document, so the reader goes by the clock. VERIFY: the number against its display (the report left it blank), and a negative weight.
 - **AVX K-112E-B**: protocol unknown; needs what the guide in Settings collects.
