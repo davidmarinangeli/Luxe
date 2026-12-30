@@ -227,6 +227,8 @@ class WebParityExport {
             spec("grind_noisy", 18.0, 600.0, 13, listOf(burst(5.0, 12.0, 9000.0)), listOf(burst(11.94, 12.42, 4000.0)), voice = 2500.0),
             // The same grind on a phone that hears less treble (issue #24): only the two level seconds hear it.
             spec("grind_dull", 16.0, 80.0, 11, listOf(burst(4.0, 11.5, 20000.0)), listOf(burst(11.44, 11.92, 3000.0))).put("dull", 0.785),
+            // The step opened on a grinder already running (issue #24): reported whole once it stops.
+            spec("grind_already_on", 12.0, 80.0, 17, listOf(burst(0.0, 6.5, 6000.0)), listOf(burst(6.44, 6.92, 3000.0))),
             // A knock-length burst only: no grind.
             spec("bump", 12.0, 80.0, 5, listOf(burst(4.0, 4.6, 6000.0)), emptyList()),
             // The frother: start beep, steam (hiss), three end beeps a second apart.

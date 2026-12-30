@@ -22,6 +22,7 @@ import numpy as np
 HOP = 1600  # 100 ms at 16 kHz
 FLOOR_FRAMES, RISE_DB, FALL_DB, STEADY_DB, ON_FRAMES, OFF_FRAMES = 100, 15.0, 7.0, 6.0, 6, 5
 MIN_TREBLE_HZ, LONG_FRAMES, LONG_TRIM, LONG_TREBLE_HZ, RATE = 2000.0, 20, 3, 1400.0, 16000
+OPEN_WAIT_FRAMES, OPEN_MAX_FRAMES = 40, 300
 BANDS = [(0, 300), (300, 1500), (1500, 5000), (5000, 8000)]
 
 
@@ -60,6 +61,14 @@ def detect(treble, hz):
     """Mirror of GrindDetector.frame(): returns [(on, frame_index, how)] and over-floor per frame."""
     events, history, floor, on, streak = [], [], float("nan"), False, 0
     over = np.zeros(len(treble))
+    opening, open_start, open_level, gone = True, 0, float("nan"), 0
+
+    def level_run(i):
+        if i + 1 < LONG_FRAMES or hz[i + 1 - LONG_FRAMES: i + 1].mean() < LONG_TREBLE_HZ:
+            return None
+        s = np.sort(treble[i + 1 - LONG_FRAMES: i + 1])
+        return s[LONG_TRIM] if s[LONG_FRAMES - 1 - LONG_TRIM] - s[LONG_TRIM] < STEADY_DB else None
+
     for i, lv in enumerate(treble):
         if not on:
             history.append(lv)
@@ -74,16 +83,27 @@ def detect(treble, hz):
             r = treble[max(0, i + 1 - ON_FRAMES): i + 1]
             if len(r) == ON_FRAMES and np.ptp(r) < STEADY_DB and r.min() - floor > RISE_DB and hz[i + 1 - ON_FRAMES: i + 1].mean() >= MIN_TREBLE_HZ:
                 how = "sudden"
-            elif i + 1 >= LONG_FRAMES and over[i] > RISE_DB:
-                s = np.sort(treble[i + 1 - LONG_FRAMES: i + 1])
-                low, high = s[LONG_TRIM], s[LONG_FRAMES - 1 - LONG_TRIM]
-                if low - floor > RISE_DB and high - low < STEADY_DB and hz[i + 1 - LONG_FRAMES: i + 1].mean() >= LONG_TREBLE_HZ:
+            elif over[i] > RISE_DB:
+                low = level_run(i)
+                if low is not None and low - floor > RISE_DB:
                     how = "long"
         want = over[i] > FALL_DB if on else bool(how)
         streak = streak + 1 if want != on else 0
         if streak >= (OFF_FRAMES if on else 1):
             on, streak = want, 0
             events.append((on, i + 1 - (OFF_FRAMES if not on else ON_FRAMES if how == "sudden" else LONG_FRAMES), how))
+            opening = opening and not on
+        if opening:  # GrindDetector.followOpening(): a grinder already running when the step opened
+            low = level_run(i)
+            if low is not None:
+                open_start = i + 1 - LONG_FRAMES if np.isnan(open_level) else open_start
+                open_level = low
+            if i - 8 > OPEN_MAX_FRAMES or (np.isnan(open_level) and i - 8 >= OPEN_WAIT_FRAMES):
+                opening = False
+            gone = gone + 1 if open_level - lv > RISE_DB else 0
+            if gone >= OFF_FRAMES:
+                opening = False
+                events += [(True, open_start, "open"), (False, i + 1 - OFF_FRAMES, "")]
     return events, over
 
 

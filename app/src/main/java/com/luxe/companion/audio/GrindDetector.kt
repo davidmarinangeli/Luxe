@@ -25,6 +25,10 @@ import kotlin.math.log10
  * away hears it late or never. Nothing else on the dock's grind-step recordings stays level for two seconds, so a
  * start also counts when [LONG_FRAMES] frames are all but [LONG_TRIM] at each end over the rise and within [STEADY_DB]
  * of each other, at [LONG_TREBLE_HZ] or more. It is reported with the sample where those two seconds began.
+ *
+ * Already running (2026-12-30, issue #24): when the step opens on a grinder that runs already, the floor is the grinder
+ * itself and nothing rises over it. So two level seconds within the first [OPEN_WAIT_FRAMES] are followed, and if that
+ * noise then drops by [RISE_DB] it was a grind: its start and its end are reported together, at the end.
  */
 class GrindDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) : MicDetector {
     private var prev = 0
@@ -64,6 +68,15 @@ class GrindDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) :
     /** How many starts only the two-second way in heard. */
     var longStarts = 0
         private set
+
+    /** Grinds that were already running when the listening began (see the class note). */
+    var openRuns = 0
+        private set
+    private var opening = true
+    private var openFrames = 0
+    private var openStart = 0L
+    private var openLevel = Double.NaN
+    private var openGone = 0
 
     /** dB over the room's floor in the last frame, for a live meter (read from any thread). */
     @Volatile var overFloor = 0.0
@@ -112,6 +125,7 @@ class GrindDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) :
         if (streak >= (if (on) OFF_FRAMES else 1)) {
             on = want
             if (on) {
+                opening = false
                 miss?.thenOn = true
                 miss = null
                 if (floorsAtOn.size < 50) floorsAtOn += floor
@@ -121,14 +135,33 @@ class GrindDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) :
             val back = if (!on) OFF_FRAMES else if (sudden) ON_FRAMES else LONG_FRAMES
             onChange(on, (total - back * HOP).coerceAtLeast(0))
         }
+        if (opening) followOpening(level)
     }
 
-    /** Two seconds of level noise, a knock or a dip aside, that is not all bass (see the class note). */
-    private fun sustained(): Boolean {
-        if (longLevels.size < LONG_FRAMES || longTones.average() < LONG_TREBLE_HZ) return false
+    /** Two seconds of level noise, a knock or a dip aside, that is not all bass: its lowest level, or null. */
+    private fun levelRun(): Double? {
+        if (longLevels.size < LONG_FRAMES || longTones.average() < LONG_TREBLE_HZ) return null
         val s = longLevels.sorted()
-        val low = s[LONG_TRIM]
-        return low - floor > RISE_DB && s[LONG_FRAMES - 1 - LONG_TRIM] - low < STEADY_DB
+        return s[LONG_TRIM].takeIf { s[LONG_FRAMES - 1 - LONG_TRIM] - it < STEADY_DB }
+    }
+
+    private fun sustained() = levelRun()?.let { it - floor > RISE_DB } ?: false
+
+    /** A noise that was there from the start: a grind if it stops (see the class note). */
+    private fun followOpening(level: Double) {
+        openFrames++
+        val run = levelRun()
+        if (run != null) {
+            if (openLevel.isNaN()) openStart = (total - LONG_FRAMES * HOP).coerceAtLeast(0)
+            openLevel = run
+        }
+        if (openFrames > OPEN_MAX_FRAMES || openLevel.isNaN() && openFrames >= OPEN_WAIT_FRAMES) opening = false
+        openGone = if (openLevel - level > RISE_DB) openGone + 1 else 0
+        if (openGone < OFF_FRAMES) return
+        opening = false
+        openRuns++
+        onChange(true, openStart)
+        onChange(false, total - OFF_FRAMES * HOP)
     }
 
     private fun noteMiss(loud: Boolean) {
@@ -169,6 +202,10 @@ class GrindDetector(private val onChange: (on: Boolean, sample: Long) -> Unit) :
         const val LONG_FRAMES = 20
         const val LONG_TRIM = 3
         const val LONG_TREBLE_HZ = 1400.0
+        /** A noise level by then was there when the step opened; later ones rise over the room's floor. */
+        const val OPEN_WAIT_FRAMES = 40
+        /** No dose takes longer than this from the opening of the step: what stops later is something else. */
+        const val OPEN_MAX_FRAMES = 300
         /** Shorter runs are not a dose being ground (a bump, a cup on the tray). */
         const val MIN_GRIND_S = 2.0
     }
