@@ -3,7 +3,7 @@
 // pause, an 18 s main run from 13.3 s), feeds it to the browser as its microphone, opens the timer and lets the ear
 // time the shot on its own. Checks the saved shot (total ≈ 28.3 s, extraction start ≈ 10.3 s) and takes screenshots
 // while listening, in the pre-infusion, in the main run and when done. Beside it, a cold-pressed double (issue #46): bursts
-// of 5.3 s and 8 s with a pause between, ended by 30 s of silence; and an iPhone, whose browser forgets that the mic was allowed. Takes about a minute (it runs in real time).
+// and silences as on its recording, 45 s of quiet before the last one; and an iPhone, whose browser forgets that the mic was allowed. Takes about a minute and a half (it runs in real time).
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -39,7 +39,7 @@ writeFileSync(wav, pcm);
 return wav;
 };
 const wav = recording('espresso', [['room', 3.0], ['pump', 1.3], ['room', 9.0], ['pump', 18.0], ['room', 6.0]]);
-const coldWav = recording('cold', [['room', 3.0], ['pump', 5.3], ['room', 9.0], ['pump', 8.0], ['room', 40.0]]);
+const coldWav = recording('cold', [['room', 3.0], ['pump', 5.4], ['room', 14.6], ['pump', 4.0], ['room', 45.0], ['pump', 6.0], ['room', 40.0]]);
 
 // An iPhone's shot: the pump is heard only from the soak on, and without its bass.
 const phoneWav = recording('phone', [['room', 7.0], ['thin', 9.0], ['room', 40.0]]);
@@ -63,12 +63,13 @@ await ctx.addInitScript(() => {
 let fail = 0;
 const check = (what, ok, got) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}: ${got}`); if (!ok) fail++; };
 
-/** Cold-pressed: the first burst is over five seconds long and must not end the shot; the silence after the last does. */
+/** Cold-pressed: the first burst is over five seconds long and must not end the shot, nor may the long silence. The three minutes before silence counts are cut by 100 s here. */
 async function cold() {
   const b = await launch(coldWav);
   const c = await b.newContext({ viewport: { width: 829, height: 393 }, locale: 'en-GB', colorScheme: 'dark' });
   await c.grantPermissions(['microphone'], { origin: 'http://localhost:4179' });
   await c.addInitScript(() => { Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': 'en' }).forEach(([k, v]) => localStorage.setItem(k, v)); });
+  await c.addInitScript(() => { const set = window.setTimeout; window.setTimeout = (f, ms, ...a) => set(f, ms > 100_000 ? ms - 100_000 : ms, ...a); });
   const p = await c.newPage(), from = Date.now();
   const till = (s) => p.waitForTimeout(Math.max(0, s * 1000 - (Date.now() - from)));
   const saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('shots') ?? '[]').at(-1));
@@ -76,12 +77,14 @@ async function cold() {
   await till(13);
   check('cold: still running in the pause', !(await saved()), await p.locator('.sh-word').innerText());
   await p.screenshot({ path: `${out}/dock_cold_pause_dark.png` });
-  await till(22);
+  await till(25);
   check('cold: the second burst pours', !(await saved()), await p.locator('.sh-word').innerText());
-  await till(60);
+  await till(68);
+  check('cold: 41 s of silence do not end it', !(await saved()), await p.locator('.sh-word').innerText());
+  await till(88);
   const s = await saved();
-  check('cold: ends where the last burst did, ≈ 22.3 s', s && Math.abs(s.seconds - 22.3) < 0.6, s?.seconds);
-  check('cold: second burst from ≈ 14.3 s', s && s.mainStartS != null && Math.abs(s.mainStartS - 14.3) < 0.6, s?.mainStartS);
+  check('cold: ends where the last burst did, ≈ 75 s', s && Math.abs(s.seconds - 75) < 0.6, s?.seconds);
+  check('cold: second burst from ≈ 20 s', s && s.mainStartS != null && Math.abs(s.mainStartS - 20) < 0.6, s?.mainStartS);
   await b.close();
 }
 const coldRun = cold();

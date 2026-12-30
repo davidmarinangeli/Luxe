@@ -190,8 +190,10 @@ everything is still open.
   start restarts the clock ("Americano: prima l'acqua…") and the espresso after it ends the shot. Web mirrors it (`pump.ts`). Not yet tried
   live on the machine.
   Cold-pressed (2026-12-28, issue #46: the first burst, 5.3 s, ended the shot): pumped in bursts, so no run ends it by its length;
-  `COLD_QUIET_MS` (30 s) of silence does, and the time saved is where the last burst stopped. The real pauses are not measured: the 30 s is
-  a guess on the long side, tune it on a recording (its JSON names the drink). Checks `ColdPressedShotTest`, `npm run check:ear`.
+  silence does, and the time saved is where the last burst stopped. Measured on the reporter's recording (0.2.10, ES601, 60 Hz): 5.4 s on, 14.6 off,
+  4.0 on, then at least 39.4 s off, of a brew of ~142 s, so silence counts only from 3 min on (`coldQuietMs`). Not known: whether the pump runs
+  again after 66 s; if not, only a tap on Stop gives the machine's time. Don't lower the pump's thresholds: that kitchen's hum reaches 17.3 of 18 dB.
+  Checks `ColdPressedShotTest`, `npm run check:ear`.
 - Web mic on an iPhone (2026-12-30, a German user's shot was not heard): Safari forgets the permission after about a minute without
   listening and answers "prompt", so `audio.mic` = "yes" (this browser only, not in backups) remembers the visitor's own yes and the
   steps then listen without a tap. A shot started by hand offers the mic until the main run. Mic lost (call, other app) = button back,

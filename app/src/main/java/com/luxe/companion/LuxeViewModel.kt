@@ -125,10 +125,16 @@ sealed interface GemState {
 private const val MAIN_MIN_MS = 5_000L
 
 /**
- * Cold-pressed coffee is pumped in bursts with pauses, for about two and a half minutes: only this much silence after a
- * burst ends the shot. An espresso's own pause is ~9 s; the cold one is not measured yet, so this errs on the long side.
+ * Cold-pressed coffee is pumped in bursts, and the machine takes about 2 min 20 s over it. On a recorded one (issue #46)
+ * the pump ran 5.4 s, paused 14.6 s, ran 4 s and was then silent for at least 39 s, so no short silence can mean the end:
+ * the shot is never ended by silence before [COLD_BREW_MS], and after that only by this much of it.
  */
 internal const val COLD_QUIET_MS = 30_000L
+/** Longer than a cold-pressed brew takes on the machine (~142 s on issue #46, 2.5 min in a review). */
+internal const val COLD_BREW_MS = 180_000L
+
+/** How long the pump must stay silent after a cold-pressed burst that stopped [sinceStart] ms into the shot. */
+fun coldQuietMs(sinceStart: Long): Long = maxOf(COLD_QUIET_MS, COLD_BREW_MS - sinceStart)
 
 /** What a pump run that just stopped was. */
 enum class PumpRun { PULSE, WATER, MAIN, BURST }
@@ -138,7 +144,7 @@ enum class PumpRun { PULSE, WATER, MAIN, BURST }
  * water with the same pump (owner, 2026-12-18: the timer stopped as soon as the water was in), so a long run
  * before any pulse is the water, once; the long run after the pulse is the espresso and ends the shot.
  * A cold-pressed run is never the last one by its length (issue #46: the first, 5.3 s long, ended the shot): it is a
- * burst, and [COLD_QUIET_MS] of silence ends the shot.
+ * burst, and a long silence ends the shot ([coldQuietMs]).
  */
 fun pumpRun(ms: Long, pulses: Int, americano: Boolean, waterDone: Boolean, coldPressed: Boolean = false): PumpRun = when {
     coldPressed -> PumpRun.BURST
@@ -1059,7 +1065,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     private var runStartedAt = 0L
     /** Short pump runs (pre-infusion pulses) heard in this shot. */
     private var pulses = 0
-    /** Cold-pressed only: ends the shot once the pump has been silent for [COLD_QUIET_MS]. */
+    /** Cold-pressed only: ends the shot once the pump has been silent for [coldQuietMs]. */
     private var quiet: Job? = null
     /** An americano's hot water has been poured; the next pump start is the espresso and restarts the clock. */
     private var waterDone = false
@@ -1116,7 +1122,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
                 pulses++
                 runStartedAt = 0L
                 quiet?.cancel()
-                quiet = viewModelScope.launch { delay(COLD_QUIET_MS); stopShot(at) }
+                quiet = viewModelScope.launch { delay(coldQuietMs(at - startedAt)); stopShot(at) }
             }
         }
     }
