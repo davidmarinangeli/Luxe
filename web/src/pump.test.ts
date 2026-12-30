@@ -2,7 +2,7 @@
 // must switch on and off at the same samples as PumpDetector.kt did.
 import { describe, expect, it } from 'vitest';
 import parity from './gen/parity.json';
-import { PumpDetector, RATE, pumpRun } from './pump';
+import { PumpDetector, RATE, coldQuietMs, pumpRun } from './pump';
 
 type Spec = { name: string; hz: number; seconds: number; noise: number; voice?: number; seed: number; bursts: number[][]; expect: { on: boolean; sample: number }[] };
 
@@ -51,5 +51,10 @@ describe('pump runs, as pumpRun() on the phone', () => {
     expect(pumpRun(1300, 0, false, false, true)).toBe('burst');
     expect(pumpRun(5300, 0, false, false, true)).toBe('burst');
     expect(pumpRun(20000, 3, false, false, true)).toBe('burst');
+  });
+  it('cold-pressed: silence ends the shot only past three minutes, or half a minute after a later burst', () => {
+    expect(coldQuietMs(5_400)).toBe(174_600);
+    expect(coldQuietMs(24_000)).toBe(156_000);
+    expect(coldQuietMs(170_000)).toBe(30_000);
   });
 });

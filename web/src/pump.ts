@@ -75,10 +75,16 @@ const db = (v: number) => 10 * Math.log10(v + 1);
 export const MAIN_MIN_MS = 5000;
 
 /**
- * Cold-pressed coffee is pumped in bursts with pauses, for about two and a half minutes: only this much silence after a
- * burst ends the shot (COLD_QUIET_MS on the phone). An espresso's own pause is ~9 s; the cold one is not measured yet.
+ * Cold-pressed coffee is pumped in bursts, and the machine takes about 2 min 20 s over it. On a recorded one (issue #46)
+ * the pump ran 5.4 s, paused 14.6 s, ran 4 s and was then silent for at least 39 s, so no short silence can mean the end:
+ * the shot is never ended by silence before COLD_BREW_MS, and after that only by this much of it. As on the phone.
  */
 export const COLD_QUIET_MS = 30_000;
+/** Longer than a cold-pressed brew takes on the machine (~142 s on issue #46, 2.5 min in a review). */
+export const COLD_BREW_MS = 180_000;
+
+/** How long the pump must stay silent after a cold-pressed burst that stopped [sinceStart] ms into the shot. */
+export const coldQuietMs = (sinceStart: number) => Math.max(COLD_QUIET_MS, COLD_BREW_MS - sinceStart);
 
 export type PumpRun = 'pulse' | 'water' | 'main' | 'burst';
 
@@ -86,7 +92,7 @@ export type PumpRun = 'pulse' | 'water' | 'main' | 'burst';
  * Names a finished pump run, as pumpRun() in LuxeViewModel.kt. Short runs are the pre-infusion pulse. An americano
  * pours its hot water with the same pump, so a long run before any pulse is the water, once; the long run after the
  * pulse is the espresso and ends the shot. A cold-pressed run never ends the shot by its length (issue #46: the first,
- * 5.3 s long, did): it is a burst, and COLD_QUIET_MS of silence ends the shot.
+ * 5.3 s long, did): it is a burst, and a long silence ends the shot (coldQuietMs).
  */
 export function pumpRun(ms: number, pulses: number, americano: boolean, waterDone: boolean, coldPressed = false): PumpRun {
   if (coldPressed) return 'burst';

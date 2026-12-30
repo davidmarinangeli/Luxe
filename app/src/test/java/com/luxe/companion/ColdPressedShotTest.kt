@@ -33,12 +33,41 @@ class ColdPressedShotTest {
         assertEquals(TimerPhase.RUNNING, vm.phase)
         repeat(4) { pump(8.0); wait(12.0) }
         pump(20.0)
+        wait(62.0) // 179.3 s in: a brew may still be going
+        assertEquals(TimerPhase.RUNNING, vm.phase)
+        wait(1.0)
+        assertEquals(TimerPhase.DONE, vm.phase)
+        assertEquals(5.3 + 12 + 4 * 20 + 20, vm.elapsedS, 0.05)
+        assertEquals(17.3, vm.mainStartS!!, 0.05)
+    }
+
+    /** The recording on issue #46, and the 2 min 22 s its owner counted on the machine. */
+    private fun recorded() { arm("cold_pressed_double"); pump(5.4); wait(14.6); pump(4.0) }
+
+    @Test fun `the long silence of a recorded brew does not end it, and Stop keeps the whole time`() {
+        recorded(); wait(142.0 - 24.0)
+        assertEquals(TimerPhase.RUNNING, vm.phase)
+        vm.stopShot()
+        assertEquals(142.0, vm.elapsedS, 0.05)
+    }
+
+    @Test fun `a burst after the long silence still belongs to the shot`() {
+        recorded(); wait(80.0); pump(6.0)
+        wait(69.0)
+        assertEquals(TimerPhase.RUNNING, vm.phase)
+        wait(2.0)
+        assertEquals(TimerPhase.DONE, vm.phase)
+        assertEquals(110.0, vm.elapsedS, 0.05)
+    }
+
+    @Test fun `past the usual brew, half a minute of silence ends it`() {
+        arm("cold_pressed_double")
+        pump(5.4); wait(170.0); pump(10.0)
         wait(29.0)
         assertEquals(TimerPhase.RUNNING, vm.phase)
         wait(2.0)
         assertEquals(TimerPhase.DONE, vm.phase)
-        assertEquals(5.3 + 12 + 4 * 20 + 20, vm.elapsedS, 0.05)
-        assertEquals(17.3, vm.mainStartS!!, 0.05)
+        assertEquals(185.4, vm.elapsedS, 0.05)
     }
 
     @Test fun `Stop by hand in a pause ends it there, and the silence does not touch the next shot`() {

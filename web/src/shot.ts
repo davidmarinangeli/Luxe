@@ -7,7 +7,7 @@ import { M, type Drink, type Profile } from './machine';
 import { PRE_INFUSION_S, expectedSeconds, timeBand, usualYield, type Shot } from './coach';
 import { activeBean, addMade, addShot, get, mineKey, num0, recKey, shots, tempKey } from './store';
 import { Ear, type EarState } from './ear';
-import { COLD_QUIET_MS, MAIN_MIN_MS, pumpRun } from './pump';
+import { MAIN_MIN_MS, coldQuietMs, pumpRun } from './pump';
 import { linkBefore } from './puck';
 import { chime } from './sound';
 import { countShot } from './count';
@@ -36,7 +36,7 @@ export function useShot({ d, p, active, recipeId, initial, onSaved }: { d: Drink
   // The pump's state machine runs on refs: its events come from the audio thread, outside a render.
   const live = useRef({ startAt: null as number | null, dripAt: null as number | null, stopped: false, runAt: 0, pulses: 0, main: null as number | null, pumpOn: false, waterDone: false, water: false });
   const stopRef = useRef<(at: number) => void>(() => {});
-  // Cold-pressed only: ends the shot once the pump has been silent for COLD_QUIET_MS.
+  // Cold-pressed only: ends the shot once the pump has been silent for coldQuietMs.
   const quiet = useRef(0);
   const earRef = useRef<Ear | null>(null);
   const micOn = get('audio.pump') !== 'off' && Ear.supported();
@@ -80,7 +80,7 @@ export function useShot({ d, p, active, recipeId, initial, onSaved }: { d: Drink
       // The shot ends where the last burst did, once no other has followed.
       L.pulses++; L.runAt = 0;
       clearTimeout(quiet.current);
-      quiet.current = window.setTimeout(() => stopRef.current(at), COLD_QUIET_MS);
+      quiet.current = window.setTimeout(() => stopRef.current(at), coldQuietMs(at - L.startAt));
     } else { L.pulses++; L.runAt = 0; }
   };
   const listen = () => {
