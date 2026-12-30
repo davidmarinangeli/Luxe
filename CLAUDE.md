@@ -197,7 +197,12 @@ everything is still open.
 - Web mic on an iPhone (2026-12-30, a German user's shot was not heard): Safari forgets the permission after about a minute without
   listening and answers "prompt", so `audio.mic` = "yes" (this browser only, not in backups) remembers the visitor's own yes and the
   steps then listen without a tap. A shot started by hand offers the mic until the main run. Mic lost (call, other app) = button back,
-  fresh start when it returns. Open: whether an iPhone's mic passes the 50 Hz hum at all; iOS cuts bass outside its measurement mode.
+  fresh start when it returns.
+- Pump without its bass (2026-12-30, same report): iOS cuts bass outside its measurement mode, and with everything under 200 Hz gone the
+  50 Hz ear heard none of the dock's recorded shots. `PumpDetector.kt` and `pump.ts` now also count the pump's overtones, 4 to 12 times
+  the mains (two odd and two even ones: a voice has only a few): they start a run the hum does not show and hold one it shows badly.
+  Replayed on those recordings with the bass cut: all shots, edges within 0.6 s of the uncut ones. Whether a real iPhone cuts that much is not measured.
+  `npm run replay:pump -- <folder>` in web/ prints the runs with and without the bass; run it on any change.
   Check `npm run check:ear` (the `iphone:` lines).
 - Grinder ear (2026-12-09, untuned, backlog item "auto-advance Macina → Pressa"): `audio/GrindDetector.kt`.
   The grinder is loud steady broadband noise, unlike the 50 Hz pump and unlike speech. Every 100 ms: level of the
