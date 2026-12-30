@@ -27,6 +27,14 @@ It works upright in your hand too, in light or dark.
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/phone_dark.webp" /><img src="docs/media/phone_light.webp" alt="Five phone screens: the usual drink, locking the portafilter, the shot at 28 seconds, how did it taste, and the next grind to try" width="100%" /></picture>
 </p>
 
+## Your coffee, your cup
+
+Tap the cup on the first screen and eighteen of them are waiting on the shelves: glass, porcelain, hand-glazed mugs, stoneware, paper, steel. Pick one for that drink or for every drink. From then on your shots pour into it, and a single comes in a smaller cup than a double.
+
+<p align="center">
+  <img src="docs/media/cups.webp" alt="Tapping the cup under the machine opens three shelves with eighteen cups; porcelain, steel and a mug with a dripping glaze are tried, and the mug ends up under the spouts" width="100%" />
+</p>
+
 ## What it does
 
 <table>
@@ -35,7 +43,7 @@ It works upright in your hand too, in light or dark.
     <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/beans_dark.webp" /><img src="docs/media/beans_light.webp" alt="A coffee with its roast date, temperature and grind for each drink" width="100%" /></picture><br /><b>Every coffee keeps its settings.</b> Grind, temperature and roast date stay with the bag. Change beans and they come back. You can scan the barcode of a new bag instead of typing.</td>
   </tr>
   <tr>
-    <td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/iced_dark.webp" /><img src="docs/media/iced_light.webp" alt="The iced drinks, with a search and a switch for what you have at home" width="100%" /></picture><br /><b>42 recipes.</b> From the manual, the community and café menus: cortado, espresso tonic, dirty chai, matcha cloud. Tick what's in your kitchen and see only what you can make now.</td>
+    <td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/kitchen_dark.webp" /><img src="docs/media/kitchen_light.webp" alt="My kitchen: a shelf with ten ingredients at home, and the 36 drinks they make" width="100%" /></picture><br /><b>My kitchen.</b> Tick what you have at home from 32 ingredients, and see every drink you can make with it, plus what one more would add. There are 42 recipes from the manual, the community and café menus: cortado, espresso tonic, dirty chai, matcha cloud.</td>
     <td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/glass_dark.webp" /><img src="docs/media/glass_light.webp" alt="Building an iced caramel latte: caramel sauce, ice and whipped cream in the glass" width="100%" /></picture><br /><b>Your own drinks.</b> Build one layer by layer, watch the glass fill, and share it with a link.</td>
   </tr>
   <tr>
@@ -46,11 +54,11 @@ It works upright in your hand too, in light or dark.
 
 And also:
 
-- **It listens.** The timer starts and stops with the pump, and the guide moves on when the grinder or the frother is done. The sound is worked out on the phone and goes nowhere, and every step has a button if you'd rather tap.
-- **It weighs** (Android app). With a [supported Bluetooth scale](docs/scale-lab.md) the grams of coffee, espresso and milk show up by themselves, and the cup's weight comes off on its own. It's tested with a cheap Huajun scale (Bluetooth name `NSCALE`). The Timemore Dot, the Basic 3 Link and the Bookoo Themis are in too, but I haven't had one to try. **Settings → App & Audio → Bluetooth scale** tells you if yours works.
+- **It listens.** The timer starts and stops with the pump, and the guide moves on when the grinder or the frother is done. It copes with phones whose microphone cuts deep sounds, and with a grinder that was already running. Cold-pressed goes quiet for long stretches, so there the timer keeps going for at least three minutes: tap Stop when the machine is done. The sound is worked out on the phone and goes nowhere, and every step has a button if you'd rather tap.
+- **It weighs** (Android app). With a [supported Bluetooth scale](docs/scale-lab.md) the grams of coffee, espresso and milk show up by themselves, and the cup's weight comes off on its own. It's tested with a cheap Huajun scale (Bluetooth name `NSCALE`). The Timemore Dot and Basic 3 Link and the Bookoo Themis and Themis Ultra are in too. I don't own those, so tell me if a number looks off. **Settings → App & Audio → Bluetooth scale** tells you if yours works.
 - **Puck check.** Take a photo of the puck and, with your own Gemini key, get a word on channeling, an uneven tamp or a soupy one.
 - **Guest mode.** Pick a few drinks for guests or an Airbnb, and they get a simple menu with a QR code, without touching your settings.
-- **A clock when nobody's brewing.** Leave it on the machine and it dims to the time, your beans and your last shot.
+- **A clock when nobody's brewing.** Leave it on the machine and it dims to the time, your beans and your last shot. The Android app shows the phone's battery there too.
 - **Eight languages.** English, Italian, German, Czech, Spanish, Portuguese, French and Swedish.
 
 ## Try it
@@ -67,7 +75,7 @@ The fastest way to try Luxe, and the only one on an iPhone.
 
 ### Android app (best for a dedicated dock)
 
-The same app, plus what a phone that stays on the machine needs: the Bluetooth scale, a screen that dims with the light in the room, and kiosk mode. It runs on any phone or tablet with Android 10 or newer.
+The same app, plus what a phone that stays on the machine needs: the Bluetooth scale, the battery level on the clock, and a kiosk mode where the screen follows the light in the room. It runs on any phone or tablet with Android 10 or newer.
 
 1. On that phone, open the [latest release](https://github.com/davidmarinangeli/Luxe/releases/latest) and download the `luxe-*.apk` file.
 2. Open the downloaded file. Android will ask you to allow installs from your browser. Allow it and install. Play Protect may warn you because the app isn't from the Play Store. That's normal for any app installed this way.
@@ -116,7 +124,7 @@ If you have an ES655, pick the Premier for now. It's the closest one, but not ev
 
 During setup you also pick EU/UK (50 Hz, ml) or US/CA (60 Hz, oz). The pump hums at your mains frequency, so this is what the automatic timer listens for.
 
-To be upfront, I own an ES601EU and that's the only one I've used it with. The others come from Ninja's manuals and guides, and the 60 Hz detection hasn't met a real US machine yet. If something is off for your model, please [open an issue](https://github.com/davidmarinangeli/Luxe/issues).
+To be upfront, I own an ES601EU and that's the only one I've used it with. The others come from Ninja's manuals and guides, and the 60 Hz detection has only been checked on one recording from a real machine. If something is off for your model, please [open an issue](https://github.com/davidmarinangeli/Luxe/issues).
 
 ## Making it a permanent kitchen dock
 
