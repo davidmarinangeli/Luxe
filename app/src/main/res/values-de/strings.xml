@@ -1014,10 +1014,16 @@
     <string name="set_photos_sub">Offizielle Ninja-Fotos deiner Maschine, direkt von Ninja geladen und lokal gespeichert.</string>
     <string name="set_photos_retry">Jetzt laden</string>
 
-    <!-- My inventory, Menu, Unlock (2026-12-15 redesign) -->
-    <string name="inv_title">Mein Vorrat</string>
-    <string name="inv_sub">Hake ab, was in der Küche ist. Mit dem Stift notierst du Marke oder Notiz.</string>
-    <string name="inv_bean">Kaffee im Behälter</string>
+    <!-- My kitchen, the drinks page, One item away -->
+    <string name="inv_title">Meine Küche</string>
+    <string name="inv_sub">Tippe an, was du zu Hause hast. Mit dem Stift notierst du die Marke.</string>
+    <string name="kit_tile">Getränke aus deinem Vorrat</string>
+    <string name="kit_n">%1$d zu Hause</string>
+    <string name="kit_add">Hinzufügen</string>
+    <string name="kit_drinks">%1$d Getränke kannst du machen</string>
+    <string name="kit_see">%1$d Getränke ansehen</string>
+    <string name="kit_added">Zu „Meine Küche“ hinzugefügt</string>
+    <string name="kit_open">Öffnen</string>
     <string name="inv_milks">Milchsorten</string>
     <string name="inv_syrups">Sirupe &amp; Soßen</string>
     <string name="inv_extras">Extras</string>
@@ -1056,18 +1062,15 @@
     <string name="mk_sweet">Süß</string>
     <string name="mk_short">Kurz &amp; stark</string>
     <string name="mk_no_coffee">Ohne Kaffee</string>
-    <string name="menu_inventory">Mein Vorrat</string>
-    <string name="inv_edit">Vorrat bearbeiten</string>
     <string name="unlock_title">Nur eine Zutat entfernt</string>
     <string name="unlock_sub">Sortiert nach neuen Getränken pro Zutat</string>
     <string name="unlock_have">Hab ich da</string>
     <string name="menu_all">Alle</string>
-    <string name="menu_all_recipes">Alle Rezepte</string>
     <string name="menu_needs">Fehlt: %1$s</string>
     <string name="menu_needs_more">%1$s + %2$d weitere</string>
     <string name="unlock_have_all">Hab ich alles da</string>
-    <string name="unlock_none">Jedes Getränk steht schon im Menü.</string>
-    <string name="unlock_foot">Abgehakte Zutaten landen in „Mein Vorrat“, ihre Getränke im Menü.</string>
+    <string name="unlock_none">Du kannst jedes Getränk machen.</string>
+    <string name="unlock_foot">Was du abhakst, steht in „Meine Küche“, mit allen Getränken daraus.</string>
     <string name="photo_basket">Siebträger in der Mahlhalterung</string>
     <string name="photo_grind">Mahlt direkt ins Sieb</string>
     <string name="photo_tamp">Tamper-Hebel nutzen</string>
@@ -1454,7 +1457,7 @@
     <!-- Dock and phones kept in step, signed recipes -->
     <string name="set_tab_phones">Handys</string>
     <string name="link_scan">Handy verbinden</string>
-    <string name="link_scan_body">Mit dem Handy scannen: deine Getränke und dein Vorrat bleiben auf beiden gleich.</string>
+    <string name="link_scan_body">Mit dem Handy scannen: deine Getränke und deine Küche bleiben auf beiden gleich.</string>
     <string name="link_code">Oder Code eingeben</string>
     <string name="link_offline">Verbinde das Dock mit dem WLAN, um ein Handy hinzuzufügen.</string>
     <string name="link_phones">Verbundene Handys</string>
@@ -1607,7 +1610,6 @@
     <string name="pk_off_title">Luxe kann noch keine Fotos lesen</string>
     <string name="pk_off_body">Googles KI sieht sich den Puck an und sagt dir, ob das Wasser eine Abkürzung gefunden hat. Dafür brauchst du einmalig einen eigenen, kostenlosen Schlüssel.</string>
     <string name="find_hint">Getränk suchen</string>
-    <string name="find_home">Nur mit dem, was ich zu Hause habe</string>
     <string name="find_none">Kein Getränk passt dazu.</string>
     <string name="find_clear">Suche löschen</string>
     <string name="mk_froth">Milchschaum</string>

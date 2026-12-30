@@ -1,23 +1,24 @@
 // The Menu's rules, the same as PantryTest on the phone.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { have, keepMenuMode, menuDrinks, menuGroups, missing, needsText, showAll, tick } from './pantry';
+import { allDrinks, have, makeable, menuDrinks, menuGroups, missing, needsText, tick } from './pantry';
 import { profileOf } from './machine';
-import { get, setSandbox } from './store';
+import { setSandbox } from './store';
 
 const p = profileOf('es601', 'eu');
 beforeEach(() => setSandbox({}));
 
 describe('the Menu', () => {
-  it('starts on every recipe and stays there when the first ingredient is ticked', () => {
-    expect(showAll()).toBe(true);
-    keepMenuMode();
-    tick('oat', true);
-    expect(showAll()).toBe(true);
-  });
-  it('starts on My inventory for someone who already keeps one', () => {
-    tick('oat', true);
-    keepMenuMode();
-    expect(get('menu.all')).toBe('0');
+  it('has in My kitchen only what can be made, what uses most of it first', () => {
+    const drinks = () => makeable(allDrinks(p), have());
+    const before = drinks().map((d) => d.id);
+    expect(before).toContain('espresso_double');
+    expect(before).not.toContain('cr_brown_sugar');
+    for (const i of ['oat', 'brown_sugar', 'cinnamon']) tick(i, true);
+    const after = drinks();
+    expect(after.map((d) => d.id)).toContain('cr_brown_sugar');
+    expect(after.every((d) => !missing(d, have()).length)).toBe(true);
+    const n = after.map((d) => (d.needs ?? []).length);
+    expect(n).toEqual([...n].sort((a, b) => b - a));
   });
   it('holds every recipe once, the ones that lack the least first', () => {
     const all = menuDrinks(p), groups = menuGroups(all, have());

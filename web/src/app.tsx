@@ -137,7 +137,7 @@ export function App() {
       {route.name === 'coach' && <Coach key={route.shot} id={route.shot} startDetails={route.details} go={go} />}
       {route.name === 'log' && <Log p={p} go={go} />}
       {route.name === 'care' && <Care key={route.topic} p={p} topic={route.topic} go={go} />}
-      {route.name === 'inventory' && <Inventory go={go} />}
+      {route.name === 'inventory' && <Inventory p={p} go={go} />}
       {route.name === 'cup' && d ? <CupPicker key={d.id} d={d} /> : null}
       {route.name === 'unlock' && <Unlock p={p} go={go} />}
       {route.name === 'beans' && <Beans key={`${route.edit}-${route.id}`} p={p} edit={route.edit} id={route.id} scanned={route.scanned} go={go} />}

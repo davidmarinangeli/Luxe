@@ -10,9 +10,10 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -66,7 +68,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
@@ -77,6 +78,8 @@ import com.luxe.companion.data.Pantry
 import com.luxe.companion.data.link.Linked
 import com.luxe.companion.data.machine.Drink
 import com.luxe.companion.data.machine.Strength
+import com.luxe.companion.ui.components.AlloyEdge
+import com.luxe.companion.ui.components.AlloyInk
 import com.luxe.companion.ui.components.DrinkGlass
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Icons
@@ -84,10 +87,9 @@ import com.luxe.companion.ui.components.LocalMenuPad
 import com.luxe.companion.ui.components.LocalPortrait
 import com.luxe.companion.ui.components.LuxeIcon
 import com.luxe.companion.ui.components.NewsDot
-import com.luxe.companion.ui.components.OnOff
 import com.luxe.companion.ui.components.Cross
 import com.luxe.companion.ui.theme.DmSans
-import com.luxe.companion.ui.components.RoundIcon
+import com.luxe.companion.ui.components.Thing
 import com.luxe.companion.ui.components.Txt
 import com.luxe.companion.ui.components.drinkName
 import com.luxe.companion.ui.components.fitOneLine
@@ -103,7 +105,6 @@ private sealed interface Cell {
     data class Of(val drink: Drink, val missing: List<Need>) : Cell
     data object New : Cell
     data class Unlock(val item: Ingredient, val count: Int) : Cell
-    data object All : Cell
 }
 
 /** A column of the shelf (upright: one row of the list); [start] = the first of its kind. */
@@ -114,31 +115,26 @@ private fun plain(s: String) = Normalizer.normalize(s.lowercase(), Normalizer.Fo
 private val MARKS = Regex("\\p{M}+")
 
 /**
- * Every drink there is, on one page (owner, 2026-12-26): a search field, one row of kinds and one switch, "only with what I
- * have at home". A recipe that misses something is dimmed, says what, and still opens. All of them are a list upright and a
- * shelf of three rows lying down; a kind with few drinks fills the page with big tiles. [start] is the kind to open on.
+ * Every drink there is, on one page (owner, 2026-12-26): a search field and one row of tabs, My kitchen first (owner,
+ * 2026-12-30): the things at home standing on a shelf, and the drinks they make. Elsewhere a recipe that misses something is
+ * dimmed, says what, and still opens. All of them are a list upright and a shelf of three rows lying down; a kind with few
+ * drinks fills the page with big tiles. [start] is the kind to open on, [kitchen] opens My kitchen.
  */
 @Composable
 fun DrinksScreen(
-    vm: LuxeViewModel, onDrink: (Drink) -> Unit, onBack: () -> Unit, start: MenuKind? = null, onNewDrink: () -> Unit = {},
+    vm: LuxeViewModel, onDrink: (Drink) -> Unit, onBack: () -> Unit, start: MenuKind? = null, kitchen: Boolean = false, onNewDrink: () -> Unit = {},
     onInventory: () -> Unit = {}, onUnlock: () -> Unit = {}, startQuery: String = "",
 ) {
     val settings by vm.settings.collectAsState()
-    val ready by vm.settingsReady.collectAsState()
     val portrait = LocalPortrait.current
     val all = allDrinks()
     val have = remember(settings) { Pantry.have(settings) }
-    val every = Pantry.showAll(settings)
-    // Opening the page settles that first choice, so ticking the first item later does not hide the other recipes.
-    LaunchedEffect(ready) {
-        val now = vm.settings.value
-        if (ready && Pantry.ALL_KEY !in now) vm.put(Pantry.ALL_KEY, if (Pantry.showAll(now)) "1" else "0")
-    }
     val fresh = remember(settings) { Linked.fresh(settings) }
-    val shown = remember(all, have, every) { if (every) all else all.filter { Pantry.missing(it, have).isEmpty() } }
-    val groups = remember(shown, have) { Pantry.groups(shown, have) }
+    val groups = remember(all, have) { Pantry.groups(all, have) }
+    val ready = remember(all, have) { Pantry.makeable(all, have) }
+    var mine by rememberSaveable { mutableStateOf(kitchen) }
     var picked by rememberSaveable { mutableStateOf(start) }
-    val kind = picked?.takeIf { k -> groups.any { it.first == k && it.second.isNotEmpty() } }
+    val kind = picked?.takeIf { k -> !mine && groups.any { it.first == k && it.second.isNotEmpty() } }
 
     var query by rememberSaveable { mutableStateOf(startQuery) }
     val typing = remember { MutableInteractionSource() }
@@ -150,23 +146,22 @@ fun DrinksScreen(
 
     fun cell(d: Drink) = Cell.Of(d, Pantry.missing(d, have))
     fun cellsOf(k: MenuKind, ds: List<Drink>) = ds.sortedBy { it.id !in fresh }.map(::cell) + if (k == MenuKind.MINE) listOf(Cell.New) else emptyList()
-    // A drink is found by its name or by what goes in it; the switch does not hide it, it only says what is missing.
+    // A drink is found by its name or by what goes in it, wherever the search starts.
     val words = if (query.isBlank()) emptyList() else all.map { d -> plain((listOf(drinkName(d)) + Pantry.needs(d).flatMap { n -> n.alts.map { stringResource(it.nameRes) } }).joinToString(" ")) }
     val found = remember(query, words) { plain(query.trim()).let { q -> all.filterIndexed { i, _ -> " ${words.getOrNull(i)}".contains(" $q") } } }
-    // With the switch on, what one more thing would add, and the way to see the rest.
-    fun beyond(of: List<Drink>): List<Cell> = if (every || of.all { Pantry.missing(it, have).isEmpty() }) emptyList()
-    else Pantry.unlocks(of, have).take(2).map { (item, ds) -> Cell.Unlock(item, ds.size) } + Cell.All
+    // After the drinks of the kitchen, what one more thing would add.
+    val beyond = Pantry.unlocks(all, have).take(2).map { (item, ds) -> Cell.Unlock(item, ds.size) }
     val sections: List<Pair<MenuKind?, List<Cell>>> = when {
         query.isNotBlank() -> listOf(null to found.sortedBy { !plain(it.label ?: "").contains(plain(query)) }.map(::cell))
-        kind != null -> listOf(null to cellsOf(kind, groups.first { it.first == kind }.second) + beyond(all.filter { Pantry.kind(it) == kind }))
-        else -> groups.map { (k, ds) -> k to cellsOf(k, ds) } + listOfNotNull(beyond(all).takeIf { it.isNotEmpty() }?.let { null to it })
+        mine -> listOf(null to ready.map(::cell) + beyond)
+        kind != null -> listOf(null to cellsOf(kind, groups.first { it.first == kind }.second))
+        else -> groups.map { (k, ds) -> k to cellsOf(k, ds) }
     }
     val state = rememberLazyListState()
     val chipState = rememberLazyListState()
     val chips = groups.filter { it.second.isNotEmpty() }
-    LaunchedEffect(kind, every, query) { state.scrollToItem(0) }
-    LaunchedEffect(kind) { chipState.animateScrollToItem((chips.indexOfFirst { it.first == kind }).coerceAtLeast(0)) }
-    fun only(home: Boolean) = vm.put(Pantry.ALL_KEY, if (home) "0" else "1")
+    LaunchedEffect(kind, mine, query) { state.scrollToItem(0) }
+    LaunchedEffect(kind) { chipState.animateScrollToItem(chips.indexOfFirst { it.first == kind }.let { if (it < 0) 0 else it + 1 }) }
 
     val cellOf: @Composable (Cell, Modifier) -> Unit = { cell, slot ->
         when (cell) {
@@ -177,73 +172,101 @@ fun DrinksScreen(
             is Cell.Unlock -> ActCell(stringResource(cell.item.nameRes), slot, stringResource(R.string.unlock_title), onUnlock) {
                 Disc { H("+${cell.count}", 16.sp, color = LocalLuxe.current.acc, tabular = true, maxLines = 1) }
             }
-            Cell.All -> ActCell(stringResource(R.string.menu_all_recipes), slot, onClick = { only(false) }) {
-                Disc { LuxeIcon(Icons.Book, 20.dp, LocalLuxe.current.acc) }
-            }
         }
     }
 
     Column(Modifier.fillMaxSize().imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val home: @Composable RowScope.() -> Unit = {
-            Txt(
-                stringResource(R.string.find_home), Modifier.weight(1f).press { only(every) }.padding(vertical = 12.dp).padding(start = 4.dp),
-                size = 16.sp, weight = FontWeight.Medium, maxLines = 2, lineHeight = 18.sp, align = if (portrait) TextAlign.Start else TextAlign.End,
-            )
-            OnOff(!every, stringResource(R.string.find_home)) { only(it) }
-            RoundIcon(Icons.ShoppingList, stringResource(R.string.inv_edit), size = 48.dp, onClick = onInventory)
+        val tabs: @Composable (Modifier) -> Unit = { m ->
+            LazyRow(
+                m.fadeSides(chipState.canScrollBackward, chipState.canScrollForward, edge = 32.dp),
+                state = chipState, horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                item { KindChip(stringResource(R.string.inv_title), mine, thing = Ingredient.VANILLA) { mine = true } }
+                item { KindChip(stringResource(R.string.menu_all), !mine && kind == null) { mine = false; picked = null } }
+                items(chips, key = { it.first }) { (k, _) ->
+                    KindChip(stringResource(k.nameRes), k == kind, news = k == MenuKind.MINE && fresh.isNotEmpty()) { mine = false; picked = k }
+                }
+            }
         }
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(if (portrait) 0.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
             BackButton(if (searching) endSearch else onBack)
-            SearchField(query, { query = it }, typing, if (portrait || searching) Modifier.weight(1f) else Modifier.width(300.dp)) { focus.clearFocus() }
-            if (!portrait && !searching) home()
+            SearchField(query, { query = it }, typing, if (portrait || searching) Modifier.weight(1f) else Modifier.width(196.dp)) { focus.clearFocus() }
+            // While one searches the tabs step aside: the results need the room above the keyboard.
+            if (!portrait && !searching) tabs(Modifier.weight(1f))
         }
-        // While one searches the kinds and the switch step aside: the results need the room above the keyboard.
-        if (!searching) {
-            LazyRow(
-                Modifier.fillMaxWidth().fadeSides(chipState.canScrollBackward, chipState.canScrollForward, edge = 32.dp),
-                state = chipState, horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                item { KindChip(stringResource(R.string.menu_all), kind == null) { picked = null } }
-                items(chips, key = { it.first }) { (k, _) ->
-                    KindChip(stringResource(k.nameRes), k == kind, news = k == MenuKind.MINE && fresh.isNotEmpty()) { picked = k }
-                }
-            }
-            if (portrait) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { home() }
-        }
+        if (portrait && !searching) tabs(Modifier.fillMaxWidth())
+        val board = mine && !searching
         val cells = sections.flatMap { it.second }
         val box = Modifier.fillMaxWidth().weight(1f)
         when {
             cells.isEmpty() -> Txt(stringResource(R.string.find_none), Modifier.padding(start = 4.dp, top = 8.dp), size = 16.sp, color = LocalLuxe.current.soft)
-            kind != null && !searching && cells.size <= (if (portrait) 6 else 8) -> androidx.compose.runtime.key(kind) { BigTiles(cells, settings, fresh, box, onDrink, onNewDrink, onUnlock) { only(false) } }
+            kind != null && !searching && cells.size <= (if (portrait) 6 else 8) -> androidx.compose.runtime.key(kind) { BigTiles(cells, settings, fresh, box, onDrink, onNewDrink, onUnlock) }
             // Upright: one list, each kind under its name.
             portrait -> LazyColumn(
                 box, state = state, verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = LocalMenuPad.current),
             ) {
+                if (board) {
+                    item { Board(have, Modifier.fillMaxWidth(), onInventory) }
+                    item { H(stringResource(R.string.kit_drinks, ready.size), 24.sp, Modifier.padding(start = 4.dp, top = 10.dp), maxLines = 2) }
+                }
                 sections.forEachIndexed { s, (k, list) ->
                     if (k != null) item { H(stringResource(k.nameRes), 18.sp, Modifier.padding(start = 4.dp, top = if (s > 0) 12.dp else 0.dp), maxLines = 1) }
                     items(list) { cellOf(it, Modifier.fillMaxWidth().height(74.dp)) }
                 }
             }
             // Lying down: as many rows as there is height for, three on the dock, one above its keyboard.
-            else -> BoxWithConstraints(box) {
-                val rows = ((maxHeight + 8.dp) / 82.dp).toInt().coerceIn(1, 4)
-                val slots = remember(sections, rows) { sections.flatMap { (k, list) -> list.chunked(rows).mapIndexed { i, some -> Slot(k, i == 0, some) } } }
-                LazyRow(
-                    Modifier.fillMaxSize().fadeSides(state.canScrollBackward, state.canScrollForward), state = state,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    itemsIndexed(slots) { i, col ->
-                        Column(
-                            Modifier.padding(start = if (col.start && i > 0) 12.dp else 0.dp).width(232.dp).fillMaxHeight(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+            else -> Row(box, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (board) Board(have, Modifier.width(252.dp).fillMaxHeight(), onInventory)
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (board) H(stringResource(R.string.kit_drinks, ready.size), 16.sp, Modifier.padding(start = 4.dp), maxLines = 1)
+                    BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                        val rows = ((maxHeight + 8.dp) / 88.dp).toInt().coerceIn(1, 4)
+                        val slots = remember(sections, rows) { sections.flatMap { (k, list) -> list.chunked(rows).mapIndexed { i, some -> Slot(k, i == 0, some) } } }
+                        LazyRow(
+                            Modifier.fillMaxSize().fadeSides(state.canScrollBackward, state.canScrollForward), state = state,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            val slot = Modifier.fillMaxWidth().weight(1f)
-                            for (one in col.cells) cellOf(one, slot)
-                            repeat(rows - col.cells.size) { Spacer(slot) }
+                            itemsIndexed(slots) { i, col ->
+                                Column(
+                                    Modifier.padding(start = if (col.start && i > 0) 12.dp else 0.dp).width(232.dp).fillMaxHeight(),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    val slot = Modifier.fillMaxWidth().weight(1f)
+                                    for (one in col.cells) cellOf(one, slot)
+                                    repeat(rows - col.cells.size) { Spacer(slot) }
+                                }
+                            }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+/** What is at home, standing on the metal edge of a shelf: a tap opens My kitchen to add more. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Board(have: Set<Ingredient>, modifier: Modifier, onClick: () -> Unit) {
+    val things = Ingredient.entries.filter { it in have }
+    val ink = AlloyInk
+    val edge = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
+    Column(modifier.press(onClick = onClick), verticalArrangement = Arrangement.Bottom) {
+        if (!LocalPortrait.current) FlowRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.Center, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            things.take(8).forEach { Thing(it, 74.dp) }
+        } else BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 4.dp)) {
+            // Up to seven stand apart; more of them close ranks, each before the last.
+            val some = things.take(12)
+            val step = minOf(53.dp, (maxWidth - 52.dp) / (some.size - 1).coerceAtLeast(1))
+            some.forEachIndexed { i, it -> Thing(it, 72.dp, Modifier.offset(x = step * i)) }
+        }
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(edge).background(AlloyEdge).padding(horizontal = 16.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Txt(stringResource(R.string.kit_n, things.size), Modifier.weight(1f), size = 16.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 2)
+            LuxeIcon(Icons.Plus, 18.dp, ink)
+            Txt(stringResource(R.string.kit_add), size = 16.sp, weight = FontWeight.Bold, color = ink, maxLines = 1)
         }
     }
 }
@@ -281,7 +304,7 @@ private fun SearchField(query: String, onChange: (String) -> Unit, typing: Mutab
  * the lines under them) share one size and one line count, taken from the longest, so every tile has the same layout.
  */
 @Composable
-private fun BigTiles(cells: List<Cell>, settings: Map<String, String>, fresh: Map<String, String>, modifier: Modifier, onDrink: (Drink) -> Unit, onNewDrink: () -> Unit, onUnlock: () -> Unit, onAll: () -> Unit) {
+private fun BigTiles(cells: List<Cell>, settings: Map<String, String>, fresh: Map<String, String>, modifier: Modifier, onDrink: (Drink) -> Unit, onNewDrink: () -> Unit, onUnlock: () -> Unit) {
     val gap = 12.dp
     val portrait = LocalPortrait.current
     BoxWithConstraints(modifier) {
@@ -324,13 +347,11 @@ private fun BigTiles(cells: List<Cell>, settings: Map<String, String>, fresh: Ma
                             val c = LocalLuxe.current
                             val (title, act) = when (one) {
                                 is Cell.Unlock -> stringResource(one.item.nameRes) to onUnlock
-                                Cell.All -> stringResource(R.string.menu_all_recipes) to onAll
                                 else -> stringResource(R.string.my_new) to onNewDrink
                             }
                             val disc: @Composable BoxScope.() -> Unit = {
                                 when (one) {
                                     is Cell.Unlock -> Disc { H("+${one.count}", 16.sp, color = c.acc, tabular = true, maxLines = 1) }
-                                    Cell.All -> Disc { LuxeIcon(Icons.Book, 20.dp, c.acc) }
                                     else -> Disc(c.fill) { LuxeIcon(Icons.Plus, 20.dp, c.onFill) }
                                 }
                             }
@@ -347,16 +368,17 @@ private fun BigTiles(cells: List<Cell>, settings: Map<String, String>, fresh: Ma
     }
 }
 
-/** A chip of the row of kinds; the one in use is lit. */
+/** A tab of the row; the one in use is lit. My kitchen's carries a [thing] of it. */
 @Composable
-private fun KindChip(label: String, on: Boolean, news: Boolean = false, onClick: () -> Unit) {
+private fun KindChip(label: String, on: Boolean, news: Boolean = false, thing: Ingredient? = null, onClick: () -> Unit) {
     val c = LocalLuxe.current
     val shape = RoundedCornerShape(22.dp)
     Row(
         Modifier.press(onClick = onClick).height(44.dp).then(if (on) Modifier.clip(shape).background(c.inv) else Modifier.glass(shape))
-            .semantics { selected = on }.padding(horizontal = 18.dp),
+            .semantics { selected = on }.padding(start = if (thing != null) 12.dp else 18.dp, end = 18.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (thing != null) Thing(thing, 30.dp)
         Txt(label, size = 16.sp, weight = FontWeight.SemiBold, color = if (on) c.onInv else c.ink, maxLines = 1)
         if (news) NewsDot()
     }
@@ -395,7 +417,7 @@ private fun DrinkCell(drink: Drink, needs: String?, from: String?, strength: Str
     }
 }
 
-/** A cell that does something else: a new drink, what one more item would add, every recipe. */
+/** A cell that does something else: a new drink, what one more item would add. */
 @Composable
 private fun ActCell(title: String, modifier: Modifier, sub: String? = null, onClick: () -> Unit, disc: @Composable BoxScope.() -> Unit) {
     val c = LocalLuxe.current

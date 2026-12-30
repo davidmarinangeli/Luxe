@@ -81,6 +81,7 @@ import com.luxe.companion.R
 import com.luxe.companion.data.BrewPrefs
 import com.luxe.companion.data.Usual
 import com.luxe.companion.data.link.Linked
+import com.luxe.companion.data.Ingredient
 import com.luxe.companion.data.MenuKind
 import com.luxe.companion.data.Pantry
 import com.luxe.companion.data.machine.Drink
@@ -101,6 +102,7 @@ import com.luxe.companion.ui.components.LuxeIcon
 import com.luxe.companion.ui.components.NewsDot
 import com.luxe.companion.ui.components.BrewScene
 import com.luxe.companion.ui.components.Spots
+import com.luxe.companion.ui.components.Thing
 import com.luxe.companion.ui.components.Tone
 import com.luxe.companion.ui.components.LocalSidePad
 import com.luxe.companion.ui.components.SteelButton
@@ -130,7 +132,7 @@ private val SHELF = listOf(
 @Composable
 fun StartScreen(
     vm: LuxeViewModel, onStart: (Drink) -> Unit, onFind: (MenuKind?) -> Unit, onBeans: () -> Unit, onNewDrink: () -> Unit, onSetup: () -> Unit,
-    onCup: (Drink) -> Unit = {}, now: Long = System.currentTimeMillis(),
+    onCup: (Drink) -> Unit = {}, onKitchen: () -> Unit = {}, now: Long = System.currentTimeMillis(),
 ) {
     val portrait = LocalPortrait.current
     val tone = Tone.now
@@ -232,6 +234,7 @@ fun StartScreen(
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { picks() }
                 H(stringResource(R.string.h2_find), 20.sp, Modifier.padding(start = 16.dp, top = 16.dp, bottom = 12.dp), color = tone.ink)
                 Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    KitchenTile(onKitchen)
                     (kinds.map { k -> k as Triple<MenuKind?, List<String>, Int>? } + listOf(null)).chunked(2).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             pair.forEach { k -> if (k != null) KindTile(k.first, k.second.filter { p.supports(MachineFacts.drink(it)!!) }, k.third, news && k.first == null, Modifier.weight(1f)) { onFind(k.first) } else OwnTile(Modifier.weight(1f), onNewDrink) }
@@ -339,6 +342,25 @@ private fun PickTile(d: Drink, name: String, on: Boolean, onClick: () -> Unit) {
             DrinkGlass(spec, if (portrait) .82f else .66f, max = if (portrait) 84f else 76f)
             Box(Modifier.padding(top = 6.dp).height(33.dp), contentAlignment = Alignment.Center) {
                 Txt(name, size = 14.sp, lineHeight = 16.sp, weight = FontWeight.SemiBold, color = if (on) tone.ink else tone.soft, align = TextAlign.Center, maxLines = if (' ' in name) 2 else 1, minSize = 11.sp)
+            }
+        }
+    }
+}
+
+/** The way into My kitchen, first and as wide as the page: the drinks come from what one has. */
+@Composable
+private fun KitchenTile(onClick: () -> Unit) {
+    val tone = Tone.now
+    Tile(false, Modifier.press(onClick = onClick).fillMaxWidth().height(104.dp)) {
+        BoxWithConstraints {
+            // A narrow phone gives the words the room of one thing.
+            val some = listOfNotNull(Ingredient.OAT_MILK, Ingredient.VANILLA, Ingredient.CHOCOLATE.takeIf { maxWidth >= 350.dp }, Ingredient.MATCHA)
+            Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    H(stringResource(R.string.inv_title), 16.sp, color = tone.ink, maxLines = 2)
+                    Txt(stringResource(R.string.kit_tile), size = 14.sp, lineHeight = 18.sp, color = tone.mute, maxLines = 3)
+                }
+                Row(Modifier.align(Alignment.Bottom).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) { some.forEach { Thing(it, 76.dp) } }
             }
         }
     }

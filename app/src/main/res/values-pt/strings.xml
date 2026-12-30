@@ -1014,10 +1014,16 @@
     <string name="set_photos_sub">Fotos oficiais da Ninja da sua máquina, baixadas da Ninja e guardadas no telefone.</string>
     <string name="set_photos_retry">Baixar agora</string>
 
-    <!-- My inventory, Menu, Unlock (2026-12-15 redesign) -->
-    <string name="inv_title">Meu estoque</string>
-    <string name="inv_sub">Marque o que há na cozinha. O lápis adiciona uma marca ou nota.</string>
-    <string name="inv_bean">Café no compartimento</string>
+    <!-- My kitchen, the drinks page, One item away -->
+    <string name="inv_title">Minha cozinha</string>
+    <string name="inv_sub">Toque no que você tem em casa. O lápis adiciona a marca.</string>
+    <string name="kit_tile">Bebidas com o que você tem</string>
+    <string name="kit_n">%1$d em casa</string>
+    <string name="kit_add">Adicionar</string>
+    <string name="kit_drinks">%1$d bebidas que você pode fazer</string>
+    <string name="kit_see">Ver %1$d bebidas</string>
+    <string name="kit_added">Adicionado à Minha cozinha</string>
+    <string name="kit_open">Abrir</string>
     <string name="inv_milks">Leites</string>
     <string name="inv_syrups">Xaropes e caldas</string>
     <string name="inv_extras">Extras</string>
@@ -1056,18 +1062,15 @@
     <string name="mk_sweet">Doces</string>
     <string name="mk_short">Curtas &amp; fortes</string>
     <string name="mk_no_coffee">Sem café</string>
-    <string name="menu_inventory">Meu estoque</string>
-    <string name="inv_edit">Editar estoque</string>
     <string name="unlock_title">Falta apenas um item</string>
     <string name="unlock_sub">Ordenado por quantas bebidas cada item libera</string>
     <string name="unlock_have">Eu tenho</string>
     <string name="menu_all">Todas</string>
-    <string name="menu_all_recipes">Todas as receitas</string>
     <string name="menu_needs">Falta: %1$s</string>
     <string name="menu_needs_more">%1$s + mais %2$d</string>
     <string name="unlock_have_all">Eu tenho tudo</string>
-    <string name="unlock_none">Todas as bebidas já estão no Menu.</string>
-    <string name="unlock_foot">Marcar um item adiciona-o ao Meu estoque; as bebidas dele entram no Menu.</string>
+    <string name="unlock_none">Você pode fazer todas as bebidas.</string>
+    <string name="unlock_foot">O que você marca vai para Minha cozinha, com as bebidas que dá para fazer.</string>
     <string name="photo_basket">Porta-filtro no suporte de moagem</string>
     <string name="photo_grind">Mói direto no cesto</string>
     <string name="photo_tamp">Use a alavanca de compactação</string>
@@ -1454,7 +1457,7 @@
     <!-- Dock and phones kept in step, signed recipes -->
     <string name="set_tab_phones">Celulares</string>
     <string name="link_scan">Conectar um celular</string>
-    <string name="link_scan_body">Escaneie com o celular: suas bebidas e seu estoque ficam iguais nos dois.</string>
+    <string name="link_scan_body">Escaneie com o celular: suas bebidas e sua cozinha ficam iguais nos dois.</string>
     <string name="link_code">Ou digite o código</string>
     <string name="link_offline">Conecte o dock ao Wi-Fi para adicionar um celular.</string>
     <string name="link_phones">Celulares conectados</string>
@@ -1607,7 +1610,6 @@
     <string name="pk_off_title">O Luxe ainda não lê fotos</string>
     <string name="pk_off_body">A IA do Google olha a pastilha e diz se a água achou um atalho. Precisa de uma chave sua, grátis e uma vez só.</string>
     <string name="find_hint">Procurar uma bebida</string>
-    <string name="find_home">Só com o que tenho em casa</string>
     <string name="find_none">Nenhuma bebida corresponde.</string>
     <string name="find_clear">Limpar a procura</string>
     <string name="mk_froth">Leite espumado</string>

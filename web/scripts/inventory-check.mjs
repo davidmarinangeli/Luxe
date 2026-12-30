@@ -1,4 +1,4 @@
-// My inventory in Chromium, tapped as on a phone: `npm run build && npm run check:inventory`.
+// My kitchen in Chromium, tapped as on a phone: `npm run build && npm run check:inventory`.
 // Every ingredient must take a tap (nothing lying over it), change its tick and keep it after a reload, on a phone
 // held upright, on its side and on the dock. A tap goes to whatever is on top at that point, as a finger's does.
 import { spawn } from 'node:child_process';
@@ -24,9 +24,9 @@ for (const [size, viewport] of Object.entries(sizes)) {
     await page.goto(`http://localhost:4186/Luxe/#${encodeURIComponent(JSON.stringify({ name: 'inventory' }))}`);
   };
   await open();
-  await page.locator('.tick-chip').first().waitFor();
+  await page.locator('.thing-tap').first().waitFor();
   await page.waitForTimeout(400);
-  const chips = page.locator('.tick-chip');
+  const chips = page.locator('.thing-tap');
   const n = await chips.count();
   const state = () => chips.evaluateAll((els) => els.map((e) => e.getAttribute('aria-pressed') === 'true'));
   const before = await state();
@@ -44,12 +44,19 @@ for (const [size, viewport] of Object.entries(sizes)) {
   await chips.first().waitFor();
   const after = await state();
   check(`${size}: kept after a reload`, after.every((v, i) => v !== before[i]), `${after.filter((v, i) => v !== before[i]).length} of ${n}`);
-  const on = page.locator('.tick-chip.on').first();
-  await on.locator('xpath=..').locator('.tick-pen').tap();
+  const on = page.locator('.thing.on').first();
+  await on.locator('.thing-pen').tap();
   await page.locator('.note-editor input').fill('Test brand');
   await page.keyboard.press('Enter');
   await page.waitForTimeout(100);
   check(`${size}: the pencil notes a brand`, (await on.innerText()).includes('Test brand'), await on.innerText());
+  const see = page.locator('.k-see'), said = (await see.innerText()).match(/\d+/)[0];
+  await see.tap();
+  await page.locator('.board').waitFor();
+  check(`${size}: the button leads to that many drinks`, (await page.locator('.mykit h2').innerText()).startsWith(`${said} `), said);
+  await page.locator('.board').tap();
+  await page.locator('.k-row').first().waitFor();
+  await page.waitForTimeout(500); // the page slides in
   const hit = await page.locator('.sub-head .back').evaluate((el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
   check(`${size}: back button reachable`, hit, hit ? 'on top' : 'covered');
   await ctx.close();

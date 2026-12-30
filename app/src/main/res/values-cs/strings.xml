@@ -1019,10 +1019,16 @@
     <string name="set_photos_sub">Oficiální fotky tvého kávovaru stažené od Ninja a uložené v telefonu.</string>
     <string name="set_photos_retry">Stáhnout hned</string>
 
-    <!-- Moje zásoby, Menu, Odemčení -->
-    <string name="inv_title">Moje zásoby</string>
-    <string name="inv_sub">Odškrtni, co máš v kuchyni. Tužka přidá značku nebo poznámku.</string>
-    <string name="inv_bean">Káva v zásobníku</string>
+    <!-- Moje kuchyně, stránka nápojů, Stačí jedna položka -->
+    <string name="inv_title">Moje kuchyně</string>
+    <string name="inv_sub">Klepni na to, co máš doma. Tužka přidá značku.</string>
+    <string name="kit_tile">Nápoje z toho, co máš doma</string>
+    <string name="kit_n">Doma: %1$d</string>
+    <string name="kit_add">Přidat další</string>
+    <string name="kit_drinks">Nápoje, které zvládneš: %1$d</string>
+    <string name="kit_see">Zobrazit nápoje (%1$d)</string>
+    <string name="kit_added">Přidáno do Mojí kuchyně</string>
+    <string name="kit_open">Otevřít</string>
     <string name="inv_milks">Mléka</string>
     <string name="inv_syrups">Sirupy a omáčky</string>
     <string name="inv_extras">Další přísady</string>
@@ -1061,18 +1067,15 @@
     <string name="mk_sweet">Sladké</string>
     <string name="mk_short">Krátké &amp; silné</string>
     <string name="mk_no_coffee">Bez kávy</string>
-    <string name="menu_inventory">Moje zásoby</string>
-    <string name="inv_edit">Upravit zásoby</string>
     <string name="unlock_title">Stačí jedna položka</string>
     <string name="unlock_sub">Seřazeno podle počtu nových nápojů</string>
     <string name="unlock_have">Mám doma</string>
     <string name="menu_all">Vše</string>
-    <string name="menu_all_recipes">Všechny recepty</string>
     <string name="menu_needs">Chybí: %1$s</string>
     <string name="menu_needs_more">%1$s + %2$d další</string>
     <string name="unlock_have_all">Mám to doma</string>
-    <string name="unlock_none">Všechny nápoje už jsou v Menu.</string>
-    <string name="unlock_foot">Zaškrtnutím se položka přidá do Mých zásob a její nápoje se zobrazí v Menu.</string>
+    <string name="unlock_none">Zvládneš každý nápoj.</string>
+    <string name="unlock_foot">Co odškrtneš, bude v Mojí kuchyni i s nápoji, které z toho uděláš.</string>
     <string name="photo_basket">Páka v kolébce mlýnku</string>
     <string name="photo_grind">Mele přímo do košíku</string>
     <string name="photo_tamp">Použij páku tamperu</string>
@@ -1459,7 +1462,7 @@
     <!-- Dock and phones kept in step, signed recipes -->
     <string name="set_tab_phones">Telefony</string>
     <string name="link_scan">Propojit telefon</string>
-    <string name="link_scan_body">Naskenuj ho telefonem: nápoje i zásoby zůstanou na obou stejné.</string>
+    <string name="link_scan_body">Naskenuj ho telefonem: nápoje i kuchyně zůstanou na obou stejné.</string>
     <string name="link_code">Nebo napiš kód</string>
     <string name="link_offline">Připoj dock k Wi-Fi, abys mohl přidat telefon.</string>
     <string name="link_phones">Propojené telefony</string>
@@ -1613,7 +1616,6 @@
     <string name="pk_off_title">Luxe zatím neumí číst fotky</string>
     <string name="pk_off_body">AI od Googlu se podívá na puk a řekne, jestli si voda našla zkratku. Potřebuje tvůj vlastní klíč, zdarma a jen jednou.</string>
     <string name="find_hint">Hledat nápoj</string>
-    <string name="find_home">Jen z toho, co mám doma</string>
     <string name="find_none">Žádný nápoj neodpovídá.</string>
     <string name="find_clear">Smazat hledání</string>
     <string name="mk_froth">Mléčná pěna</string>

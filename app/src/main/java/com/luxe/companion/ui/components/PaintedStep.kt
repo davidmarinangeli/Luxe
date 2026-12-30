@@ -160,10 +160,10 @@ internal class Painting(private val low: RectF, private val wide: RectF, private
             .map { PathParser().parsePathString(it).toPath().asAndroidPath() }
         private val LIT = listOf("1111110", "0110000", "1101101", "1111001", "0110011", "1011011", "1011111", "1110000", "1111111", "1111011")
 
-        @Volatile private var file: JSONObject? = null
+        private val files = java.util.concurrent.ConcurrentHashMap<String, JSONObject>()
 
-        fun load(ctx: Context, name: String, dark: Boolean): Painting {
-            val all = file ?: JSONObject(ctx.assets.open("painted.json").use { it.readBytes().decodeToString() }).also { file = it }
+        fun load(ctx: Context, name: String, dark: Boolean, file: String = "painted.json"): Painting {
+            val all = files[file] ?: JSONObject(ctx.assets.open(file).use { it.readBytes().decodeToString() }).also { files[file] = it }
             val face = runCatching { ResourcesCompat.getFont(ctx, R.font.dm_sans) }.getOrNull() ?: Typeface.SANS_SERIF
             val p = all.getJSONObject("pics").getJSONObject(name)
             return Painting(box(p.getJSONArray("low")), box(p.getJSONArray("wide")), Reader(all.getJSONObject("grads"), dark, face).parts(p.getJSONArray("k")))

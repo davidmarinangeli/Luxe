@@ -140,7 +140,7 @@ private const val DRIPS_S = 3.4
 @Composable
 fun GuideScreen(
     vm: LuxeViewModel, d: Drink, onLeave: () -> Unit, onPuck: (after: Boolean) -> Unit = {}, onCoach: (shot: Long, taste: Taste) -> Unit = { _, _ -> },
-    onEdit: (Drink) -> Unit = {}, onSettings: () -> Unit = {}, startStep: Int = 0,
+    onEdit: (Drink) -> Unit = {}, onSettings: () -> Unit = {}, onKitchen: () -> Unit = {}, startStep: Int = 0,
 ) {
     val portrait = LocalPortrait.current
     val profile = LocalMachineProfile.current
@@ -345,7 +345,7 @@ fun GuideScreen(
     LaunchedEffect(vm.yieldTouched) { if (!vm.yieldTouched) typing = null }
     val extra: @Composable () -> Unit = {
         if (i == 0) {
-            if (d.kind == DrinkKind.RECIPE) MissingBar(vm, d, settings)
+            if (d.kind == DrinkKind.RECIPE) MissingBar(vm, d, settings, onKitchen)
         }
         if (gb.canSingle && (i == 0 || s.key == StepKey.BASKET) && !guest) Size2(gb.single) { vm.put(singleKey(d), if (it) "yes" else "no") }
         if (i == 0 && d.kind == DrinkKind.RECIPE) Source(d, guest, onEdit)

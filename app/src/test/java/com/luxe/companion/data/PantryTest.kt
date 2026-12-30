@@ -7,7 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** My inventory: what the Menu hides and what the unlock view offers. */
+/** My kitchen: what it can make, and what the unlock view offers. */
 class PantryTest {
     private fun d(id: String) = MachineFacts.drink(id)!!
 
@@ -57,11 +57,22 @@ class PantryTest {
 
     private val recipes = MachineFacts.drinksIn(com.luxe.companion.data.machine.Category.RECIPES) + CommunityAdvice.RECIPES
 
-    @Test fun menuStartsOnEveryRecipeUntilTheInventoryIsTouched() {
-        assertTrue(Pantry.showAll(emptyMap()))
-        assertFalse(Pantry.showAll(mapOf("inv.oat" to "1")))
-        assertTrue(Pantry.showAll(mapOf("inv.oat" to "1", "menu.all" to "1")))
-        assertFalse(Pantry.showAll(mapOf("menu.all" to "0")))
+    @Test fun myKitchenHasOnlyWhatCanBeMadeTheRichestFirst() {
+        val all = MachineFacts.drinksIn(com.luxe.companion.data.machine.Category.ESPRESSO) + recipes
+        val before = Pantry.makeable(all, Pantry.have(emptyMap()))
+        assertTrue(before.any { it.id == "espresso_double" })
+        assertTrue(before.none { it.id == "cr_brown_sugar" })
+        val have = Pantry.have(mapOf("inv.oat" to "1", "inv.brown_sugar" to "1", "inv.cinnamon" to "1"))
+        val after = Pantry.makeable(all, have)
+        assertTrue(after.any { it.id == "cr_brown_sugar" })
+        assertTrue(after.all { Pantry.missing(it, have).isEmpty() })
+        assertTrue(after.map { Pantry.needs(it).size }.zipWithNext().all { (a, b) -> a >= b })
+    }
+
+    /** Every ingredient has its painting (web/src/screens/things.tsx, written out by `npm run companion`). */
+    @Test fun everyIngredientIsPainted() {
+        val pics = java.io.File("src/main/assets/things.json").readText()
+        for (i in Ingredient.entries) assertTrue(i.id, "\"${i.id}\":{\"low\"" in pics)
     }
 
     @Test fun groupsHoldEveryRecipeOnceTheNearestFirst() {

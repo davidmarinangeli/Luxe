@@ -105,13 +105,18 @@ everything is still open.
 - ES701 Pro temperatures (2026-12-22, Reddit report, `docs/es701-pro-facts.md`): like the Minis, brew temperature is the
   TEMP/STRENGTH button (hold 3 s), _h06 is froth temperature, _h07 hardness, no _h08. Key on `profile.hasTempButton`, not
   `isMini`, for anything about these codes. ES501 still VERIFY. Renders `-Pscreens=m701eu_care,…`.
-- Drinks page (2026-12-26, owner: "perfect"; replaces the Menu "B · Shelf" of 2026-12-21; `DrinksScreen.kt`, `Pantry.kt`, web
-  `screens/menu.tsx`, `pantry.ts`): one page for every drink, the machine's own too. A search field (name or ingredient, from the start
-  of a word), one row of kinds (`MenuKind`; every drink sits in exactly one), one switch "Only with what I have at home" (setting
-  `menu.all`), round pantry button. A kind with few drinks gets big tiles (`BigTiles`), else three rows lying down, one list upright.
-  A recipe missing something is dimmed, names it and still opens; the recipe shows `MissingBar`. No "can make" badge. A brand is
-  written with the small pencil in the pantry, never a long press. Checks: `PantryTest`, `pantry.test.ts`, `npm run check:menu`,
-  `check:inventory`; renders `menu,find_espresso,find_sweet,unlock,inventory`.
+- Drinks page (2026-12-26, owner: "perfect"; `DrinksScreen.kt`, `Pantry.kt`, web `screens/menu.tsx`, `pantry.ts`): one page for every
+  drink, the machine's own too. A search field (name or ingredient, from the start of a word) and one row of tabs: My kitchen, All, then
+  the kinds (`MenuKind`; every drink sits in exactly one). A kind with few drinks gets big tiles (`BigTiles`), else three rows lying down,
+  one list upright. A recipe missing something is dimmed, names it and still opens. No "can make" badge.
+- My kitchen (2026-12-30, owner chose "C: My kitchen tab"; users did not find the old switch and its clipboard button, both gone with
+  `menu.all`): the tab has what is at home on a metal shelf (`Board`) and the drinks it makes, most ingredients first (`makeable`), then
+  what one more thing adds. Tapping the shelf opens `KitchenScreen` (web `Inventory`), all 32 ingredients on shelves: a tap ticks, the pencil of
+  a ticked one adds a brand, never a long press. Ways in: the tab, the wide tile on the first screen (upright), and `MissingBar`, which after "I
+  have it" says "Added to My kitchen · Open". A label must name what it filters ("only these... what?").
+  The things are painted once: `web/src/screens/things.tsx`, written by `npm run companion` to `assets/things.json`, drawn by `Thing.kt`. A
+  new ingredient needs a vessel there (`PantryTest` checks). Keys stay `inv.*`. Checks: `PantryTest`, `pantry.test.ts`, `npm run check:menu`,
+  `check:inventory`; renders `menu,menu_all,menu_end,find_espresso,find_sweet,unlock,inventory`.
 - Log + coach (`LogScreen.kt`, `CoachScreen.kt`, rules in `data/Coach.kt`): timer → "Valuta il
   gusto" → coach for that shot; any log row reopens it. Coach order from the manual: match
   recommended grind → strength → _h06, one step at a time (it looks at earlier shots of the same

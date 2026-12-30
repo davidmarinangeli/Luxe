@@ -1,6 +1,6 @@
 // The guide's painted pictures (src/screens/painted.tsx) as plain shapes for the Android app: one drawing, two apps.
-// Writes app/src/main/assets/painted.json, which PaintedStep.kt draws. Runs with `npm run companion`.
-import { writeFileSync } from 'node:fs';
+// Writes app/src/main/assets/painted.json (PaintedStep.kt draws it) and things.json (Thing.kt). Runs with `npm run companion`.
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
 
 const vite = await createServer({ server: { middlewareMode: true, watch: null }, optimizeDeps: { noDiscovery: true, include: [] }, appType: 'custom', logLevel: 'error' });
@@ -77,6 +77,14 @@ for (const [name, art, beat, basket] of ALL) {
 }
 const file = new URL('../../app/src/main/assets/painted.json', import.meta.url);
 writeFileSync(file, JSON.stringify({ grads, pics }));
+
+// The ingredients of My kitchen, the same way.
+const { Thing } = await vite.ssrLoadModule('/src/screens/things.tsx');
+const M = JSON.parse(readFileSync(new URL('../src/gen/machine.json', import.meta.url), 'utf8'));
+const things = {};
+grads = {};
+for (const { id } of M.ingredients) { const k = []; walk({ type: Thing, props: { id, h: 84 } }, { opacity: 1 }, k); things[id] = { low: view, wide: view, k }; }
+writeFileSync(new URL('things.json', file), JSON.stringify({ grads, pics: things }));
 await vite.close();
-console.log(`painted.json: ${Object.keys(pics).length} pictures`);
+console.log(`painted.json: ${Object.keys(pics).length} pictures, things.json: ${Object.keys(things).length}`);
 process.exit(0);
