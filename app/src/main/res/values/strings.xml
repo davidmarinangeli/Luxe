@@ -1417,7 +1417,7 @@
     <string name="scale_funnel_d">As when it was weighed empty. Next time Luxe tells by itself.</string>
     <string name="sg_title">Does your scale work with Luxe?</string>
     <string name="sg_start">Turn it on, close its own app and keep it close. It takes a minute.</string>
-    <string name="sg_known">Known so far: the Huajun 5 kg / 0.1 g (SmartApple app). The Timemore Dot and Basic 3 Link should work too.</string>
+    <string name="sg_known">Known so far: the Huajun 5 kg / 0.1 g (SmartApple app). The Timemore Dot, the Basic 3 Link and the Bookoo Themis should work too.</string>
     <string name="sg_search">Look for it</string>
     <string name="sg_perm">Luxe needs Bluetooth to find the scale. Allow it when Android asks.</string>
     <string name="sg_perm_loc">To find Bluetooth devices, this Android wants the location permission. Allow it when it asks.</string>

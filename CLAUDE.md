@@ -432,8 +432,9 @@ everything is still open.
   in front `ScaleLink` waits for it (autoConnect + scan), on any screen. `ScaleStage` in `MainActivity` sits over everything: an
   island drops when it connects, then stays as an amber LED; while something is weighed the number fills the screen (swells on
   every change, tick when still), then goes back to the step's `ScaleRow`. A screen says what it wants with `Weighing(hub, WeighTask…)`.
-  Scales are a `ScaleKind` (service, notify, write, hello, reader), chosen by the service found: Huajun (`NScale`) and Timemore
-  (`Timemore`, from the maker's published protocol: Dot, Basic 3 Link; bonded link, no display; never tried on a real one).
+  Scales are a `ScaleKind` (service, notify, write, hello, reader), chosen by the service found: Huajun (`NScale`), Timemore
+  (`Timemore`, from the maker's published protocol: Dot, Basic 3 Link; bonded link, no display) and Bookoo Themis (`Bookoo`, 2026-12-30: maker's
+  protocol + a user's emailed report of an Ultra; no pairing). The owner has only the Huajun. Never judge a byte nobody has seen: it ends in "set to grams".
   A scale nobody knows ends in an email to `Support.MAIL` (blank = the public GitHub issue), a QR of the mailto on the dock.
   The empty cup is asked for full screen before every shot, never remembered (owner, 2026-12-24: four espresso cups of different weights; a row
   of cups to choose from was "overengineering"). `ScaleHub.newShot` and the guide's earlier steps forget it.
