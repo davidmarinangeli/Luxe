@@ -195,6 +195,12 @@ abstract class AllScreensShots {
                 File(app.filesDir, "photos/$model").apply { mkdirs() }.let { f.copyTo(File(it, f.name), overwrite = true) }
             }
         }
+        // The shelf shows the phone's battery.
+        @Suppress("DEPRECATION")
+        app.sendStickyBroadcast(
+            android.content.Intent(android.content.Intent.ACTION_BATTERY_CHANGED).putExtra(android.os.BatteryManager.EXTRA_LEVEL, 76)
+                .putExtra(android.os.BatteryManager.EXTRA_SCALE, 100).putExtra(android.os.BatteryManager.EXTRA_PLUGGED, android.os.BatteryManager.BATTERY_PLUGGED_USB),
+        )
         val vm = LuxeViewModel(app)
         val single = MachineFacts.drink("espresso_single")!!
         var screen by mutableStateOf("start")

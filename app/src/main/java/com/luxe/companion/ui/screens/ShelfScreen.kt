@@ -21,6 +21,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -36,6 +40,8 @@ import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
 import com.luxe.companion.data.BrewPrefs
 import com.luxe.companion.data.machine.MachineFacts
+import com.luxe.companion.kiosk.Battery
+import com.luxe.companion.kiosk.rememberBattery
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.Lab
@@ -49,6 +55,7 @@ import com.luxe.companion.ui.theme.LocalMachineProfile
 import com.luxe.companion.ui.theme.formatClockParts
 import com.luxe.companion.ui.theme.formatClockTime
 import kotlinx.coroutines.delay
+import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -98,9 +105,17 @@ fun ShelfScreen(vm: LuxeViewModel) {
                 .padding(start = if (portrait) 28.dp else 84.dp, top = if (portrait) 64.dp else 30.dp, end = if (portrait) 28.dp else 44.dp, bottom = if (portrait) 48.dp else 30.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
+            val battery = rememberBattery()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Lab(stringResource(R.string.shelf_label))
-                Lab(at.format(dateFmt))
+                // Upright, the date already fills the line: the battery goes under it.
+                if (portrait) Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Lab(at.format(dateFmt))
+                    battery?.let { BatteryLevel(it) }
+                } else Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Lab(at.format(dateFmt))
+                    battery?.let { BatteryLevel(it) }
+                }
             }
             val words: @Composable (Modifier) -> Unit = { m ->
                 Column(m, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -169,6 +184,32 @@ fun ShelfScreen(vm: LuxeViewModel) {
             if (portrait) { words(Modifier.fillMaxWidth()); Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { wake() } }
             else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) { words(Modifier.weight(1f)); wake() }
         }
+    }
+}
+
+/** A small drawn battery filled to its level, a bolt beside it while the phone is on the charger, and the number. */
+@Composable
+private fun BatteryLevel(b: Battery) {
+    val c = LocalLuxe.current
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Canvas(Modifier.size(24.dp, 12.dp)) {
+            val line = 1.5.dp.toPx()
+            val body = Size(size.width - 3.dp.toPx(), size.height)
+            drawRoundRect(c.mute, Offset(line / 2, line / 2), Size(body.width - line, body.height - line), CornerRadius(3.dp.toPx()), style = Stroke(line))
+            drawRoundRect(c.mute, Offset(body.width + 1.dp.toPx(), size.height * .3f), Size(2.dp.toPx(), size.height * .4f), CornerRadius(1.dp.toPx()))
+            val gap = 3.dp.toPx()
+            drawRoundRect(c.mute, Offset(gap, gap), Size((body.width - 2 * gap) * b.percent / 100f, body.height - 2 * gap), CornerRadius(1.dp.toPx()))
+        }
+        if (b.plugged) Canvas(Modifier.size(8.dp, 12.dp)) {
+            drawPath(
+                Path().apply {
+                    moveTo(size.width * .62f, 0f); lineTo(0f, size.height * .58f); lineTo(size.width * .44f, size.height * .58f)
+                    lineTo(size.width * .38f, size.height); lineTo(size.width, size.height * .4f); lineTo(size.width * .56f, size.height * .4f); close()
+                },
+                c.soft,
+            )
+        }
+        Lab(NumberFormat.getPercentInstance(LocalAppLocale.current).format(b.percent / 100.0))
     }
 }
 
