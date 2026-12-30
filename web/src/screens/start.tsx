@@ -16,6 +16,7 @@ import { flight } from '../cupchoice';
 import { CupSpot } from './cupspot';
 import { useDark } from '../theme';
 import { BrewScene, homeSpot } from './brewscene';
+import { Thing } from './things';
 
 /** What matters before you start, in words: grind, coffee in, coffee out, milk. */
 export function facts(d: Drink, p: Profile): [string, string][] {
@@ -85,6 +86,7 @@ export function Start({ p, go }: { p: Profile; go: Go }) {
         <section class="h2-more">
           <h2 class="h head">{t('h2_find')}</h2>
           <div class="h2-kinds">
+            <button class="k-tile" onClick={() => go({ name: 'home', cat: 'kitchen' })}><span class="kn">{t('inv_title')}<small>{t('kit_tile')}</small></span><span class="k-pics">{['oat', 'vanilla', 'chocolate', 'matcha'].map((x) => <Thing key={x} id={x} h={76} />)}</span></button>
             {kinds.map(({ c, ids, n }) => (
               <button onClick={() => go({ name: 'home', cat: c })}>
                 <span class="kg">{ids.filter((x) => p.drinks.includes(x)).slice(0, c === 'iced' ? 1 : 2).map((x) => <DrinkGlass spec={glassOf(drinkById(x)!)} scale={1} max={c === 'iced' ? 96 : 72} />)}</span>

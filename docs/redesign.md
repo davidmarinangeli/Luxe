@@ -84,7 +84,7 @@ What the owner picked from the 49 findings of the second round.
   (`Pick` hands it the other theme's colours). A tile that holds a picture gets a rim in the same colour. Amber is for what to touch next and for listening.
 - **One line of steps** (`StepLine`): the steps made fold into one tick, the open one is large, the next ones wait beside it, an amber line below.
   The guide, the drink editor, the first setup and the welcome all use it, and it holds the way out.
-- **One page for every drink:** a search field, one row of kinds, one switch. Few drinks in a kind = bigger tiles.
+- **One page for every drink:** a search field and one row of tabs. "My kitchen" is the first (owner, 2026-12-30): your things on a shelf and the drinks they make. Few drinks in a kind = bigger tiles.
 - **"How was it?"** exists once, with the guide's look.
 - The dock (Mi A2 Lite) keeps using all of its low screen, by its own layout and not by sizes other phones inherit.
 

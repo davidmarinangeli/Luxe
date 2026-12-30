@@ -6,9 +6,9 @@ import com.luxe.companion.data.machine.Category
 import com.luxe.companion.data.machine.Drink
 
 /**
- * My inventory (owner, 2026-12-15 redesign): generic ingredients ticked in a list, a brand or note optional per item.
- * The Menu shows the recipes whose ingredients are all ticked, or every recipe with the ones missing something dimmed
- * ([Pantry.ALL_KEY]). Beans are not here: they keep their own section.
+ * My kitchen (owner, 2026-12-30): generic ingredients ticked on a shelf, a brand or note optional per item. Its tab shows
+ * the drinks whose ingredients are all ticked; elsewhere a recipe missing something is dimmed. Beans are not here: they
+ * keep their own section.
  *
  * Stored in the `setting` table, no schema change: `inv.<id>` = "1" in the kitchen, "0" not; absent = [Ingredient.default].
  * `inv.<id>.note` = the brand or note.
@@ -93,7 +93,7 @@ object Pantry {
 
     /**
      * What each recipe uses, by the (0-based) step that puts it in; the Menu reads the union. ("Finished" on the step was
-     * tried and dropped, owner 2026-12-15: you untick it in My inventory.) Sugar and pinches of salt are taken for granted.
+     * tried and dropped, owner 2026-12-15: you untick it in My kitchen.) Sugar and pinches of salt are taken for granted.
      * Cream = liquid cream (panna fresca), frothed cold for the foams; never whipped cream.
      */
     private val USES: Map<String, Map<Int, List<Need>>> = mapOf(
@@ -226,12 +226,9 @@ object Pantry {
         return byItem.entries.map { it.key to it.value.toList() }.sortedByDescending { it.second.size }
     }
 
-    /** "1" = the Menu shows every recipe, "0" = only what My inventory can make. */
-    const val ALL_KEY = "menu.all"
-
-    /** Until it is chosen: every recipe while nobody has touched the inventory (it would show 9 of 42 otherwise). */
-    fun showAll(settings: Map<String, String>): Boolean =
-        settings[ALL_KEY]?.let { it == "1" } ?: Ingredient.entries.none { it.key in settings }
+    /** The drinks one can make now, those that use most of the kitchen first: they are why one looks there. */
+    fun makeable(drinks: List<Drink>, have: Set<Ingredient>): List<Drink> =
+        drinks.filter { missing(it, have).isEmpty() }.sortedByDescending { needs(it).size }
 
     /**
      * The drinks by kind, inside each kind those that lack the least first. "Yours" is always there, for its "New

@@ -1,35 +1,34 @@
-// Every drink there is, on one page (DrinksScreen on the phone; owner, 2026-12-26): a search field, one row of kinds and one
-// switch, "only with what I have at home". A recipe that misses something is dimmed, says what, and still opens. All of them
-// are a list upright and a shelf of three rows lying down; a kind with few drinks fills the page with big tiles.
+// Every drink there is, on one page (DrinksScreen on the phone; owner, 2026-12-26): a search field and one row of tabs, My kitchen
+// first (owner, 2026-12-30): the things at home standing on a shelf, and the drinks they make. Elsewhere a recipe that misses
+// something is dimmed, says what, and still opens. All of them are a list upright and a shelf of three rows lying down; a kind
+// with few drinks fills the page with big tiles.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n';
 import { M, drinkName, type Drink, type Ingredient, type Profile } from '../machine';
 import { DrinkGlass, glassOf } from '../glass';
-import { set, useStore } from '../store';
+import { useStore } from '../store';
 import { guestActive } from '../guest';
-import { BackButton, Chip, Icon, OnOff, useDock, type IconName } from '../ui';
-import { allDrinks, find, have, ingName, keepMenuMode, menuGroups, missing, needsText, showAll, tick, unlocks } from '../pantry';
+import { BackButton, Chip, Icon, useDock, type IconName } from '../ui';
+import { allDrinks, find, have, ingName, makeable, menuGroups, missing, needsText, tick, unlocks } from '../pantry';
 import { fresh, hasFresh } from '../linked';
 import type { Go } from '../nav';
 import { baseMilk } from '../steps';
 import { DrinkTile, Spec, openDrink } from './home';
+import { Thing } from './things';
 
-type Cell = { d: Drink } | { act: 'new' | 'all' } | { act: 'unlock'; item: Ingredient; n: number };
+type Cell = { d: Drink } | { act: 'new' } | { act: 'unlock'; item: Ingredient; n: number };
 /** What was searched stays while a drink is open, and goes with the page. */
 let lastQuery = '';
 
 export function Drinks({ p, cat, go }: { p: Profile; cat: string; go: Go }) {
   useStore();
-  useEffect(keepMenuMode, []);
   const dock = useDock();
   const h = have();
   const all = allDrinks(p);
-  const every = showAll();
-  const shown = every ? all : all.filter((d) => !missing(d, h).length);
-  const groups = menuGroups(shown, h);
+  const groups = menuGroups(all, h);
   const kinds = groups.filter((g) => g.items.length);
-  const kind = kinds.some((g) => g.kind === cat) ? cat : null;
+  const mine = cat === 'kitchen', kind = !mine && kinds.some((g) => g.kind === cat) ? cat : null;
   const [query, setQuery] = useState(lastQuery);
   const search = (q: string) => { lastQuery = q; setQuery(q); };
   const searching = !!query.trim();
@@ -38,19 +37,19 @@ export function Drinks({ p, cat, go }: { p: Profile; cat: string; go: Go }) {
   const cells = (g: { kind: string; items: Drink[] }): Cell[] => [
     ...[...g.items].sort((a, b) => Number(!news[a.id]) - Number(!news[b.id])).map((d) => ({ d })), ...(g.kind === 'mine' ? [{ act: 'new' as const }] : []),
   ];
-  // With the switch on, what one more thing would add, and the way to see the rest.
-  const beyond = (of: Drink[]): Cell[] => every || of.every((d) => !missing(d, h).length) ? []
-    : [...unlocks(of, h).slice(0, 2).map(([item, ds]) => ({ act: 'unlock' as const, item, n: ds.length })), { act: 'all' }];
-  // A drink is found by its name or by what goes in it; the switch does not hide it, it only says what is missing.
+  const ready = makeable(all, h);
+  // After the drinks of the kitchen, what one more thing would add.
+  const beyond: Cell[] = unlocks(all, h).slice(0, 2).map(([item, ds]) => ({ act: 'unlock', item, n: ds.length }));
+  // A drink is found by its name or by what goes in it, wherever the search starts.
   const sections: { kind?: string; list: Cell[] }[] = searching ? [{ list: find(all, query, drinkName).map((d) => ({ d })) }]
-    : kind ? [{ list: [...cells(groups.find((g) => g.kind === kind)!), ...beyond(all.filter((d) => d.menuKind === kind))] }]
-    : [...groups.map((g) => ({ kind: g.kind, list: cells(g) })), { list: beyond(all) }].filter((s) => s.list.length);
+    : mine ? [{ list: [...ready.map((d) => ({ d })), ...beyond] }]
+    : kind ? [{ list: cells(groups.find((g) => g.kind === kind)!) }]
+    : groups.map((g) => ({ kind: g.kind, list: cells(g) })).filter((s) => s.list.length);
   const count = sections.reduce((n, s) => n + s.list.length, 0);
   const big = !!kind && !searching && count <= (dock ? 8 : 6);
 
   const act = (c: Exclude<Cell, { d: Drink }>) => ({
     new: { icon: 'Plus' as IconName, fill: true, title: t('my_new'), onClick: () => go({ name: 'mine' }) },
-    all: { icon: 'Book' as IconName, title: t('menu_all_recipes'), onClick: () => set('menu.all', '1') },
     unlock: { count: 'n' in c ? c.n : 0, title: 'item' in c ? ingName(c.item) : '', sub: t('unlock_title'), onClick: () => go({ name: 'unlock' }) },
   })[c.act];
   /** Whose it is when it just came from another phone, else what the kitchen lacks for it. */
@@ -81,24 +80,19 @@ export function Drinks({ p, cat, go }: { p: Profile; cat: string; go: Go }) {
     const stick = () => bar.current?.classList.toggle('stuck', (page?.scrollTop ?? 0) > 6);
     page?.addEventListener('scroll', stick, { passive: true });
     return () => { page?.removeEventListener('scroll', stick); ro.disconnect(); cancelAnimationFrame(frame.current); frame.current = 0; };
-  }, [dock, every, kind, query, big]);
-  // The lit chip comes into view.
+  }, [dock, cat, query, big]);
+  // The lit chip comes into view; the first two leave the row at its start, with My kitchen in sight.
   useEffect(() => {
     const box = chips.current, on = box?.querySelector<HTMLElement>('.on');
-    if (box && on) box.scrollTo({ left: on.offsetLeft - box.offsetLeft - 48, behavior: 'smooth' });
-  }, [kind, searching]);
+    if (box && on) box.scrollTo({ left: on === box.children[1] ? 0 : on.offsetLeft - box.offsetLeft - 48, behavior: 'smooth' });
+  }, [cat, searching]);
   const back = () => { if (searching) search(''); else { lastQuery = ''; go({ name: 'home' }, true); } };
   const to = (k: string) => { row.current?.closest('.scr')?.scrollTo(0, 0); go({ name: 'home', cat: k }, true); };
 
-  const home = (
-    <div class="find-home">
-      <span onClick={() => set('menu.all', every ? '0' : '1')}>{t('find_home')}</span>
-      <OnOff on={!every} label={t('find_home')} onChange={(on) => set('menu.all', on ? '0' : '1')} />
-      <button class="round-ic glass menu-inv" aria-label={t('inv_edit')} onClick={() => go({ name: 'inventory' })}><Icon name="ShoppingList" size={20} /></button>
-    </div>
-  );
+  const things = M.ingredients.filter((i) => h.has(i.id));
+  const board = mine && !searching;
   return (
-    <main class="page home-cat menu">
+    <main class={`page home-cat menu ${board ? 'mykit' : ''}`}>
       <div class="find-bar" ref={bar}>
         <div class="find-top">
           <BackButton onClick={back} />
@@ -108,16 +102,21 @@ export function Drinks({ p, cat, go }: { p: Profile; cat: string; go: Go }) {
               onInput={(e) => search(e.currentTarget.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
             {query ? <button aria-label={t('find_clear')} onClick={() => search('')}><Icon name="Close" size={17} /></button> : null}
           </label>
-          {!searching && dock ? home : null}
         </div>
         {!searching ? (
           <nav class="cats" ref={chips}>
-            <Chip label={t('menu_all')} on={!kind} onClick={() => to('menu')} />
+            <button class={`chip k-tab ${mine ? 'on' : ''}`} aria-pressed={mine} onClick={() => to('kitchen')}><Thing id="vanilla" h={30} /><span>{t('inv_title')}</span></button>
+            <Chip label={t('menu_all')} on={!mine && !kind} onClick={() => to('menu')} />
             {kinds.map((g) => <Chip key={g.kind} label={t(M.menuKinds[g.kind])} on={g.kind === kind} news={g.kind === 'mine' && hasFresh()} onClick={() => to(g.kind)} />)}
           </nav>
         ) : null}
       </div>
-      {!searching && !dock ? home : null}
+      {board ? (
+        <button class="board" onClick={() => go({ name: 'inventory' })}>
+          <span class="board-things">{things.slice(0, dock ? 8 : 12).map((i) => <i key={i.id}><Thing id={i.id} h={dock ? 74 : 72} /></i>)}</span>
+          <span class="board-lip"><b>{t('kit_n', things.length)}</b><span><Icon name="Plus" size={18} />{t('kit_add')}</span></span>
+        </button>
+      ) : null}
       {!count ? <p class="soft">{t('find_none')}</p> : big ? (
         <BigTiles key={kind} n={count} dock={dock} drinks={bigDrinks} lines={bigDrinks.map((d) => lineOf(d) || (baseMilk(d) ?? d.mine?.milk ? 'double · 180 ml milk' : ''))}>
           {(scale) => sections[0].list.map((c, i) => 'd' in c
@@ -127,7 +126,7 @@ export function Drinks({ p, cat, go }: { p: Profile; cat: string; go: Go }) {
       ) : (
         <div ref={row} class={`menu-shelf ${edges.back ? 'back' : ''} ${edges.more ? 'more' : ''}`} onScroll={sync}>
           {sections.map((s, i) => (
-            <Group key={s.kind ?? i} label={s.kind && t(M.menuKinds[s.kind])}>
+            <Group key={s.kind ?? i} label={board ? t('kit_drinks', ready.length) : s.kind && t(M.menuKinds[s.kind])}>
               {s.list.map((c, k) => 'd' in c ? <DrinkCell key={c.d.id} d={c.d} line={lineOf(c.d)} dock={dock} onClick={() => openDrink(c.d, go)} /> : <ActCell key={k} {...act(c)} />)}
             </Group>
           ))}
@@ -213,16 +212,18 @@ function ActCell({ icon, count, fill, title, sub, onClick }: Act) {
   );
 }
 
-/** On a recipe: what the inventory lacks for it, and "I have it" to tick it without leaving. */
-export function MissingBar({ d }: { d: Drink }) {
+/** On a recipe: what the kitchen lacks for it, "I have it" to add it without leaving, and then where it went. */
+export function MissingBar({ d, go }: { d: Drink; go: Go }) {
   useStore();
+  const [added, setAdded] = useState(false);
   const miss = missing(d, have());
   const text = needsText(miss);
-  if (!text || guestActive()) return null;
+  if (guestActive() || (!text && !added)) return null;
   return (
-    <div class="missing-bar">
-      <span>{t('menu_needs', text)}</span>
-      <button class="link-action" onClick={() => miss.forEach((n) => tick(n[0], true))}><Icon name="Check" size={16} /><span>{t(miss.length > 1 ? 'unlock_have_all' : 'unlock_have')}</span></button>
+    <div class="missing-bar" role="status">
+      <span>{text ? t('menu_needs', text) : t('kit_added')}</span>
+      {text ? <button class="link-action" onClick={() => { miss.forEach((n) => tick(n[0], true)); setAdded(true); }}><Icon name="Check" size={16} /><span>{t(miss.length > 1 ? 'unlock_have_all' : 'unlock_have')}</span></button>
+        : <button class="link-action" onClick={() => go({ name: 'home', cat: 'kitchen' })}><span>{t('kit_open')}</span><Icon name="Arrow" size={16} /></button>}
     </div>
   );
 }

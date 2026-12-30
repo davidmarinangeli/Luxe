@@ -1,11 +1,13 @@
-// One item away (UnlockScreen) and My inventory (InventoryScreen) of the phone app.
+// One item away (UnlockScreen) and My kitchen (KitchenScreen) of the phone app.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { t } from '../i18n';
-import { M, type Profile, drinkName } from '../machine';
-import { have, ingName, menuDrinks, note, saveNote, tick, unlocks } from '../pantry';
-import { BEAN_OK_DAYS, activeBean, beanDay, useStore } from '../store';
-import { FreshRing, Ghost, Icon, Lab, LinkAction } from '../ui';
+import { currentLang, t } from '../i18n';
+import { M, drinkName, type Ingredient, type Profile } from '../machine';
+import { allDrinks, have, ingName, makeable, menuDrinks, note, saveNote, tick, unlocks } from '../pantry';
+import { useStore } from '../store';
+import { Ghost, Icon, LinkAction, useDock } from '../ui';
 import type { Go } from '../nav';
+import { DrinkGlass, glassOf } from '../glass';
+import { Thing } from './things';
 
 function Head({ title, sub, children }: { title: string; sub: string; children?: preact.ComponentChildren }) {
   return (
@@ -36,62 +38,54 @@ export function Unlock({ p, go }: { p: Profile; go: Go }) {
       </div>
       <footer class="unlock-foot">
         <p class="caption">{t('unlock_foot')}</p>
-        <LinkAction label={t('menu_inventory')} onClick={() => go({ name: 'inventory' })} />
+        <LinkAction label={t('inv_title')} onClick={() => go({ name: 'inventory' })} />
       </footer>
     </main>
   );
 }
 
 /**
- * My inventory: generic ingredients in three groups, a tick each; a long press (or right click) adds a brand or a note.
- * The coffee in the hopper heads the list as one read-only row that opens Beans.
+ * My kitchen: everything a recipe can ask for, standing on shelves (owner, 2026-12-30). A tap says it is at home, and the drinks
+ * that makes wait at the end.
  */
-export function Inventory({ go }: { go: Go }) {
+export function Inventory({ p, go }: { p: Profile; go: Go }) {
   useStore();
-  const h = have();
-  const b = activeBean();
-  const day = b ? beanDay(b) : null;
+  const dock = useDock(), cols = dock ? 8 : 4;
+  const h = have(), ready = makeable(allDrinks(p), h);
   const [editing, setEditing] = useState<string | null>(null);
+  const see = <button class="steel-btn k-see" onClick={() => go({ name: 'home', cat: 'kitchen' }, true)}>{t('kit_see', ready.length)}</button>;
   return (
-    <main class="page sub inventory">
-      <Head title={t('inv_title')} sub={t('inv_sub')}>
-        <button class="glass hopper" onClick={() => go({ name: 'beans' })}>
-          <FreshRing fraction={day == null ? 0 : day / BEAN_OK_DAYS} size={30} stale={day != null && day > BEAN_OK_DAYS} />
-          <span class="hopper-text">
-            <span class="lab">{t('inv_bean')}</span>
-            <b>{b?.name ?? t('bean_none')}</b>
-          </span>
-          <Icon name="Arrow" size={16} />
-        </button>
-      </Head>
-      <div class="shelves">
-        {Object.keys(M.shelves).map((s) => (
-          <section class={`glass inv-shelf inv-${s}`} key={s}>
-            <Lab>{t(M.shelves[s])}</Lab>
-            <div class="ticks">
-              {M.ingredients.filter((i) => i.shelf === s).map((i) => (
-                <TickChip key={i.id} label={ingName(i)} note={note(i.id)} on={h.has(i.id)}
-                  onTap={() => tick(i.id, !h.has(i.id))} onNote={() => setEditing(i.id)} />
-              ))}
+    <main class="page sub kitchen">
+      <Head title={t('inv_title')} sub={t('inv_sub')}>{dock ? see : null}</Head>
+      {Object.keys(M.shelves).map((s) => {
+        const things = M.ingredients.filter((i) => i.shelf === s);
+        return (
+          <section key={s}>
+            <h2 class="h">{t(M.shelves[s])}</h2>
+            <div class="k-row">
+              {things.map((i) => <ThingTile key={i.id} i={i} on={h.has(i.id)} onNote={() => setEditing(i.id)} />)}
+              {Array.from({ length: (cols - things.length % cols) % cols }, (_, k) => <i class="thing" key={k} />)}
             </div>
           </section>
-        ))}
-      </div>
+        );
+      })}
+      {dock ? null : <div class="k-foot"><span class="k-cups">{ready.slice(0, 3).map((d) => <DrinkGlass key={d.id} spec={glassOf(d)} scale={.6} max={44} />)}</span>{see}</div>}
       {editing ? <NoteEditor id={editing} onClose={() => setEditing(null)} /> : null}
     </main>
   );
 }
 
-/** One ingredient: a tap ticks it; once ticked, its pencil adds a brand or a note. */
-function TickChip({ label, note, on, onTap, onNote }: { label: string; note: string | null; on: boolean; onTap: () => void; onNote: () => void }) {
+/** One ingredient on its shelf: a tap ticks it, faded while it is not at home; once ticked, its pencil adds a brand or a note. */
+function ThingTile({ i, on, onNote }: { i: Ingredient; on: boolean; onNote: () => void }) {
+  const name = ingName(i), brand = on ? note(i.id) : null;
   return (
-    <span class="tick-wrap">
-      <button class={`tick-chip ${on ? 'on' : ''} ${note ? 'noted' : ''}`} aria-pressed={on} onClick={onTap}>
-        <span class="tick">{on ? <Icon name="Check" size={16} /> : null}</span>
-        <span class="tick-text"><b>{label}</b>{note ? <span>{note}</span> : null}</span>
+    <div class={`thing ${on ? 'on' : ''}`}>
+      <button class="thing-tap" aria-pressed={on} onClick={() => tick(i.id, !on)}>
+        <span class="thing-pic"><Thing id={i.id} h={70} />{on ? <i class="thing-ok"><Icon name="Check" size={12} /></i> : null}</span>
+        <span class="thing-name" lang={currentLang()}>{name}{brand ? <small>{brand}</small> : null}</span>
       </button>
-      {on ? <button class="tick-pen" aria-label={`${t('inv_note_hint')}: ${label}`} onClick={onNote}><Icon name="Edit" size={15} /></button> : null}
-    </span>
+      {on ? <button class="thing-pen" aria-label={`${t('inv_note_hint')}: ${name}`} onClick={onNote}><Icon name="Edit" size={15} /></button> : null}
+    </div>
   );
 }
 

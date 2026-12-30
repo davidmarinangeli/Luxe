@@ -471,24 +471,6 @@ em { font-style: normal; color: var(--acc); font-weight: 600; }
 }
 .unlock-foot { display: flex; align-items: center; gap: 12px; }
 .unlock-foot .caption { flex: 1; }
-.hopper { display: flex; align-items: center; gap: 10px; min-height: 52px; border-radius: 26px; padding: 0 14px 0 10px; text-align: left; color: var(--mute); width: 100%; }
-.hopper-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.hopper-text b { font-size: 14px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.shelves { display: flex; flex-direction: column; gap: 12px; }
-.inv-shelf { border-radius: 22px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-.inv-shelf .lab { padding: 0 0 2px 6px; }
-.ticks { display: flex; flex-wrap: wrap; gap: 8px; }
-.tick-chip { height: 40px; border-radius: 20px; padding: 0 14px 0 6px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: none; color: var(--soft); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.tick-chip.noted { height: auto; min-height: 48px; padding-top: 5px; padding-bottom: 5px; }
-.tick-chip.on { background: var(--inv); border-color: var(--inv); color: var(--on-inv); }
-.tick { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.07); flex-shrink: 0; }
-.light .tick { background: rgba(20,23,26,.06); }
-.tick-chip.on .tick { background: color-mix(in srgb, var(--on-inv) 14%, transparent); color: var(--on-inv); }
-.tick-wrap { position: relative; display: inline-flex; max-width: 100%; } .tick-chip.on { padding-right: 40px; }
-.tick-pen { position: absolute; right: 0; top: 0; bottom: 0; width: 40px; border: 0; background: none; color: var(--on-inv); opacity: .7; display: grid; place-items: center; }
-.tick-text { display: flex; flex-direction: column; text-align: left; }
-.tick-text b { font-size: 16px; font-weight: 600; white-space: nowrap; }
-.tick-text span { font-size: 12px; opacity: .7; white-space: nowrap; }
 .scrim { position: fixed; inset: 0; z-index: 50; background: rgba(12,14,16,.72); display: grid; place-items: center; padding: 16px; }
 .note-editor { width: min(460px, 100%); border-radius: 26px; padding: 20px; display: flex; flex-direction: column; gap: 14px; background: var(--glass), #1b1f22; }
 .light .scrim { background: rgba(221,225,228,.72); }
@@ -507,18 +489,12 @@ em { font-style: normal; color: var(--acc); font-weight: 600; }
   .hcol .tile-glass { flex: 1 1 0; min-height: 0; height: auto; margin: 0 0 12px; }
   .hcol .tile-glass .cup-art { max-height: 100%; width: auto; }
   .hcol .tile-text { flex-shrink: 0; }
-  .hopper-text b { font-size: 14px; }
   .hcol .tile .name { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hcol .tile .spec { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .page.sub { height: 100cqh; overflow: hidden; }
   .sub-head { flex-wrap: nowrap; min-height: 52px; }
   .unlock .sub-title { flex-direction: row; align-items: baseline; gap: 14px; }
   .unlock-list { flex: 1; min-height: 0; overflow: auto; }
-  .inventory .sub-title .caption { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .hopper { width: 300px; flex-shrink: 0; }
-  .shelves { flex: 1; min-height: 0; flex-direction: row; }
-  .inv-shelf { flex: 1; min-height: 0; overflow: auto; }
-  .inv-shelf.inv-extras { flex: 1.5; }
 }
 
 /* ---------- Mine: the custom drink editor (MyDrinkScreen) ---------- */
@@ -944,8 +920,7 @@ html:not(.light) .sup.snow.wide { --s-ink: #f2efea; --s-soft: #d3d8dc; }
 /* Interactive 3-dot STRENGTH selector on the Brew step (BrewScreen.StrengthPicker on Android) */
 .shelf-ampm { font-size: .28em; font-weight: 700; letter-spacing: .02em; margin-left: .18em; opacity: .72; vertical-align: baseline; }
 
-/* ---------- The Menu (screens/menu.tsx): search, kinds, a switch, compact cells, what a recipe needs ---------- */
-.menu-inv { width: 48px; height: 48px; color: var(--ink); flex: none; }
+/* ---------- The Menu (screens/menu.tsx): search, tabs, compact cells, what a recipe needs ---------- */
 .find-bar { display: flex; flex-direction: column; gap: 12px; }
 .menu .find-bar .cats .chip { padding: 0 18px; }
 .find-bar .cats { padding-top: 0; padding-bottom: 0; }
@@ -957,8 +932,6 @@ html:not(.light) .sup.snow.wide { --s-ink: #f2efea; --s-soft: #d3d8dc; }
 .find input::placeholder { color: var(--soft); opacity: 1; }
 .find input::-webkit-search-cancel-button { display: none; }
 .find button { width: 40px; height: 40px; flex: none; border: 0; background: none; color: inherit; display: grid; place-items: center; }
-.find-home { display: flex; align-items: center; gap: 12px; font-size: 16px; line-height: 18px; font-weight: 500; }
-.find-home > span { flex: 1; min-width: 0; padding: 10px 0 10px 4px; }
 .onoff { position: relative; width: 56px; height: 32px; flex: none; border: 0; border-radius: 16px; background: var(--track); transition: background .2s; }
 .onoff::before { content: ''; position: absolute; inset: -8px 0; }
 .onoff i { position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); transition: transform .2s cubic-bezier(.23,1,.32,1), background .2s; }
@@ -988,7 +961,6 @@ html:not(.light) .sup.snow.wide { --s-ink: #f2efea; --s-soft: #d3d8dc; }
 
 @container (min-width: 640px) and (orientation: landscape) {
   .find { max-width: 300px; } .find:has(input:not(:placeholder-shown)) { max-width: none; }
-  .find-top .find-home { flex: 1; justify-content: flex-end; } .find-top .find-home > span { text-align: right; }
   .menu-shelf { flex: 1; min-height: 0; flex-direction: row; gap: 20px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
   .menu-shelf::-webkit-scrollbar { display: none; }
   .menu-shelf.back, .menu-shelf.more { -webkit-mask: linear-gradient(90deg, var(--fb, #000), #000 48px, #000 calc(100% - 48px), var(--fm, #000)); mask: linear-gradient(90deg, var(--fb, #000), #000 48px, #000 calc(100% - 48px), var(--fm, #000)); }
@@ -1005,7 +977,7 @@ html:not(.light) .sup.snow.wide { --s-ink: #f2efea; --s-soft: #d3d8dc; }
   .menu-text span.long, .menu-text .long + span { font-size: 12px; line-height: 13px; }
 }
 @container not ((min-width: 640px) and (orientation: landscape) ) {
-  /* Search and kinds stay under the thumb; the switch scrolls away. */
+  /* Search and tabs stay under the thumb. */
   .find-bar { position: sticky; top: 0; z-index: 5; margin: 0 -16px; padding: 10px 16px; transition: background .2s; }
   .find-bar.stuck { background: linear-gradient(rgb(var(--g-rgb) / .97) 90%, rgb(var(--g-rgb) / 0)); }
   .missing-bar { margin-top: 12px; }

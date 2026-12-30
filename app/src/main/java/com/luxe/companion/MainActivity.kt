@@ -82,7 +82,7 @@ import com.luxe.companion.ui.screens.GuestScreen
 import com.luxe.companion.ui.screens.GuideScreen
 import com.luxe.companion.ui.screens.CupScreen
 import com.luxe.companion.ui.screens.StartScreen
-import com.luxe.companion.ui.screens.InventoryScreen
+import com.luxe.companion.ui.screens.KitchenScreen
 import com.luxe.companion.ui.screens.UnlockScreen
 import com.luxe.companion.ui.screens.CareScreen
 import com.luxe.companion.ui.screens.CoachScreen
@@ -367,7 +367,7 @@ class MainActivity : ComponentActivity() {
                         composable("main") {
                             if (guestOn) GuestScreen(vm, onDrink = ::openDrink)
                             else StartScreen(
-                                vm, onStart = ::openDrink, onFind = { k -> nav.navigate("drinks/${k?.name ?: "ALL"}") }, onBeans = ::beansRoute,
+                                vm, onStart = ::openDrink, onFind = { k -> nav.navigate("drinks/${k?.name ?: "ALL"}") }, onKitchen = { nav.navigate("drinks/KITCHEN") }, onBeans = ::beansRoute,
                                 onNewDrink = { nav.navigate("mydrink/new") }, onSetup = { nav.navigate("setup") },
                                 onCup = { nav.navigate("cup/${it.id}") { launchSingleTop = true } },
                             )
@@ -379,7 +379,7 @@ class MainActivity : ComponentActivity() {
                         composable("drinks/{kind}") { e ->
                             DrinksScreen(
                                 vm, onDrink = ::openDrink, onBack = { nav.popBackStack() },
-                                start = MenuKind.entries.firstOrNull { it.name == e.arguments?.getString("kind") },
+                                start = MenuKind.entries.firstOrNull { it.name == e.arguments?.getString("kind") }, kitchen = e.arguments?.getString("kind") == "KITCHEN",
                                 onNewDrink = { nav.navigate("mydrink/new") },
                                 onInventory = { nav.navigate("inventory") { launchSingleTop = true } },
                                 onUnlock = { nav.navigate("unlock") { launchSingleTop = true } },
@@ -391,12 +391,13 @@ class MainActivity : ComponentActivity() {
                             else GuideScreen(
                                 vm, d, onLeave = ::home, onPuck = { after -> nav.navigate("puck/$after") }, onSettings = { settingsRoute(SettingsTab.AI) },
                                 onCoach = { shot, taste -> home(); nav.navigate("coach/$shot?taste=${taste.key}") }, onEdit = { x -> nav.navigate("mydrink/${x.id}") },
+                                onKitchen = { nav.navigate("drinks/KITCHEN") },
                             )
                         }
                         composable("unlock") {
                             UnlockScreen(vm, onBack = { nav.popBackStack() }, onInventory = { nav.navigate("inventory") { launchSingleTop = true } })
                         }
-                        composable("inventory") { InventoryScreen(vm, onBack = { nav.popBackStack() }, onBeans = ::beansRoute) }
+                        composable("inventory") { KitchenScreen(vm, onBack = { nav.popBackStack() }, onDrinks = { if (!nav.popBackStack("drinks/{kind}", false)) nav.navigate("drinks/KITCHEN") }) }
                         composable("mydrink/{id}") { e ->
                             val id = e.arguments?.getString("id")?.takeIf { it != "new" }
                             MyDrinkScreen(

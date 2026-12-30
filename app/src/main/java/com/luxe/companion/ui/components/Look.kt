@@ -225,6 +225,9 @@ internal fun Modifier.alloy(shape: Shape, lift: Dp = 8.dp): Modifier = composed 
     }.border(1.dp, Color.White.copy(alpha = if (pale) .2f else .4f), shape)
 }
 
+/** The same metal at rest: the edge of a shelf in My kitchen. */
+internal val AlloyEdge: Brush @Composable get() = if (com.luxe.companion.ui.theme.LocalLuxe.current.isLight) Graphite else Silver
+
 /** What is written on it. */
 internal val AlloyInk: Color @Composable get() = if (com.luxe.companion.ui.theme.LocalLuxe.current.isLight) Color.White else SatinInk
 

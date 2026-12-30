@@ -1,5 +1,5 @@
-// My inventory (Pantry on the phone): generic ingredients ticked, a brand or note optional per item. The Menu shows
-// either the drinks whose needs are all met or every recipe, the ones missing something dimmed (`menu.all`).
+// My kitchen (Pantry on the phone): generic ingredients ticked, a brand or note optional per item. Its tab shows the drinks
+// whose needs are all met; everywhere else a recipe missing something is dimmed.
 // Same keys as the phone's `setting` table: `inv.<id>` = "1" in the kitchen, "0" not, absent = the item's default;
 // `inv.<id>.note` = the brand or note.
 import { currentLang, t } from './i18n';
@@ -70,15 +70,9 @@ export function needsText(miss: string[][]): string | null {
   return names.length <= 2 ? names.join(', ') : t('menu_needs_more', names[0], names.length - 1);
 }
 
-/** Whether the Menu shows every recipe. Until it is chosen: yes while nobody has touched the inventory (9 of 42 otherwise). */
-export function showAll() {
-  const v = get('menu.all');
-  return v == null ? M.ingredients.every((i) => get(invKey(i.id)) == null) : v === '1';
-}
-/** Opening the Menu settles that first choice, so ticking the first item later does not hide the other recipes. */
-export function keepMenuMode() {
-  if (get('menu.all') == null) set('menu.all', showAll() ? '1' : '0');
-}
+/** The drinks one can make now, those that use most of the kitchen first: they are why one looks there. */
+export const makeable = (drinks: Drink[], h: Set<string>) =>
+  drinks.filter((d) => !missing(d, h).length).sort((a, b) => (b.needs ?? []).length - (a.needs ?? []).length);
 
 /**
  * The drinks by kind, inside each kind those that lack the least first. "Yours" is always there, for its "New

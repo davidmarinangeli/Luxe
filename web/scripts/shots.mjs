@@ -66,7 +66,7 @@ const screens = {
   home: { name: 'home' },
   guest_home: { name: 'guest' },
   guest_pin: { name: 'guest' },
-  menu: { name: 'home', cat: 'menu' },
+  menu: { name: 'home', cat: 'kitchen' },
   menu_all: { name: 'home', cat: 'menu' },
   recipe_needs: { name: 'guide', id: 'cr_pumpkin_cream', step: 0 },
   find_iced: { name: 'home', cat: 'iced' },
@@ -151,8 +151,6 @@ await Promise.all(Object.entries(sizes).map(async ([size, { sa, mobile, ...viewp
     if (name.startsWith('timer_')) await page.clock.install();
     // Puck screens: a Gemini key set, except the one that shows the check switched off.
     if (name.startsWith('puck')) await page.addInitScript((on) => { if (on) localStorage.setItem('gemini.key', 'test-key'); else localStorage.removeItem('gemini.key'); }, name !== 'puck_nokey');
-    // The Menu with every recipe (My inventory otherwise, as the seed has one).
-    if (name === 'menu_all') await page.addInitScript(() => localStorage.setItem('menu.all', '1'));
     // "Buy me a coffee": snow in December, the counter in July.
     if (name.startsWith('support')) await page.clock.setSystemTime(new Date(name === 'support_july' ? '2027-07-15T10:00' : '2026-12-21T10:00'));
     if (name.startsWith('guest_')) await page.addInitScript(() => localStorage.setItem('guest.on', 'on'));

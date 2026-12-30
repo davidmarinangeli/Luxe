@@ -1014,10 +1014,16 @@
     <string name="set_photos_sub">Fotos oficiales de Ninja de tu máquina, descargadas de Ninja y guardadas en el teléfono.</string>
     <string name="set_photos_retry">Descargar ahora</string>
 
-    <!-- My inventory, Menu, Unlock (2026-12-15 redesign) -->
+    <!-- My kitchen, the drinks page, One item away -->
     <string name="inv_title">Mi despensa</string>
-    <string name="inv_sub">Marca lo que tienes en la cocina. El lápiz añade una marca o una nota.</string>
-    <string name="inv_bean">Café en la tolva</string>
+    <string name="inv_sub">Toca lo que tienes en casa. El lápiz añade la marca.</string>
+    <string name="kit_tile">Bebidas con lo que tienes</string>
+    <string name="kit_n">%1$d en casa</string>
+    <string name="kit_add">Añadir</string>
+    <string name="kit_drinks">%1$d bebidas que puedes hacer</string>
+    <string name="kit_see">Ver %1$d bebidas</string>
+    <string name="kit_added">Añadido a Mi despensa</string>
+    <string name="kit_open">Abrir</string>
     <string name="inv_milks">Leches</string>
     <string name="inv_syrups">Siropes y salsas</string>
     <string name="inv_extras">Extras</string>
@@ -1056,18 +1062,15 @@
     <string name="mk_sweet">Dulces</string>
     <string name="mk_short">Cortas e intensas</string>
     <string name="mk_no_coffee">Sin café</string>
-    <string name="menu_inventory">Mi despensa</string>
-    <string name="inv_edit">Editar despensa</string>
     <string name="unlock_title">A un ingrediente</string>
     <string name="unlock_sub">Ordenado por cuántas bebidas añade cada uno</string>
     <string name="unlock_have">Lo tengo</string>
     <string name="menu_all">Todas</string>
-    <string name="menu_all_recipes">Todas las recetas</string>
     <string name="menu_needs">Falta: %1$s</string>
     <string name="menu_needs_more">%1$s + %2$d más</string>
     <string name="unlock_have_all">Los tengo</string>
-    <string name="unlock_none">Todas las bebidas están en la Carta.</string>
-    <string name="unlock_foot">Al marcar un ingrediente se añade a Mi despensa y sus bebidas pasan a la Carta.</string>
+    <string name="unlock_none">Puedes hacer todas las bebidas.</string>
+    <string name="unlock_foot">Lo que marcas pasa a Mi despensa, con las bebidas que permite.</string>
     <string name="photo_basket">Portafiltro en el soporte de molienda</string>
     <string name="photo_grind">Muele directamente en la cesta</string>
     <string name="photo_tamp">Usa la palanca del prensador</string>
@@ -1607,7 +1610,6 @@
     <string name="pk_off_title">Luxe aún no sabe leer fotos</string>
     <string name="pk_off_body">La IA de Google mira la pastilla y te dice si el agua encontró un atajo. Necesita una clave tuya, gratis y una sola vez.</string>
     <string name="find_hint">Busca una bebida</string>
-    <string name="find_home">Solo con lo que tengo en casa</string>
     <string name="find_none">Ninguna bebida coincide.</string>
     <string name="find_clear">Borrar la búsqueda</string>
     <string name="mk_froth">Leche espumada</string>

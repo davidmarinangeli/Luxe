@@ -185,6 +185,7 @@ html.steelpage { --ink: #15191c; --soft: #2f363b; --mute: #4b5359; --acc: #7a420
 @media not ((min-width: 640px) and (orientation: landscape)) {
   .mine-actions, .pk-actions { position: sticky; z-index: 6; bottom: calc(12px + var(--sa-b)); }
 }
+.g2-extra .missing-bar .link-action { color: #efb366; }
 .g2-extra .missing-bar { background: rgba(14,16,18,.92); border-color: rgb(var(--g-w) / .14); color: #f2f1ee; }
 .scrim { overflow: auto; } .share-card { max-height: calc(100cqh - 32px); overflow: auto; }
 @media not ((min-width: 640px) and (orientation: landscape)) {
@@ -328,7 +329,6 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
 @container (min-width: 640px) and (orientation: landscape) { .beans-seg + .page.log { padding-top: 0 !important; margin-top: -48px; } .page.log .log-top { padding-left: 190px; height: 46px; } .sum-row { min-height: 48px; } .page.mine.summary .mine-actions { padding-bottom: 0; } }
 @media not ((min-width: 640px) and (orientation: landscape)) { .page.mine.summary .mine-actions { flex-wrap: wrap; } .page.mine.summary .mine-actions .cta-ring { flex: 1 0 100%; } }
 @container (max-width: 345px) { .g2-more { gap: 0 14px; } .g2-more button { font-size: 14px; } .log-row .cup-art { display: none; } }
-.tick-chip { height: auto; min-height: 44px; border-radius: 22px; } .tick-text b { white-space: normal; line-height: 1.15; }
 @container (min-width: 640px) and (orientation: landscape) {
   /* What a recipe misses and where it comes from: above the parts, not on them. */
   .g2-extra:has(.missing-bar, .g2-src) { top: 66px; bottom: auto; }
@@ -345,7 +345,6 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
   .menu-cells { grid-template-rows: repeat(3, minmax(0, 104px)); } .menu-row { min-height: 52px; } .care-help-body { flex: none; }
   .mine-glass { width: 300px; } .mine-actions .cta-ring, .backnext .cta-ring { max-width: 420px; }
 }
-.inventory .sub-title .caption { white-space: normal; line-height: 1.2; }
 /* Small round buttons keep their size and gain reach: 44 to the finger. */
 .rb.glass, .menu-card .round-ic, .care-body .round-ic { position: relative; } .rb.glass::after, .care-body .round-ic::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
 /* A machine's code is a label, not something to touch. */
@@ -386,3 +385,37 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
 .cup-spot { position: absolute; z-index: 1; border: 0; padding: 0; background: none; border-radius: 40px; -webkit-tap-highlight-color: transparent; }
 .cup-nudge { position: absolute; z-index: 1; margin: 0; transform: translate(-100%, -100%); width: max-content; font-size: 16px; line-height: 1.25; font-weight: 600; text-align: right; text-wrap: balance; color: var(--g-soft); pointer-events: none; animation: cup-say 7s ease-in-out both; }
 @keyframes cup-say { 0% { opacity: 0; translate: 8px 0; } 7%, 90% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 0; } }
+
+/* ----- My kitchen: the ingredients as painted things (screens/pantry.tsx, the first tab of screens/menu.tsx) ----- */
+.page.kitchen > section { flex: none; } .page.kitchen > section h2 { font-size: 18px; margin-bottom: 8px; }
+.k-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 0; }
+.thing { position: relative; min-width: 0; color: var(--soft); } .thing.on { color: var(--ink); }
+/* The shelf runs on behind every thing of the row, also where nothing stands. */
+.k-row .thing::before { content: ''; position: absolute; left: 0; right: 0; top: 74px; height: 5px; background: var(--alloy); }
+.thing-tap { width: 100%; padding: 0; border: 0; background: none; color: inherit; display: flex; flex-direction: column; align-items: center; gap: 9px; -webkit-tap-highlight-color: transparent; }
+.thing-pic { position: relative; display: grid; height: 74px; align-items: end; }
+.thing-tap .thing-art { opacity: .5; filter: saturate(.45) brightness(.8); transition: opacity .2s, filter .2s, transform .2s var(--out); transform-origin: 50% 100%; }
+.light .thing-tap .thing-art { filter: saturate(.3); } .on > .thing-tap .thing-art { opacity: 1; filter: none; } .thing-tap:active .thing-art { transform: scale(.95); }
+.thing-ok { position: absolute; right: -6px; top: 2px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--inv); color: var(--on-inv); }
+.thing-name { width: 100%; min-height: 32px; font: 600 14px/16px 'DM Sans', sans-serif; text-align: center; hyphens: auto; overflow-wrap: break-word; }
+.thing-name small { display: block; font: 500 12px/15px 'DM Sans', sans-serif; color: var(--mute); overflow-wrap: anywhere; }
+.thing-pen { position: absolute; left: 0; top: 0; width: 44px; height: 44px; padding: 0 16px 14px 0; border: 0; background: none; color: var(--soft); display: grid; place-items: center; }
+.k-foot { position: sticky; z-index: 5; bottom: 0; margin: auto calc(-1 * var(--m)) calc(-1 * var(--m)); display: flex; align-items: center; gap: 12px; padding: 24px var(--m) calc(12px + var(--sa-b)); background: linear-gradient(rgb(var(--g-rgb) / 0), rgb(var(--g-rgb)) 34%); }
+.k-foot .steel-btn { flex: 1; padding: 0 12px; } .k-cups { display: flex; align-items: flex-end; }
+.k-tab { display: inline-flex; align-items: center; gap: 8px; } .menu .find-bar .cats .k-tab { padding: 0 18px 0 12px; } .k-tab .thing-art { flex: none; }
+.board { display: block; width: 100%; border: 0; padding: 0; background: none; color: var(--ink); text-align: left; -webkit-tap-highlight-color: transparent; }
+/* Up to seven things stand apart; more of them close ranks, each before the last. */
+.board-things { display: flex; align-items: flex-end; padding: 4px 14px 0; } .board-things i { flex: 0 1 53px; min-width: 0; display: block; } .board-things i:last-child { flex-shrink: 0; } .board-things .thing-art { display: block; }
+.board-lip { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; border-radius: 6px 6px 18px 18px; background: var(--alloy); color: #14181b; font: 600 16px/18px 'DM Sans', sans-serif; box-shadow: 0 10px 24px rgba(0,0,0,.3); } .light .board-lip { color: #fff; box-shadow: 0 8px 18px rgba(20,26,32,.18); }
+.board-lip b { font-weight: 600; } .board-lip span { font-weight: 700; display: inline-flex; align-items: center; gap: 6px; text-align: right; } .board:active .board-lip { filter: brightness(.94); }
+.menu.mykit .menu-group > h2 { font-size: 24px; }
+.h2-kinds .k-tile { grid-column: 1 / -1; height: 104px; padding-bottom: 0; align-items: center; } .k-tile small { display: block; margin-top: 4px; font: 500 14px/18px 'DM Sans', sans-serif; color: var(--g-mute); } .k-pics { flex: none; display: flex; align-items: flex-end; gap: 2px; align-self: flex-end; padding-bottom: 8px; }
+@container (max-width: 380px) { .k-pics > :nth-child(3) { display: none; } }
+@container (min-width: 640px) and (orientation: landscape) {
+  .page.menu { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); } .menu .find-bar { min-width: 0; flex-direction: row; align-items: center; }
+  .menu .find-top { flex: none; } .menu .find { width: 212px; } .menu .find input { text-overflow: ellipsis; } .menu .find-top:only-child { flex: 1; } .menu .find-top:only-child .find { width: auto; max-width: none; } .menu .cats { min-width: 0; margin-left: 0; padding-left: 2px; }
+  .menu.mykit { grid-template-columns: 252px minmax(0, 1fr); } .mykit .find-bar { grid-column: 1 / -1; }
+  .board { display: flex; flex-direction: column; justify-content: flex-end; min-height: 0; } .board-things { flex-wrap: wrap; justify-content: center; padding: 0 12px; } .board-things i { flex: none; }
+  .mykit .menu-group { display: flex; flex-direction: column; } .menu.mykit .menu-group > h2 { display: block; position: sticky; left: 0; width: max-content; font-size: 16px; margin-bottom: 6px; }
+  .page.kitchen { overflow: hidden auto; } .k-row { grid-template-columns: repeat(8, minmax(0, 1fr)); } .k-see { flex: none; }
+}

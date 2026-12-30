@@ -113,7 +113,7 @@ export function Guide({ d, p, start = 0, shotId, go, onBusy }: { d: Drink; p: Pr
             </section>
           )}
           <div class={`g2-extra ${s.key === 'select' ? 'under' : ''}`}>
-            {i === 0 ? <MissingBar d={d} /> : null}
+            {i === 0 ? <MissingBar d={d} go={go} /> : null}
             {canSingle && (i === 0 || s.key === 'basket') && !guest ? <Size d={d} single={single} /> : null}
             {i === 0 && d.kind === 'recipe' ? <Source d={d} go={go} guest={guest} /> : null}
             {s.key === 'grind' && base ? <GrindWindow base={base} p={p} guest={guest} /> : null}

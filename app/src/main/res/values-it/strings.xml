@@ -1016,8 +1016,14 @@
 
     <!-- La mia dispensa, Menu, Sblocca (redesign 2026-12-15) -->
     <string name="inv_title">La mia dispensa</string>
-    <string name="inv_sub">Spunta quello che hai in cucina. La matita aggiunge una marca o una nota.</string>
-    <string name="inv_bean">Caffè nella tramoggia</string>
+    <string name="inv_sub">Tocca quello che hai in casa. La matita aggiunge la marca.</string>
+    <string name="kit_tile">Bevande con quello che hai</string>
+    <string name="kit_n">%1$d in casa</string>
+    <string name="kit_add">Aggiungi</string>
+    <string name="kit_drinks">%1$d bevande che puoi fare</string>
+    <string name="kit_see">Vedi %1$d bevande</string>
+    <string name="kit_added">Aggiunto alla dispensa</string>
+    <string name="kit_open">Apri</string>
     <string name="inv_milks">Latte</string>
     <string name="inv_syrups">Sciroppi e salse</string>
     <string name="inv_extras">Extra</string>
@@ -1056,18 +1062,15 @@
     <string name="mk_sweet">Golosi</string>
     <string name="mk_short">Corti e forti</string>
     <string name="mk_no_coffee">Senza caffè</string>
-    <string name="menu_inventory">La mia dispensa</string>
-    <string name="inv_edit">Modifica dispensa</string>
     <string name="unlock_title">A un ingrediente</string>
     <string name="unlock_sub">In ordine di quante bevande aggiunge</string>
     <string name="unlock_have">Ce l\'ho</string>
     <string name="menu_all">Tutte</string>
-    <string name="menu_all_recipes">Tutte le ricette</string>
     <string name="menu_needs">Manca: %1$s</string>
     <string name="menu_needs_more">%1$s + altri %2$d</string>
     <string name="unlock_have_all">Ce li ho</string>
-    <string name="unlock_none">Tutte le bevande sono nel Menu.</string>
-    <string name="unlock_foot">Spuntando un ingrediente lo aggiungi alla dispensa; le sue bevande entrano nel Menu.</string>
+    <string name="unlock_none">Puoi fare tutte le bevande.</string>
+    <string name="unlock_foot">Quello che spunti va in dispensa, con le bevande che ci puoi fare.</string>
     <string name="photo_basket">Portafiltro nella culla della macina</string>
     <string name="photo_grind">Macina direttamente nel filtro</string>
     <string name="photo_tamp">Usa la leva per pressare</string>
@@ -1607,7 +1610,6 @@
     <string name="pk_off_title">Luxe non sa ancora leggere le foto</string>
     <string name="pk_off_body">L\'IA di Google guarda il puck e ti dice se l\'acqua ha trovato una scorciatoia. Serve una chiave tua, gratuita, una volta sola.</string>
     <string name="find_hint">Cerca una bevanda</string>
-    <string name="find_home">Solo con quello che ho in casa</string>
     <string name="find_none">Nessuna bevanda con questo nome.</string>
     <string name="find_clear">Cancella la ricerca</string>
     <string name="mk_froth">Latte montato</string>

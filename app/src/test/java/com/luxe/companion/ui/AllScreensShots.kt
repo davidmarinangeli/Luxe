@@ -177,7 +177,7 @@ abstract class AllScreensShots {
             dao.put(SettingEntity("care.filter", (today - 40).toString()))
             dao.put(SettingEntity("care.clean", (today - 12).toString()))
             dao.put(SettingEntity("care.hd", "3"))
-            // A kitchen: oat milk and a few sauces in, vanilla syrup not (the Menu's unlock line names it).
+            // A kitchen: oat milk and a few sauces in, vanilla syrup not (My kitchen's last cells name it).
             listOf("oat", "caramel", "chocolate", "honey", "cinnamon", "cocoa", "cream", "tonic").forEach { dao.put(SettingEntity("inv.$it", "1")) }
             dao.put(SettingEntity("inv.oat.note", "Oatly Barista"))
             dao.put(SettingEntity("inv.chocolate.note", "Lindt 70%"))
@@ -329,9 +329,10 @@ abstract class AllScreensShots {
                                     "care_wrong" -> CareScreen(vm, startHelp = "wrong")
                                     "care_wrong_coffee" -> CareScreen(vm, startHelp = "wrong:2")
                                     "care_menu" -> CareScreen(vm, startHelp = "menu")
-                                    "menu", "menu_all", "menu_end" -> DrinksScreen(vm, {}, {})
+                                    "menu", "menu_end" -> DrinksScreen(vm, {}, {}, kitchen = true)
+                                    "menu_all" -> DrinksScreen(vm, {}, {})
                                     "unlock" -> com.luxe.companion.ui.screens.UnlockScreen(vm, {}) {}
-                                    "inventory" -> com.luxe.companion.ui.screens.InventoryScreen(vm, {}) {}
+                                    "inventory" -> com.luxe.companion.ui.screens.KitchenScreen(vm, {}) {}
                                     "puck", "puck_cam", "puck_after", "puck_receiving", "puck_nokey" -> {
                                         // puck: the dock (no camera here); the others as on a phone with a camera and Wi-Fi.
                                         val phone = screen != "puck"
@@ -423,14 +424,6 @@ abstract class AllScreensShots {
                     )
                     vm.put(L.FRESH, if (s == "link_home" || s == "link_menu") "{\"my_b\":\"iPhone di Sara\"}" else "{}")
                     if (s == "link_home" || s == "link_menu") listOf(MY_SHORT, MY_ICED, MY_LATTE).forEach { com.luxe.companion.data.machine.MyDrinks.upsert(it) }
-                }
-                // The Menu with every recipe, and the end of the shelf when it holds only what the kitchen has.
-                val every = if (s == "menu_all") "1" else "0"
-                rule.runOnUiThread { vm.put("menu.all", every) }
-                for (i in 0 until 50) {
-                    if (vm.settings.value["menu.all"] == every) break
-                    Thread.sleep(20)
-                    org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
                 }
                 rule.runOnUiThread { vm.put(com.luxe.companion.data.Guest.ON, if (s.startsWith("guest_")) "on" else "off") }
                 screen = s
