@@ -95,6 +95,7 @@ export function App() {
     addEventListener('popstate', onPop);
     return () => removeEventListener('popstate', onPop);
   }, []);
+  const [scrolled, setScrolled] = useState(false);
   const dark = useDark();
   const [theme] = useSetting(THEME, 'auto');
   useEffect(() => { if (shell) followTheme(theme || 'auto'); }, [theme]);
@@ -117,7 +118,7 @@ export function App() {
   const d = 'id' in route && typeof route.id === 'string' ? drinkById(route.id) : undefined;
   const guide = route.name === 'guide' && d ? <Guide key={`${d.id}-${route.shot ?? ''}`} d={d} p={p} start={route.step} shotId={route.shot} go={go} onBusy={setBusy} /> : null;
   const box = (cls: string, children: ComponentChildren) => (
-    <div class="box"><div class="scr"><div class={`app ${cls}`} key={lang}>{children}</div></div>{shelf ? <Shelf p={p} onWake={wake} /> : null}</div>
+    <div class={`box ${scrolled ? 'scrolled' : ''}`}><div class="scr" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)}><div class={`app ${cls}`} key={lang}>{children}</div></div>{shelf ? <Shelf p={p} onWake={wake} /> : null}</div>
   );
   if (guest) return box('guest-app', guide ?? <GuestHome p={p} go={go} />);
 

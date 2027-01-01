@@ -124,6 +124,11 @@ extension WebController: WKNavigationDelegate, WKUIDelegate {
         if ["https", "http", "mailto"].contains(url.scheme) { UIApplication.shared.open(url) }
     }
 
+    /// The page comes out of the app itself, so a start that failed is worth another try: better than an empty screen.
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { webView.load(URLRequest(url: BundleFiles.start)) }
+    }
+
     /// iOS ends the page's process when memory runs short: start it again, everything is in its storage.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         mic.stop()

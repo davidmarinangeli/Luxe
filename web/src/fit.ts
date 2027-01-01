@@ -28,7 +28,9 @@ function insets(): { sides: number; bottom: number } {
   p.style.cssText = 'position:fixed;visibility:hidden;padding:0 var(--sa-r) var(--sa-b) var(--sa-l)';
   document.body.append(p);
   const cs = getComputedStyle(p);
-  const sides = parseFloat(cs.paddingRight) + parseFloat(cs.paddingLeft), bottom = parseFloat(cs.paddingBottom);
+  // Pages go 10 px into each side inset (--ml / --mr in look.css).
+  const side = (v: string) => Math.max(0, parseFloat(v) - 10);
+  const sides = side(cs.paddingRight) + side(cs.paddingLeft), bottom = parseFloat(cs.paddingBottom);
   p.remove();
   // The probe reads layout px; on a scaled-down page one layout px is smaller than a screen px.
   const k = Math.max(screen.width, screen.height) / Math.max(innerWidth, 1);
@@ -54,4 +56,7 @@ export function fitViewport() {
   apply();
   addEventListener('orientationchange', () => setTimeout(apply, 120));
   matchMedia('(orientation: landscape)').addEventListener('change', apply);
+  // In the iPhone app the insets follow the turn late, so the first answers above still see none.
+  let later = 0;
+  addEventListener('resize', () => { clearTimeout(later); later = window.setTimeout(apply, 350); });
 }

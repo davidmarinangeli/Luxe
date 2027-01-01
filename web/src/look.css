@@ -12,12 +12,12 @@
   --alloy: linear-gradient(100deg, #23282b 0, #3f464b 16%, #5d656b 34%, #40474c 52%, #2c3236 68%, #4b5358 86%, #262b2f 100%); }
 .light .steel-btn { color: #fff; } .light .steel-btn::before { opacity: .3; }
 .scr { scroll-padding-bottom: 90px; width: 100%; height: 100%; overflow: hidden auto; scrollbar-width: none; } .scr::-webkit-scrollbar { display: none; }
-.box .app { max-width: none; margin: 0; min-height: 100cqh; padding: 0 0 calc(82px + var(--sa-b)); } .box .app.bare, .box .app.guest-app { padding-bottom: 0; }
+.box .app { max-width: none; margin: 0; min-height: 100cqh; padding: 0 0 calc(82px + var(--home-bar)); } .box .app.bare, .box .app.guest-app { padding-bottom: 0; }
 .box button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 .box .lab { letter-spacing: 0; text-transform: none; font-size: 14px; }
 
 /* menu */
-.nav2 { position: fixed; z-index: 30; left: 10px; right: 10px; bottom: calc(8px + var(--sa-b)); height: 54px; display: flex; gap: 4px; padding: 4px 5px; border-radius: 27px; max-width: 400px; margin: 0 auto;
+.nav2 { position: fixed; z-index: 30; left: 10px; right: 10px; bottom: calc(8px + var(--home-bar)); height: 54px; display: flex; gap: 4px; padding: 4px 5px; border-radius: 27px; max-width: 400px; margin: 0 auto;
   background: var(--blast), var(--satin); background-blend-mode: soft-light, normal; box-shadow: inset 0 0 0 1px rgba(255,255,255,.55), 0 8px 24px rgba(0,0,0,.30); transition: left 320ms var(--out), right 320ms var(--out), height 320ms var(--out); }
 .nav2 button { position: relative; flex: 1; min-width: 0; border: 0; background: none; border-radius: 25px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 600 12px/1.2 'DM Sans', sans-serif; color: var(--ink-m); transition: transform 160ms var(--out); }
 .nav2 button:active { transform: scale(.96); }
@@ -100,9 +100,10 @@
 .g2-back { width: 48px; height: 48px; flex: none; border: 0; border-radius: 50%; background: rgb(var(--g-w) / .1); box-shadow: inset 0 0 0 1px rgb(var(--g-w) / .2); color: var(--g-ink); display: grid; place-items: center; }
 .g2-skip { flex: none; min-height: 48px; border: 0; background: none; color: var(--g-ink); font: 600 16px/1.1 'DM Sans', sans-serif; display: inline-flex; align-items: center; gap: 6px; padding: 0 2px; } .g2-skip:active, .g2-back:active { transform: scale(.97); }
 /* the control that belongs to the open step: over the picture, top right on a phone, bottom right on the dock */
-.g2-extra { position: absolute; z-index: 3; right: 14px; left: 14px; top: 112px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; } .g2-extra > * { pointer-events: auto; }
+.g2-extra { position: absolute; z-index: 3; right: 14px; left: 14px; top: calc(84px + var(--sa-t)); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; } .g2-extra > * { pointer-events: auto; }
 .g2-src { margin: 0; padding: 7px 13px; border-radius: 16px; background: var(--g-pill); color: var(--g-soft); font-size: 14px; }
-.g2-ear { position: relative; z-index: 2; padding: 0 20px 6px; } .g2-ear:empty { display: none; } .g2-blocked { margin: 0; font-size: 14px; color: var(--g-soft); }
+@container (max-width: 639px) and (max-height: 700px) { .g2-extra { top: calc(70px + var(--sa-t)); } }
+.g2-ear { position: relative; z-index: 2; padding: 8px 20px 14px; } .g2-ear:empty { display: none; } .g2-blocked { margin: 0; font-size: 14px; color: var(--g-soft); }
 .ear-row { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 600; color: var(--amber); }
 .ear-bars { display: flex; align-items: center; gap: 3px; height: 18px; } .ear-bars i { width: 3.5px; height: 18px; border-radius: 2px; background: currentColor; transition: transform 110ms linear; }
 .g2-seg { display: flex; padding: 4px; gap: 2px; border-radius: 26px; background: var(--g-pill); box-shadow: inset 0 0 0 1px rgb(var(--g-w) / .2); }
@@ -134,8 +135,8 @@ html.steelpage { --ink: #15191c; --soft: #2f363b; --mute: #4b5359; --acc: #7a420
 .beans-seg { padding: calc(14px + var(--sa-t)) 16px 0; } .beans-seg + main { padding-top: 12px !important; }
 
 @container (min-width: 640px) and (orientation: landscape) {
-  .box .app { padding: 0 0 0 calc(64px + var(--sa-l)); } .box .app.bare, .box .app.guest-app { padding-left: 0; }
-  .nav2 { left: calc(8px + var(--sa-l)); right: auto; top: 10px; bottom: 10px; height: auto; width: 52px; margin: 0; flex-direction: column; justify-content: space-between; border-radius: 26px; padding: 4px; transition: none; }
+  .box .app { padding: 0 0 0 calc(64px + var(--menu-l)); } .box .app.bare, .box .app.guest-app { padding-left: 0; }
+  .nav2 { left: calc(8px + var(--menu-l)); right: auto; top: max(10px, var(--sa-l) * .25); bottom: max(10px, var(--sa-l) * .25); height: auto; width: 52px; margin: 0; flex-direction: column; justify-content: space-between; border-radius: 26px; padding: 4px; transition: none; }
   .nav2 button { flex: none; height: 48px; border-radius: 22px; } .nav2 button > span:last-child { display: none; } .nav2 button:nth-child(2) { margin-bottom: auto; }
   .home2 { height: 100cqh; min-height: 0; overflow: hidden; }
 
@@ -167,7 +168,7 @@ html.steelpage { --ink: #15191c; --soft: #2f363b; --mute: #4b5359; --acc: #7a420
 .g2-photo .gp-credit { bottom: auto; top: 8px; }
 
 @container (min-width: 640px) and (orientation: landscape) {
-  .g2-extra { left: auto; right: calc(18px + var(--sa-r)); top: auto; bottom: 16px; width: max-content; max-width: 330px; }   .g2-ear { position: absolute; left: 24px; bottom: 74px; padding: 0; } .sh-links { margin-top: 8px; }
+  .g2-extra { left: auto; right: calc(18px + var(--sa-r)); top: auto; bottom: 16px; width: max-content; max-width: 330px; }   .g2-ear { position: absolute; left: 24px; bottom: calc(max(14px, var(--sa-b)) + 62px); padding: 0; } .sh-links { margin-top: 8px; }
 }
 /* A dock is 393 high: a long name on two lines would push Start under the tiles. */
 @container (max-height: 430px) and (min-width: 640px) and (orientation: landscape) { .h2-name { font-size: 34px; } }
@@ -247,7 +248,7 @@ html.steelpage { --ink: #15191c; --soft: #2f363b; --mute: #4b5359; --acc: #7a420
 @container (min-width: 640px) and (orientation: landscape) { .taste2 .brewscene::after { background: linear-gradient(90deg, rgb(var(--g-rgb) / .95) 30%, transparent 62%); } }
 .guide2 .yield { background: #1d2124; } .light .guide2 .yield { background: #f7f8f9; }
 .guide2.hand.shot-done .g2-pic { height: 236px; } .taste2 .t2-fact { margin: 0 0 12px; }
-.guide2.dock .g2-foot { width: max-content; } .guide2.dock .g2-foot .steel-btn { white-space: nowrap; } .guide2.dock .g2-ear:has(.g2-pill) { bottom: 72px; }
+.guide2.dock .g2-foot { width: max-content; } .guide2.dock .g2-foot .steel-btn { white-space: nowrap; } 
 
 /* the menu on graphite satin when the pages are */
 .graphite .nav2 { background: var(--blast), linear-gradient(165deg, #434a4f, #2b3034 58%, #24292c); background-blend-mode: soft-light, normal; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 8px 24px rgba(0,0,0,.42); }
@@ -276,7 +277,7 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
 .guide2.hand:has(.g2-extra.under) .g2-card { margin-top: 0; order: 1; } .guide2.hand:has(.g2-extra.under) .g2-ear { order: 2; } .guide2.hand:has(.g2-extra.under) .g2-foot { order: 3; }
 @container (min-width: 640px) and (orientation: landscape) {
   .g2-card { padding-top: 14px; } .g2-beats button { padding-top: 4px; padding-bottom: 4px; min-height: 34px; line-height: 1.28; }
-  .guide2.dock:has(.g2-ear .g2-pill) .g2-ear { left: 170px; bottom: 74px; } .guide2.dock:has(.g2-ear .g2-pill) .g2-ear .g2-pill { min-height: 40px; }
+  .guide2.dock:has(.g2-ear .g2-pill) .g2-ear { left: 170px; } .guide2.dock:has(.g2-ear .g2-pill) .g2-ear .g2-pill { min-height: 40px; }
   .guide2.dock.shooting:has(.g2-ear .g2-pill) .g2-ear { left: var(--ml); }
 }
 @container (max-width: 639px) { .editor-head { flex-wrap: wrap; } .editor-head .ed-title { flex: 1 0 100%; font-size: 24px; } .editor-head .ghost-btn { flex: 1; } .edit-actions { flex-wrap: wrap; } }
@@ -287,8 +288,14 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
 /* ---------- The grid (2026-12-26): one margin on every page, on every phone ----------
    --m is the only side margin. --ml / --mr add the notch and the rounded corners, so a page never writes its own.
    A page beside the menu starts --m after it. Anything that stays at the bottom has a ground of its own (--fade). */
-.box { --m: 16px; --ml: calc(var(--m) + var(--sa-l)); --mr: calc(var(--m) + var(--sa-r)); --fade: var(--g-rgb); }
-.graphite .box { --fade: 24 27 29; } .steelpage .box { --fade: 210 214 216; }
+.box { --m: 16px; --ml: calc(var(--m) + max(0px, var(--sa-l) - 10px)); --mr: calc(var(--m) + max(0px, var(--sa-r) - 10px)); --fade: var(--g-rgb);
+  /* An iPhone asks for 34 px at the bottom: the menu stands 22 px up, clear of the home bar. On its side the camera sits
+     in the gap between the menu's upper and lower signs, as on the dock, so the menu need not start after it. */
+  --home-bar: max(0px, var(--sa-b) - 20px); --menu-l: max(0px, var(--sa-l) * .5 - 32px); }
+/* What scrolls fades out under the clock, and under the way back and the title that stay. */
+.box::before { content: ''; position: absolute; z-index: 7; inset: 0 0 auto; height: calc(var(--sa-t) + 10px); pointer-events: none; opacity: 0; transition: opacity 180ms; background: linear-gradient(rgb(var(--fade-t)) 62%, rgb(var(--fade-t) / 0)); }
+.box.scrolled::before { opacity: 1; }
+.graphite .box { --fade: 24 27 29; --fade-t: 24 27 29; } .steelpage .box { --fade: 210 214 216; --fade-t: 228 231 233; }
 .h2-words, .h2-more, .g2-card, .shot2, .g2-ear { padding-left: var(--m); padding-right: var(--m); }
 .h2-row { padding-left: var(--m); padding-right: var(--m); scroll-padding: 0 var(--m); }
 .g2-top { padding-left: var(--ml); } .g2-who { padding-right: var(--mr); }
@@ -301,23 +308,27 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
 @media not ((min-width: 640px) and (orientation: landscape)) {
   .menu-row { min-height: 44px; }
   /* The menu floats: what scrolls under it fades out instead of showing around it. */
-  .app:has(> .nav2)::after { content: ''; position: fixed; z-index: 29; left: 0; right: 0; bottom: 0; height: calc(92px + var(--sa-b)); pointer-events: none; background: linear-gradient(rgb(var(--fade) / 0), rgb(var(--fade) / .94) 46%, rgb(var(--fade))); }
+  .app:has(> .nav2)::after { content: ''; position: fixed; z-index: 29; left: 0; right: 0; bottom: 0; height: calc(92px + var(--home-bar)); pointer-events: none; background: linear-gradient(rgb(var(--fade) / 0), rgb(var(--fade) / .94) 46%, rgb(var(--fade))); }
   /* The same under an action that stays in reach. */
   .page.mine:not(.summary) :is(.backnext, .mine-actions), .pk-actions { isolation: isolate; }
   .page.mine:not(.summary) :is(.backnext, .mine-actions)::before, .pk-actions::before { content: ''; position: absolute; z-index: -1; inset: -26px calc(var(--m) * -1) calc(-13px - var(--sa-b)); pointer-events: none; background: linear-gradient(rgb(var(--fade) / 0), rgb(var(--fade) / .96) 34%); }
   .pk-actions::before { border-radius: 0 0 22px 22px; }
-  .app.left > .page { padding-top: 6px; }
+  .app.left > .page { padding-top: 6px; } .box:has(.app.left)::before { height: calc(var(--sa-t) + 68px); background: linear-gradient(rgb(var(--fade-t)) 84%, rgb(var(--fade-t) / 0)); }
   /* The title of an editor stands beside the way back, like on every other page. */
   .beans-edit .ed-title { position: fixed; z-index: 7; left: 76px; right: var(--m); top: calc(8px + var(--sa-t)); height: 44px; display: flex; align-items: center; font-size: 24px; }
+  /* The first coffee has no way back: its title stands at the margin, like the title of any page of the menu. */
+  .app:not(.left) > .page.beans-edit { position: relative; padding-top: calc(66px + var(--sa-t)); } .app:not(.left) .beans-edit .ed-title { position: absolute; left: var(--m); top: calc(14px + var(--sa-t)); }
   /* The picture of a step takes exactly the room the words leave: no empty band on a tall phone, nothing covered on a small one. */
   .guide2.hand:not(:has(.shot2)):not(:has(.taste2)) .g2-pic { order: 1; position: relative; inset: auto; top: auto; height: auto; flex: 1 1 0; min-height: 0; margin-bottom: -26px; mask-image: linear-gradient(180deg, #000 86%, transparent); }
   /* During the shot too: its words lay across the glass on a tall phone (seen in the iPhone app, 2027-01-01). */
   .guide2.hand.shooting:not(.shot-done) .g2-pic { order: 1; position: relative; inset: auto; top: auto; height: auto; flex: 1 1 0; min-height: 0; mask-image: linear-gradient(180deg, #000 88%, transparent); } .guide2.hand.shooting:not(.shot-done) .shot2 { order: 3; margin-top: 0; }
+  /* Whose recipe and how many coffees share a line: one under the other they lay on the basket. */
+  .guide2.hand .g2-extra:has(.g2-src) { flex-flow: row wrap; justify-content: space-between; align-items: center; } .guide2.hand .g2-extra .g2-src { order: -1; flex: 1 1 0; min-width: 0; max-width: max-content; line-height: 1.2; } .guide2.hand .g2-extra .missing-bar { order: -2; flex: 1 0 100%; }
   .guide2.hand .g2-extra.under { order: 2; margin-top: 0; padding-left: var(--m); padding-right: var(--m); } .guide2.hand .g2-card { order: 3 !important; margin-top: 0; } .guide2.hand .g2-ear { order: 4 !important; } .guide2.hand .g2-foot { order: 5 !important; }
   .g2-beats button { min-height: 44px; } .g2-back { width: 52px; height: 52px; }
 }
 @container (min-width: 640px) and (orientation: landscape) {
-  .box .app { padding: 0 0 0 calc(60px + var(--sa-l)); } .box .app.left { padding-left: calc(60px + var(--sa-l)) !important; }
+  .box .app { padding: 0 0 0 calc(60px + var(--menu-l)); } .box .app.left { padding-left: calc(60px + var(--sa-l)) !important; }
   .box .app > .page, .steelpage .page { padding-left: var(--m) !important; padding-right: var(--mr) !important; }
   .box .app.bare:not(.left) > .page { padding-left: var(--ml) !important; } .box .app.left > .page { padding-left: 12px !important; }
   .beans-seg { padding-left: var(--m); padding-right: var(--mr); }
@@ -334,6 +345,8 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
 @container (min-width: 640px) and (orientation: landscape) {
   /* What a recipe misses and where it comes from: above the parts, not on them. */
   .g2-extra:has(.missing-bar, .g2-src) { top: 66px; bottom: auto; }
+  /* The basket is lifted up to where the source stood: it goes to the lower corner. */
+  .g2-extra:has(.g2-src) { bottom: max(14px, var(--sa-b)); } .g2-extra .g2-src { margin-top: auto; }
 }
 /* A tablet upright: the page keeps a readable width in the middle, its margins grow. */
 @media (min-width: 700px) and (orientation: portrait) {
@@ -432,3 +445,4 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
   .news-card { flex-direction: row; gap: 18px; } .news-card > div { flex: 1; }
   .news-card header { flex: 0 0 132px; flex-direction: column; align-items: flex-start; gap: 4px; } .news-card header b { font-size: 18px; } .news-card header small { flex: none; }
 }
+.meta-input, .name-input, .meta-input::placeholder, .name-input::placeholder { text-overflow: ellipsis; }
