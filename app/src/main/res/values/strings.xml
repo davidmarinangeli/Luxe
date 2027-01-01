@@ -1655,6 +1655,9 @@
     <string name="cup_paper">Take-away</string>
     <string name="cup_steel">Steel</string>
     <string name="cup_every">Use it for every drink</string>
+    <string name="news_title">What\'s new</string>
+    <string name="news_new">New</string>
+    <string name="news_coming">Not installed yet</string>
     <string name="bk_row">Shots, coffees and settings in one file</string>
     <string name="bk_title">Backup</string>
     <string name="bk_body">One file with your shots, coffees, own drinks and settings. The Luxe web app opens it too.</string>

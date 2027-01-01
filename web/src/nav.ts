@@ -22,6 +22,7 @@ export type Route =
   | { name: 'mine'; id?: string; page?: number }
   | { name: 'puck'; shot?: number; id?: string }
   | { name: 'support' }
+  | { name: 'news' }
   | { name: 'guest' }
   | { name: 'pair'; code: string; done?: boolean }
   | { name: 'import'; code: string };

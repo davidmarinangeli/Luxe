@@ -282,6 +282,8 @@ class MainActivity : ComponentActivity() {
                 val light = when (settings[AppPrefs.THEME]) { "light" -> true; "dark" -> false; else -> !isSystemInDarkTheme() }
             LuxeTheme(light) {
                 if (needsOnboarding) {
+                    // Someone new has no old version to compare with: nothing is news to them.
+                    LaunchedEffect(Unit) { com.luxe.companion.data.ReleaseNotes.all(this@MainActivity, "en").firstOrNull()?.let { vm.put(com.luxe.companion.data.ReleaseNotes.SEEN, it.version) } }
                     Box(Modifier.fillMaxSize().luxeBackground(LocalLuxe.current)) {
                         OnboardingScreen(vm) { forceOnboarding = false }
                     }
@@ -326,11 +328,13 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                val newsUnread = com.luxe.companion.ui.screens.unreadNews(settings) != null
                 // The water filter is the only job with a date: two months after it went in.
                 val due = buildSet {
                     val filter = settings["care.filter"]?.toLongOrNull()
                     if (filter != null && LocalDate.now().toEpochDay() - filter >= 58) add(Place.CARE)
                     if (Linked.fresh(settings).isNotEmpty()) add(Place.DRINKS)
+                    if (settingsReady && newsUnread) add(Place.SETTINGS)
                 }
                 val shrink = remember { MenuShrink() }
                 LaunchedEffect(route) { shrink.small = false }

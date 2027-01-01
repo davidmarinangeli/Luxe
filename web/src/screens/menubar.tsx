@@ -6,6 +6,7 @@ import { t } from '../i18n';
 import { get, today, useStore } from '../store';
 import { Icon, type IconName } from '../ui';
 import { hasFresh } from '../linked';
+import { unread } from '../news';
 import type { Go, Route } from '../nav';
 
 /** The water filter is the only job with a date: two months after it went in. */
@@ -15,7 +16,7 @@ const PLACES: { k: string; ic: IconName; label: string; route: Route; of: string
   { k: 'drinks', ic: 'Cup', label: 'nav_drinks', route: { name: 'home' }, of: ['home', 'guide', 'mine', 'import', 'unlock', 'inventory'] },
   { k: 'beans', ic: 'Bean', label: 'tab_beans', route: { name: 'beans' }, of: ['beans', 'log', 'coach', 'puck'] },
   { k: 'care', ic: 'Drop', label: 'tab_care', route: { name: 'care' }, of: ['care'] },
-  { k: 'settings', ic: 'Dial', label: 'nav_settings', route: { name: 'setup' }, of: ['setup', 'support', 'pair'] },
+  { k: 'settings', ic: 'Dial', label: 'nav_settings', route: { name: 'setup' }, of: ['setup', 'support', 'pair', 'news'] },
 ];
 
 /** Down shrinks the pill, up (or the top of the page) brings the words back. Small wobbles do nothing. */
@@ -49,7 +50,7 @@ export function Nav({ route, go }: { route: Route; go: Go }) {
         const on = p.of.includes(place);
         return (
           <button class={on ? 'on' : ''} aria-label={t(p.label)} aria-current={on ? 'page' : undefined} onClick={() => go(p.route, true)}>
-            <span class="n-ic"><Icon name={p.ic} size={23} />{(p.k === 'care' && careDue()) || (p.k === 'drinks' && hasFresh()) ? <i class="due" /> : null}</span>
+            <span class="n-ic"><Icon name={p.ic} size={23} />{(p.k === 'care' && careDue()) || (p.k === 'drinks' && hasFresh()) || (p.k === 'settings' && unread()) ? <i class="due" /> : null}</span>
             <span>{t(p.label)}</span>
           </button>
         );

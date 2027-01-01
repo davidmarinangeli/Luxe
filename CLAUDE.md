@@ -438,6 +438,12 @@ everything is still open.
   the owner's four SiteStripe short links (`link.amazon/…`, tag `davidmar22-21`): since Oct 2026 Amazon sends an Italian
   affiliate's SiteStripe link to the visitor's own store in ten countries and pays the owner there, so there is one link per
   item and no US account. Every link says "Ad · affiliate link" and the page carries Amazon's own sentence.
+- What's new (2027-01-01, a Reddit user's request; `data/ReleaseNotes.kt`, `NewsPage.kt`, web `news.ts` + `screens/news.tsx`): the button beside the app's
+  version in Settings opens the notes of every version, out of `docs/releases/<version>.md`, the files the Release workflow puts on GitHub (bundled, so no
+  network). First line of a file: `<!-- 2026-12-30 -->`, or `<!-- 2026-12-30 android -->` when nothing changes on the web; a paragraph can have
+  `<!-- android|web|github -->` above it. Each note starts with `**Its title.**`. Translations in `docs/releases/<lang>/`, English without one: write all
+  seven with every new version. Until opened (`news.seen`) the row goes first in Settings and the menu has a dot; a new user sees neither. A waiting update
+  shows its own notes on top. Checks `ReleaseNotesTest`, `news.test.ts`; renders `news,settings_1`, web `news,settings`.
 - Scale lab (2026-12-22, module `:scalelab`, `docs/scale-lab.md`): "Luxe Bilancia" (`com.luxe.scalelab`), a separate APK that
   records everything a Bluetooth scale says next to the weights read off its display and exports one text file. The scale
   (Huajun, app SmartApple by Cannyscale, Bluetooth name `NSCALE`) went to the owner's sister; her recording gave the

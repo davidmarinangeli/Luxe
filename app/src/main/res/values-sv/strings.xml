@@ -1655,6 +1655,9 @@
     <string name="cup_paper">Take away</string>
     <string name="cup_steel">Stål</string>
     <string name="cup_every">Använd den till alla drycker</string>
+    <string name="news_title">Nyheter</string>
+    <string name="news_new">Nytt</string>
+    <string name="news_coming">Inte installerad än</string>
     <string name="bk_row">Shots, kaffe och inställningar i en fil</string>
     <string name="bk_title">Säkerhetskopia</string>
     <string name="bk_body">En fil med dina shots, kaffe, egna drycker och inställningar. Luxe webbapp öppnar den också.</string>
