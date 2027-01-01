@@ -1,0 +1,51 @@
+# The iPhone app (ios/)
+
+Started 2027-01-01. The web app (`web/`) inside a small Swift app, to be tried through TestFlight before anyone decides
+about the App Store. Nothing has been sent to Apple.
+
+## Why an app at all
+
+- **The microphone.** In Safari the pump ear depends on how much bass iOS cuts, and Safari forgets the permission after
+  about a minute without listening. The app opens the microphone itself in iOS's measurement mode (`Mic.swift`), which is
+  the mode meant to leave the sound alone, and asks for permission once.
+- **Bluetooth scales**, later: Safari has no Web Bluetooth, an app has Core Bluetooth.
+
+Not measured yet: how much better a real iPhone hears the pump this way. Nobody has run the app on a real iPhone.
+
+## How it is built
+
+`npm ci && npm run ios` in `web/` builds the page into `ios/web` (git-ignored); Xcode copies that folder into the app.
+Then open `ios/Luxe.xcodeproj`, or run `ios/check.sh` on a Mac with an iOS simulator: it builds the app, takes pictures of
+a few screens and lets the app time a shot from a recording (it makes its own, or give it one from `tools/dock/audio`).
+
+- `WebController.swift`: the web view, and the answers to what the page asks. `web/src/shell.ts` is the other half:
+  change both together. In a browser `shell` is false and nothing there runs.
+- `BundleFiles.swift`: serves the page from inside the app at `luxe://app/`. **Never change that address**: the shot log and
+  the coffees are stored under it.
+- `Mic.swift`: 16 kHz samples for the detectors the web already has (`pump.ts`, `grind.ts`). Each piece says how old it is,
+  so the timer's start is exact. Other apps' sound goes on. A call or another app takes the microphone: the button comes
+  back, and listening starts again by itself afterwards.
+- `ClipController.swift`: YouTube's player refuses a page without a web address (error 153), so Ninja's clips get a page of
+  their own.
+- `Rehearsal.swift`: debug builds only, what `check.sh` uses to open a screen or play a recording instead of the microphone.
+
+## What differs from the web app
+
+- No tip screen ("Buy me a coffee"): Apple lets an app take tips for its maker only through its own payments (App Review
+  guideline 3.1.1). To be decided before the App Store.
+- No visit count, no "install" card. "What to buy" opens the page on the website: the app carries no shop link.
+- Backups go through the share sheet.
+
+## Known gaps
+
+- Links and QR codes (shared drinks, a guest menu, linking to a dock) open the website, not the app. The typed dock code
+  works in the app.
+- It looks for no updates: TestFlight and the App Store do that.
+- iPhone only, iOS 18 or later. An iPad runs it as an iPhone app.
+
+## Before TestFlight (David's decisions)
+
+1. The bundle id. `dev.marinangeli.luxe` is a placeholder until the first upload; after that it can never change.
+2. Which Apple team signs it, and a go for the upload.
+3. The name: "Luxe" is Ninja's product name. That matters little in a private test and a lot in the store.
+4. Export compliance, asked at the upload: the app encrypts what linked phones exchange with the system's standard AES.
