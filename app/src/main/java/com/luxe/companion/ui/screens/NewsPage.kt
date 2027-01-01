@@ -115,6 +115,11 @@ private fun NoteText(n: Note) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (n.title.isNotEmpty()) H(n.title, 18.sp, maxLines = 5)
         if (n.body.isNotEmpty()) Txt(markBold(n.body), size = 16.sp, color = c.soft, lineHeight = 22.sp)
-        n.points.forEach { Txt(markBold(it), Modifier.padding(top = 4.dp), size = 16.sp, color = c.soft, lineHeight = 22.sp) }
+        n.points.forEach {
+            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Txt("•", size = 16.sp, color = c.mute, lineHeight = 22.sp)
+                Txt(markBold(it), Modifier.weight(1f), size = 16.sp, color = c.soft, lineHeight = 22.sp)
+            }
+        }
     }
 }

@@ -79,6 +79,7 @@ import com.luxe.companion.ui.theme.LocalMachineProfile
 import com.luxe.companion.ui.theme.LocalMicGranted
 import com.luxe.companion.ui.theme.LocalRequestMic
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -103,6 +104,8 @@ fun SettingsScreen(vm: LuxeViewModel, onRerunOnboarding: () -> Unit, onSupport: 
     if (scaleGuide) return ScaleGuide(vm) { scaleGuide = false }
     var newsPage by rememberSaveable { mutableStateOf(startNews) }
     if (newsPage) return NewsPage(vm) { newsPage = false }
+    var backup by rememberSaveable { mutableStateOf(false) }
+    if (backup) return BackupScreen(vm) { backup = false }
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         /* ----- header with tabs ----- */
@@ -131,7 +134,7 @@ fun SettingsScreen(vm: LuxeViewModel, onRerunOnboarding: () -> Unit, onSupport: 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
                 SettingsTab.MACHINE -> MachineTab(vm, settings)
-                SettingsTab.APP -> AppAudioTab(vm, settings, onSupport, { newsPage = true }) { scaleGuide = true }
+                SettingsTab.APP -> AppAudioTab(vm, settings, onSupport, onNews = { newsPage = true }, onBackup = { backup = true }) { scaleGuide = true }
                 SettingsTab.AI -> AiDockTab(vm, settings, onRerunOnboarding)
                 SettingsTab.GUEST -> GuestTab(vm, settings)
                 else -> PhonesTab(vm)
@@ -313,7 +316,7 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: () -> Unit, onNews: () -> Unit, onScale: () -> Unit) {
+private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: () -> Unit, onNews: () -> Unit, onBackup: () -> Unit = {}, onScale: () -> Unit) {
     val c = LocalLuxe.current
     val micGranted = LocalMicGranted.current
     val requestMic = LocalRequestMic.current
@@ -391,6 +394,7 @@ private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: ()
             Ghost(stringResource(R.string.support_cta), height = 44.dp, icon = Icons.Bean, onClick = onSupport)
         }
         if (!news) UpdateRow(s, onNews)
+        SettingRow(stringResource(R.string.bk_row)) { Ghost(stringResource(R.string.bk_title), height = 44.dp, onClick = onBackup) }
 
         /* ----- test tools ----- */
         if (com.luxe.companion.BuildConfig.APPLICATION_ID.endsWith(".test")) {
@@ -403,25 +407,35 @@ private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: ()
         // grinder's ear on someone else's machine). Zipped off the main thread, then the system share sheet.
         val ctx = LocalContext.current
         val scope = rememberCoroutineScope()
-        val count by produceState(0, s) { value = withContext(Dispatchers.IO) { vm.recordingsCount() } }
+        var gone by remember { mutableIntStateOf(0) }
+        val count by produceState(0, s, gone) { value = withContext(Dispatchers.IO) { vm.recordingsCount() } }
         var zipping by remember { mutableStateOf(false) }
         val failText = stringResource(R.string.set_audio_share_failed)
         if (count > 0) {
             SettingRow(stringResource(R.string.set_audio_share_hint)) {
-                Ghost(
-                    stringResource(if (zipping) R.string.set_audio_sharing else R.string.set_audio_share, count), height = 38.dp,
-                    onClick = {
-                        if (!zipping) {
-                            zipping = true
-                            scope.launch {
-                                val zip = withContext(Dispatchers.IO) { runCatching { vm.recordingsZip() }.getOrNull() }
-                                zipping = false
-                                val shared = zip != null && runCatching { shareZip(ctx, zip) }.isSuccess
-                                if (!shared) android.widget.Toast.makeText(ctx, failText, android.widget.Toast.LENGTH_LONG).show()
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Deleting asks once more, on the button itself, and only for a moment.
+                    var sure by remember { mutableStateOf(false) }
+                    if (sure) LaunchedEffect(Unit) { delay(4_000); sure = false }
+                    Ghost(stringResource(if (sure) R.string.ed_delete_confirm else R.string.ed_delete), height = 38.dp, enabled = !zipping) {
+                        if (!sure) sure = true
+                        else scope.launch { withContext(Dispatchers.IO) { vm.deleteRecordings() }; sure = false; gone++ }
+                    }
+                    Ghost(
+                        stringResource(if (zipping) R.string.set_audio_sharing else R.string.set_audio_share, count), height = 38.dp,
+                        onClick = {
+                            if (!zipping) {
+                                zipping = true
+                                scope.launch {
+                                    val zip = withContext(Dispatchers.IO) { runCatching { vm.recordingsZip() }.getOrNull() }
+                                    zipping = false
+                                    val shared = zip != null && runCatching { shareZip(ctx, zip) }.isSuccess
+                                    if (!shared) android.widget.Toast.makeText(ctx, failText, android.widget.Toast.LENGTH_LONG).show()
+                                }
                             }
-                        }
-                    },
-                )
+                        },
+                    )
+                }
             }
         }
         Spacer(Modifier.height(LocalMenuPad.current))

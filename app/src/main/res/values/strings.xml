@@ -879,7 +879,7 @@
     <string name="set_audio_debug">Save WAV and sensor debug clips (advanced)</string>
     <string name="set_audio_share">Share recordings (%1$d)</string>
     <string name="set_audio_sharing">Zipping…</string>
-    <string name="set_audio_share_hint">Recordings to send for tuning</string>
+    <string name="set_audio_share_hint">Recordings to send for tuning: the newest, up to 18 MB</string>
     <string name="set_audio_share_failed">Couldn\'t share the recordings</string>
     <string name="set_ai_sec">Gemini AI (optional)</string>
     <string name="set_ai_key">Gemini API key</string>
@@ -1658,4 +1658,21 @@
     <string name="news_title">What\'s new</string>
     <string name="news_new">New</string>
     <string name="news_coming">Not installed yet</string>
+    <string name="bk_row">Shots, coffees and settings in one file</string>
+    <string name="bk_title">Backup</string>
+    <string name="bk_body">One file with your shots, coffees, own drinks and settings. The Luxe web app opens it too.</string>
+    <string name="bk_out">Puck photos, recordings and the Gemini key stay out of it.</string>
+    <string name="bk_dock">Scan the code with your phone. There you save the file, or send one back.</string>
+    <string name="bk_save">Save a backup</string>
+    <string name="bk_yes">Restore</string>
+    <string name="bk_saved">Saved.</string>
+    <string name="bk_done">Restored.</string>
+    <string name="bk_failed">That did not work. Try another folder.</string>
+    <string name="bk_bad">This is not a Luxe backup.</string>
+    <string name="bk_ask">Restore this backup?</string>
+    <string name="bk_from">Saved on %1$s.</string>
+    <string name="bk_replace">It replaces the shots and coffees on this phone.</string>
+    <string name="bk_file">In the file</string>
+    <string name="bk_here">On this phone</string>
+    <string name="bk_counts">Shots: %1$d · Coffees: %2$d</string>
 </resources>

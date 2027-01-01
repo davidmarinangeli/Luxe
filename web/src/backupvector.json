@@ -1,0 +1,14 @@
+{
+ "app": "luxe-web",
+ "version": 1,
+ "at": "2026-12-31T10:00:00.000Z",
+ "data": {
+  "beans": "[{\"id\":1,\"name\":\"Mokador\",\"roastEpochDay\":-1,\"active\":false},{\"id\":2,\"name\":\"Hoppenworth\",\"roastEpochDay\":20800,\"active\":true}]",
+  "shots": "[{\"id\":1,\"atMillis\":1798700000000,\"drinkId\":\"espresso_single\",\"beanId\":1,\"grindUsed\":15,\"grindRec\":9,\"strengthDots\":2,\"brewTemp\":\"LO\",\"seconds\":31.4,\"firstDripSeconds\":null,\"yieldMl\":34,\"taste\":\"bitter\",\"mainStartS\":9.5},{\"id\":2,\"atMillis\":1798786400000,\"drinkId\":\"espresso_double\",\"beanId\":null,\"grindUsed\":14,\"grindRec\":null,\"strengthDots\":1,\"brewTemp\":null,\"seconds\":28,\"firstDripSeconds\":8.2,\"yieldMl\":null}]",
+  "pucks": "[]",
+  "strength.espresso_single": "2",
+  "gemini.key": "not-a-real-key",
+  "audio.mic": "yes",
+  "link.state": "{}"
+ }
+}

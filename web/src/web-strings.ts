@@ -122,6 +122,9 @@ export const WEB_STRINGS: Record<'en' | 'it' | 'de' | 'cs' | 'es' | 'pt' | 'fr' 
     cmp_bag_tip_label: 'The front label, or the barcode on the back',
     cmp_bag_tip_date: 'Include the roast date if it is printed elsewhere',
     cmp_bag_sent: 'Sent: the dock reads the bag. You can close this page.',
+    cmp_bk_body: 'Keep the file somewhere safe: this phone, a drive, a mail to yourself.',
+    cmp_bk_pick: 'Send a backup to the dock',
+    cmp_bk_sent: 'Sent. Now confirm on the dock.',
   },
   it: {
     web_gear_clean_title: 'Pastiglie per la pulizia',
@@ -245,6 +248,9 @@ export const WEB_STRINGS: Record<'en' | 'it' | 'de' | 'cs' | 'es' | 'pt' | 'fr' 
     cmp_bag_tip_label: 'L\'etichetta frontale, o il codice a barre sul retro',
     cmp_bag_tip_date: 'Includi la data di tostatura se è stampata altrove',
     cmp_bag_sent: 'Inviata: il dock legge il sacchetto. Puoi chiudere questa pagina.',
+    cmp_bk_body: 'Tieni il file al sicuro: su questo telefono, in un drive, in una mail a te stesso.',
+    cmp_bk_pick: 'Manda un backup al dock',
+    cmp_bk_sent: 'Inviato. Ora conferma sul dock.',
   },
   de: {
     web_gear_clean_title: 'Reinigungstabletten',
@@ -368,6 +374,9 @@ export const WEB_STRINGS: Record<'en' | 'it' | 'de' | 'cs' | 'es' | 'pt' | 'fr' 
     cmp_bag_tip_label: 'Das Etikett vorne oder der Barcode hinten',
     cmp_bag_tip_date: 'Das Röstdatum mit aufs Bild, wenn es woanders steht',
     cmp_bag_sent: 'Gesendet: das Dock liest den Beutel. Du kannst diese Seite schließen.',
+    cmp_bk_body: 'Bewahre die Datei sicher auf: auf diesem Handy, in der Cloud, in einer Mail an dich.',
+    cmp_bk_pick: 'Backup ans Dock senden',
+    cmp_bk_sent: 'Gesendet. Bestätige jetzt am Dock.',
   },
   cs: {
     web_gear_clean_title: 'Čisticí tablety',
@@ -491,6 +500,9 @@ export const WEB_STRINGS: Record<'en' | 'it' | 'de' | 'cs' | 'es' | 'pt' | 'fr' 
     cmp_bag_tip_label: 'Přední etiketu, nebo čárový kód vzadu',
     cmp_bag_tip_date: 'Zahrň i datum pražení, pokud je jinde',
     cmp_bag_sent: 'Odesláno: dock přečte sáček. Tuto stránku můžeš zavřít.',
+    cmp_bk_body: 'Soubor si ulož na bezpečné místo: do telefonu, na disk, do e-mailu sobě.',
+    cmp_bk_pick: 'Poslat zálohu do docku',
+    cmp_bk_sent: 'Odesláno. Teď potvrď na docku.',
   },
   es: {
     web_gear_clean_title: 'Pastillas de limpieza',
@@ -614,6 +626,9 @@ export const WEB_STRINGS: Record<'en' | 'it' | 'de' | 'cs' | 'es' | 'pt' | 'fr' 
     cmp_bag_tip_label: 'La etiqueta frontal, o el código de barras de atrás',
     cmp_bag_tip_date: 'Incluye la fecha de tueste si está en otro lado',
     cmp_bag_sent: 'Enviada: el dock lee la bolsa. Puedes cerrar esta página.',
+    cmp_bk_body: 'Guarda el archivo en un lugar seguro: este móvil, la nube, un correo para ti.',
+    cmp_bk_pick: 'Enviar una copia al dock',
+    cmp_bk_sent: 'Enviada. Ahora confirma en el dock.',
   },
   pt: {
     web_gear_clean_title: 'Pastilhas de limpeza',
@@ -737,6 +752,9 @@ export const WEB_STRINGS: Record<'en' | 'it' | 'de' | 'cs' | 'es' | 'pt' | 'fr' 
     cmp_bag_tip_label: 'O rótulo da frente, ou o código de barras atrás',
     cmp_bag_tip_date: 'Inclua a data de torra se estiver em outro lugar',
     cmp_bag_sent: 'Enviada: o dock lê o pacote. Você pode fechar esta página.',
+    cmp_bk_body: 'Guarde o arquivo em um lugar seguro: neste celular, na nuvem, em um e-mail para você.',
+    cmp_bk_pick: 'Enviar um backup ao dock',
+    cmp_bk_sent: 'Enviado. Agora confirme no dock.',
   },
   fr: {
     web_gear_clean_title: 'Pastilles de nettoyage',
@@ -860,6 +878,9 @@ export const WEB_STRINGS: Record<'en' | 'it' | 'de' | 'cs' | 'es' | 'pt' | 'fr' 
     cmp_bag_tip_label: 'L\'étiquette avant, ou le code-barres au dos',
     cmp_bag_tip_date: 'Inclus la date de torréfaction si elle est ailleurs',
     cmp_bag_sent: 'Envoyée : le dock lit le sachet. Tu peux fermer cette page.',
+    cmp_bk_body: 'Garde le fichier en lieu sûr : ce téléphone, un cloud, un mail à toi-même.',
+    cmp_bk_pick: 'Envoyer une sauvegarde au dock',
+    cmp_bk_sent: 'Envoyée. Confirme maintenant sur le dock.',
   },
   sv: {
     web_gear_clean_title: 'Rengöringstabletter',
@@ -983,5 +1004,8 @@ export const WEB_STRINGS: Record<'en' | 'it' | 'de' | 'cs' | 'es' | 'pt' | 'fr' 
     cmp_bag_tip_label: 'Etiketten på framsidan, eller streckkoden på baksidan',
     cmp_bag_tip_date: 'Ta med rostdatumet om det står någon annanstans',
     cmp_bag_sent: 'Skickat: dockan läser påsen. Du kan stänga den här sidan.',
+    cmp_bk_body: 'Förvara filen säkert: i telefonen, i molnet, i ett mejl till dig själv.',
+    cmp_bk_pick: 'Skicka en kopia till dockan',
+    cmp_bk_sent: 'Skickad. Bekräfta nu på dockan.',
   },
 };

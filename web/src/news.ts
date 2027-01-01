@@ -27,11 +27,12 @@ export function parseNotes(version: string, text: string, app = 'web'): VersionN
     // How to update is for who reads this on GitHub.
     if (!block || block.startsWith('**To update:**')) continue;
     const titled = /^\*\*(.+?)\*\*\s*([\s\S]*)$/.exec(block);
-    const last = notes[notes.length - 1];
-    if (block.startsWith('- ') && last) last.points.push(...block.split('\n').map((l) => l.replace(/^- /, '').trim()));
-    else if (titled) notes.push({ title: titled[1].replace(/\.$/, ''), body: titled[2], points: [] });
-    else if (last) last.body = [last.body, block].filter(Boolean).join('\n\n');
-    else notes.push({ title: '', body: block, points: [] });
+    if (titled) { notes.push({ title: titled[1].replace(/\.$/, ''), body: titled[2], points: [] }); continue; }
+    // More about the last note: words, a list, or words that lead to a list.
+    if (!notes.length) notes.push({ title: '', body: '', points: [] });
+    const last = notes[notes.length - 1], lines = block.split('\n');
+    last.body = [last.body, lines.filter((l) => !l.startsWith('- ')).join('\n')].filter(Boolean).join('\n\n');
+    last.points.push(...lines.filter((l) => l.startsWith('- ')).map((l) => l.slice(2).trim()));
   }
   return { version, date, notes };
 }

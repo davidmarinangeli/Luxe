@@ -259,6 +259,18 @@ abstract class AllScreensShots {
                                     "settings_0", "settings_1", "settings_2", "settings_3", "settings_5" -> com.luxe.companion.ui.screens.SettingsScreen(vm, {}, startTab = base.last().digitToInt())
                                     "news", "news_update" -> com.luxe.companion.ui.screens.SettingsScreen(vm, {}, startNews = true)
                                     "settings_update" -> com.luxe.companion.ui.screens.SettingsScreen(vm, {})
+                                    // The bottom of the app's settings, with a debug recording to share or delete.
+                                    "settings_end" -> {
+                                        File(app.filesDir, "audio").apply { mkdirs() }.resolve("grind_1.wav").writeText("x")
+                                        com.luxe.companion.ui.screens.SettingsScreen(vm, {})
+                                    }
+                                    "backup", "backup_dock", "backup_found" -> {
+                                        com.luxe.companion.ui.screens.PreviewHooks.fakeUrl = "http://192.168.1.42:8765/b/3f9a1c0be27d45a8e1"
+                                        androidx.compose.runtime.LaunchedEffect(Unit) {
+                                            if (base == "backup_found") vm.backupFound.value = com.luxe.companion.data.Backup.read(vm.backupText())
+                                        }
+                                        com.luxe.companion.ui.screens.BackupScreen(vm, kiosk = base == "backup_dock") {}
+                                    }
                                     "link_share", "link_share_first" -> Box {
                                         MyDrinkScreen(vm, null, {}, {}, {}, start = MY_LATTE)
                                         com.luxe.companion.ui.screens.ShareDrinkSheet(MY_LATTE, if (screen == "link_share_first") null else "David") {}
@@ -373,7 +385,7 @@ abstract class AllScreensShots {
             "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name",
             "beans", "beans_bag", "beans_new", "beans_added", "beans_edit", "beans_scan", "beans_nokey", "beans_code", "beans_code_unknown", "beans_known", "beans_photo", "beans_photo_dock",
             "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details",
-            "onb_0", "onb_1", "onb_2", "onb_3", "care", "care_buy", "care_filter", "care_clean", "care_menu", "care_wrong", "care_wrong_coffee", "settings_0", "settings_1", "settings_2", "settings_3", "settings_5", "news", "settings_update", "news_update",
+            "onb_0", "onb_1", "onb_2", "onb_3", "care", "care_buy", "care_filter", "care_clean", "care_menu", "care_wrong", "care_wrong_coffee", "settings_0", "settings_1", "settings_2", "settings_3", "settings_5", "settings_end", "backup", "backup_dock", "backup_found", "news", "settings_update", "news_update",
             "puck", "puck_cam", "puck_after", "puck_receiving", "puck_nokey", "setup", "setup_first", "shelf", "support", "support_qr", "support_july",
             "guest_home", "guest_pin", "guest_brew", "guest_recipe", "link_none", "link_phones", "link_share_first", "link_share", "link_home", "link_menu",
         ) + MINI + NEW_RECIPES
@@ -438,6 +450,10 @@ abstract class AllScreensShots {
                 }
                 rule.runOnUiThread { vm.put(com.luxe.companion.data.Guest.ON, if (s.startsWith("guest_")) "on" else "off") }
                 screen = s
+                if (s == "settings_end") {
+                    settle()
+                    rule.onAllNodes(androidx.compose.ui.test.hasScrollAction()).onLast().performTouchInput { repeat(4) { swipeUp() } }
+                }
                 if (s == "menu_end") {
                     settle()
                     rule.onAllNodes(hasScrollToIndexAction()).onLast().performTouchInput { repeat(4) { if (portrait) swipeUp() else swipeLeft() } }

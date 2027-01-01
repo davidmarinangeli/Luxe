@@ -8,6 +8,7 @@ const sample = `<!-- 2026-12-30 -->
 
 More of it.
 
+Also:
 - **A** point
 - Another
 
@@ -25,7 +26,7 @@ Changes:
 test('a file becomes notes', () => {
   const v = parseNotes('0.2.18', sample);
   expect(v.date).toBe('2026-12-30');
-  expect(v.notes).toEqual([{ title: 'One thing', body: 'It is here.\n\nMore of it.', points: ['**A** point', 'Another'] }]);
+  expect(v.notes).toEqual([{ title: 'One thing', body: 'It is here.\n\nMore of it.\n\nAlso:', points: ['**A** point', 'Another'] }]);
   expect(parseNotes('0.2.18', sample, 'android').notes.map((n) => n.title)).toEqual(['One thing', 'Android only']);
   expect(parseNotes('0.2.18', '<!-- 2026-12-30 android -->\n**x.** y').notes).toEqual([]);
   expect(parseNotes('0.2.14', 'Changes:\n- a commit').notes).toEqual([]);

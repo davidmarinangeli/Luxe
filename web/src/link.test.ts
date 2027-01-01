@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import V from './linkvectors.json';
+import W from './backupvector.json';
 import { agree, b64, cleanCode, open, packInvite, readInvite, roomKeys, rowId, seal, stretch, unb64 } from './linkcrypto';
 import { join, scan, shared, take, type Items, type Row } from './linkmerge';
 import { fromShareCode, shareCode, type MyDrink } from './mine';
@@ -64,6 +65,14 @@ describe('around it', () => {
     restoreJson(file.replace('"theme"', '"link.state": "evil", "theme"'));
     expect(localStorage.getItem('link.state')).toBe('key');
   });
+  it('opens a file the phone app can open too (same vector as BackupTest.kt)', () => {
+    localStorage.clear();
+    expect(restoreJson(JSON.stringify(W))).toBe(2);
+    expect(localStorage.getItem('strength.espresso_single')).toBe('2');
+    expect(localStorage.getItem('audio.mic')).toBeNull();
+    expect(localStorage.getItem('link.state')).toBeNull();
+  });
+
   it('keeps the Gemini key out of backups, and still restores an older file that has one', () => {
     localStorage.setItem('gemini.key', 'secret'); localStorage.setItem('theme', 'dark');
     const file = backupJson();

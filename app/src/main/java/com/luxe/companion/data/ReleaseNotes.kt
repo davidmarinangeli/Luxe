@@ -55,12 +55,14 @@ object ReleaseNotes {
             // How to update is for who reads this on GitHub.
             if (block.isEmpty() || block.startsWith("**To update:**")) continue
             val titled = TITLED.find(block)
-            when {
-                block.startsWith("- ") && notes.isNotEmpty() -> notes.add(notes.removeAt(notes.size - 1).let { n -> n.copy(points = n.points + block.split("\n").map { it.removePrefix("- ").trim() }) })
-                titled != null -> notes.add(Note(titled.groupValues[1].removeSuffix("."), titled.groupValues[2]))
-                notes.isNotEmpty() -> notes.add(notes.removeAt(notes.size - 1).let { n -> n.copy(body = listOf(n.body, block).filter { it.isNotEmpty() }.joinToString("\n\n")) })
-                else -> notes.add(Note("", block))
-            }
+            if (titled != null) { notes.add(Note(titled.groupValues[1].removeSuffix("."), titled.groupValues[2])); continue }
+            // More about the last note: words, a list, or words that lead to a list.
+            val (points, words) = block.split("\n").partition { it.startsWith("- ") }
+            val n = if (notes.isEmpty()) Note("", "") else notes.removeAt(notes.size - 1)
+            notes.add(n.copy(
+                body = listOf(n.body, words.joinToString("\n")).filter { it.isNotEmpty() }.joinToString("\n\n"),
+                points = n.points + points.map { it.removePrefix("- ").trim() },
+            ))
         }
         return VersionNotes(version, date, notes)
     }

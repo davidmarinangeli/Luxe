@@ -879,7 +879,7 @@
     <string name="set_audio_debug">WAV- &amp; Sensor-Debug-Clips speichern (erweitert)</string>
     <string name="set_audio_share">Aufnahmen teilen (%1$d)</string>
     <string name="set_audio_sharing">Packe…</string>
-    <string name="set_audio_share_hint">Aufnahmen zum Abstimmen senden</string>
+    <string name="set_audio_share_hint">Aufnahmen zum Abstimmen senden: die neuesten, bis 18 MB</string>
     <string name="set_audio_share_failed">Aufnahmen konnten nicht geteilt werden</string>
     <string name="set_ai_sec">Gemini-KI (optional)</string>
     <string name="set_ai_key">Gemini-API-Schlüssel</string>
@@ -1658,4 +1658,21 @@
     <string name="news_title">Neuigkeiten</string>
     <string name="news_new">Neu</string>
     <string name="news_coming">Noch nicht installiert</string>
+    <string name="bk_row">Shots, Kaffees und Einstellungen in einer Datei</string>
+    <string name="bk_title">Backup</string>
+    <string name="bk_body">Eine Datei mit deinen Shots, Kaffees, eigenen Getränken und Einstellungen. Die Luxe-Web-App öffnet sie auch.</string>
+    <string name="bk_out">Puck-Fotos, Aufnahmen und der Gemini-Schlüssel sind nicht dabei.</string>
+    <string name="bk_dock">Scanne den Code mit deinem Handy. Dort speicherst du die Datei oder schickst eine zurück.</string>
+    <string name="bk_save">Backup speichern</string>
+    <string name="bk_yes">Wiederherstellen</string>
+    <string name="bk_saved">Gespeichert.</string>
+    <string name="bk_done">Wiederhergestellt.</string>
+    <string name="bk_failed">Das hat nicht geklappt. Versuch einen anderen Ordner.</string>
+    <string name="bk_bad">Das ist kein Luxe-Backup.</string>
+    <string name="bk_ask">Dieses Backup wiederherstellen?</string>
+    <string name="bk_from">Gespeichert am %1$s.</string>
+    <string name="bk_replace">Es ersetzt die Shots und Kaffees auf diesem Handy.</string>
+    <string name="bk_file">In der Datei</string>
+    <string name="bk_here">Auf diesem Handy</string>
+    <string name="bk_counts">Shots: %1$d · Kaffees: %2$d</string>
 </resources>

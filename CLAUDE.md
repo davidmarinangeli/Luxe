@@ -417,6 +417,12 @@ everything is still open.
   Relay live since 2026-12-23 (`Linked.RELAY_URL`; published by relay.yml from main); blank = linking hidden. Checks: `npm run check:link` in web/ (relay + dock Kotlin + browsers), `npm test`
   in relay/. Renders `link_none,link_phones,link_share_first,link_share,link_home,link_menu`; web `link_*` need a build with
   `VITE_RELAY=https://…`. Not yet on real devices. Only the web app can be a linked phone, the Android app is always the dock.
+- Backup (2027-01-01, `data/Backup.kt`, `BackupScreen.kt`, web `store.ts`): one JSON file, the web's own format, so each app opens the other's (shared
+  `web/src/backupvector.json`: change both sides together). Out of it: `gemini.key`, `link.*`, updates, the scale's address, puck photos, recordings. A restore
+  replaces shots and coffees in one transaction (`LuxeDao.restore`), only after both counts were shown. The kiosk dock has no file picker: QR to the companion
+  page (`/b/`, `/d/` on the puck server). Android's own backup takes only `files/copy/luxe.json` (`keepCopy`, written in onStop; an empty install reads it): never
+  widen `backup_rules.xml`, the database holds the keys. New settings that belong to one install go into `Backup.OWN`, those of one coffee or shot into `SCOPED`.
+- Android tests run on every pull request (`android.yml`) and before a release (2027-01-01).
 - "Buy me a coffee" (2026-12-21, owner chose A "Snow at the counter" on https://claude.ai/artifact/5js9D56b4rRxaeJHyfHUqS;
   `SupportScreen.kt` + `ui/components/CoffeeScene.kt`, web `screens/support.tsx` + `coffeescene.ts`, the same scene ported line
   by line: change both). No amounts in the app: one button to Ko-fi (`Support.URL`), the amount is chosen there. The dock (device

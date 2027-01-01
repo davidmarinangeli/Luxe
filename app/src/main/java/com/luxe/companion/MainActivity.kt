@@ -539,6 +539,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+        vm.keepCopy()
+    }
+
     override fun onPause() {
         super.onPause()
         light.stop()

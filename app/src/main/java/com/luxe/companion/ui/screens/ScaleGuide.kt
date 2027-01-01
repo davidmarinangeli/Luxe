@@ -243,7 +243,7 @@ internal fun ScaleGuide(vm: LuxeViewModel, check: ScaleCheck = vm.scaleCheck, ma
 }
 
 @Composable
-private fun Words(title: String, text: String, strong: Boolean = false) {
+internal fun Words(title: String, text: String, strong: Boolean = false) {
     val c = LocalLuxe.current
     H(title, 28.sp, Modifier.padding(top = 14.dp), maxLines = 2, minSize = 22.sp)
     Txt(text, Modifier.padding(top = 12.dp), size = 18.sp, lineHeight = 26.sp, color = if (strong) c.acc else c.soft)

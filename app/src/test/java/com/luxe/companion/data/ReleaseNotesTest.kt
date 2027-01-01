@@ -21,6 +21,7 @@ class ReleaseNotesTest {
 
         More of it.
 
+        Also:
         - **A** point
         - Another
 
@@ -39,7 +40,7 @@ class ReleaseNotesTest {
     @Test fun `a file becomes notes`() {
         val v = ReleaseNotes.parse("0.2.18", sample)
         assertEquals(LocalDate.of(2026, 12, 30), v.date)
-        assertEquals(listOf(Note("One thing", "It is here.\n\nMore of it.", listOf("**A** point", "Another"))), v.notes)
+        assertEquals(listOf(Note("One thing", "It is here.\n\nMore of it.\n\nAlso:", listOf("**A** point", "Another"))), v.notes)
         assertEquals(listOf("One thing", "Web only"), ReleaseNotes.parse("0.2.18", sample, "web").notes.map { it.title })
         assertTrue(ReleaseNotes.parse("0.2.18", "<!-- 2026-12-30 web -->\n**x.** y").notes.isEmpty())
         // A release published without written notes has only its commits.

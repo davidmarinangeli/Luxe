@@ -35,7 +35,8 @@ export function News({ go }: { go: Go }) {
             {v.notes.map((n) => (
               <article>
                 {n.title ? <h2 class="h">{n.title}</h2> : null}
-                {[...n.body.split('\n\n'), ...n.points].filter(Boolean).map((p) => <p class="soft"><Rich text={p} /></p>)}
+                {n.body.split('\n\n').filter(Boolean).map((p) => <p class="soft"><Rich text={p} /></p>)}
+                {n.points.length ? <ul class="soft">{n.points.map((p) => <li><Rich text={p} /></li>)}</ul> : null}
               </article>
             ))}
           </div>

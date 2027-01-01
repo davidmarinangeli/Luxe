@@ -226,7 +226,7 @@ internal fun QrCard(url: String?) {
             AnimatedContent(url, transitionSpec = { (fadeIn(tween(300)) + scaleIn(initialScale = .92f)) togetherWith fadeOut(tween(120)) }, label = "qr") { Qr(it, 188.dp) }
             // The other phone must reach this address: same Wi-Fi, not mobile data.
             Txt(
-                stringResource(R.string.pk_same_wifi, url.substringAfter("//").substringBefore("/p/")),
+                stringResource(R.string.pk_same_wifi, url.substringAfter("//").split("/").first()),
                 size = 14.sp, lineHeight = 17.sp, color = c.mute, maxLines = 2, minSize = 11.sp,
                 align = androidx.compose.ui.text.style.TextAlign.Center,
             )
