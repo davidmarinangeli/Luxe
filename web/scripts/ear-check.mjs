@@ -197,6 +197,8 @@ const heard = await count(page);
 check('heard: past 20 s and never back', heard.peak > 20 && !heard.back.length, JSON.stringify(heard));
 const shot = await page.evaluate(() => JSON.parse(localStorage.getItem('shots') ?? '[]').at(-1));
 check('stopped by the pump', await page.getByRole('button', { name: 'Next: Taste' }).isEnabled(), 'taste button on');
+const end = (await page.locator('.shot2').innerText()).replace(/\n+/g, ' ');
+check('over: the extraction is the number, the whole time the line', /\b1[78]\.\d ?s .*28\.\d s with the soak/.test(end), end);
 check('total ≈ 28.3 s', shot && Math.abs(shot.seconds - 28.3) < 0.6, shot?.seconds);
 check('extraction from ≈ 10.3 s', shot && shot.mainStartS != null && Math.abs(shot.mainStartS - 10.3) < 0.6, shot?.mainStartS);
 await page.screenshot({ path: `${out}/dock_timer_heard_done_dark.png` });

@@ -1564,6 +1564,7 @@
     <string name="sh_was_short">Schnell gelaufen</string>
     <string name="sh_was_long">Lang gelaufen</string>
     <string name="sh_done">Shot fertig</string>
+    <string name="sh_with_soak">%1$s s mit dem Quellen</string>
     <string name="sh_later">Später bewerten</string>
     <string name="care_menu_sub">Töne, Eco-Modus, Temperatur, Wasserhärte</string>
     <string name="care_setup_sub">Die Maschine, von der Kiste bis startklar</string>

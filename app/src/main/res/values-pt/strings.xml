@@ -1564,6 +1564,7 @@
     <string name="sh_was_short">Saiu rápido</string>
     <string name="sh_was_long">Saiu devagar</string>
     <string name="sh_done">Shot pronto</string>
+    <string name="sh_with_soak">%1$s s com a pré-infusão</string>
     <string name="sh_later">Avaliar depois</string>
     <string name="care_menu_sub">Bipes, modo Eco, temperatura, dureza</string>
     <string name="care_setup_sub">A máquina, da caixa até ficar pronta</string>

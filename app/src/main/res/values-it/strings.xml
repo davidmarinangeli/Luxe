@@ -1564,6 +1564,7 @@
     <string name="sh_was_short">È uscito in fretta</string>
     <string name="sh_was_long">È uscito piano</string>
     <string name="sh_done">Shot finito</string>
+    <string name="sh_with_soak">%1$s s con l\'infusione iniziale</string>
     <string name="sh_later">Valuta dopo</string>
     <string name="care_menu_sub">Suoni, modalità Eco, temperatura, durezza</string>
     <string name="care_setup_sub">La macchina, dalla scatola a pronta</string>

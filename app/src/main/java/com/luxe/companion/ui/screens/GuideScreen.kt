@@ -593,7 +593,8 @@ private fun ShotWords(vm: LuxeViewModel, base: Drink, main: Double?, done: Boole
         else -> R.string.sh_long
     }
     // One count from Start to Stop. The extraction, which the window is about, has its own line: it never sends the count back to zero.
-    val v = vm.elapsedS
+    // Once it is over the extraction is the number, next to the window it is judged by; the whole time goes under it.
+    val v = if (done && timed && main != null) main else vm.elapsedS
     Txt(stringResource(word), size = 18.sp, weight = FontWeight.SemiBold, color = tone.amber, maxLines = 1, shadow = tone.shade)
     val inside = !done && timed && main != null && main in lo..hi
     val ink by animateColorAsState(if (inside) tone.amber else tone.ink, tween(500), label = "inside")
@@ -611,7 +612,7 @@ private fun ShotWords(vm: LuxeViewModel, base: Drink, main: Double?, done: Boole
             size = 14.sp, lineHeight = 17.sp, color = tone.mute,
         )
         Txt(
-            main?.let { stringResource(R.string.coach_tile_time) + " " + (if (done) sec(it) else floor(it).toInt().toString()) + " s" }.orEmpty(),
+            main?.let { if (done) stringResource(R.string.sh_with_soak, sec(vm.elapsedS)) else stringResource(R.string.coach_tile_time) + " " + floor(it).toInt() + " s" }.orEmpty(),
             size = 14.sp, lineHeight = 17.sp, weight = FontWeight.SemiBold, color = tone.soft, maxLines = 1,
         )
     }

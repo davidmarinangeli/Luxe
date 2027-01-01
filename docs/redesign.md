@@ -91,6 +91,7 @@ What the owner picked from the 49 findings of the second round.
 ### The count (2026-12-27)
 
 The running shot is one count from Start to Stop: it never goes back to zero. The extraction, which the 25 to 30 s window
-is about, has its own line under it ("Extraction 12 s"), and the taste step names it too. Only the drawing of a figure
+is about, has its own line under it ("Extraction 12 s"), and the taste step names it too. Once the shot is over (owner,
+2027-01-01) the two change places: the extraction is the big number, "35.8 s with the soak" the line. Only the drawing of a figure
 rolls (`Wheel`, `.roll-d`): moving the figure itself carried the baseline, and the tenths beside it, along at every second.
 Checks: `ShotCountTest` (tenths stand still), `npm run check:ear` (never back, heard and by hand).
