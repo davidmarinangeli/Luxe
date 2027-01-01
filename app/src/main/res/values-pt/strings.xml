@@ -1655,4 +1655,7 @@
     <string name="cup_paper">Para levar</string>
     <string name="cup_steel">Aço</string>
     <string name="cup_every">Usar em todas as bebidas</string>
+    <string name="news_title">Novidades</string>
+    <string name="news_new">Novo</string>
+    <string name="news_coming">Ainda não instalada</string>
 </resources>

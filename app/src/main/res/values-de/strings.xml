@@ -1655,4 +1655,7 @@
     <string name="cup_paper">To go</string>
     <string name="cup_steel">Edelstahl</string>
     <string name="cup_every">Für alle Getränke nehmen</string>
+    <string name="news_title">Neuigkeiten</string>
+    <string name="news_new">Neu</string>
+    <string name="news_coming">Noch nicht installiert</string>
 </resources>

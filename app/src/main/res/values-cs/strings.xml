@@ -1661,4 +1661,7 @@
     <string name="cup_paper">S sebou</string>
     <string name="cup_steel">Ocel</string>
     <string name="cup_every">Použít pro všechny nápoje</string>
+    <string name="news_title">Co je nového</string>
+    <string name="news_new">Nové</string>
+    <string name="news_coming">Zatím nenainstalováno</string>
 </resources>

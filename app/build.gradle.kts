@@ -29,6 +29,8 @@ android {
     sourceSets["main"].assets.srcDir("../web/public")
     // So are the glazes of the pottery cups.
     sourceSets["main"].assets.srcDir("../web/src/cupskins")
+    // "What's new" in Settings shows the notes written for GitHub (data/ReleaseNotes.kt).
+    sourceSets["main"].assets.srcDir("../docs/releases")
 
     defaultConfig {
         applicationId = "com.luxe.companion"

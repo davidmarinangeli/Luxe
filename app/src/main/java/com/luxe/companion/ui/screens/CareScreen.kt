@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -564,9 +565,9 @@ internal fun updateNews(s: Map<String, String>): Boolean {
     return expiring || state is UpdateState.Failed || state is UpdateState.Ready || state is UpdateState.Available || state is UpdateState.Downloading || state is UpdateState.Installing
 }
 
-/** App version and updates (Settings, App): "Cerca aggiornamenti", plus what the 4-hour check found. */
+/** App version and updates (Settings, App): "Cerca aggiornamenti", what the 4-hour check found, and the way to the notes ([NewsPage]). */
 @Composable
-internal fun UpdateRow(s: Map<String, String>) {
+internal fun UpdateRow(s: Map<String, String>, onNews: () -> Unit) {
     val c = LocalLuxe.current
     val ctx = LocalContext.current
     val state by Updater.state.collectAsState()
@@ -587,6 +588,8 @@ internal fun UpdateRow(s: Map<String, String>) {
         is UpdateState.Installing -> stringResource(R.string.upd_installing, versionLabel(u.release.code))
         is UpdateState.Failed -> stringResource(R.string.upd_failed, u.reason)
     }
+    // Fresh from an update: the first thing that changed, until the notes are read.
+    if (state is UpdateState.Idle || state is UpdateState.UpToDate || state is UpdateState.NotConfigured) unreadNews(s)?.let { line = it.notes.first().title }
     // First, so the row never cuts it off.
     if (tokenExp != null) line = stringResource(R.string.upd_token_exp, roastLabel(tokenExp.toEpochDay())) + " · " + line
     val warn = state is UpdateState.Failed || state is UpdateState.Ready || state is UpdateState.Available || tokenExp != null
@@ -598,25 +601,29 @@ internal fun UpdateRow(s: Map<String, String>) {
             Txt(line, size = if (portrait) 14.sp else 12.sp, color = if (warn) c.acc else c.mute, maxLines = if (portrait) 3 else 2, minSize = if (portrait) TextUnit.Unspecified else 12.sp)
         }
     }
-    val action: @Composable () -> Unit = {
+    val news: @Composable () -> Unit = { Ghost(stringResource(R.string.news_title), height = 40.dp, onClick = onNews) }
+    val action: @Composable (Modifier) -> Unit = { wide ->
         val ready = (state as? UpdateState.Ready) ?: (state as? UpdateState.Failed)?.ready
         val available = state as? UpdateState.Available
         if (available != null) {
-            Cta(stringResource(R.string.upd_download), Modifier.width(196.dp), height = 40.dp, fontSize = 16.sp) { Updater.openInBrowser(ctx, available.release) }
+            Cta(stringResource(R.string.upd_download), wide, height = 40.dp, fontSize = 16.sp) { Updater.openInBrowser(ctx, available.release) }
         } else if (ready != null) {
-            Cta(stringResource(R.string.upd_install), Modifier.width(196.dp), height = 40.dp, fontSize = 16.sp) { Updater.install(ctx, ready) }
+            Cta(stringResource(R.string.upd_install), wide, height = 40.dp, fontSize = 16.sp) { Updater.install(ctx, ready) }
         } else {
             val busy = state is UpdateState.Checking || state is UpdateState.Downloading || state is UpdateState.Installing
             Ghost(
-                stringResource(R.string.upd_check), Modifier.width(196.dp), height = 40.dp, icon = Icons.Refresh,
+                stringResource(R.string.upd_check), wide, height = 40.dp, icon = Icons.Refresh,
                 enabled = Updater.configured && !busy,
             ) { Updater.check(ctx) }
         }
     }
-    if (portrait) Column(Modifier.fillMaxWidth().glass(22.dp).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { words(Modifier); action() }
+    if (portrait) Column(Modifier.fillMaxWidth().glass(22.dp).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        words(Modifier)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { news(); action(Modifier.weight(1f)) }
+    }
     else Row(
-        Modifier.fillMaxWidth().height(52.dp).glass(22.dp).padding(start = 18.dp, end = 6.dp),
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).glass(22.dp).padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) { words(Modifier.weight(1f)); action() }
+    ) { words(Modifier.weight(1f)); news(); action(Modifier.width(196.dp)) }
 }

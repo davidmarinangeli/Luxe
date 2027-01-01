@@ -1655,4 +1655,7 @@
     <string name="cup_paper">Take away</string>
     <string name="cup_steel">Stål</string>
     <string name="cup_every">Använd den till alla drycker</string>
+    <string name="news_title">Nyheter</string>
+    <string name="news_new">Nytt</string>
+    <string name="news_coming">Inte installerad än</string>
 </resources>

@@ -143,6 +143,7 @@ jobs:
           PREV=$(git tag --list 'build-*' --sort=-v:refname | head -1)
           {
             # Written notes for this version, when there are any.
+            # The app shows the same file under "What's new" (data/ReleaseNotes.kt says how to write one).
             if [ -f "docs/releases/$NAME.md" ]; then cat "docs/releases/$NAME.md"; echo; fi
             echo "Changes:"
             if [ -n "$PREV" ]; then git log --format='- %s' "$PREV..HEAD"; else git log -n 15 --format='- %s'; fi
