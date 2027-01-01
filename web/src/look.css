@@ -293,7 +293,7 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
      in the gap between the menu's upper and lower signs, as on the dock, so the menu need not start after it. */
   --home-bar: max(0px, var(--sa-b) - 20px); --menu-l: max(0px, var(--sa-l) * .5 - 32px); }
 /* What scrolls fades out under the clock, and under the way back and the title that stay. */
-.box::before { content: ''; position: absolute; z-index: 7; inset: 0 0 auto; height: calc(var(--sa-t) + 10px); pointer-events: none; opacity: 0; transition: opacity 180ms; background: linear-gradient(rgb(var(--fade-t)) 62%, rgb(var(--fade-t) / 0)); }
+.box::before { content: ''; position: absolute; z-index: 7; inset: 0 0 auto; height: calc(var(--sa-t) + 10px); pointer-events: none; opacity: 0; transition: opacity 180ms; background: linear-gradient(rgb(var(--fade-t)) 82%, rgb(var(--fade-t) / 0)); }
 .box.scrolled::before { opacity: 1; }
 .graphite .box { --fade: 24 27 29; --fade-t: 24 27 29; } .steelpage .box { --fade: 210 214 216; --fade-t: 228 231 233; }
 .h2-words, .h2-more, .g2-card, .shot2, .g2-ear { padding-left: var(--m); padding-right: var(--m); }
@@ -317,7 +317,7 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
   /* The title of an editor stands beside the way back, like on every other page. */
   .beans-edit .ed-title { position: fixed; z-index: 7; left: 76px; right: var(--m); top: calc(8px + var(--sa-t)); height: 44px; display: flex; align-items: center; font-size: 24px; }
   /* The first coffee has no way back: its title stands at the margin, like the title of any page of the menu. */
-  .app:not(.left) > .page.beans-edit { position: relative; padding-top: calc(66px + var(--sa-t)); } .app:not(.left) .beans-edit .ed-title { position: absolute; left: var(--m); top: calc(14px + var(--sa-t)); }
+  .app:not(.left) > .page.beans-edit { position: relative; padding-top: calc(66px + var(--sa-t)); } .app:not(.left) .beans-edit .ed-title { position: absolute; z-index: auto; left: var(--m); top: calc(14px + var(--sa-t)); }
   /* The picture of a step takes exactly the room the words leave: no empty band on a tall phone, nothing covered on a small one. */
   .guide2.hand:not(:has(.shot2)):not(:has(.taste2)) .g2-pic { order: 1; position: relative; inset: auto; top: auto; height: auto; flex: 1 1 0; min-height: 0; margin-bottom: -26px; mask-image: linear-gradient(180deg, #000 86%, transparent); }
   /* During the shot too: its words lay across the glass on a tall phone (seen in the iPhone app, 2027-01-01). */

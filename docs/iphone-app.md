@@ -29,7 +29,7 @@ a few screens and lets the app time a shot from a recording (it makes its own, o
   their own.
 - The edges (`--home-bar`, `--menu-l`, `--ml`, `--mr` in `look.css`): the page runs under the clock, the camera and the home bar, so
   anything placed from the top or the bottom counts `--sa-t` / `--sa-b` in. A browser has neither, so look at
-  `SHOTS_SIZES=app,app_se,app_side,app_side1 npm run shots` after a change of layout. On its side the camera sits between the
+  `SHOTS_SIZES=app,app_se,app_side,app_side1 npm run shots` and run `npm run check:turn` after a change of layout. On its side the camera sits between the
   menu's upper and lower signs.
 - `Rehearsal.swift`: debug builds only, what `check.sh` uses to open a screen or play a recording instead of the microphone.
 

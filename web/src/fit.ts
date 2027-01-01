@@ -22,7 +22,7 @@ export function fitWidth(w: number, h: number, sides: number, bottom: number): n
 
 const BASE = 'width=device-width, initial-scale=1, viewport-fit=cover';
 
-/** Safe-area insets in screen px (left + right, bottom), read on a probe whatever the page's current scale. */
+/** Safe-area insets in layout px (left + right, bottom), read on a probe. */
 function insets(): { sides: number; bottom: number } {
   const p = document.createElement('div');
   p.style.cssText = 'position:fixed;visibility:hidden;padding:0 var(--sa-r) var(--sa-b) var(--sa-l)';
@@ -32,9 +32,8 @@ function insets(): { sides: number; bottom: number } {
   const side = (v: string) => Math.max(0, parseFloat(v) - 10);
   const sides = side(cs.paddingRight) + side(cs.paddingLeft), bottom = parseFloat(cs.paddingBottom);
   p.remove();
-  // The probe reads layout px; on a scaled-down page one layout px is smaller than a screen px.
-  const k = Math.max(screen.width, screen.height) / Math.max(innerWidth, 1);
-  return { sides: sides * k, bottom: bottom * k };
+  // iOS answers in px of the layout: the same number before and after the page is scaled down (measured, iOS 27).
+  return { sides, bottom };
 }
 
 /** Keeps the viewport meta in step with the orientation. Call once at start. */
@@ -56,7 +55,8 @@ export function fitViewport() {
   apply();
   addEventListener('orientationchange', () => setTimeout(apply, 120));
   matchMedia('(orientation: landscape)').addEventListener('change', apply);
-  // In the iPhone app the insets follow the turn late, so the first answers above still see none.
+  // In the iPhone app the insets come late, at the start as after a turn: the first answers above still see none.
+  for (const ms of [400, 1500]) setTimeout(apply, ms);
   let later = 0;
   addEventListener('resize', () => { clearTimeout(later); later = window.setTimeout(apply, 350); });
 }
