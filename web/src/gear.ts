@@ -1,6 +1,8 @@
 // The shopping page (gear.html): what the machine uses up, and the scale. Amazon's affiliate rules allow these links on a
 // public web page but not in an app that is in no app store, so the phone app only ever links to the page itself.
+import { URL_BASE } from './guest';
 import type { Profile } from './machine';
+import { shell } from './shell';
 
 export type GearId = 'filter' | 'clean' | 'descale' | 'scale';
 /**
@@ -20,4 +22,5 @@ export const gearFor = (p: Pick<Profile, 'isMini'>): GearId[] => (p.isMini ? ['c
 /** White vinegar for a descale: 500 ml in the full-size manual, 475 ml in the Mini guides. */
 export const vinegarMl = (p: Pick<Profile, 'isMini'>) => (p.isMini ? 475 : 500);
 
-export const gearUrl = (model: string) => `${import.meta.env.BASE_URL}gear.html?m=${model}`;
+/** In the iPhone app the page is the website's: the app itself carries no shop link. */
+export const gearUrl = (model: string) => `${shell ? URL_BASE : import.meta.env.BASE_URL}gear.html?m=${model}`;

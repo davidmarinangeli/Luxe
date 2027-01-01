@@ -11,6 +11,7 @@ import { CLOCK_KEY, type Go, type Route } from './nav';
 import { Home } from './screens/home';
 import { PuckCheck } from './screens/puck';
 import { ios, standalone, useInstall } from './install';
+import { followTheme, saveFile, shell } from './shell';
 import { GEMINI_KEY } from './puck';
 import { AI_SHOT, testKey } from './shotreader';
 import { prefetchPhotos } from './guide';
@@ -95,6 +96,8 @@ export function App() {
     return () => removeEventListener('popstate', onPop);
   }, []);
   const dark = useDark();
+  const [theme] = useSetting(THEME, 'auto');
+  useEffect(() => { if (shell) followTheme(theme || 'auto'); }, [theme]);
   useEffect(() => { document.documentElement.className = dark ? 'dark graphite' : 'light steelpage'; document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#171a1d' : '#e4e7e9'); }, [dark]);
   // Guest / Airbnb mode: only the guest home and the guides; back to the guest home after 2 min without a touch.
   const guest = guestActive();
@@ -175,9 +178,11 @@ function Setup(props: {
     props.onPick(id);
   };
   const save = () => {
+    const name = `luxe-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    if (shell) return saveFile(name, backupJson());
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([backupJson()], { type: 'application/json' }));
-    a.download = `luxe-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = name;
     a.click();
   };
   const restore = (f?: File) => { if (f) f.text().then((txt) => { const n = restoreJson(txt); setMsg(n == null ? t('web_import_bad') : t('web_imported', n)); }); };
@@ -253,7 +258,7 @@ function Setup(props: {
         </section>
         <section class="glass card">
           <Lab>{t('web_backup')}</Lab>
-          <p class="soft">{t('web_backup_body')}</p>
+          <p class="soft">{t(shell ? 'ios_backup_body' : 'web_backup_body')}</p>
           <div class="row">
             <Ghost icon="Arrow" label={t('web_export')} onClick={save} />
             <label class="ghost-btn glass file"><Icon name="Refresh" size={18} /><span>{t('web_import')}</span>
@@ -262,7 +267,7 @@ function Setup(props: {
           </div>
           {msg ? <p class="caption">{msg}</p> : null}
         </section>
-        <CountCard />
+        {shell ? null : <CountCard />}
         {fresh ? null : <NewsRow go={props.go} />}
         <SupportCard onOpen={props.onSupport} />
       </div>

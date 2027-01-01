@@ -10,6 +10,7 @@ import { addMade, get, mineKey, num0, recKey, set, shots, tempKey, updateShot, u
 import { TEMPS, read, target, type Shot } from '../coach';
 import { useShot, type LiveShot } from '../shot';
 import { EarRow, Icon, LcdDigits, RoundButton, StepLine, useDock } from '../ui';
+import { playClip, shell } from '../shell';
 import { ClipOverlay, GuidePhoto, brewClip, brewSpot } from '../guide';
 import { chime } from '../sound';
 import { geminiKey } from '../puck';
@@ -108,7 +109,7 @@ export function Guide({ d, p, start = 0, shotId, go, onBusy }: { d: Drink; p: Pr
               )}
               <div class="g2-more">
                 {s.why ? <button aria-pressed={why} onClick={() => setWhy(!why)}><Icon name={why ? 'Back' : 'Help'} size={16} />{t(why ? 'g_why_back' : 'g_why')}</button> : null}
-                {video && !why ? <button onClick={() => setClip(true)}><Icon name="Play" size={13} />{t('brew_video_show')}</button> : null}
+                {video && !why ? <button onClick={() => (shell ? playClip(video, t('web_close'), t('web_clip_source')) : setClip(true))}><Icon name="Play" size={13} />{t('brew_video_show')}</button> : null}
               </div>
             </section>
           )}
@@ -244,7 +245,7 @@ function GrindWindow({ base, p, guest }: { base: Drink; p: Profile; guest: boole
 function PumpEar({ live }: { live: LiveShot }) {
   if (!live.micOn || live.ear === 'unsupported') return null;
   if (live.ear === 'listening') return <EarRow text={t(live.pumpOn ? 'pump_on' : 'step_brew_listening')} heard={live.pumpOn} level={live.level} />;
-  if (live.ear === 'blocked') return <p class="g2-blocked">{t('web_mic_blocked')}</p>;
+  if (live.ear === 'blocked') return <p class="g2-blocked">{t(shell ? 'ios_mic_blocked' : 'web_mic_blocked')}</p>;
   return <button class="g2-pill" disabled={live.ear === 'asking'} onClick={live.listen}><Icon name="Mic" size={18} /><span>{t('mic_enable_short')}</span></button>;
 }
 

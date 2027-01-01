@@ -6,6 +6,7 @@
     "strings": "node scripts/strings.mjs",
     "dev": "npm run strings && vite",
     "build": "npm run strings && tsc && vite build",
+    "ios": "npm run strings && tsc && vite build -c vite.ios.config.ts",
     "preview": "vite preview",
     "shots": "node scripts/shots.mjs",
     "companion": "npm run strings && tsc && vite build -c vite.companion.config.ts && node scripts/painted.mjs",

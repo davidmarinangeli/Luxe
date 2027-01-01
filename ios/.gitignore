@@ -1,0 +1,5 @@
+# The built web app: `npm run ios` in web/ makes it.
+/web/
+xcuserdata/
+DerivedData/
+/build/
