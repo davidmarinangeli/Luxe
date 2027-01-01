@@ -118,8 +118,9 @@ class PuckServerTest {
     }
 
     @Test fun keyIsSentOnceAndTested() {
-        var sent: String? = null
-        val s = PuckServer(dir, asset = { page.toByteArray() }, onKey = { _, k -> sent = k }, address = { "127.0.0.1" }) { _, _, _ -> }
+        // The key is handed on after the answer went out.
+        val sent = java.util.concurrent.LinkedBlockingQueue<String>()
+        val s = PuckServer(dir, asset = { page.toByteArray() }, onKey = { _, k -> sent.add(k) }, address = { "127.0.0.1" }) { _, _, _ -> }
         server.stop()
         s.start()
         try {
@@ -128,9 +129,35 @@ class PuckServerTest {
             assertEquals("key", cfg(get(local(url)).second).getString("kind"))
             assertEquals(400, post("http://127.0.0.1:${PuckServer.PORT}/k/$token", "short".toByteArray()))
             assertEquals(200, post("http://127.0.0.1:${PuckServer.PORT}/k/$token", "AIzaSy-0123456789".toByteArray()))
-            assertEquals("AIzaSy-0123456789", sent)
+            assertEquals("AIzaSy-0123456789", sent.poll(5, java.util.concurrent.TimeUnit.SECONDS))
             assertEquals("testing", JSONObject(get("http://127.0.0.1:${PuckServer.PORT}/s/$token").second).getString("state"))
             assertTrue(get(local(url)).first == 410)
+        } finally {
+            s.stop()
+        }
+    }
+
+    @Test fun backupIsSavedAndSentBack() {
+        val got = mutableListOf<String>()
+        val s = PuckServer(dir, asset = { page.toByteArray() }, backup = { """{"app":"luxe-web"}""" }, onBackup = { got += it; "luxe" in it }, address = { "127.0.0.1" }) { _, _, _ -> }
+        server.stop()
+        s.start()
+        try {
+            val url = s.newBackupUrl()!!
+            val token = url.substringAfterLast('/')
+            val file = url.replace("/b/", "/d/")
+            assertEquals("backup", cfg(get(url).second).getString("kind"))
+            val c = URL(file).openConnection() as HttpURLConnection
+            assertTrue(c.getHeaderField("Content-Disposition").startsWith("attachment; filename=\"luxe-backup-"))
+            assertEquals("""{"app":"luxe-web"}""", c.inputStream.bufferedReader().readText())
+            assertEquals(422, post(url, "holiday.jpg".toByteArray()))
+            assertEquals(200, post(url, "luxe".toByteArray()))
+            assertEquals(listOf("holiday.jpg", "luxe"), got)
+            // Other codes do not open it, and a new one ends the old.
+            assertEquals(410, get(s.newKeyUrl()!!.replace("/k/", "/d/")).first)
+            s.newBackupUrl()
+            assertEquals(410, get(file).first)
+            assertEquals(410, post(url, "luxe".toByteArray()))
         } finally {
             s.stop()
         }

@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -46,7 +47,6 @@ import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.Lab
 import com.luxe.companion.ui.components.Txt
-import com.luxe.companion.ui.components.luxeBackground
 import com.luxe.companion.ui.components.CtaKnob
 import com.luxe.companion.ui.theme.LocalAppLocale
 import com.luxe.companion.ui.theme.LocalClock24h
@@ -92,8 +92,8 @@ fun ShelfScreen(vm: LuxeViewModel) {
     Box(
         Modifier
             .fillMaxSize()
-            .luxeBackground(c)
-            .background(c.dim),
+            // Black, as on the web: on an OLED screen those pixels are off (issue #72).
+            .background(Color.Black),
     ) {
         Column(
             Modifier

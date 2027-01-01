@@ -72,6 +72,15 @@ internal fun brewSteps(drink: Drink, strength: Strength, mine: Int, rec: Int?, p
     )
 }
 
+private const val RUN_UP_MS = 1500.0
+
+/**
+ * The time to show for something heard only after a second or two: it starts at 0 and reaches the real time 1.5 s later
+ * (issue #24: a count that begins at 2 looks late). Twin: `runUp` in ears.tsx.
+ */
+internal fun runUp(now: Long, startedAt: Long, shownAt: Long): Double =
+    (now - startedAt).coerceAtLeast(0) * ((now - shownAt) / RUN_UP_MS).coerceIn(0.0, 1.0)
+
 /** The grind step's ear: listening, grinding with seconds, or a quiet mic-permission prompt. */
 @Composable
 internal fun GrindEar(vm: LuxeViewModel) {
@@ -95,7 +104,7 @@ internal fun GrindEar(vm: LuxeViewModel) {
     }
     val on = vm.grinding
     EarRow(
-        if (on) stringResource(R.string.grind_ear_on, String.format(locale, "%.1f", (now - vm.grindStartedAt) / 1000.0))
+        if (on) stringResource(R.string.grind_ear_on, String.format(locale, "%.1f", runUp(now, vm.grindStartedAt, vm.grindShownAt) / 1000.0))
         else stringResource(R.string.grind_ear_listening),
         level = vm::grindLevel,
     )

@@ -42,9 +42,15 @@ const server = createServer((req, res) => {
   if (req.method === 'GET' && path.startsWith('/p/')) return page(res, 200, { kind: 'puck', token: tok, stage: new URLSearchParams(query).get('stage') ?? 'after', maxPx: 1600 });
   if (req.method === 'GET' && path.startsWith('/k/')) return page(res, 200, { kind: 'key', token: tok });
   if (req.method === 'GET' && path.startsWith('/c/')) return page(res, 200, { kind: 'clips', token: tok, model: 'es601' });
+  if (req.method === 'GET' && path.startsWith('/b/')) return page(res, 200, { kind: 'backup', token: tok });
+  if (req.method === 'GET' && path.startsWith('/d/')) {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename="luxe-backup-2027-01-01.json"' });
+    return res.end('{"app":"luxe-web"}');
+  }
   if (req.method === 'GET' && path.startsWith('/x/')) return page(res, 410, { kind: 'expired', what: 'puck' });
   if (req.method === 'POST') {
-    return body().then(() => {
+    return body().then((sent) => {
+      if (path.startsWith('/b/') && !sent.includes('luxe-web')) { res.writeHead(422); return res.end('{"ok":false}'); }
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end('{"ok":true}');
       if (path.startsWith('/u/')) {
@@ -102,6 +108,14 @@ for (const theme of ['dark', 'light']) {
   await p.setInputFiles('input[type=file]', ['brew_01.mp4', 'brew_02.mp4', 'brew_poster_01.jpg', 'setup_03.mp4'].map(clip));
   await p.waitForFunction(() => document.querySelectorAll('.cmp-file.ok').length === 4);
   await snap('clips');
+  await p.goto(`${base}/b/t4-${theme}`); await snap('backup');
+  const [saved] = await Promise.all([p.waitForEvent('download'), p.click('.cta-ring')]);
+  if (saved.suggestedFilename() !== 'luxe-backup-2027-01-01.json') throw new Error('the backup did not download');
+  const json = (text) => ({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+  await p.setInputFiles('input[type=file]', json('holiday'));
+  await p.waitForSelector('.note-card'); await snap('backup_bad');
+  await p.setInputFiles('input[type=file]', json('{"app":"luxe-web"}'));
+  await p.waitForSelector('.cmp-seal.ok'); await snap('backup_sent');
   await ctx.close();
 }
 await browser.close();
