@@ -38,6 +38,10 @@ class PuckServer(
     private val onClip: (model: String, name: String) -> Unit = { _, _ -> },
     /** A puck upload started (true) or broke off before a photo came of it (false). */
     private val onIncoming: (Boolean) -> Unit = {},
+    /** The backup as it is now, for the phone that asks with a backup token; null when it cannot be made. */
+    private val backup: () -> String? = { null },
+    /** A file sent to be restored: false when it is not a Luxe backup. The dock itself asks before anything changes. */
+    private val onBackup: (String) -> Boolean = { false },
     /** The address the QR codes point at: the Wi-Fi one (tests pass the loopback). */
     private val address: () -> String? = { lanAddress() },
     private val onPhoto: (token: String, stage: String, file: File) -> Unit,
@@ -109,6 +113,15 @@ class PuckServer(
         val t = bytes.joinToString("") { "%02x".format(it) }
         tokens[t] = Token(STAGE_KEY, System.currentTimeMillis())
         return "http://$ip:$PORT/k/$t"
+    }
+
+    /** New URL to save the backup on a pocket phone or send one back. It works until it expires: one visit may do both. */
+    fun newBackupUrl(): String? {
+        val ip = address() ?: return null
+        tokens.entries.removeIf { it.value.stage == STAGE_BACKUP }
+        val t = ByteArray(9).also { random.nextBytes(it) }.joinToString("") { "%02x".format(it) }
+        tokens[t] = Token(STAGE_BACKUP, System.currentTimeMillis())
+        return "http://$ip:$PORT/b/$t"
     }
 
     /** Multi-file upload URL (15 min TTL, easy 4-digit PIN) to push step video clips + posters over Wi-Fi. */
@@ -212,6 +225,30 @@ class PuckServer(
                 respond(out, 200, "application/json", """{"ok":true}""")
                 onKey(token, key)
             }
+            method == "GET" && path.startsWith("/b/") -> {
+                val token = path.removePrefix("/b/")
+                valid(token)?.takeIf { it.stage == STAGE_BACKUP }
+                    ?: return companion(out, 410, JSONObject().put("kind", "expired").put("what", "backup"))
+                companion(out, 200, JSONObject().put("kind", "backup").put("token", token))
+            }
+            // The file itself, under the name the phone saves it with.
+            method == "GET" && path.startsWith("/d/") -> {
+                valid(path.removePrefix("/d/"))?.takeIf { it.stage == STAGE_BACKUP } ?: return respond(out, 410, "text/plain", "expired")
+                val text = runCatching { backup() }.getOrNull() ?: return respond(out, 500, "text/plain", "no backup")
+                respondBytes(
+                    out, 200, "application/json", text.toByteArray(Charsets.UTF_8),
+                    extra = "Content-Disposition: attachment; filename=\"luxe-backup-${java.time.LocalDate.now()}.json\"\r\n",
+                )
+            }
+            method == "POST" && path.startsWith("/b/") -> {
+                val token = path.removePrefix("/b/")
+                valid(token)?.takeIf { it.stage == STAGE_BACKUP } ?: return respond(out, 410, "application/json", """{"ok":false,"error":"expired"}""")
+                val length = headers["content-length"]?.toIntOrNull() ?: return respond(out, 411, "text/plain", "length required")
+                if (length <= 0 || length > MAX_BACKUP_BYTES) return respond(out, 413, "text/plain", "too large")
+                val bytes = readFully(input, length) ?: return respond(out, 400, "text/plain", "short body")
+                if (onBackup(bytes.toString(Charsets.UTF_8))) respond(out, 200, "application/json", """{"ok":true}""")
+                else respond(out, 422, "application/json", """{"ok":false,"error":"not a backup"}""")
+            }
             method == "GET" && path.startsWith("/p/") -> {
                 val token = path.removePrefix("/p/")
                 val t = valid(token)?.takeIf { it.stage in PHOTO_STAGES }
@@ -268,11 +305,11 @@ class PuckServer(
     private fun respond(out: OutputStream, code: Int, type: String, body: String) =
         respondBytes(out, code, type, body.toByteArray(Charsets.UTF_8))
 
-    private fun respondBytes(out: OutputStream, code: Int, type: String, bytes: ByteArray, cache: String = "no-store") {
+    private fun respondBytes(out: OutputStream, code: Int, type: String, bytes: ByteArray, cache: String = "no-store", extra: String = "") {
         val status = when (code) { 200 -> "OK"; 404 -> "Not Found"; 410 -> "Gone"; else -> "Error" }
         out.write(
             ("HTTP/1.1 $code $status\r\nContent-Type: $type\r\nContent-Length: ${bytes.size}\r\n" +
-                "Cache-Control: $cache\r\nConnection: close\r\n\r\n").toByteArray(),
+                "Cache-Control: $cache\r\n${extra}Connection: close\r\n\r\n").toByteArray(),
         )
         out.write(bytes)
         out.flush()
@@ -310,6 +347,8 @@ class PuckServer(
         const val PORT = 8765
         private val PHOTO_STAGES = setOf("before", "after", "bag")
         private const val STAGE_KEY = "key"
+        private const val STAGE_BACKUP = "backup"
+        private const val MAX_BACKUP_BYTES = 20 * 1024 * 1024
         private const val STAGE_CLIPS = "clips:"
         private const val MAX_WRONG_PINS = 20
         private val CLIP_NAME = Regex("""^[a-z0-9_]+\.(mp4|jpg)$""")

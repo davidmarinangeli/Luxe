@@ -22,6 +22,11 @@ const MIN_RUN_MS = 3000;
 /** The frother's three end beeps fall within this many ms. */
 const FROTH_END_WINDOW_MS = 3500;
 
+const RUN_UP_MS = 1500;
+/** The time to show for something heard only after a second or two: from 0, and right 1.5 s later. Twin: runUp in BrewParts.kt. */
+export const runUp = (now: number, startedAt: number, shownAt: number) =>
+  Math.max(0, now - startedAt) * Math.min(1, Math.max(0, (now - shownAt) / RUN_UP_MS));
+
 export type EarKind = 'grind' | 'froth';
 const on = (k: string) => get(k) !== 'off';
 export const earWanted = (kind: EarKind) => Ear.supported() && (kind === 'grind' ? on('audio.grind') || on('audio.beep') : on('audio.beep'));
@@ -29,7 +34,9 @@ export const earWanted = (kind: EarKind) => Ear.supported() && (kind === 'grind'
 /** Listens on an open step; calls [onDone] once the grinder or the frother is heard finishing. */
 function useStepEar(kind: EarKind, active: boolean, onDone: () => void) {
   const [state, setState] = useState<EarState>('off');
-  const [busySince, setBusySince] = useState<number | null>(null);
+  const [busySince, setSince] = useState<number | null>(null);
+  const shownAt = useRef(0);
+  const setBusySince = (at: number | null) => { shownAt.current = performance.now(); setSince(at); };
   const [, tick] = useState(0);
   const ear = useRef<Ear | null>(null);
   const done = useRef(onDone);
@@ -106,7 +113,7 @@ function useStepEar(kind: EarKind, active: boolean, onDone: () => void) {
     const id = setInterval(() => tick((n) => n + 1), 250);
     return () => clearInterval(id);
   }, [busySince]);
-  return { state, busySince, listen, level: () => ear.current?.level() ?? 0 };
+  return { state, busySince, shownAt: shownAt.current, listen, level: () => ear.current?.level() ?? 0 };
 }
 
 /**
@@ -116,7 +123,7 @@ function useStepEar(kind: EarKind, active: boolean, onDone: () => void) {
 export function StepEar({ kind, active, onDone }: { kind: EarKind; active: boolean; onDone: () => void }) {
   const e = useStepEar(kind, active, onDone);
   if (!active || !earWanted(kind)) return null;
-  const secs = e.busySince != null ? Math.max(0, Math.floor((performance.now() - e.busySince) / 1000)) : 0;
+  const secs = e.busySince != null ? Math.floor(runUp(performance.now(), e.busySince, e.shownAt) / 1000) : 0;
   if (e.state === 'listening') {
     const text = e.busySince != null ? t(kind === 'grind' ? 'grind_ear_on' : 'froth_ear_on', secs) : t(kind === 'grind' ? 'grind_ear_listening' : 'froth_ear_listening');
     return <div class="step-ear"><EarRow text={text} heard={e.busySince != null} level={e.level} /></div>;

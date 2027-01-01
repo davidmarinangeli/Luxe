@@ -10,10 +10,12 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 @Entity(tableName = "bean")
 data class BeanEntity(
@@ -165,6 +167,44 @@ interface LuxeDao {
 
     @Query("SELECT * FROM shot ORDER BY atMillis DESC")
     fun shots(): Flow<List<ShotEntity>>
+
+    /* ----- restoring a backup (data/Backup.kt) ----- */
+
+    @Query("DELETE FROM bean")
+    suspend fun clearBeans()
+
+    @Query("DELETE FROM shot")
+    suspend fun clearShots()
+
+    @Query("DELETE FROM setting WHERE name LIKE :prefix || '%'")
+    suspend fun clearSettings(prefix: String)
+
+    @Insert
+    suspend fun insertBeans(beans: List<BeanEntity>)
+
+    @Insert
+    suspend fun insertShots(shots: List<ShotEntity>)
+
+    @Query("UPDATE puck SET shotId = :to WHERE shotId = :from")
+    suspend fun movePucks(from: Long, to: Long)
+
+    /**
+     * The backup's coffees and shots in place of these, all or nothing. Settings the file does not have stay, except those
+     * of one coffee or shot. A puck photo whose shot is gone must not land on another shot with its number: it gets [NO_SHOT].
+     */
+    @Transaction
+    suspend fun restore(b: com.luxe.companion.data.Backup.Contents) {
+        val kept = b.shots.associate { it.id to it.atMillis }
+        shots().first().filter { kept[it.id] != it.atMillis }.forEach { movePucks(it.id, NO_SHOT) }
+        clearBeans()
+        clearShots()
+        com.luxe.companion.data.Backup.SCOPED.forEach { clearSettings(it) }
+        insertBeans(b.beans)
+        insertShots(b.shots)
+        putAll(b.settings)
+    }
+
+    companion object { const val NO_SHOT = -1L }
 }
 
 @Database(entities = [BeanEntity::class, ShotEntity::class, SettingEntity::class, PuckEntity::class], version = 7, exportSchema = false)

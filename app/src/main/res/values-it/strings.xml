@@ -879,7 +879,7 @@
     <string name="set_audio_debug">Salva registrazioni WAV e sensori (debug)</string>
     <string name="set_audio_share">Condividi registrazioni (%1$d)</string>
     <string name="set_audio_sharing">Comprimo…</string>
-    <string name="set_audio_share_hint">Registrazioni da inviare per la taratura</string>
+    <string name="set_audio_share_hint">Registrazioni da inviare per la taratura: le più recenti, fino a 18 MB</string>
     <string name="set_audio_share_failed">Impossibile condividere le registrazioni</string>
     <string name="set_ai_sec">Gemini AI (facoltativo)</string>
     <string name="set_ai_key">Chiave API Gemini</string>
@@ -1655,4 +1655,21 @@
     <string name="cup_paper">Da asporto</string>
     <string name="cup_steel">Acciaio</string>
     <string name="cup_every">Usala per tutte le bevande</string>
+    <string name="bk_row">Shot, caffè e impostazioni in un file</string>
+    <string name="bk_title">Backup</string>
+    <string name="bk_body">Un file con i tuoi shot, caffè, bevande e impostazioni. Lo apre anche la web app di Luxe.</string>
+    <string name="bk_out">Restano fuori le foto dei puck, le registrazioni e la chiave Gemini.</string>
+    <string name="bk_dock">Inquadra il codice con il telefono: lì salvi il file, o ne rimandi uno.</string>
+    <string name="bk_save">Salva un backup</string>
+    <string name="bk_yes">Ripristina</string>
+    <string name="bk_saved">Salvato.</string>
+    <string name="bk_done">Ripristinato.</string>
+    <string name="bk_failed">Non è riuscito. Prova un’altra cartella.</string>
+    <string name="bk_bad">Questo non è un backup di Luxe.</string>
+    <string name="bk_ask">Ripristinare questo backup?</string>
+    <string name="bk_from">Salvato il %1$s.</string>
+    <string name="bk_replace">Sostituisce gli shot e i caffè di questo telefono.</string>
+    <string name="bk_file">Nel file</string>
+    <string name="bk_here">Su questo telefono</string>
+    <string name="bk_counts">Shot: %1$d · Caffè: %2$d</string>
 </resources>

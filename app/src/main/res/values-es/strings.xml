@@ -879,7 +879,7 @@
     <string name="set_audio_debug">Guardar WAV y clips de depuración (avanzado)</string>
     <string name="set_audio_share">Compartir grabaciones (%1$d)</string>
     <string name="set_audio_sharing">Comprimiendo…</string>
-    <string name="set_audio_share_hint">Grabaciones para enviar y ajustar</string>
+    <string name="set_audio_share_hint">Grabaciones para enviar y ajustar: las más recientes, hasta 18 MB</string>
     <string name="set_audio_share_failed">No se pudieron compartir las grabaciones</string>
     <string name="set_ai_sec">Gemini IA (opcional)</string>
     <string name="set_ai_key">Clave API de Gemini</string>
@@ -1655,4 +1655,21 @@
     <string name="cup_paper">Para llevar</string>
     <string name="cup_steel">Acero</string>
     <string name="cup_every">Usarla en todas las bebidas</string>
+    <string name="bk_row">Shots, cafés y ajustes en un archivo</string>
+    <string name="bk_title">Copia de seguridad</string>
+    <string name="bk_body">Un archivo con tus shots, cafés, bebidas propias y ajustes. La app web de Luxe también lo abre.</string>
+    <string name="bk_out">Las fotos del puck, las grabaciones y la clave de Gemini quedan fuera.</string>
+    <string name="bk_dock">Escanea el código con tu móvil. Ahí guardas el archivo o envías uno de vuelta.</string>
+    <string name="bk_save">Guardar una copia</string>
+    <string name="bk_yes">Restaurar</string>
+    <string name="bk_saved">Guardado.</string>
+    <string name="bk_done">Restaurado.</string>
+    <string name="bk_failed">No ha funcionado. Prueba otra carpeta.</string>
+    <string name="bk_bad">Esto no es una copia de Luxe.</string>
+    <string name="bk_ask">¿Restaurar esta copia?</string>
+    <string name="bk_from">Guardada el %1$s.</string>
+    <string name="bk_replace">Sustituye los shots y cafés de este móvil.</string>
+    <string name="bk_file">En el archivo</string>
+    <string name="bk_here">En este móvil</string>
+    <string name="bk_counts">Shots: %1$d · Cafés: %2$d</string>
 </resources>

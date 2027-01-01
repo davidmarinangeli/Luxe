@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android's own backup, Android 11 and older. Only the copy Luxe writes for it (LuxeViewModel.keepCopy): the database holds the
+     Gemini key and the linked phones' secret, and recordings and photos would pass Android's 25 MB, which stops it all. -->
+<full-backup-content>
+    <include domain="file" path="copy/" />
+</full-backup-content>
