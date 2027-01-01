@@ -1,7 +1,7 @@
 // Taste → the coach's one next step (CoachScreen on the phone): "How did it taste?" alone, then the verdict.
 // The rules are coach.ts (a port of Coach.kt). The after-brew puck photo (puck.ts) feeds the rules as on the phone.
 import { useEffect, useState } from 'preact/hooks';
-import { t, num } from '../i18n';
+import { currentLang, t, num } from '../i18n';
 import { M, drinkById, drinkName, codes, profileOf } from '../machine';
 import { advise, read, shotScale, type CoachAdvice, type PuckIssue, type Reading, type Shot, type Taste } from '../coach';
 import { afterPuck, analyse, geminiKey, shotContext, type Puck } from '../puck';
@@ -102,6 +102,8 @@ function changeHead(c: Change, s: Shot) {
   if (c.lever === 'grind') { const to = parseInt(c.to, 10) || s.grindUsed; return t('coach_head_grind', to, way(to, s.grindUsed)); }
   return t(c.lever === 'strength' ? 'coach_head_strength' : 'coach_head_temp', toValue(c));
 }
+/** Inside a sentence; German keeps a noun's capital. */
+const lowered = (w: string) => (currentLang() === 'de' ? w : w.toLowerCase());
 const changeLabel = (c: Change) => (c.lever === 'grind' ? t('coach_applies_grind', parseInt(c.to, 10) || 0) : t(c.lever === 'strength' ? 'coach_applies_strength' : 'coach_applies_temp', toValue(c)));
 function changeSettings(c: Change, s: Shot): [string, string][] {
   const sc = scopeOf(s.beanId);
@@ -303,7 +305,7 @@ export function Coach({ id, startDetails, go }: { id: number; startDetails?: boo
               ) : null}
               <p class="soft why">{gemLine ? t('gem_says', gemLine) : shortWhy(shot, pick, advice)}</p>
               {advice.machineAside != null && !differs ? <p class="aside">{t('coach_machine_aside', advice.machineAside)}</p> : null}
-              {next.length ? <p class="caption">{t('coach_applies', drinkName(drinkById(shot.drinkId)!).toLowerCase(), chosen ? changeLabel(chosen) : advice.step === 'STRENGTH' ? t('coach_applies_strength', glyph(advice.strengthTo ?? 0)) : advice.step === 'TEMP' ? t('coach_applies_temp', advice.tempTo ?? '') : t('coach_applies_grind', advice.grindTo ?? 0))}</p> : null}
+              {next.length ? <p class="caption">{t('coach_applies', lowered(drinkName(drinkById(shot.drinkId)!)), chosen ? changeLabel(chosen) : advice.step === 'STRENGTH' ? t('coach_applies_strength', glyph(advice.strengthTo ?? 0)) : advice.step === 'TEMP' ? t('coach_applies_temp', advice.tempTo ?? '') : t('coach_applies_grind', advice.grindTo ?? 0))}</p> : null}
               {pick === 'balanced' ? (
                 <SupportMilestonePill balancedCount={all.filter((x) => x.id !== shot.id && x.taste === 'balanced').length + 1} go={go} />
               ) : null}

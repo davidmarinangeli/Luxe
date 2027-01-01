@@ -722,7 +722,7 @@ button.step-ear { align-self: flex-start; }
 .coach-top .back-btn { flex: none; }
 
 /* Evaluation: the shot's numbers back on the left (David, 2026-12-16) */
-.coach-top .label { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.coach-top .label { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .coach-top .link-action { flex: none; }
 @container (min-width: 640px) and (orientation: landscape) {
   .coach-left { gap: 10px; }

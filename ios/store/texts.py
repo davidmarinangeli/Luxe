@@ -171,38 +171,38 @@ Para los modelos ES301, ES351, ES352, ES501, ES601 y ES701. Luxe no se conecta a
 Luxe es una app independiente. SharkNinja no la ha creado, revisado ni aprobado. Ninja y Ninja Luxe son marcas de su propietario.''',
  dict(home='Elige una bebida. Luxe te guía.', shot='Oye la bomba y cronometra tu café.', coach='Di cómo sabía. Cambia una sola cosa.', grind='El ajuste correcto en cada paso.', kitchen='Bebidas con lo que tienes en casa.', beans='Cada café guarda su molienda.', cup='En tu taza favorita.'))
 
-add('pt', 'pt-PT', 'Guia e cronómetro de espresso',
- 'Escolhe uma bebida e segue os passos: a regulação certa, um cronómetro que ouve a bomba e uma só coisa a mudar se o sabor não agradar.',
+add('pt', 'pt-BR', 'Guia e timer para espresso',
+ 'Escolha uma bebida e siga os passos: o ajuste certo, um timer que ouve a bomba e uma única coisa para mudar se o sabor não agradar.',
  'café,barista,latte,cappuccino,moagem,grãos,receitas,cold brew,flat white,leite,espuma,descalcificar', '''
-O Luxe acompanha-te em cada bebida com uma Ninja Luxe Café, cronometra o café e diz-te a única coisa a mudar da próxima vez.
+O Luxe acompanha você em cada bebida com uma Ninja Luxe Café, cronometra o café e diz a única coisa a mudar da próxima vez.
 
 UM SÓ GUIA, DO FILTRO AO SABOR
-Cada passo mostra onde tocar e a regulação para o teu café: filtro, moagem, prensagem, encaixe, extração, leite.
+Cada passo mostra onde tocar e o ajuste para o seu café: filtro, moagem, compactação, encaixe, extração, leite.
 
-UM CRONÓMETRO QUE OUVE
-Permite o microfone e o cronómetro segue a bomba da máquina. O guia avança sozinho quando o moinho ou o espumador termina. O som é analisado no teu iPhone e nunca é enviado. Podes sempre tocar no ecrã, se preferires.
+UM TIMER QUE OUVE
+Permita o microfone e o timer segue a bomba da máquina. O guia avança sozinho quando o moedor ou o vaporizador termina. O som é analisado no seu iPhone e nunca é enviado. Se preferir, você sempre pode tocar na tela.
 
 UMA MUDANÇA DE CADA VEZ
-Diz se o café estava ácido, equilibrado ou amargo. O coach olha para o tempo, o peso e os teus últimos cafés, e sugere uma única mudança.
+Diga se o café estava ácido, equilibrado ou amargo. O coach olha o tempo, o peso e os seus últimos cafés, e sugere uma única mudança.
 
 ATÉ 66 BEBIDAS
-Espresso, americano, filtro, cold-pressed, bebidas com leite e com gelo, com 42 receitas. Assinala o que tens na cozinha e vê o que podes preparar, ou cria uma bebida tua.
+Espresso, americano, filtrado, cold-pressed, bebidas com leite e geladas, com 42 receitas. Marque o que você tem na cozinha e veja o que dá para preparar, ou crie uma bebida sua.
 
-CADA CAFÉ GUARDA AS SUAS REGULAÇÕES
-Moagem, temperatura e data de torra ficam com o saco. Fotografa o código de barras e o Luxe pode procurar o café.
+CADA CAFÉ GUARDA SEUS AJUSTES
+Moagem, temperatura e data de torra ficam com o pacote. Fotografe o código de barras e o Luxe pode procurar o café.
 
-E AINDA
-• Limpeza, descalcificação e o que significa aquela luz
-• Dezoito chávenas onde servir
-• Um pequeno menu para os teus convidados
-• Funciona sem ligação, exceto os vídeos e a pesquisa do código de barras
+E TAMBÉM
+• Limpeza, descalcificação e o que aquela luz significa
+• Dezoito xícaras para servir
+• Um cardápio curto para os seus convidados
+• Funciona offline, menos os vídeos e a busca do código de barras
 
 Grátis, sem conta e sem anúncios.
 
-Para os modelos ES301, ES351, ES352, ES501, ES601 e ES701. O Luxe não se liga à máquina: ouve, ou és tu a introduzir os valores.
+Para os modelos ES301, ES351, ES352, ES501, ES601 e ES701. O Luxe não se conecta à máquina: ele ouve, ou você digita os valores.
 
-O Luxe é uma app independente. A SharkNinja não a criou, verificou nem aprovou. Ninja e Ninja Luxe são marcas do respetivo proprietário.''',
- dict(home='Escolhe uma bebida. O Luxe guia-te.', shot='Ouve a bomba e cronometra o café.', coach='Diz como sabia. Muda uma só coisa.', grind='A regulação certa em cada passo.', kitchen='Bebidas com o que tens em casa.', beans='Cada café guarda a sua moagem.', cup='Na tua chávena preferida.'))
+O Luxe é um app independente. A SharkNinja não o criou, verificou nem aprovou. Ninja e Ninja Luxe são marcas de seu proprietário.''',
+ dict(home='Escolha uma bebida. O Luxe guia você.', shot='Ouve a bomba e cronometra o café.', coach='Diga como ficou. Mude uma só coisa.', grind='O ajuste certo em cada passo.', kitchen='Bebidas com o que você tem em casa.', beans='Cada café guarda a sua moagem.', cup='Na sua xícara preferida.'))
 
 add('cs', 'cs', 'Průvodce a stopky na espresso',
  'Vyber si nápoj a postupuj krok za krokem: správné nastavení, stopky, které slyší čerpadlo, a jediná věc ke změně, když chuť nesedí.',

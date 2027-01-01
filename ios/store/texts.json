@@ -80,19 +80,19 @@
   }
  },
  "pt": {
-  "apple": "pt-PT",
-  "subtitle": "Guia e cronómetro de espresso",
-  "promo": "Escolhe uma bebida e segue os passos: a regulação certa, um cronómetro que ouve a bomba e uma só coisa a mudar se o sabor não agradar.",
+  "apple": "pt-BR",
+  "subtitle": "Guia e timer para espresso",
+  "promo": "Escolha uma bebida e siga os passos: o ajuste certo, um timer que ouve a bomba e uma única coisa para mudar se o sabor não agradar.",
   "keywords": "café,barista,latte,cappuccino,moagem,grãos,receitas,cold brew,flat white,leite,espuma,descalcificar",
-  "description": "O Luxe acompanha-te em cada bebida com uma Ninja Luxe Café, cronometra o café e diz-te a única coisa a mudar da próxima vez.\n\nUM SÓ GUIA, DO FILTRO AO SABOR\nCada passo mostra onde tocar e a regulação para o teu café: filtro, moagem, prensagem, encaixe, extração, leite.\n\nUM CRONÓMETRO QUE OUVE\nPermite o microfone e o cronómetro segue a bomba da máquina. O guia avança sozinho quando o moinho ou o espumador termina. O som é analisado no teu iPhone e nunca é enviado. Podes sempre tocar no ecrã, se preferires.\n\nUMA MUDANÇA DE CADA VEZ\nDiz se o café estava ácido, equilibrado ou amargo. O coach olha para o tempo, o peso e os teus últimos cafés, e sugere uma única mudança.\n\nATÉ 66 BEBIDAS\nEspresso, americano, filtro, cold-pressed, bebidas com leite e com gelo, com 42 receitas. Assinala o que tens na cozinha e vê o que podes preparar, ou cria uma bebida tua.\n\nCADA CAFÉ GUARDA AS SUAS REGULAÇÕES\nMoagem, temperatura e data de torra ficam com o saco. Fotografa o código de barras e o Luxe pode procurar o café.\n\nE AINDA\n• Limpeza, descalcificação e o que significa aquela luz\n• Dezoito chávenas onde servir\n• Um pequeno menu para os teus convidados\n• Funciona sem ligação, exceto os vídeos e a pesquisa do código de barras\n\nGrátis, sem conta e sem anúncios.\n\nPara os modelos ES301, ES351, ES352, ES501, ES601 e ES701. O Luxe não se liga à máquina: ouve, ou és tu a introduzir os valores.\n\nO Luxe é uma app independente. A SharkNinja não a criou, verificou nem aprovou. Ninja e Ninja Luxe são marcas do respetivo proprietário.",
+  "description": "O Luxe acompanha você em cada bebida com uma Ninja Luxe Café, cronometra o café e diz a única coisa a mudar da próxima vez.\n\nUM SÓ GUIA, DO FILTRO AO SABOR\nCada passo mostra onde tocar e o ajuste para o seu café: filtro, moagem, compactação, encaixe, extração, leite.\n\nUM TIMER QUE OUVE\nPermita o microfone e o timer segue a bomba da máquina. O guia avança sozinho quando o moedor ou o vaporizador termina. O som é analisado no seu iPhone e nunca é enviado. Se preferir, você sempre pode tocar na tela.\n\nUMA MUDANÇA DE CADA VEZ\nDiga se o café estava ácido, equilibrado ou amargo. O coach olha o tempo, o peso e os seus últimos cafés, e sugere uma única mudança.\n\nATÉ 66 BEBIDAS\nEspresso, americano, filtrado, cold-pressed, bebidas com leite e geladas, com 42 receitas. Marque o que você tem na cozinha e veja o que dá para preparar, ou crie uma bebida sua.\n\nCADA CAFÉ GUARDA SEUS AJUSTES\nMoagem, temperatura e data de torra ficam com o pacote. Fotografe o código de barras e o Luxe pode procurar o café.\n\nE TAMBÉM\n• Limpeza, descalcificação e o que aquela luz significa\n• Dezoito xícaras para servir\n• Um cardápio curto para os seus convidados\n• Funciona offline, menos os vídeos e a busca do código de barras\n\nGrátis, sem conta e sem anúncios.\n\nPara os modelos ES301, ES351, ES352, ES501, ES601 e ES701. O Luxe não se conecta à máquina: ele ouve, ou você digita os valores.\n\nO Luxe é um app independente. A SharkNinja não o criou, verificou nem aprovou. Ninja e Ninja Luxe são marcas de seu proprietário.",
   "captions": {
-   "home": "Escolhe uma bebida. O Luxe guia-te.",
+   "home": "Escolha uma bebida. O Luxe guia você.",
    "shot": "Ouve a bomba e cronometra o café.",
-   "coach": "Diz como sabia. Muda uma só coisa.",
-   "grind": "A regulação certa em cada passo.",
-   "kitchen": "Bebidas com o que tens em casa.",
+   "coach": "Diga como ficou. Mude uma só coisa.",
+   "grind": "O ajuste certo em cada passo.",
+   "kitchen": "Bebidas com o que você tem em casa.",
    "beans": "Cada café guarda a sua moagem.",
-   "cup": "Na tua chávena preferida."
+   "cup": "Na sua xícara preferida."
   }
  },
  "cs": {
