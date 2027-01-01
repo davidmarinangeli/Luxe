@@ -258,7 +258,9 @@ function ShotPanel({ live, d, guest, go }: { live: LiveShot; d: Drink; guest: bo
   const { moment, main, total, band, own, shot } = live;
   const done = moment === 'done';
   // One count from Start to Stop. The extraction, which the window is about, has its own line: it never sends the count back to zero.
-  const v = total;
+  // Once it is over the extraction is the number, next to the window it is judged by; the whole time goes under it.
+  const swap = done && main != null && live.windowLine != null;
+  const v = swap ? main : total;
   const word: Record<string, string> = { water: 'timer_water', push: 'sh_push', soak: 'sh_soak', build: 'sh_build', pour: 'sh_pour', in: own ? 'sh_in' : 'sh_in_ref', long: 'sh_long' };
   const verdict = main == null || !band ? 'sh_done' : main < band[0] ? 'sh_was_short' : main > band[1] ? 'sh_was_long' : own ? 'sh_in' : 'sh_in_ref';
   return (
@@ -266,7 +268,7 @@ function ShotPanel({ live, d, guest, go }: { live: LiveShot; d: Drink; guest: bo
       {done ? null : <Who d={d} />}
       <p class="sh-word">{t(done ? verdict : word[moment] ?? 'sh_pour')}</p>
       <div class="sh-n h">{done ? s1(v) : <Rolling n={Math.floor(v)} />}<small>{done ? 's' : <><i>{s1((Math.floor(v * 10) % 10) / 10).slice(1)}</i> s</>}</small></div>
-      {live.windowLine ? <p class="sh-note">{live.windowLine}<b>{main == null ? '' : `${t('coach_tile_time')} ${done ? s1(main) : Math.floor(main)} s`}</b></p> : null}
+      {live.windowLine ? <p class="sh-note">{live.windowLine}<b>{main == null ? '' : swap ? t('sh_with_soak', s1(total)) : `${t('coach_tile_time')} ${Math.floor(main)} s`}</b></p> : null}
       {done && !guest ? (
         <div class="sh-links">
           {/* Without a Gemini key its page says so, and takes one. */}

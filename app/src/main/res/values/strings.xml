@@ -1564,6 +1564,7 @@
     <string name="sh_was_short">Ran fast</string>
     <string name="sh_was_long">Ran long</string>
     <string name="sh_done">Shot done</string>
+    <string name="sh_with_soak">%1$s s with the soak</string>
     <string name="sh_later">Rate it later</string>
     <string name="care_menu_sub">Beeps, eco mode, temperature, hardness</string>
     <string name="care_setup_sub">The machine, from the box to ready</string>

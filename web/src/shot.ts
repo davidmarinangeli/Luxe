@@ -7,7 +7,7 @@ import { M, type Drink, type Profile } from './machine';
 import { PRE_INFUSION_S, expectedSeconds, timeBand, usualYield, type Shot } from './coach';
 import { activeBean, addMade, addShot, get, mineKey, num0, recKey, shots, tempKey } from './store';
 import { Ear, type EarState } from './ear';
-import { MAIN_MIN_MS, coldQuietMs, pumpRun } from './pump';
+import { MAIN_MIN_MS, coldQuietMs, pumpRun, runStart } from './pump';
 import { linkBefore } from './puck';
 import { chime } from './sound';
 import { countShot } from './count';
@@ -34,7 +34,7 @@ export function useShot({ d, p, active, recipeId, initial, onSaved }: { d: Drink
   const [ear, setEarState] = useState<EarState>('off');
   const [, tick] = useState(0);
   // The pump's state machine runs on refs: its events come from the audio thread, outside a render.
-  const live = useRef({ startAt: null as number | null, dripAt: null as number | null, stopped: false, runAt: 0, pulses: 0, main: null as number | null, pumpOn: false, waterDone: false, water: false });
+  const live = useRef({ startAt: null as number | null, dripAt: null as number | null, stopped: false, runAt: 0, offAt: 0, byEar: false, pulses: 0, main: null as number | null, pumpOn: false, waterDone: false, water: false });
   const stopRef = useRef<(at: number) => void>(() => {});
   // Cold-pressed only: ends the shot once the pump has been silent for coldQuietMs.
   const quiet = useRef(0);
@@ -43,9 +43,9 @@ export function useShot({ d, p, active, recipeId, initial, onSaved }: { d: Drink
   const americano = d?.kind === 'americano';
   const cold = d?.kind === 'cold_pressed';
 
-  const begin = (at: number) => {
+  const begin = (at: number, byEar = false) => {
     clearTimeout(quiet.current);
-    Object.assign(live.current, { startAt: at, dripAt: null, stopped: false, runAt: 0, pulses: 0, main: null, waterDone: false, water: false });
+    Object.assign(live.current, { startAt: at, dripAt: null, stopped: false, runAt: 0, offAt: 0, byEar, pulses: 0, main: null, waterDone: false, water: false });
     setShot(null); setStopAt(null); setDripAt(null); setMainStartS(null); setStartAt(at); setWater(false);
     chime('shotStart');
   };
@@ -55,7 +55,7 @@ export function useShot({ d, p, active, recipeId, initial, onSaved }: { d: Drink
     if (on) {
       clearTimeout(quiet.current);
       if (L.startAt == null) {
-        begin(at); setHeard(true);
+        begin(at, true); setHeard(true);
         L.water = !!americano; setWater(!!americano);
       }
       if (L.startAt != null && !L.stopped && L.waterDone && L.water) {
@@ -64,13 +64,16 @@ export function useShot({ d, p, active, recipeId, initial, onSaved }: { d: Drink
         L.water = false; setWater(false);
       }
       if (L.startAt != null && !L.stopped) {
-        L.runAt = Math.max(at, L.startAt);
         // The run after the pre-infusion pause is the main extraction.
-        if (L.pulses > 0 && L.main == null) { L.main = (L.runAt - L.startAt) / 1000; setMainStartS(L.main); }
+        const start = runStart(at - L.offAt, L.pulses, L.main != null, L.byEar, cold);
+        if (start === 'again') { Object.assign(L, { startAt: at, dripAt: null, pulses: 0, main: null }); setStartAt(at); setDripAt(null); setMainStartS(null); }
+        L.runAt = Math.max(at, L.startAt);
+        if (start === 'main') { L.main = (L.runAt - L.startAt) / 1000; setMainStartS(L.main); }
       }
       return;
     }
     if (L.startAt == null || L.stopped || L.runAt === 0) return;
+    L.offAt = at;
     const run = pumpRun(at - L.runAt, L.pulses, !!americano, L.waterDone, cold);
     if (run === 'main') {
       if (L.main == null) { L.main = (L.runAt - L.startAt) / 1000; setMainStartS(L.main); }
@@ -118,8 +121,9 @@ export function useShot({ d, p, active, recipeId, initial, onSaved }: { d: Drink
 
   const total = shot ? shot.seconds : startAt == null ? 0 : ((stopAt ?? performance.now()) - startAt) / 1000;
   const mainAt = shot ? shot.mainStartS : mainStartS;
-  // Timed by hand: the extraction is the total less the machine's pre-infusion, as the coach reads it.
-  const estimate = timed && mainAt == null && !heard && total - PRE_INFUSION_S > (running ? 0 : 3);
+  // Timed by hand, or stopped by hand with the main run unheard: the extraction is the total less the machine's
+  // pre-infusion, as the coach reads it.
+  const estimate = timed && mainAt == null && (!heard || !running) && total - PRE_INFUSION_S > (running ? 0 : 3);
   const main = mainAt != null ? Math.max(0, total - mainAt) : estimate ? total - PRE_INFUSION_S : null;
 
   const stop = (at = performance.now()) => {

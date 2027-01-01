@@ -137,6 +137,27 @@ internal const val COLD_BREW_MS = 180_000L
 /** How long the pump must stay silent after a cold-pressed burst that stopped [sinceStart] ms into the shot. */
 fun coldQuietMs(sinceStart: Long): Long = maxOf(COLD_QUIET_MS, COLD_BREW_MS - sinceStart)
 
+/** A silence at least this long between two runs is the soak (8 to 22 s on recorded shots); a shorter one is a gap in the hearing. */
+private const val SOAK_MIN_MS = 3_000L
+/** Longer than any soak: what was heard before it was not this shot. */
+private const val SOAK_MAX_MS = 30_000L
+
+/** What a pump run that just began is: part of what came before, the main extraction, or the first of a new shot. */
+enum class RunStart { SAME, MAIN, AGAIN }
+
+/**
+ * What a pump run means as it begins, [quiet] ms after the last one stopped. The main extraction is the last run that
+ * follows a soak: a noise taken for a pulse before the real one used to make the real pulse the "main run", and the soak,
+ * 8 to 10 s, was counted as extraction. A shot begun by something heard long before begins again, unless it was started by hand.
+ */
+fun runStart(quiet: Long, pulses: Int, mainKnown: Boolean, byEar: Boolean, coldPressed: Boolean = false): RunStart = when {
+    pulses == 0 -> RunStart.SAME
+    coldPressed -> if (mainKnown) RunStart.SAME else RunStart.MAIN
+    byEar && quiet > SOAK_MAX_MS -> RunStart.AGAIN
+    !mainKnown || quiet >= SOAK_MIN_MS -> RunStart.MAIN
+    else -> RunStart.SAME
+}
+
 /** What a pump run that just stopped was. */
 enum class PumpRun { PULSE, WATER, MAIN, BURST }
 
@@ -1135,6 +1156,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     var mainStartS by mutableStateOf<Double?>(null)
         private set
     private var runStartedAt = 0L
+    private var runEndedAt = 0L
     /** Short pump runs (pre-infusion pulses) heard in this shot. */
     private var pulses = 0
     /** Cold-pressed only: ends the shot once the pump has been silent for [coldQuietMs]. */
@@ -1169,13 +1191,23 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
                 probe.mark("espresso")
             }
             if (phase == TimerPhase.RUNNING) {
-                runStartedAt = maxOf(at, startedAt)
                 // The run after the pre-infusion pause is the main extraction.
-                if (pulses > 0 && mainStartS == null) mainStartS = (runStartedAt - startedAt) / 1000.0
+                val start = runStart(at - runEndedAt, pulses, mainStartS != null, heard, setup?.drink?.kind == DrinkKind.COLD_PRESSED)
+                if (start == RunStart.AGAIN) {
+                    startedAt = at
+                    elapsedS = 0.0
+                    firstDripS = null
+                    mainStartS = null
+                    pulses = 0
+                    probe.mark("again")
+                }
+                runStartedAt = maxOf(at, startedAt)
+                if (start == RunStart.MAIN) mainStartS = (runStartedAt - startedAt) / 1000.0
             }
             return
         }
         if (phase != TimerPhase.RUNNING || runStartedAt == 0L) return
+        runEndedAt = at
         val americano = setup?.drink?.kind == DrinkKind.AMERICANO
         when (pumpRun(at - runStartedAt, pulses, americano, waterDone, setup?.drink?.kind == DrinkKind.COLD_PRESSED)) {
             PumpRun.MAIN -> {

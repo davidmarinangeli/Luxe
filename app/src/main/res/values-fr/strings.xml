@@ -1564,6 +1564,7 @@
     <string name="sh_was_short">Coulé vite</string>
     <string name="sh_was_long">Coulé lentement</string>
     <string name="sh_done">Shot terminé</string>
+    <string name="sh_with_soak">%1$s s avec l\'imbibition</string>
     <string name="sh_later">Noter plus tard</string>
     <string name="care_menu_sub">Bips, mode Éco, température, dureté</string>
     <string name="care_setup_sub">La machine, du carton à prête</string>

@@ -1570,6 +1570,7 @@
     <string name="sh_was_short">Teklo rychle</string>
     <string name="sh_was_long">Teklo dlouho</string>
     <string name="sh_done">Shot hotový</string>
+    <string name="sh_with_soak">%1$s s i s nasáknutím</string>
     <string name="sh_later">Ohodnotit později</string>
     <string name="care_menu_sub">Zvuky, eco režim, teplota, tvrdost</string>
     <string name="care_setup_sub">Stroj, z krabice až po první kávu</string>

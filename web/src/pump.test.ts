@@ -2,7 +2,7 @@
 // must switch on and off at the same samples as PumpDetector.kt did.
 import { describe, expect, it } from 'vitest';
 import parity from './gen/parity.json';
-import { PumpDetector, RATE, coldQuietMs, pumpRun } from './pump';
+import { PumpDetector, RATE, coldQuietMs, pumpRun, runStart } from './pump';
 
 type Spec = { name: string; hz: number; seconds: number; noise: number; voice?: number; noBass?: boolean; seed: number; bursts: number[][]; expect: { on: boolean; sample: number }[] };
 
@@ -40,6 +40,24 @@ describe('pump ear parity with the phone', () => {
       expect(ons(name).length).toBe(want.length);
       ons(name).forEach((t, i) => expect(Math.abs(t - want[i])).toBeLessThan(0.4));
     }
+  });
+});
+
+describe('what a run is as it begins, as runStart() on the phone', () => {
+  it('the main run is the last one after a soak, not the first after any noise', () => {
+    expect(runStart(0, 0, false, true)).toBe('same');
+    expect(runStart(9000, 1, false, true)).toBe('main');
+    expect(runStart(21500, 1, false, true)).toBe('main');
+    expect(runStart(9000, 2, true, true)).toBe('main');
+    expect(runStart(500, 2, true, true)).toBe('same');
+  });
+  it('a noise long before is not this shot, unless Start was tapped', () => {
+    expect(runStart(51000, 2, true, true)).toBe('again');
+    expect(runStart(51000, 2, true, false)).toBe('main');
+  });
+  it('cold-pressed: the second burst stays the main one', () => {
+    expect(runStart(14600, 1, false, true, true)).toBe('main');
+    expect(runStart(45000, 2, true, true, true)).toBe('same');
   });
 });
 

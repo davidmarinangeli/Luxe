@@ -136,6 +136,26 @@ export const COLD_BREW_MS = 180_000;
 /** How long the pump must stay silent after a cold-pressed burst that stopped [sinceStart] ms into the shot. */
 export const coldQuietMs = (sinceStart: number) => Math.max(COLD_QUIET_MS, COLD_BREW_MS - sinceStart);
 
+/** A silence at least this long between two runs is the soak (8 to 22 s on recorded shots); a shorter one is a gap in the hearing. */
+export const SOAK_MIN_MS = 3000;
+/** Longer than any soak: what was heard before it was not this shot. */
+export const SOAK_MAX_MS = 30_000;
+
+export type RunStart = 'same' | 'main' | 'again';
+
+/**
+ * What a pump run means as it begins, [quiet] ms after the last one stopped, as runStart() in LuxeViewModel.kt. The main
+ * extraction is the last run that follows a soak: a noise taken for a pulse before the real one used to make the real
+ * pulse the "main run", and the soak, 8 to 10 s, was counted as extraction. A shot begun by something heard long before
+ * begins again, unless it was started by hand.
+ */
+export function runStart(quiet: number, pulses: number, mainKnown: boolean, byEar: boolean, coldPressed = false): RunStart {
+  if (pulses === 0) return 'same';
+  if (coldPressed) return mainKnown ? 'same' : 'main';
+  if (byEar && quiet > SOAK_MAX_MS) return 'again';
+  return !mainKnown || quiet >= SOAK_MIN_MS ? 'main' : 'same';
+}
+
 export type PumpRun = 'pulse' | 'water' | 'main' | 'burst';
 
 /**

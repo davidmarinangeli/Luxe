@@ -470,11 +470,11 @@ internal fun layerFill(k: Int, pours: List<Int>, st: Int, q: Float): Float {
     return ((q - .13f) / .87f * own.size - own.indexOf(k)).coerceIn(0f, 1f)
 }
 
-/** Seconds of the extraction itself: heard by the microphone, else the whole shot less the machine's own soak. */
+/** Seconds of the extraction itself: heard by the microphone, else the whole shot less the machine's own soak (also when Stop was tapped with the main run unheard). */
 private fun shotMain(vm: LuxeViewModel, base: Drink?): Double? = when {
     vm.phase == TimerPhase.READY -> null
     vm.mainStartS != null -> (vm.elapsedS - vm.mainStartS!!).coerceAtLeast(0.0)
-    base?.kind == DrinkKind.ESPRESSO && !vm.heard && vm.elapsedS - Coach.PRE_INFUSION_S > (if (vm.phase == TimerPhase.RUNNING) 0.0 else 3.0) -> vm.elapsedS - Coach.PRE_INFUSION_S
+    base?.kind == DrinkKind.ESPRESSO && (!vm.heard || vm.phase == TimerPhase.DONE) && vm.elapsedS - Coach.PRE_INFUSION_S > (if (vm.phase == TimerPhase.RUNNING) 0.0 else 3.0) -> vm.elapsedS - Coach.PRE_INFUSION_S
     else -> null
 }
 
@@ -593,7 +593,8 @@ private fun ShotWords(vm: LuxeViewModel, base: Drink, main: Double?, done: Boole
         else -> R.string.sh_long
     }
     // One count from Start to Stop. The extraction, which the window is about, has its own line: it never sends the count back to zero.
-    val v = vm.elapsedS
+    // Once it is over the extraction is the number, next to the window it is judged by; the whole time goes under it.
+    val v = if (done && timed && main != null) main else vm.elapsedS
     Txt(stringResource(word), size = 18.sp, weight = FontWeight.SemiBold, color = tone.amber, maxLines = 1, shadow = tone.shade)
     val inside = !done && timed && main != null && main in lo..hi
     val ink by animateColorAsState(if (inside) tone.amber else tone.ink, tween(500), label = "inside")
@@ -611,7 +612,7 @@ private fun ShotWords(vm: LuxeViewModel, base: Drink, main: Double?, done: Boole
             size = 14.sp, lineHeight = 17.sp, color = tone.mute,
         )
         Txt(
-            main?.let { stringResource(R.string.coach_tile_time) + " " + (if (done) sec(it) else floor(it).toInt().toString()) + " s" }.orEmpty(),
+            main?.let { if (done) stringResource(R.string.sh_with_soak, sec(vm.elapsedS)) else stringResource(R.string.coach_tile_time) + " " + floor(it).toInt() + " s" }.orEmpty(),
             size = 14.sp, lineHeight = 17.sp, weight = FontWeight.SemiBold, color = tone.soft, maxLines = 1,
         )
     }

@@ -41,6 +41,9 @@ return wav;
 const wav = recording('espresso', [['room', 3.0], ['pump', 1.3], ['room', 9.0], ['pump', 18.0], ['room', 6.0]]);
 const coldWav = recording('cold', [['room', 3.0], ['pump', 5.4], ['room', 14.6], ['pump', 4.0], ['room', 45.0], ['pump', 6.0], ['room', 40.0]]);
 
+// A noise the ear takes for a pulse, 4 s before the real one.
+const noiseWav = recording('noise', [['room', 3.0], ['pump', 0.6], ['room', 3.4], ['pump', 1.3], ['room', 9.0], ['pump', 18.0], ['room', 6.0]]);
+
 // An iPhone's shot: the pump is heard only from the soak on, and without its bass.
 const phoneWav = recording('phone', [['room', 7.0], ['thin', 9.0], ['room', 40.0]]);
 
@@ -138,6 +141,21 @@ async function iphone() {
 }
 const phoneRun = iphone();
 
+/** A noise before the pulse: the soak must not be counted as extraction. */
+async function noise() {
+  const b = await launch(noiseWav);
+  const c = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB', colorScheme: 'dark' });
+  await c.grantPermissions(['microphone'], { origin: 'http://localhost:4179' });
+  await c.addInitScript(() => { Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': 'en' }).forEach(([k, v]) => localStorage.setItem(k, v)); });
+  const p = await c.newPage();
+  await p.goto(url + '#' + encodeURIComponent(JSON.stringify({ name: 'guide', id: 'espresso_double', step: 5 })));
+  await p.waitForTimeout(38_000);
+  const s = await p.evaluate(() => JSON.parse(localStorage.getItem('shots') ?? '[]').at(-1));
+  check('a noise before the pulse: the extraction is still ≈ 18 s', s && s.mainStartS != null && Math.abs(s.seconds - s.mainStartS - 18) < 0.6, JSON.stringify(s && [s.seconds, s.mainStartS]));
+  await b.close();
+}
+const noiseRun = noise();
+
 const page = await ctx.newPage();
 const t0 = Date.now();
 await page.goto(url + '#' + encodeURIComponent(JSON.stringify({ name: 'guide', id: 'espresso_single', step: 5 })));
@@ -179,11 +197,14 @@ const heard = await count(page);
 check('heard: past 20 s and never back', heard.peak > 20 && !heard.back.length, JSON.stringify(heard));
 const shot = await page.evaluate(() => JSON.parse(localStorage.getItem('shots') ?? '[]').at(-1));
 check('stopped by the pump', await page.getByRole('button', { name: 'Next: Taste' }).isEnabled(), 'taste button on');
+const end = (await page.locator('.shot2').innerText()).replace(/\n+/g, ' ');
+check('over: the extraction is the number, the whole time the line', /\b1[78]\.\d ?s .*28\.\d s with the soak/.test(end), end);
 check('total ≈ 28.3 s', shot && Math.abs(shot.seconds - 28.3) < 0.6, shot?.seconds);
 check('extraction from ≈ 10.3 s', shot && shot.mainStartS != null && Math.abs(shot.mainStartS - 10.3) < 0.6, shot?.mainStartS);
 await page.screenshot({ path: `${out}/dock_timer_heard_done_dark.png` });
 await browser.close();
 await coldRun;
 await phoneRun;
+await noiseRun;
 server.kill();
 process.exit(fail ? 1 : 0);

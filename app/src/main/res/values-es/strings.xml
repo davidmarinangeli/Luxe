@@ -1564,6 +1564,7 @@
     <string name="sh_was_short">Salió rápido</string>
     <string name="sh_was_long">Salió lento</string>
     <string name="sh_done">Shot listo</string>
+    <string name="sh_with_soak">%1$s s con el remojo</string>
     <string name="sh_later">Valorar luego</string>
     <string name="care_menu_sub">Pitidos, modo Eco, temperatura, dureza</string>
     <string name="care_setup_sub">La máquina, de la caja a lista</string>

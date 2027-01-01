@@ -86,4 +86,27 @@ class ColdPressedShotTest {
         assertEquals(TimerPhase.DONE, vm.phase)
         assertEquals(28.3, vm.elapsedS, 0.05)
     }
+
+    /** A noise taken for a pulse used to put the soak into the extraction: 30 s instead of 20. */
+    @Test fun `a noise before the pulse does not count the soak as extraction`() {
+        arm("espresso_double")
+        pump(0.6); wait(3.4); pump(1.3); wait(9.0); pump(20.0)
+        assertEquals(TimerPhase.DONE, vm.phase)
+        assertEquals(20.0, vm.elapsedS - vm.mainStartS!!, 0.05)
+    }
+
+    /** The pump as it ran on one of the dock's recordings: two short runs, then the shot 51 s later. */
+    @Test fun `a shot starts again after a noise long before it`() {
+        arm("espresso_double")
+        pump(3.5); wait(0.4); pump(1.0); wait(50.9); pump(1.4); wait(9.0); pump(13.8)
+        assertEquals(TimerPhase.DONE, vm.phase)
+        assertEquals(24.2, vm.elapsedS, 0.05)
+        assertEquals(10.4, vm.mainStartS!!, 0.05)
+    }
+
+    @Test fun `a short gap in the hearing keeps the start of the main run`() {
+        arm("espresso_double")
+        pump(1.3); wait(9.0); pump(3.0); wait(0.5); pump(17.0)
+        assertEquals(20.5, vm.elapsedS - vm.mainStartS!!, 0.05)
+    }
 }

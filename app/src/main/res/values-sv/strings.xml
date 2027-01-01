@@ -1564,6 +1564,7 @@
     <string name="sh_was_short">Gick fort</string>
     <string name="sh_was_long">Tog lång tid</string>
     <string name="sh_done">Shoten är klar</string>
+    <string name="sh_with_soak">%1$s s med blötläggningen</string>
     <string name="sh_later">Betygsätt senare</string>
     <string name="care_menu_sub">Ljudsignaler, eco-läge, temperatur, hårdhet</string>
     <string name="care_setup_sub">Maskinen, från kartong till klar</string>

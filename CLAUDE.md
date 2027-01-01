@@ -209,6 +209,9 @@ everything is still open.
   Replayed on those recordings with the bass cut: all shots, edges within 0.6 s of the uncut ones. Whether a real iPhone cuts that much is not measured.
   `npm run replay:pump -- <folder>` in web/ prints the runs with and without the bass; run it on any change.
   Check `npm run check:ear` (the `iphone:` lines).
+- The soak is never extraction (2027-01-01, same user: "8 to 10 s too many"): one noise before the real pulse made that pulse the main run.
+  `runStart()` (`LuxeViewModel.kt`, `pump.ts`): the main run is the last one after a soak of 3 s or more; after 30 s of silence a shot the ear
+  began starts again. Recorded soaks: 8 to 22 s. Checks `PumpRunTest`, `ColdPressedShotTest`, `pump.test.ts`, `npm run check:ear`.
 - Grinder ear (2026-12-09, untuned, backlog item "auto-advance Macina → Pressa"): `audio/GrindDetector.kt`.
   The grinder is loud steady broadband noise, unlike the 50 Hz pump and unlike speech. Every 100 ms: level of the
   sample-to-sample difference (treble; cuts 50 Hz ~34 dB) vs the room's floor (quieter fifth of the last 10 s).
