@@ -19,7 +19,7 @@ Pictures: see `docs/iphone-app.md`.
   ID*, for app functionality, not linked to the person, not tracking. A barcode's number goes to Open Food Facts to answer that one
   question. Linked phones send encrypted rows nobody else can read, which Apple does not count as collecting.
 - **Encryption.** Only what iOS has built in (HTTPS and WebKit's `crypto.subtle`).
-- **Age.** No accounts, chat, ads, purchases or open web. Three recipes have alcohol in them (espresso martini, Irish cream), so
+- **Age.** No accounts, chat, ads, purchases or open web. Two recipes name alcohol (espresso martini, Irish cream latte), so
   "alcohol, tobacco or drug use or references" is *infrequent*.
 - **Other people's material.** Ninja's official video plays in YouTube's own player. The name Ninja stands only where it says which
   machines the app is for, next to the line that says the app is independent. Nothing of Ninja's in the icon, the pictures or the keywords.
