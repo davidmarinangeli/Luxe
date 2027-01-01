@@ -9,6 +9,7 @@ import { startLink } from './linked';
 import { startCount } from './count';
 import './styles.css';
 import './look.css';
+import './welcome.css';
 
 // A host's countertop QR (#guest=…): the host's menu in an in-memory sandbox, before anything reads the store.
 bootGuestFromHash();

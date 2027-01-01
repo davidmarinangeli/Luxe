@@ -260,7 +260,7 @@ export function OnOff({ on, label, onChange }: { on: boolean; label: string; onC
  * tick, the open one is written large, the next ones wait beside it. The tick unfolds them, so any of them can be opened again.
  * The amber line below is how far you are. [who] it is about shows lying down only; [cross] false: the way out goes one page back.
  */
-export function StepLine({ names, at, who, locked = false, cross = true, canPick = () => true, onPick, onClose }: { names: string[]; at: number; who?: string; locked?: boolean; cross?: boolean; canPick?: (k: number) => boolean; onPick: (k: number) => void; onClose: () => void }) {
+export function StepLine({ names, at, who, locked = false, cross = true, canPick = () => true, onPick, onClose }: { names: string[]; at: number; who?: string; locked?: boolean; cross?: boolean; canPick?: (k: number) => boolean; onPick: (k: number) => void; /** None: there is no way out, as at the first opening. */ onClose?: () => void }) {
   const dock = useDock();
   const [open, setOpen] = useState(false);
   const line = useRef<HTMLElement>(null);
@@ -271,7 +271,7 @@ export function StepLine({ names, at, who, locked = false, cross = true, canPick
   );
   return (
     <header class="g2-top" style={{ '--part': (at + 1) / names.length } as any}>
-      <button class="top-ic" aria-label={t(cross ? 'g_close' : 'my_back')} disabled={locked} onClick={onClose}><Icon name={cross ? 'Close' : 'Back'} size={20} /></button>
+      {onClose ? <button class="top-ic" aria-label={t(cross ? 'g_close' : 'my_back')} disabled={locked} onClick={onClose}><Icon name={cross ? 'Close' : 'Back'} size={20} /></button> : null}
       <nav class="crumbs" ref={line} aria-label={t('g_steps')}>
         {at > 0 ? <button class={`cr-fold ${open ? 'open' : ''}`} aria-expanded={open} aria-label={names.slice(0, at).join(', ')} disabled={locked} onClick={() => setOpen(!open)}><Icon name="Check" size={15} /><b>{at}</b></button> : null}
         {open ? names.slice(0, at).map((_, k) => step(k)) : null}

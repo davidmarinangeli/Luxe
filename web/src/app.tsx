@@ -22,15 +22,19 @@ import { CupPicker } from './screens/cup';
 import { Inventory, Unlock } from './screens/pantry';
 import { ImportDrink, MyDrinkEditor } from './screens/mydrink';
 import { drinkInHash } from './mine';
-import { pairInHash } from './linked';
+import { isLinked, pairInHash } from './linked';
 import { LinkCard, Pair } from './screens/link';
 import { Guide } from './screens/guide';
 import { Nav } from './screens/menubar';
 import { Shelf } from './screens/shelf';
 import { Support, supportUrl } from './screens/support';
 import { News, NewsRow } from './screens/news';
+import { PlaceSetting, Welcome } from './screens/welcome';
+import { CanDo } from './screens/can';
+import { TipLayer } from './screens/tip';
 import { allNotes, SEEN, unread } from './news';
 import { GuestCard, GuestHome } from './screens/guest';
+import { placeOf } from './place';
 import { travel } from './travel';
 import { GUEST_ON, IDLE_MS, guestActive, visitingHost } from './guest';
 import { set } from './store';
@@ -114,29 +118,33 @@ export function App() {
   const d = 'id' in route && typeof route.id === 'string' ? drinkById(route.id) : undefined;
   const guide = route.name === 'guide' && d ? <Guide key={`${d.id}-${route.shot ?? ''}`} d={d} p={p} start={route.step} shotId={route.shot} go={go} onBusy={setBusy} /> : null;
   const box = (cls: string, children: ComponentChildren) => (
-    <div class="box"><div class="scr"><div class={`app ${cls}`} key={lang}>{children}</div></div>{shelf ? <Shelf p={p} onWake={wake} /> : null}</div>
+    <div class="box"><div class="scr"><div class={`app ${cls}`} key={lang}>{children}</div></div><TipLayer go={go} quiet={guest || busy || shelf || !model} />{shelf ? <Shelf p={p} onWake={wake} /> : null}</div>
   );
   if (guest) return box('guest-app', guide ?? <GuestHome p={p} go={go} />);
 
   const menu = !!model && places(route);
-  const leave = !!model && (['mine', 'import', 'pair', 'cup'].includes(route.name) || (route.name === 'beans' && !!route.edit));
+  const leave = !model || (['mine', 'import', 'pair', 'cup'].includes(route.name) || (route.name === 'beans' && !!route.edit));
   return box(menu ? '' : leave ? 'bare left' : 'bare', (
     <>
       {menu ? <Nav route={route} go={go} /> : null}
-      {leave ? <span class="leave"><BackButton onClick={() => (history.length > 1 ? history.back() : go({ name: 'home' }, true))} /></span> : null}
+      {leave && model ? <span class="leave"><BackButton onClick={() => (history.length > 1 ? history.back() : go({ name: 'home' }, true))} /></span> : null}
       {guide}
-      {route.name === 'setup' && (
+      {route.name === 'setup' && !model ? (
+        <Welcome region={region} lang={lang} onRegion={setRegion} onLang={switchLang} onDone={(m) => {
+          setModel(m);
+          // Someone new has no old version to compare with: nothing is news to them.
+          if (allNotes()[0]) set(SEEN, allNotes()[0].version);
+          go({ name: 'home' }, true);
+        }} />
+      ) : null}
+      {route.name === 'setup' && model ? (
         <Setup model={model} region={region} lang={lang} onLang={switchLang} onRegion={setRegion}
-          onPick={(m) => { const first = !model; setModel(m);
-            // Someone new has no old version to compare with: nothing is news to them.
-            if (first && allNotes()[0]) set(SEEN, allNotes()[0].version);
-            if (first) go({ name: 'home' }, true); }}
-          at={route.at} onDone={model ? () => go({ name: 'home' }, true) : undefined}
+          onPick={setModel} at={route.at}
           onOpenClock={() => { go({ name: 'home' }, true); setShelf(true); }}
           onSupport={() => go({ name: 'support' })} go={go}
           onGuest={() => go({ name: 'guest' }, true)}
           wakeSupported={wakeRef.current?.supported ?? (typeof navigator !== 'undefined' && 'wakeLock' in navigator)} />
-      )}
+      ) : null}
       {route.name === 'home' && <Home p={p} cat={route.cat} go={go} />}
       {route.name === 'puck' && <PuckCheck key={`${route.shot}-${route.id}`} p={p} shot={route.shot} id={route.id} go={go} />}
       {route.name === 'coach' && <Coach key={route.shot} id={route.shot} startDetails={route.details} go={go} />}
@@ -150,6 +158,7 @@ export function App() {
       {route.name === 'pair' && <Pair key={route.code} code={route.code} go={go} done={route.done} ready={!!model} />}
       {route.name === 'mine' && <MyDrinkEditor key={`${route.id}-${route.page}`} p={p} id={route.id} page={route.page} go={go} />}
       {route.name === 'news' && <News go={go} />}
+      {route.name === 'can' && <CanDo p={p} go={go} />}
       {route.name === 'support' && <Support go={go} dark={dark} />}
     </>
   ));
@@ -157,9 +166,9 @@ export function App() {
 
 function Setup(props: {
   model: string; region: string; lang: Lang; onLang: (l: Lang) => void; onRegion: (r: string) => void;
-  onPick: (m: string) => void; onDone?: () => void; onOpenClock: () => void; onSupport: () => void; onGuest: () => void; wakeSupported: boolean; go: Go;
+  onPick: (m: string) => void; onOpenClock: () => void; onSupport: () => void; onGuest: () => void; wakeSupported: boolean; go: Go;
   /** Opened for one card: the puck check sends here for the key. */
-  at?: 'ai';
+  at?: 'ai' | 'audio' | 'guest' | 'dock';
 }) {
   const [msg, setMsg] = useState('');
   // Notes nobody has read come before everything; otherwise they are one of the last lines.
@@ -183,6 +192,7 @@ function Setup(props: {
   const restore = (f?: File) => { if (f) f.text().then((txt) => { const n = restoreJson(txt); setMsg(n == null ? t('web_import_bad') : t('web_imported', n)); }); };
   const inst = useInstall();
   const mine = M.models.find((m) => m.id === props.model);
+  useEffect(() => { if (props.at && props.at !== 'ai') document.querySelector(`[data-at=${props.at}]`)?.scrollIntoView({ block: 'start' }); }, [props.at]);
   const [openMachine, setOpenMachine] = useState(false);
   const languages = (
     <div class="segmented lang-seg">
@@ -215,26 +225,22 @@ function Setup(props: {
       </div>
     </>
   );
-  if (!props.onDone) return (
-    <main class="page setup">
-      <div class="lab">{t('onb_eyebrow')}</div><h1 class="h title">{t('onb_machine_title')}</h1>
-      {languages}
-      {machine}
-    </main>
-  );
   // What people change most comes first (owner, 2026-12-26); what is set once, or read once, comes last.
   return (
     <main class="page setup settings">
       <h1 class="h title">{t('set_title')}</h1>
       <div class="set-cards">
         {fresh ? <NewsRow go={props.go} /> : null}
+        <button class="glass care-row news-row" onClick={() => props.go({ name: 'can' })}><span><b class="h">{t('can_title')}</b><small>{t('can_sub')}</small></span><Icon name="Chevron" size={18} /></button>
         <ThemeCard />
-        <AudioCard />
-        <LinkCard go={props.go} />
-        <GuestCard p={profileOf(props.model || 'es601', props.region)} model={props.model || 'es601'} region={props.region}
-          onStart={() => { set(GUEST_ON, 'on'); props.onGuest(); }} />
+        <div data-at="audio"><AudioCard /></div>
+        {/* A phone that joined a dock looks here; for one that is alone it is no first thing. */}
+        {isLinked() ? <LinkCard go={props.go} /> : null}
+        <div data-at="guest"><GuestCard p={profileOf(props.model || 'es601', props.region)} model={props.model || 'es601'} region={props.region}
+          onStart={() => { set(GUEST_ON, 'on'); props.onGuest(); }} /></div>
         <AiCard at={props.at === 'ai'} />
-        <DockCard onOpenClock={props.onOpenClock} wakeSupported={props.wakeSupported} />
+        <div data-at="dock"><DockCard onOpenClock={props.onOpenClock} wakeSupported={props.wakeSupported} /></div>
+        {isLinked() ? null : <LinkCard go={props.go} />}
         {!standalone() ? (
           <section class="glass card">
             <Lab>{t('web_install')}</Lab>
@@ -337,7 +343,8 @@ function DockCard({ onOpenClock, wakeSupported }: { onOpenClock: () => void; wak
   const [clock, setClock] = useSetting(CLOCK_KEY, 'auto');
   return (
     <section class="glass card">
-      <Lab>{t('set_dock_sec')}</Lab>
+      <Lab>{t('set_place')}</Lab>
+      <PlaceSetting />
       <div class="setting-row">
         <span>{t('set_clock')}</span>
         <div class="segmented fill">
@@ -346,6 +353,7 @@ function DockCard({ onOpenClock, wakeSupported }: { onOpenClock: () => void; wak
           ))}
         </div>
       </div>
+      {placeOf() === 'hand' ? null : <>
       <div class="setting-row">
         <span>{t('set_dock_shelf')}</span>
         <div class="segmented fill">
@@ -371,6 +379,7 @@ function DockCard({ onOpenClock, wakeSupported }: { onOpenClock: () => void; wak
       <div class="row">
         <Ghost icon="Clock" label={t('web_dock_now')} onClick={onOpenClock} />
       </div>
+      </>}
     </section>
   );
 }

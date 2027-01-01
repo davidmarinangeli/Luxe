@@ -92,7 +92,7 @@
         <item quantity="other">%1$d clicks finer than the machine recommends.</item>
     </plurals>
     <string name="phases">Shot phases</string>
-    <string name="yield_explain">The machine auto-doses %1$s ml. Weighing is optional to verify consistency.</string>
+    <string name="yield_explain">Often more than %1$s ml comes out, and that is normal. Weigh the cup: what counts is that it stays the same.</string>
     <string name="yield_explain_usual">Preset is %1$s ml; your unit usually pours %2$s g here.</string>
     <string name="yield_how">Tare your scale with the empty cup and weigh the espresso in grams.</string>
     <string name="yield_measured">Weighed it</string>
@@ -1676,4 +1676,83 @@
     <string name="bk_file">In the file</string>
     <string name="bk_here">On this phone</string>
     <string name="bk_counts">Shots: %1$d · Coffees: %2$d</string>
+
+    <!-- First opening: three questions. A tap on a card goes on. -->
+    <string name="wel_n_place">Place</string>
+    <string name="wel_place_title">Where will you use Luxe?</string>
+    <string name="wel_hand">In your hand</string>
+    <string name="wel_hand_body">Your own phone. It comes out for a coffee and goes back in your pocket: nothing else to set up.</string>
+    <string name="wel_dock">Next to the machine</string>
+    <string name="wel_dock_body">A spare phone or tablet that stays there. The screen stays on and shows the clock between coffees.</string>
+    <string name="wel_dock_link">Your own phone can join it later.</string>
+    <string name="wel_later">Settings can change it at any time.</string>
+    <string name="set_place">Where Luxe is used</string>
+    <string name="set_place_hand">The screen stays on only while a guide is open.</string>
+    <string name="wel_mic_title">Luxe listens, your hands stay free</string>
+    <string name="wel_mic_grind">The grinder stops, and the guide goes to the next step.</string>
+    <string name="wel_mic_pump">The pump starts, and the shot timer runs. It stops by itself too.</string>
+    <string name="wel_mic_private">The sound never leaves this device.</string>
+    <string name="wel_mic_on">Turn on the microphone</string>
+    <string name="wel_mic_skip">Not now</string>
+    <string name="wel_mic_try">It hears you: say something</string>
+    <string name="wel_go">Show the drinks</string>
+
+    <!-- Tips: one at a time, where the thing is, once -->
+    <string name="tip_close">Got it</string>
+    <string name="tip_start">Pick a drink, then Start</string>
+    <string name="tip_start_body">The guide shows every step, from the basket to the taste.</string>
+    <string name="tip_grind">Two numbers, as on the machine</string>
+    <string name="tip_grind_body">Yours is where the grinder stands now. Add the one the machine recommends, and Luxe says which way to turn.</string>
+    <string name="tip_beans">Which coffee is in the hopper?</string>
+    <string name="tip_beans_body">Each coffee keeps its own grind, and Luxe counts the days since roasting.</string>
+    <string name="tip_beans_go">Add the coffee</string>
+    <string name="tip_kitchen">Milk, syrups, cocoa at home?</string>
+    <string name="tip_kitchen_body">Tick what you have, and see the drinks it makes.</string>
+    <string name="tip_kitchen_go">Open My kitchen</string>
+    <string name="tip_phone">Use your own phone too</string>
+    <string name="tip_phone_body">It scans a code here. Your own drinks and My kitchen are then the same on both.</string>
+    <string name="tip_phone_go">Show the code</string>
+    <string name="tip_scale">A Bluetooth scale can do this</string>
+    <string name="tip_scale_body">Luxe then reads the weight by itself. A short test tells you if yours works.</string>
+    <string name="tip_scale_go">Test a scale</string>
+    <string name="tip_puck">A photo says more than the taste</string>
+    <string name="tip_puck_body">Gemini looks at the puck, the coffee left in the basket, and says what to change. It needs a free key.</string>
+    <string name="tip_filter">Is there a water filter in the tank?</string>
+    <string name="tip_filter_body">Enter the day it went in: Luxe says when the two months are over.</string>
+    <string name="tip_filter_go">Enter the day</string>
+
+    <!-- Everything Luxe does, on one page -->
+    <string name="can_title">What Luxe can do</string>
+    <string name="can_sub">Everything in one place. Tap one to open it.</string>
+    <string name="can_used">Used</string>
+    <string name="can_coffee">For every coffee</string>
+    <string name="can_more">When you want more</string>
+    <string name="can_machine">For the machine and the house</string>
+    <string name="can_guide">A guide for every drink</string>
+    <string name="can_guide_body">Every step with a picture, for the machine you have.</string>
+    <string name="can_mic">A timer that listens</string>
+    <string name="can_mic_body">It starts and stops with the pump.</string>
+    <string name="can_coach">One tip after every shot</string>
+    <string name="can_coach_body">Say how it tasted: Luxe says what to change next time.</string>
+    <string name="can_beans">Your coffees</string>
+    <string name="can_beans_body">Grind, roast date and freshness of each one. A photo of the bag fills it in.</string>
+    <string name="can_kitchen_body">Tick what is at home and see the drinks it makes.</string>
+    <string name="can_own">Your own drinks</string>
+    <string name="can_own_body">Write a recipe layer by layer and share it with a link.</string>
+    <string name="can_cups">Your cups</string>
+    <string name="can_cups_body">Eighteen of them, one for each drink if you like.</string>
+    <string name="can_scale">A Bluetooth scale</string>
+    <string name="can_scale_body">Coffee, cup and milk are weighed without typing.</string>
+    <string name="can_puck">A look at the puck</string>
+    <string name="can_puck_body">A photo of the used coffee, read by Gemini with a free key.</string>
+    <string name="can_log">Every shot, kept</string>
+    <string name="can_log_body">Time, weight and taste, and how the grind moves.</string>
+    <string name="can_care">Cleaning and the water filter</string>
+    <string name="can_care_body">What to do when a light comes on, and when the filter is due.</string>
+    <string name="can_guest">A menu for guests</string>
+    <string name="can_guest_body">They scan a code and see only the drinks you chose.</string>
+    <string name="can_dock">A clock beside the machine</string>
+    <string name="can_dock_body">For a spare phone or tablet that stays there.</string>
+    <string name="can_phone">Two phones, the same drinks</string>
+    <string name="can_phone_body">Your own phone joins the one on the machine.</string>
 </resources>
