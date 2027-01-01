@@ -470,11 +470,11 @@ internal fun layerFill(k: Int, pours: List<Int>, st: Int, q: Float): Float {
     return ((q - .13f) / .87f * own.size - own.indexOf(k)).coerceIn(0f, 1f)
 }
 
-/** Seconds of the extraction itself: heard by the microphone, else the whole shot less the machine's own soak. */
+/** Seconds of the extraction itself: heard by the microphone, else the whole shot less the machine's own soak (also when Stop was tapped with the main run unheard). */
 private fun shotMain(vm: LuxeViewModel, base: Drink?): Double? = when {
     vm.phase == TimerPhase.READY -> null
     vm.mainStartS != null -> (vm.elapsedS - vm.mainStartS!!).coerceAtLeast(0.0)
-    base?.kind == DrinkKind.ESPRESSO && !vm.heard && vm.elapsedS - Coach.PRE_INFUSION_S > (if (vm.phase == TimerPhase.RUNNING) 0.0 else 3.0) -> vm.elapsedS - Coach.PRE_INFUSION_S
+    base?.kind == DrinkKind.ESPRESSO && (!vm.heard || vm.phase == TimerPhase.DONE) && vm.elapsedS - Coach.PRE_INFUSION_S > (if (vm.phase == TimerPhase.RUNNING) 0.0 else 3.0) -> vm.elapsedS - Coach.PRE_INFUSION_S
     else -> null
 }
 
