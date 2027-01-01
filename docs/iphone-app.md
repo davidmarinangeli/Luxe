@@ -45,9 +45,10 @@ a few screens and lets the app time a shot from a recording (it makes its own, o
 
 ## TestFlight
 
-David said yes on 2027-01-01 to a first upload under his own Apple account, with the bundle id `dev.marinangeli.luxe`. From the
-first upload on, that id can never change. Still his to decide:
+David said yes on 2027-01-01 to a first upload under his own Apple account. 0.1.0 (1), commit 4c66fd0, went up that evening, so
+the bundle id `dev.marinangeli.luxe` can never change. Every upload needs a higher `CURRENT_PROJECT_VERSION`. Still his to decide:
 
-1. Export compliance, asked in App Store Connect: the app encrypts what linked phones exchange with the system's standard AES.
+1. Export compliance, asked in App Store Connect. The fact it turns on: linked phones' messages are encrypted with WebKit's
+   `crypto.subtle`, which is part of iOS; the app brings no encryption of its own.
 2. Who tests. People outside his Apple team need Apple's beta review of the first build.
 3. The name, before any store: "Luxe" is Ninja's product name.
