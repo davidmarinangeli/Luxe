@@ -94,14 +94,16 @@ object SettingsTab {
  * once (Gemini and the dock, the machine). The same order inside each tab.
  */
 @Composable
-fun SettingsScreen(vm: LuxeViewModel, onRerunOnboarding: () -> Unit, onSupport: () -> Unit = {}, startTab: Int = SettingsTab.APP) {
+fun SettingsScreen(vm: LuxeViewModel, onRerunOnboarding: () -> Unit, onSupport: () -> Unit = {}, startTab: Int = SettingsTab.APP, startNews: Boolean = false) {
     val settings by vm.settings.collectAsState()
     var tab by rememberSaveable { mutableIntStateOf(startTab) }
 
     val tabs = rememberScrollState()
-    // A page of its own over the tabs.
+    // Pages of their own over the tabs.
     var scaleGuide by rememberSaveable { mutableStateOf(false) }
     if (scaleGuide) return ScaleGuide(vm) { scaleGuide = false }
+    var newsPage by rememberSaveable { mutableStateOf(startNews) }
+    if (newsPage) return NewsPage(vm) { newsPage = false }
     var backup by rememberSaveable { mutableStateOf(false) }
     if (backup) return BackupScreen(vm) { backup = false }
 
@@ -132,7 +134,7 @@ fun SettingsScreen(vm: LuxeViewModel, onRerunOnboarding: () -> Unit, onSupport: 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
                 SettingsTab.MACHINE -> MachineTab(vm, settings)
-                SettingsTab.APP -> AppAudioTab(vm, settings, onSupport, onBackup = { backup = true }) { scaleGuide = true }
+                SettingsTab.APP -> AppAudioTab(vm, settings, onSupport, onNews = { newsPage = true }, onBackup = { backup = true }) { scaleGuide = true }
                 SettingsTab.AI -> AiDockTab(vm, settings, onRerunOnboarding)
                 SettingsTab.GUEST -> GuestTab(vm, settings)
                 else -> PhonesTab(vm)
@@ -314,7 +316,7 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: () -> Unit, onBackup: () -> Unit = {}, onScale: () -> Unit) {
+private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: () -> Unit, onNews: () -> Unit, onBackup: () -> Unit = {}, onScale: () -> Unit) {
     val c = LocalLuxe.current
     val micGranted = LocalMicGranted.current
     val requestMic = LocalRequestMic.current
@@ -322,9 +324,9 @@ private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: ()
         Modifier.fillMaxSize().fadeBottom(.92f).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        // An update that waits for the owner comes before everything; otherwise it is the last line but the test tools.
-        val news = updateNews(s)
-        if (news) UpdateRow(s)
+        // An update that waits for the owner, or notes nobody has read, come before everything; otherwise it is the last line but the test tools.
+        val news = updateNews(s) || unreadNews(s) != null
+        if (news) UpdateRow(s, onNews)
         val themes = listOf("auto", "light", "dark")
         Two(
             {
@@ -391,7 +393,7 @@ private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: ()
         if (Support.enabled) SettingRow(stringResource(R.string.support_settings_hint)) {
             Ghost(stringResource(R.string.support_cta), height = 44.dp, icon = Icons.Bean, onClick = onSupport)
         }
-        if (!news) UpdateRow(s)
+        if (!news) UpdateRow(s, onNews)
         SettingRow(stringResource(R.string.bk_row)) { Ghost(stringResource(R.string.bk_title), height = 44.dp, onClick = onBackup) }
 
         /* ----- test tools ----- */

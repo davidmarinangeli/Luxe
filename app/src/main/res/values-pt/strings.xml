@@ -1656,6 +1656,9 @@
     <string name="cup_paper">Para levar</string>
     <string name="cup_steel">Aço</string>
     <string name="cup_every">Usar em todas as bebidas</string>
+    <string name="news_title">Novidades</string>
+    <string name="news_new">Novo</string>
+    <string name="news_coming">Ainda não instalada</string>
     <string name="bk_row">Shots, cafés e ajustes em um arquivo</string>
     <string name="bk_title">Backup</string>
     <string name="bk_body">Um arquivo com seus shots, cafés, bebidas próprias e ajustes. O app web do Luxe também abre.</string>

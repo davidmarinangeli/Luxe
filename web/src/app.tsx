@@ -28,6 +28,8 @@ import { Guide } from './screens/guide';
 import { Nav } from './screens/menubar';
 import { Shelf } from './screens/shelf';
 import { Support, supportUrl } from './screens/support';
+import { News, NewsRow } from './screens/news';
+import { allNotes, SEEN, unread } from './news';
 import { GuestCard, GuestHome } from './screens/guest';
 import { travel } from './travel';
 import { GUEST_ON, IDLE_MS, guestActive, visitingHost } from './guest';
@@ -125,7 +127,10 @@ export function App() {
       {guide}
       {route.name === 'setup' && (
         <Setup model={model} region={region} lang={lang} onLang={switchLang} onRegion={setRegion}
-          onPick={(m) => { const first = !model; setModel(m); if (first) go({ name: 'home' }, true); }}
+          onPick={(m) => { const first = !model; setModel(m);
+            // Someone new has no old version to compare with: nothing is news to them.
+            if (first && allNotes()[0]) set(SEEN, allNotes()[0].version);
+            if (first) go({ name: 'home' }, true); }}
           at={route.at} onDone={model ? () => go({ name: 'home' }, true) : undefined}
           onOpenClock={() => { go({ name: 'home' }, true); setShelf(true); }}
           onSupport={() => go({ name: 'support' })} go={go}
@@ -144,6 +149,7 @@ export function App() {
       {route.name === 'import' && <ImportDrink key={route.code} p={p} code={route.code} go={go} />}
       {route.name === 'pair' && <Pair key={route.code} code={route.code} go={go} done={route.done} ready={!!model} />}
       {route.name === 'mine' && <MyDrinkEditor key={`${route.id}-${route.page}`} p={p} id={route.id} page={route.page} go={go} />}
+      {route.name === 'news' && <News go={go} />}
       {route.name === 'support' && <Support go={go} dark={dark} />}
     </>
   ));
@@ -156,6 +162,8 @@ function Setup(props: {
   at?: 'ai';
 }) {
   const [msg, setMsg] = useState('');
+  // Notes nobody has read come before everything; otherwise they are one of the last lines.
+  const fresh = !!unread();
   const curIsMini = M.models.find((m) => m.id === props.model)?.isMini ?? false;
   const [familyMini, setFamilyMini] = useState(curIsMini);
   const [scaleNote, setScaleNote] = useState(false);
@@ -219,6 +227,7 @@ function Setup(props: {
     <main class="page setup settings">
       <h1 class="h title">{t('set_title')}</h1>
       <div class="set-cards">
+        {fresh ? <NewsRow go={props.go} /> : null}
         <ThemeCard />
         <AudioCard />
         <LinkCard go={props.go} />
@@ -254,6 +263,7 @@ function Setup(props: {
           {msg ? <p class="caption">{msg}</p> : null}
         </section>
         <CountCard />
+        {fresh ? null : <NewsRow go={props.go} />}
         <SupportCard onOpen={props.onSupport} />
       </div>
     </main>

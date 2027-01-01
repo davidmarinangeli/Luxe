@@ -224,7 +224,7 @@ abstract class AllScreensShots {
             val place = when {
                 base == "log" || base.startsWith("beans") || base.startsWith("coach") -> Place.BEANS
                 base.startsWith("care") -> Place.CARE
-                base.startsWith("settings") || base == "link_none" || base == "link_phones" -> Place.SETTINGS
+                base.startsWith("settings") || base.startsWith("news") || base == "link_none" || base == "link_phones" -> Place.SETTINGS
                 else -> Place.DRINKS
             }
             val satin = place != Place.DRINKS
@@ -257,6 +257,8 @@ abstract class AllScreensShots {
                                     "timer", "timer_done" -> GuideScreen(vm, single, {}, startStep = 5)
                                     "link_none", "link_phones" -> com.luxe.companion.ui.screens.SettingsScreen(vm, {}, startTab = 4)
                                     "settings_0", "settings_1", "settings_2", "settings_3", "settings_5" -> com.luxe.companion.ui.screens.SettingsScreen(vm, {}, startTab = base.last().digitToInt())
+                                    "news", "news_update" -> com.luxe.companion.ui.screens.SettingsScreen(vm, {}, startNews = true)
+                                    "settings_update" -> com.luxe.companion.ui.screens.SettingsScreen(vm, {})
                                     // The bottom of the app's settings, with a debug recording to share or delete.
                                     "settings_end" -> {
                                         File(app.filesDir, "audio").apply { mkdirs() }.resolve("grind_1.wav").writeText("x")
@@ -383,7 +385,7 @@ abstract class AllScreensShots {
             "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name",
             "beans", "beans_bag", "beans_new", "beans_added", "beans_edit", "beans_scan", "beans_nokey", "beans_code", "beans_code_unknown", "beans_known", "beans_photo", "beans_photo_dock",
             "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details",
-            "onb_0", "onb_1", "onb_2", "onb_3", "care", "care_buy", "care_filter", "care_clean", "care_menu", "care_wrong", "care_wrong_coffee", "settings_0", "settings_1", "settings_2", "settings_3", "settings_5", "settings_end", "backup", "backup_dock", "backup_found",
+            "onb_0", "onb_1", "onb_2", "onb_3", "care", "care_buy", "care_filter", "care_clean", "care_menu", "care_wrong", "care_wrong_coffee", "settings_0", "settings_1", "settings_2", "settings_3", "settings_5", "settings_end", "backup", "backup_dock", "backup_found", "news", "settings_update", "news_update",
             "puck", "puck_cam", "puck_after", "puck_receiving", "puck_nokey", "setup", "setup_first", "shelf", "support", "support_qr", "support_july",
             "guest_home", "guest_pin", "guest_brew", "guest_recipe", "link_none", "link_phones", "link_share_first", "link_share", "link_home", "link_menu",
         ) + MINI + NEW_RECIPES
@@ -391,6 +393,15 @@ abstract class AllScreensShots {
             // Any step of any drink can be asked for by name.
             for (s in (screens + only.orEmpty().filter { it.startsWith("g_") }).distinct()) {
                 if (s == "timer") rule.runOnUiThread { vm.resetTimer() }
+                // A newer version is out (the real updater never runs here).
+                @Suppress("UNCHECKED_CAST")
+                (com.luxe.companion.update.Updater::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(null) as kotlinx.coroutines.flow.MutableStateFlow<com.luxe.companion.update.UpdateState>).let { state ->
+                    rule.runOnUiThread {
+                        state.value = if (s.endsWith("_update")) com.luxe.companion.update.UpdateState.Available(
+                            com.luxe.companion.update.Release(999, "", "<!-- 2027-01-02 -->\n**Something you do not have yet.** What the update would bring.\n\nChanges:\n- a commit", "", 1),
+                        ) else com.luxe.companion.update.UpdateState.Idle
+                    }
+                }
                 // Gemini's reading of the coach's shot, in its four states (no network here).
                 val reading = ShotReading(
                     agrees = true, reading = "Balanced at 13. Time is in the window and yield is your usual, so change nothing.",
