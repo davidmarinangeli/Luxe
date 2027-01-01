@@ -111,6 +111,7 @@ const screens = {
   beans_switch: { name: 'beans', edit: 'switch', id: 2 },
   settings: { name: 'setup' },
   news: { name: 'news' },
+  can: { name: 'can' },
   puck: { name: 'puck', id: 'espresso_single' },
   puck_after: { name: 'puck', shot: 7 },
   puck_verdict: { name: 'puck', shot: 6 },

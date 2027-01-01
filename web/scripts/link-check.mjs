@@ -77,7 +77,7 @@ await until('and lists the phone', () => dock()?.phones.includes('Sara|1'));
 await say('new');
 await a.getByRole('button', { name: 'Open Luxe' }).click();
 await until('a drink made on the dock reaches the phone', () => a.has('mydrink.my_dock2'));
-await a.locator('.nav2 .due').waitFor();
+await a.locator('.nav2 button:has-text("Drinks") .due').waitFor();
 await a.locator('.h2-kinds button:has(.news)').click();
 await a.getByText('Dock mocha').waitFor();
 await a.shot('2-dot');

@@ -92,7 +92,7 @@
         <item quantity="other">%1$d crans plus fine que la recommandation machine.</item>
     </plurals>
     <string name="phases">Phases du shot</string>
-    <string name="yield_explain">La machine dose automatiquement %1$s ml. Peser est facultatif pour vérifier la régularité.</string>
+    <string name="yield_explain">Il sort souvent plus de %1$s ml, et c\'est normal. Pèse la tasse : ce qui compte, c\'est que ça reste pareil.</string>
     <string name="yield_explain_usual">Le préréglage est %1$s ml ; ta machine coule d\'habitude %2$s g ici.</string>
     <string name="yield_how">Tare ta balance avec la tasse vide et pèse l\'espresso en grammes.</string>
     <string name="yield_measured">Je l\'ai pesé</string>
@@ -829,7 +829,6 @@
     <!-- First-launch onboarding -->
     <string name="onb_eyebrow">Bienvenue sur Luxe</string>
     <string name="onb_lang_title">Choisis ta langue</string>
-    <string name="onb_lang_body">Modifiable à tout moment dans Réglages.</string>
     <string name="onb_lang_en">English</string>
     <string name="onb_lang_it">Italiano</string>
     <string name="onb_lang_de">Deutsch</string>
@@ -840,17 +839,7 @@
     <string name="onb_lang_sv">Svenska</string>
     <string name="onb_machine_title">Quelle Ninja Luxe Café possèdes-tu ?</string>
     <string name="onb_region_label">Région &amp; secteur</string>
-    <string name="onb_single_basket">J\'ai aussi le panier simple</string>
-    <string name="onb_mic_title">Chrono audio mains libres</string>
-    <string name="onb_mic_body">Aucune modif matérielle : le micro écoute le moulin, les bips de fin et le bourdonnement de la pompe pour lancer et arrêter les shots automatiquement. L\'audio reste strictement sur l\'appareil.</string>
-    <string name="onb_mic_grant">Autoriser le micro</string>
-    <string name="onb_mic_granted">Micro activé ✓</string>
-    <string name="onb_mic_skip">Passer · je chronomètre à la main</string>
-    <string name="onb_ai_title">Fonctions IA facultatives (Gemini)</string>
-    <string name="onb_ai_body">Tout fonctionne 100 % hors ligne, sans compte ni clé. Ajoute une clé API gratuite Google AI Studio quand tu veux pour activer l\'analyse IA des galettes et des shots par Gemini.</string>
     <string name="onb_ai_placeholder">Clé API Gemini (facultatif)</string>
-    <string name="onb_ai_done">Commencer avec Luxe</string>
-    <string name="onb_ai_skip">Passer &amp; commencer</string>
 
     <!-- Settings screen -->
     <string name="set_title">Réglages</string>
@@ -897,7 +886,6 @@
     <string name="set_clips_stop">Arrêter le serveur</string>
     <string name="set_clips_clear">Effacer</string>
     <string name="set_clips_hint">Scanne le QR ou exécute sur ton ordinateur :\npython3 tools/setup-video/build_clips.py --model %1$s --download --push %2$s</string>
-    <string name="onb_machine_sub">Touche ta machine pour adapter boissons, paniers, tasseur &amp; fréquence de pompe</string>
     <string name="model_es501_tag">2-en-1 · Compact</string>
     <string name="model_es601_tag">3-en-1 · Cold Brew</string>
     <string name="model_es701_tag">3-en-1 · Tasseur à levier</string>
@@ -1627,10 +1615,8 @@
     <string name="ob_lock_n">Verrouiller</string>
     <string name="ob_flush_n">Rincer</string>
     <string name="ob_ready_n">Prête</string>
-    <string name="onb_n_lang">Langue</string>
     <string name="onb_n_machine">Machine</string>
     <string name="onb_n_mic">Micro</string>
-    <string name="onb_n_ai">IA</string>
     <!-- The cup a drink is served in -->
     <string name="cup_title">Votre tasse</string>
     <string name="cup_change">Changer de tasse</string>
@@ -1676,4 +1662,83 @@
     <string name="bk_file">Dans le fichier</string>
     <string name="bk_here">Sur ce téléphone</string>
     <string name="bk_counts">Shots : %1$d · Cafés : %2$d</string>
+
+    <!-- First opening: three questions. A tap on a card goes on. -->
+    <string name="wel_n_place">Lieu</string>
+    <string name="wel_place_title">Où vas-tu utiliser Luxe ?</string>
+    <string name="wel_hand">En main</string>
+    <string name="wel_hand_body">Ton propre téléphone. Il sort pour un café puis retourne dans ta poche : rien d\'autre à régler.</string>
+    <string name="wel_dock">À côté de la machine</string>
+    <string name="wel_dock_body">Un téléphone ou une tablette en plus, qui reste là. L\'écran reste allumé et montre l\'heure entre deux cafés.</string>
+    <string name="wel_dock_link">Ton propre téléphone peut s\'y ajouter plus tard.</string>
+    <string name="wel_later">Modifiable à tout moment dans les Réglages.</string>
+    <string name="set_place">Où Luxe est utilisé</string>
+    <string name="set_place_hand">L\'écran reste allumé seulement quand un guide est ouvert.</string>
+    <string name="wel_mic_title">Luxe écoute, tes mains restent libres</string>
+    <string name="wel_mic_grind">Le moulin s\'arrête, et le guide passe à l\'étape suivante.</string>
+    <string name="wel_mic_pump">La pompe démarre, et le chrono se lance. Il s\'arrête aussi tout seul.</string>
+    <string name="wel_mic_private">Le son ne quitte jamais cet appareil.</string>
+    <string name="wel_mic_on">Activer le micro</string>
+    <string name="wel_mic_skip">Pas maintenant</string>
+    <string name="wel_mic_try">Il t\'entend : dis quelque chose</string>
+    <string name="wel_go">Voir les boissons</string>
+
+    <!-- Tips: one at a time, where the thing is, once -->
+    <string name="tip_close">Compris</string>
+    <string name="tip_start">Choisis une boisson, puis Commencer</string>
+    <string name="tip_start_body">Le guide montre chaque étape, du panier jusqu\'au goût.</string>
+    <string name="tip_grind">Deux chiffres, comme sur la machine</string>
+    <string name="tip_grind_body">La tienne, c\'est le réglage actuel du moulin. Ajoute celle que la machine recommande, et Luxe te dit dans quel sens tourner.</string>
+    <string name="tip_beans">Quel café est dans le réservoir à grains ?</string>
+    <string name="tip_beans_body">Chaque café garde sa mouture, et Luxe compte les jours depuis la torréfaction.</string>
+    <string name="tip_beans_go">Ajouter le café</string>
+    <string name="tip_kitchen">Du lait, des sirops, du cacao ?</string>
+    <string name="tip_kitchen_body">Coche ce que tu as, et vois les boissons possibles.</string>
+    <string name="tip_kitchen_go">Ouvrir Ma cuisine</string>
+    <string name="tip_phone">Utilise aussi ton téléphone</string>
+    <string name="tip_phone_body">Il scanne un code ici. Tes boissons et ta cuisine sont alors les mêmes sur les deux.</string>
+    <string name="tip_phone_go">Afficher le code</string>
+    <string name="tip_scale">Une balance Bluetooth sait le faire</string>
+    <string name="tip_scale_body">Luxe lit alors le poids tout seul. Un court test te dit si la tienne convient.</string>
+    <string name="tip_scale_go">Tester une balance</string>
+    <string name="tip_puck">Une photo en dit plus que le goût</string>
+    <string name="tip_puck_body">Gemini regarde la galette, le café resté dans le panier, et dit quoi changer. Il faut une clé gratuite.</string>
+    <string name="tip_filter">Y a-t-il un filtre à eau dans le réservoir ?</string>
+    <string name="tip_filter_body">Note le jour où tu l\'as mis : Luxe te prévient quand les deux mois sont passés.</string>
+    <string name="tip_filter_go">Noter le jour</string>
+
+    <!-- Everything Luxe does, on one page -->
+    <string name="can_title">Ce que Luxe sait faire</string>
+    <string name="can_sub">Tout au même endroit. Touche une ligne pour l\'ouvrir.</string>
+    <string name="can_used">Déjà utilisé</string>
+    <string name="can_coffee">Pour chaque café</string>
+    <string name="can_more">Quand tu en veux plus</string>
+    <string name="can_machine">Pour la machine et la maison</string>
+    <string name="can_guide">Un guide pour chaque boisson</string>
+    <string name="can_guide_body">Chaque étape en image, pour la machine que tu as.</string>
+    <string name="can_mic">Un chrono qui écoute</string>
+    <string name="can_mic_body">Il démarre et s\'arrête avec la pompe.</string>
+    <string name="can_coach">Un conseil après chaque shot</string>
+    <string name="can_coach_body">Dis quel goût il avait : Luxe te dit quoi changer la prochaine fois.</string>
+    <string name="can_beans">Tes cafés</string>
+    <string name="can_beans_body">Mouture, torréfaction et fraîcheur de chacun. Une photo du paquet remplit tout.</string>
+    <string name="can_kitchen_body">Coche ce qu\'il y a à la maison et vois les boissons possibles.</string>
+    <string name="can_own">Tes propres boissons</string>
+    <string name="can_own_body">Écris une recette couche par couche et partage-la avec un lien.</string>
+    <string name="can_cups">Tes tasses</string>
+    <string name="can_cups_body">Dix-huit, une par boisson si tu veux.</string>
+    <string name="can_scale">Une balance Bluetooth</string>
+    <string name="can_scale_body">Le café, la tasse et le lait sont pesés sans rien taper.</string>
+    <string name="can_puck">Un regard sur la galette</string>
+    <string name="can_puck_body">Une photo du café utilisé, lue par Gemini avec une clé gratuite.</string>
+    <string name="can_log">Chaque shot, gardé</string>
+    <string name="can_log_body">Temps, poids et goût, et comment la mouture évolue.</string>
+    <string name="can_care">Nettoyage et filtre à eau</string>
+    <string name="can_care_body">Que faire quand un voyant s\'allume, et quand changer le filtre.</string>
+    <string name="can_guest">Un menu pour tes invités</string>
+    <string name="can_guest_body">Ils scannent un code et ne voient que les boissons que tu as choisies.</string>
+    <string name="can_dock">Une horloge à côté de la machine</string>
+    <string name="can_dock_body">Pour un téléphone ou une tablette en plus, qui reste là.</string>
+    <string name="can_phone">Deux téléphones, les mêmes boissons</string>
+    <string name="can_phone_body">Ton téléphone rejoint celui de la machine.</string>
 </resources>

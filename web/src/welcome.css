@@ -5,7 +5,7 @@
 .wel-lang { position: relative; flex: none; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 16px; border-radius: 22px; border: 1px solid var(--glass-bd); background: var(--glass); font: 600 16px/1 'DM Sans', sans-serif; color: var(--ink); } .wel-lang svg { transform: rotate(90deg); } .wel-lang select { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; }
 .wel-opts { display: flex; flex-wrap: wrap; gap: 10px; } .wel-opts .segmented { flex: 1 1 260px; } .wel-opts .segmented button { padding: 0 8px; }
 .wel-machines { flex: 1; display: flex; flex-direction: column; gap: 12px; }
-.wel-machines .machine { flex: 1 1 0; max-height: 170px; min-height: 96px; display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-radius: 22px; color: var(--ink); transition: transform 160ms var(--out); } .wel button:active { transform: scale(.98); }
+.wel-machines .machine { flex: 1 0 auto; max-height: 170px; min-height: 96px; display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-radius: 22px; color: var(--ink); transition: transform 160ms var(--out); } .wel button:active { transform: scale(.98); }
 .wel-machines b, .place b { display: block; font-size: 20px; line-height: 1.2; } .wel-machines small, .place small { display: block; margin-top: 5px; font-size: 16px; line-height: 1.34; color: var(--soft); } .wel-machines .code { align-self: flex-start; white-space: nowrap; }
 .wel-places { flex: 1; display: flex; flex-direction: column; gap: 14px; }
 .place { flex: 1 1 0; max-height: 330px; min-height: 0; text-align: left; padding: 14px 18px 16px; border-radius: 24px; color: var(--ink); display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; transition: transform 160ms var(--out); } .place-art { flex: 1 1 0; width: auto; max-height: 190px; min-height: 60px; align-self: center; max-width: 100%; }
@@ -16,7 +16,7 @@
 .wel-say { margin: 0; min-height: 22px; font-size: 16px; font-weight: 600; color: var(--soft); } .wel-say.on { color: var(--amber); } .welcome .backnext .link-action { min-height: 48px; padding: 0 6px; white-space: nowrap; }
 @container (max-width: 639px) { .wel-mic .backnext { flex-wrap: wrap; } .wel-mic .backnext .cta-ring { flex: 1 1 60%; } .wel-mic .backnext .link-action { flex: 1 0 100%; justify-content: center; } }
 @container (min-width: 640px) and (orientation: landscape) {
-  .wel { gap: 12px; padding-bottom: 0; } .wel-machines, .wel-places { flex-direction: row; } .wel-machines .machine { max-height: none; flex-direction: column-reverse; align-items: flex-start; justify-content: center; gap: 6px; } .wel-machines .machine .grow { flex: none; }
+  .wel { gap: 12px; padding-bottom: 0; } .wel-machines, .wel-places { flex-direction: row; } .wel-machines .machine { flex: 1 1 0; max-height: none; flex-direction: column-reverse; align-items: flex-start; justify-content: center; gap: 6px; } .wel-machines .machine .grow { flex: none; }
   .place { max-height: none; flex-direction: row; align-items: center; justify-content: flex-start; gap: 16px; } .place > span { flex: 1; } .place-art { align-self: center; flex: 0 1 180px; height: auto; } .can-pic .place-art { width: 76px; }
   .wel-mic { flex-direction: row; align-items: stretch; gap: 28px; } .wel-bars { flex: 0 1 300px; } .wel-words { flex: 1; justify-content: center; } .wel-bars { height: 180px; }
 }

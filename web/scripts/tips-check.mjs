@@ -7,12 +7,12 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium;
 try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(`${process.env.NODE_PATH ?? ''}/playwright`)); }
-const out = process.argv[2], lang = process.env.LANG_TAG ?? 'en-GB', theme = process.env.THEME ?? 'dark';
+const PORT = process.env.PORT ?? '4187', out = process.argv[2], lang = process.env.LANG_TAG ?? 'en-GB', theme = process.env.THEME ?? 'dark';
 if (out) mkdirSync(out, { recursive: true });
-const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', '4187', '--strictPort'], { stdio: 'pipe' });
+const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', PORT, '--strictPort'], { stdio: 'pipe' });
 process.on('exit', () => server.kill());
-await new Promise((r) => server.stdout.on('data', (d) => String(d).includes('4187') && r()));
-const URL0 = 'http://localhost:4187/Luxe/';
+await new Promise((r) => server.stdout.on('data', (d) => String(d).includes(PORT) && r()));
+const URL0 = `http://localhost:${PORT}/Luxe/`;
 let bad = 0;
 const ok = (c, what) => { if (!c) { bad++; console.error(`FAIL ${what}`); } else console.log(`ok   ${what}`); };
 const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
@@ -23,7 +23,7 @@ async function visitor(name, width, height, place) {
   page.on('pageerror', (e) => ok(false, `${name}: ${e.message}`));
   const pic = async (n) => { if (out) { await page.waitForTimeout(450); await page.screenshot({ path: `${out}/${name}_${n}.png` }); } };
   const val = (k) => page.evaluate((k) => localStorage.getItem(k), k);
-  const tip = (id) => page.waitForSelector('.tip.in', { timeout: 6000 }).then(() => page.evaluate(() => document.querySelector('.tip b').textContent)).then((x) => { ok(!!x, `${name}: tip ${id}: ${x}`); return x; }, () => { ok(false, `${name}: tip ${id} never came`); return null; });
+  const tip = (id) => page.waitForSelector('.tip.in', { timeout: 6000 }).then(() => page.evaluate(() => [document.querySelector('.tip').dataset.id, document.querySelector('.tip b').textContent])).then(([got, x]) => { ok(got === id, `${name}: tip ${id}: ${got}, ${x}`); return x; }, () => { ok(false, `${name}: tip ${id} never came`); return null; });
   const open = async (r) => { await page.goto('about:blank'); await page.goto(`${URL0}${r ? `#${encodeURIComponent(JSON.stringify(r))}` : ''}`); };
   const inside = async (n) => {
     await page.waitForTimeout(450); // the slide

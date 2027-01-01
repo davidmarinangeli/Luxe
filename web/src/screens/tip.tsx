@@ -34,7 +34,7 @@ function look(id: TipId, box: HTMLElement): At | null {
   if (!el) return null;
   const b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
   const a = { id, x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height, W: b.width, H: b.height };
-  const clear = id === 'kitchen' ? 90 : 0; // under the floating menu it is not seen
+  const clear = id === 'kitchen' && b.height > b.width ? 90 : 0; // under the floating menu it is not seen
   return a.w && a.y >= 0 && a.y + a.h <= a.H - clear + 1 && a.x + a.w / 2 > 0 && a.x + a.w / 2 < a.W ? a : null;
 }
 
@@ -68,7 +68,7 @@ export function TipLayer({ go, quiet }: { go: Go; quiet: boolean }) {
   const cx = a ? a.x + a.w / 2 : 0;
   // Over the thing, else under it, else beside it; beside the menu that stands at the left, always.
   const menu = !!a && a.x < 20 && a.w < 90 && a.W > a.H;
-  const side = !a ? 'above' : menu ? 'right' : a.y - GAP - size.h > 8 ? 'above' : a.y + a.h + GAP + size.h < a.H - 8 ? 'below' : 'left';
+  const side = !a ? 'above' : menu ? 'right' : a.y - GAP - size.h > 8 ? 'above' : a.y + a.h + GAP + size.h < a.H - 8 ? 'below' : a.x - GAP - size.w > 8 ? 'left' : 'right';
   const flat = side === 'left' || side === 'right';
   const edge = a && a.W > a.H && document.querySelector('.nav2') ? 72 : M8;
   const left = !a ? 0 : side === 'right' ? a.x + a.w + GAP : side === 'left' ? a.x - GAP - size.w : Math.max(edge, Math.min(a.W - M8 - size.w, cx - size.w / 2));
@@ -81,7 +81,7 @@ export function TipLayer({ go, quiet }: { go: Go; quiet: boolean }) {
       {a ? (
         <>
           <i class="tip-ring" style={{ left: `${a.x - 5}px`, top: `${a.y - 5}px`, width: `${a.w + 10}px`, height: `${a.h + 10}px` }} />
-          <div key={a.id} ref={card} role="status" class={`tip ${side} ${size.h ? 'in' : ''}`} style={{ left: `${left}px`, top: `${top}px`, '--tail': `${tail}px` } as any}>
+          <div key={a.id} ref={card} role="status" data-id={a.id} class={`tip ${side} ${size.h ? 'in' : ''}`} style={{ left: `${left}px`, top: `${top}px`, '--tail': `${tail}px` } as any}>
             <b class="h">{t(`tip_${a.id}`)}</b><p>{t(`tip_${a.id}_body`)}</p>
             <div class="tip-acts">{route ? <button class="tip-go" onClick={() => { closeTip(a.id); go(route); }}>{t(`tip_${a.id}_go`)}<Icon name="Chevron" size={14} /></button> : null}<button onClick={() => closeTip(a.id)}>{t('tip_close')}</button></div>
           </div>

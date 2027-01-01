@@ -1,5 +1,6 @@
 package com.luxe.companion.ui.components
 
+import androidx.compose.foundation.layout.aspectRatio
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.foundation.Image
@@ -56,4 +57,18 @@ fun Thing(item: Ingredient, height: Dp, modifier: Modifier = Modifier, here: Boo
             )
         }
     }
+}
+
+/** Where Luxe is used, painted (places.tsx): "hand" or "dock", as big as its room allows, 200 by 152. */
+@Composable
+fun PlaceArt(kind: String, modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    val picture by produceState(painted["place_$kind"], kind) {
+        value = painted["place_$kind"] ?: withContext(Dispatchers.Default) {
+            Bitmap.createBitmap(600, 456, Bitmap.Config.ARGB_8888)
+                .also { Painting.load(ctx, "place_$kind", true, "things.json").drawStill(Canvas(it), 600f, 456f, true, 0, null) }
+                .asImageBitmap().also { painted["place_$kind"] = it }
+        }
+    }
+    Box(modifier.aspectRatio(200f / 152f)) { picture?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) } }
 }
