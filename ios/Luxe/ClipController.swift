@@ -28,6 +28,8 @@ final class ClipController: UIViewController, WKNavigationDelegate, WKUIDelegate
           if (e.origin !== yt || typeof e.data !== 'string') return;
           let info; try { info = JSON.parse(e.data).info } catch { return }
           if (info?.muted === false) send('mute');
+          // Without sound YouTube turns its subtitles on, cut off in a picture this small.
+          if (info?.playerState === 1) send('unloadModule', ['captions']);
           if (info?.playerState === 0 || info?.currentTime >= \(to) - 0.15) { send('seekTo', [\(from), true]); send('playVideo'); }
         });
         </script>

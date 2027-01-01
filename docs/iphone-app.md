@@ -1,7 +1,7 @@
 # The iPhone app (ios/)
 
 Started 2027-01-01. The web app (`web/`) inside a small Swift app, to be tried through TestFlight before anyone decides
-about the App Store. Nothing has been sent to Apple.
+about the App Store.
 
 ## Why an app at all
 
@@ -43,9 +43,11 @@ a few screens and lets the app time a shot from a recording (it makes its own, o
 - It looks for no updates: TestFlight and the App Store do that.
 - iPhone only, iOS 18 or later. An iPad runs it as an iPhone app.
 
-## Before TestFlight (David's decisions)
+## TestFlight
 
-1. The bundle id. `dev.marinangeli.luxe` is a placeholder until the first upload; after that it can never change.
-2. Which Apple team signs it, and a go for the upload.
-3. The name: "Luxe" is Ninja's product name. That matters little in a private test and a lot in the store.
-4. Export compliance, asked at the upload: the app encrypts what linked phones exchange with the system's standard AES.
+David said yes on 2027-01-01 to a first upload under his own Apple account, with the bundle id `dev.marinangeli.luxe`. From the
+first upload on, that id can never change. Still his to decide:
+
+1. Export compliance, asked in App Store Connect: the app encrypts what linked phones exchange with the system's standard AES.
+2. Who tests. People outside his Apple team need Apple's beta review of the first build.
+3. The name, before any store: "Luxe" is Ninja's product name.
