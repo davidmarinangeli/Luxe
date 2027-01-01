@@ -50,7 +50,8 @@ a few screens and lets the app time a shot from a recording (it makes its own, o
 ## TestFlight
 
 David said yes on 2027-01-01 to a first upload under his own Apple account. 0.1.0 (1), commit 4c66fd0, went up that evening, so
-the bundle id `dev.marinangeli.luxe` can never change. Every upload needs a higher `CURRENT_PROJECT_VERSION`. Still his to decide:
+the bundle id `dev.marinangeli.luxe` can never change. Build 2 (3f534e1, the layout David corrected)
+followed an hour later. Every upload needs a higher `CURRENT_PROJECT_VERSION`. Still his to decide:
 
 1. Export compliance, asked in App Store Connect. The fact it turns on: linked phones' messages are encrypted with WebKit's
    `crypto.subtle`, which is part of iOS; the app brings no encryption of its own.
