@@ -311,6 +311,8 @@ html[data-way=out]::view-transition-old(root) { animation: go-out 200ms cubic-be
   .beans-edit .ed-title { position: fixed; z-index: 7; left: 76px; right: var(--m); top: calc(8px + var(--sa-t)); height: 44px; display: flex; align-items: center; font-size: 24px; }
   /* The picture of a step takes exactly the room the words leave: no empty band on a tall phone, nothing covered on a small one. */
   .guide2.hand:not(:has(.shot2)):not(:has(.taste2)) .g2-pic { order: 1; position: relative; inset: auto; top: auto; height: auto; flex: 1 1 0; min-height: 0; margin-bottom: -26px; mask-image: linear-gradient(180deg, #000 86%, transparent); }
+  /* During the shot too: its words lay across the glass on a tall phone (seen in the iPhone app, 2027-01-01). */
+  .guide2.hand.shooting:not(.shot-done) .g2-pic { order: 1; position: relative; inset: auto; top: auto; height: auto; flex: 1 1 0; min-height: 0; mask-image: linear-gradient(180deg, #000 88%, transparent); } .guide2.hand.shooting:not(.shot-done) .shot2 { order: 3; margin-top: 0; }
   .guide2.hand .g2-extra.under { order: 2; margin-top: 0; padding-left: var(--m); padding-right: var(--m); } .guide2.hand .g2-card { order: 3 !important; margin-top: 0; } .guide2.hand .g2-ear { order: 4 !important; } .guide2.hand .g2-foot { order: 5 !important; }
   .g2-beats button { min-height: 44px; } .g2-back { width: 52px; height: 52px; }
 }

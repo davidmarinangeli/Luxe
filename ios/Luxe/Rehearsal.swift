@@ -6,7 +6,8 @@ import WebKit
 /// For trying the app where there is no coffee machine and no finger (the simulator, from ios/check.sh). Debug builds
 /// only, all through the environment: LUXE_WAV is a recording to hear instead of the microphone, LUXE_ROUTE the screen to
 /// open ({"name":"care"}), LUXE_STORE settings to start with ({"machine.model":"es601"}), LUXE_JS something to run once the
-/// page is up, LUXE_TURNED=1 lays the phone on its side. What the page logs is printed.
+/// page is up, LUXE_TURNED=1 lays the phone on its side,
+/// LUXE_SLOW the seconds iOS should seem to take over switching the microphone on. What the page logs is printed.
 enum Rehearsal {
     private static let env = ProcessInfo.processInfo.environment
     static var recording: URL? { env["LUXE_WAV"].map { URL(filePath: $0) } }
@@ -29,6 +30,8 @@ enum Rehearsal {
         """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
 
+    static func dawdle() { if let s = env["LUXE_SLOW"].flatMap(Double.init) { Thread.sleep(forTimeInterval: s) } }
+
     static func turn(_ scene: UIWindowScene?) {
         if env["LUXE_TURNED"] != nil { scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) }
     }
@@ -45,14 +48,13 @@ enum Rehearsal {
         (try? AVAudioFile(forReading: file))?.processingFormat ?? AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)!
     }
 
-    /// The recording at the speed it was made, in the microphone's 100 ms pieces.
-    static func play(_ file: URL, while listening: @escaping () -> Bool, to heard: @escaping (AVAudioPCMBuffer, UInt64) -> Void) {
-        guard let audio = try? AVAudioFile(forReading: file) else { return }
+    /// The recording at the speed it was made, in the microphone's 100 ms pieces. Returns what ends it.
+    static func play(_ file: URL, to heard: @escaping (AVAudioPCMBuffer, UInt64) -> Void) -> () -> Void {
+        guard let audio = try? AVAudioFile(forReading: file) else { return {} }
         let size = AVAudioFrameCount(audio.processingFormat.sampleRate / 10)
         let began = mach_absolute_time()
         var piece = 0.0
-        Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { timer in
-            guard listening() else { return timer.invalidate() }
+        let timer = Timer(timeInterval: 0.02, repeats: true) { timer in
             let at = AVAudioTime.seconds(forHostTime: began) + piece / 10
             guard AVAudioTime.seconds(forHostTime: mach_absolute_time()) >= at + 0.1 else { return }
             let buffer = AVAudioPCMBuffer(pcmFormat: audio.processingFormat, frameCapacity: size)!
@@ -60,6 +62,8 @@ enum Rehearsal {
             piece += 1
             heard(buffer, AVAudioTime.hostTime(forSeconds: at))
         }
+        DispatchQueue.main.async { RunLoop.main.add(timer, forMode: .common) }
+        return { DispatchQueue.main.async { timer.invalidate() } }
     }
 }
 #endif

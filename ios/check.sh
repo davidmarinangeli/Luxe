@@ -18,6 +18,7 @@ phone=$(xcrun simctl list devices available -j | node -e '
   const all = Object.entries(d).filter(([r]) => r.includes("iOS")).flatMap(([, l]) => l).filter((x) => /^iPhone/.test(x.name));
   console.log((all.find((x) => x.state === "Booted") ?? all.find((x) => / Pro$/.test(x.name)) ?? all[0]).udid)')
 xcrun simctl bootstatus "$phone" -b > /dev/null
+xcrun simctl uninstall "$phone" $app || true   # a first opening, and no shots from an earlier check
 xcrun simctl install "$phone" build/dd/Build/Products/Debug-iphonesimulator/Luxe.app
 if [ -z "$wav" ]; then wav=$out/shot.wav; node -e '
   const R = 48000, segs = [[0, 3], [1, 1.3], [0, 9], [1, 18], [0, 12]], n = segs.reduce((a, [, s]) => a + s * R, 0), b = Buffer.alloc(44 + n * 2);
@@ -59,8 +60,10 @@ see backup 7 LUXE_JS='webkit.messageHandlers.luxe.postMessage({ do: "save", name
 see soak 11 "$brew" "LUXE_WAV=$wav" "LUXE_JS=$saved"
 sleep 11; xcrun simctl io "$phone" screenshot "$out/pouring.png" > /dev/null 2>&1
 sleep 22; xcrun simctl io "$phone" screenshot "$out/done.png" > /dev/null 2>&1
+# iOS takes its time over the microphone: the app must go on answering the page (well under 100 ms, not seconds).
+see slow 9 "$brew" "LUXE_WAV=$wav" LUXE_SLOW=6 'LUXE_JS=const from = performance.now(); await webkit.messageHandlers.luxe.postMessage({ do: "micAllowed" }); console.log("SLOW answered after ms", Math.round(performance.now() - from))'
 xcrun simctl ui "$phone" appearance light
 see light 5
 xcrun simctl terminate "$phone" $app || true
 xcrun simctl ui "$phone" appearance dark
-grep -E "PAGE|NET|SHOT|uncaught|rejected|error" "$out/log.txt" || true
+grep -E "PAGE|NET|SHOT|SLOW|uncaught|rejected|error" "$out/log.txt" || true

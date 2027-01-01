@@ -5,7 +5,12 @@ import UIKit
 ///
 /// Measurement mode is the reason this is not left to the web view: it is the one mode in which iOS keeps its own filters
 /// off the sound, and the pump hums at 50 Hz. Other apps' sound goes on playing meanwhile.
+///
+/// Everything here happens on `queue`: iOS can take many seconds over switching the audio on (it froze the whole app for 45
+/// in the first run, 2027-01-01), and the page must go on meanwhile. Only the three callbacks come on the main thread.
 final class Mic {
+    static let queue = DispatchQueue(label: "luxe.audio")
+
     /// Samples, and how long ago (ms) the last of them was heard.
     var onSamples: (Data, Double) -> Void = { _, _ in }
     /// A call, Siri or another app took the microphone; it is free again.
@@ -14,12 +19,17 @@ final class Mic {
 
     private var engine: AVAudioEngine?
     private var wanted = false
+    private var inFront = true
+    /// Ends a rehearsal's recording with the listening it belongs to.
+    private var ending: () -> Void = {}
 
     init() {
-        try? AVAudioSession.sharedInstance().setCategory(.ambient)
+        Self.queue.async { try? AVAudioSession.sharedInstance().setCategory(.ambient) }
         let center = NotificationCenter.default
+        let here = OperationQueue()
+        here.underlyingQueue = Self.queue
         func on(_ name: Notification.Name, _ act: @escaping (Notification) -> Void) {
-            center.addObserver(forName: name, object: nil, queue: .main, using: act)
+            center.addObserver(forName: name, object: nil, queue: here, using: act)
         }
         on(AVAudioSession.interruptionNotification) { [unowned self] note in
             let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt ?? 0
@@ -30,8 +40,8 @@ final class Mic {
             if let engine, !engine.isRunning { lost(); back() }
         }
         on(AVAudioSession.mediaServicesWereResetNotification) { [unowned self] _ in lost(); back() }
-        on(UIApplication.didEnterBackgroundNotification) { [unowned self] _ in lost() }
-        on(UIApplication.didBecomeActiveNotification) { [unowned self] _ in back() }
+        on(UIApplication.didEnterBackgroundNotification) { [unowned self] _ in inFront = false; lost() }
+        on(UIApplication.didBecomeActiveNotification) { [unowned self] _ in inFront = true; back() }
     }
 
     var allowed: Bool {
@@ -43,34 +53,40 @@ final class Mic {
 
     /// "ok", "blocked" (the owner said no) or "unsupported". Asks for permission the first time.
     func start() async -> String {
-        await MainActor.run { wanted = true }
+        await run { self.wanted = true }
         if !allowed, await !AVAudioApplication.requestRecordPermission() { return "blocked" }
-        return await MainActor.run {
+        return await run {
             // The page may have let go of it while iOS was asking.
-            guard wanted else { return "off" }
-            if engine != nil { return "ok" }
-            do { try open() } catch { close(); return "unsupported" }
+            guard self.wanted else { return "off" }
+            if self.engine != nil { return "ok" }
+            do { try self.open() } catch { self.close(); return "unsupported" }
             return "ok"
         }
     }
 
     func stop() {
-        wanted = false
-        close()
+        Self.queue.async { self.wanted = false; self.close() }
+    }
+
+    private func run<T>(_ work: @escaping () -> T) async -> T {
+        await withCheckedContinuation { done in Self.queue.async { done.resume(returning: work()) } }
     }
 
     private func lost() {
         guard engine != nil else { return }
         close()
-        onLost()
+        DispatchQueue.main.async { self.onLost() }
     }
 
     private func back() {
-        if wanted, engine == nil, UIApplication.shared.applicationState != .background { onBack() }
+        if wanted, engine == nil, inFront { DispatchQueue.main.async { self.onBack() } }
     }
 
     private func open() throws {
         let session = AVAudioSession.sharedInstance()
+        #if DEBUG
+        Rehearsal.dawdle()
+        #endif
         try session.setCategory(.playAndRecord, mode: .measurement, options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP])
         try session.setActive(true)
         // The phone's own, not a headset's: that one is made for voices, and is in a pocket.
@@ -79,7 +95,7 @@ final class Mic {
         let engine = AVAudioEngine()
         self.engine = engine
         #if DEBUG
-        if let file = Rehearsal.recording { return Rehearsal.play(file, while: { [weak self] in self?.engine === engine }, to: try tap(Rehearsal.format(file))) }
+        if let file = Rehearsal.recording { return ending = Rehearsal.play(file, to: try tap(Rehearsal.format(file))) }
         #endif
         let format = engine.inputNode.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw CocoaError(.featureUnsupported) }
@@ -118,6 +134,8 @@ final class Mic {
     private func close() {
         guard let engine else { return }
         self.engine = nil
+        ending()
+        ending = {}
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         let session = AVAudioSession.sharedInstance()

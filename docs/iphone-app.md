@@ -22,7 +22,7 @@ a few screens and lets the app time a shot from a recording (it makes its own, o
   change both together. In a browser `shell` is false and nothing there runs.
 - `BundleFiles.swift`: serves the page from inside the app at `luxe://app/`. **Never change that address**: the shot log and
   the coffees are stored under it.
-- `Mic.swift`: 16 kHz samples for the detectors the web already has (`pump.ts`, `grind.ts`). Each piece says how old it is,
+- `Mic.swift` (on a queue of its own: iOS can take many seconds over switching the audio on): 16 kHz samples for the detectors the web already has (`pump.ts`, `grind.ts`). Each piece says how old it is,
   so the timer's start is exact. Other apps' sound goes on. A call or another app takes the microphone: the button comes
   back, and listening starts again by itself afterwards.
 - `ClipController.swift`: YouTube's player refuses a page without a web address (error 153), so Ninja's clips get a page of

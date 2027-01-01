@@ -7,6 +7,7 @@ final class WebController: UIViewController {
     private let files = BundleFiles()
     private let mic = Mic()
     private var web: WKWebView!
+    /// Touched on Mic.queue only.
     private var players: [URL: AVAudioPlayer] = [:]
 
     override func loadView() {
@@ -58,10 +59,13 @@ final class WebController: UIViewController {
 
     private func play(_ path: String) {
         guard let url = URL(string: path, relativeTo: BundleFiles.start), let file = files.file(for: url.absoluteURL) else { return }
-        let player = players[file] ?? (try? AVAudioPlayer(contentsOf: file))
-        players[file] = player
-        player?.currentTime = 0
-        player?.play()
+        // Beside the microphone, for the same reason: playing switches the audio on.
+        Mic.queue.async { [self] in
+            let player = players[file] ?? (try? AVAudioPlayer(contentsOf: file))
+            players[file] = player
+            player?.currentTime = 0
+            player?.play()
+        }
     }
 }
 
