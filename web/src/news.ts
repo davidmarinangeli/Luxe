@@ -1,6 +1,7 @@
 // "What's new": the notes written for each release (docs/releases/<version>.md), the same files the phone app and GitHub show.
 // Rules for writing them are in ReleaseNotes.kt, which this follows line by line: change both.
 import { currentLang } from './i18n';
+import { shell } from './shell';
 import { get } from './store';
 
 export const SEEN = 'news.seen';
@@ -47,6 +48,8 @@ export function compareVersions(a: string, b: string): number {
 const cache: Record<string, VersionNotes[]> = {};
 /** Every version that changed something here, newest first. */
 export function allNotes(lang: string = currentLang()): VersionNotes[] {
+  // The App Store tells its own versions' news; these are the website's and the other apps'.
+  if (shell) return [];
   return (cache[lang] ??= Object.keys(FILES).flatMap((path) => {
     const v = /\/releases\/(\d+\.\d+\.\d+)\.md$/.exec(path)?.[1];
     return v ? [parseNotes(v, FILES[path.replace(/[^/]+$/, `${lang}/${v}.md`)] ?? FILES[path])] : [];

@@ -10,7 +10,7 @@ import { addMade, get, mineKey, num0, recKey, set, shots, tempKey, updateShot, u
 import { TEMPS, read, target, type Shot } from '../coach';
 import { useShot, type LiveShot } from '../shot';
 import { EarRow, Icon, LcdDigits, RoundButton, StepLine, useDock } from '../ui';
-import { playClip, shell } from '../shell';
+import { playClip, shell, withGemini } from '../shell';
 import { ClipOverlay, GuidePhoto, brewClip, brewSpot } from '../guide';
 import { chime } from '../sound';
 import { geminiKey } from '../puck';
@@ -273,7 +273,7 @@ function ShotPanel({ live, d, guest, go }: { live: LiveShot; d: Drink; guest: bo
       {done && !guest ? (
         <div class="sh-links">
           {/* Without a Gemini key its page says so, and takes one. */}
-          <button class="g2-pill" onClick={() => go({ name: 'puck', shot: shot!.id })}><Icon name="Camera" size={18} /><span>{t('check_puck')}</span></button>
+          {withGemini ? <button class="g2-pill" onClick={() => go({ name: 'puck', shot: shot!.id })}><Icon name="Camera" size={18} /><span>{t('check_puck')}</span></button> : null}
           <button class="g2-pill" onClick={live.reset}><Icon name="Refresh" size={17} /><span>{t('timer_new')}</span></button>
         </div>
       ) : null}

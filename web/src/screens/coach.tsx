@@ -6,6 +6,7 @@ import { M, drinkById, drinkName, codes, profileOf } from '../machine';
 import { advise, read, shotScale, type CoachAdvice, type PuckIssue, type Reading, type Shot, type Taste } from '../coach';
 import { afterPuck, analyse, geminiKey, shotContext, type Puck } from '../puck';
 import { usePhoto } from './puck';
+import { withGemini } from '../shell';
 import { TasteAsk } from './taste';
 import { BEAN_OK_DAYS, beanDay, beans, deleteShot, get, goodKey, mineKey, recKey, scopeOf, set, settlingDone, shots, tempKey, updateShot, useStore, num0 } from '../store';
 import { BackButton, Bar, Cta, FromTo, Icon, Lab, LinkAction, useDock } from '../ui';
@@ -362,6 +363,7 @@ function PuckTile({ p, onRetry, onAdd }: { p: Puck | null; onRetry: (p: Puck) =>
   const issue = p?.issue ?? null;
   const off = issue === 'channeling' || issue === 'uneven' || issue === 'wet';
   const noKey = !p && geminiKey() == null;
+  if (!p && !withGemini) return null;
   const title = noKey ? t('web_pk_needs_key_short') : !p ? t('coach_chip_no_puck')
     : busy || p.verdict == null ? t('coach_chip_puck_busy')
       : issue ? t('coach_chip_puck', t(`coach_puck_${issue}`))

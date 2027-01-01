@@ -36,7 +36,13 @@ a few screens and lets the app time a shot from a recording (it makes its own, o
 ## What differs from the web app
 
 - No tip screen ("Buy me a coffee"): Apple lets an app take tips for its maker only through its own payments (App Review
-  guideline 3.1.1). To be decided before the App Store.
+  guideline 3.1.1).
+- No Gemini: no key field, no puck check, no reading of labels or shots (`withGemini` in `web/src/shell.ts`). Its terms (23 March
+  2026) allow only paid use in apps offered in the EU, the UK and Switzerland, and a user's own key is free by default. Apple
+  also wants a yes before anything goes to an AI company (5.1.2). The coach and the barcode lookup stay.
+- None of Ninja's product photos (`ninjaPhotos`): Apple asks for permission for other people's pictures (5.2.1). Machines other
+  than the ES601 see the drink where the website shows a photo of their controls. The step videos stay, in YouTube's own player.
+- No "What's new": the App Store shows its own.
 - No visit count, no "install" card. "What to buy" opens the page on the website: the app carries no shop link.
 - Backups go through the share sheet.
 
@@ -46,6 +52,13 @@ a few screens and lets the app time a shot from a recording (it makes its own, o
   works in the app.
 - It looks for no updates: TestFlight and the App Store do that.
 - iPhone only, iOS 18 or later. An iPad runs it as an iPhone app.
+
+## The App Store
+
+David asked on 2027-01-01 for the first public version (1.0), without a try on a real iPhone first. Texts, answers for Apple's
+questions and where each comes from: `docs/app-store.md`. Pictures: `ios/check.sh`, then `ios/store-shots.sh` on a Mac, then
+`node web/scripts/store-frames.mjs`. The privacy policy and the help page are `web/privacy.html` and `web/support.html`; they go
+live with a merge to main, and the app links to them (Settings → About Luxe). Keep the policy true when something new leaves the phone.
 
 ## TestFlight
 

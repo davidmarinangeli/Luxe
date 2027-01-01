@@ -7,6 +7,13 @@
 interface Port { postMessage(m: object): Promise<unknown> }
 const port = (globalThis as any).webkit?.messageHandlers?.luxe as Port | undefined;
 export const shell = port != null;
+/**
+ * What the App Store version leaves out. Gemini: its terms allow only paid use in apps offered in the EU, the UK and Switzerland,
+ * and a key typed by the user is free by default; Apple wants a yes before anything goes to an AI company. Ninja's product photos:
+ * Apple asks for permission for other people's pictures (5.2.1), and there is none. The coach, the barcode and the painted steps do without.
+ */
+export const withGemini = !shell;
+export const ninjaPhotos = !shell;
 const ask = <T,>(what: string, rest: object = {}) => (port ? port.postMessage({ do: what, ...rest }) as Promise<T> : Promise.reject(new Error('no shell')));
 const tell = (what: string, rest: object = {}) => void ask(what, rest).catch(() => {});
 

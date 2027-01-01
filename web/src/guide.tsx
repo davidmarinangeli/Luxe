@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from './i18n';
 import { M } from './machine';
+import { ninjaPhotos } from './shell';
 import { Icon } from './ui';
 
 export interface Spot { photo: string; fx: number; fy: number; r: number; win: number; motion: 'pulse' | 'turn' | 'lock'; label: string }
@@ -17,12 +18,13 @@ const G = (M as unknown as { guidePhotos: Record<string, Guide> }).guidePhotos;
 /** The brew guide's spot for step 1 (basket) … 6 (brew) on this machine, with the photo's URL. */
 export function brewSpot(model: string, step: number): (Spot & { url: string }) | null {
   const g = G[model];
-  const s = g?.spots[String(step)];
+  const s = ninjaPhotos ? g?.spots[String(step)] : undefined;
   return s && g.photos[s.photo] ? { ...s, url: g.photos[s.photo] } : null;
 }
 
 /** Fetch a machine's photos now so the guide never waits on the network (the service worker keeps them). */
 export function prefetchPhotos(model: string) {
+  if (!ninjaPhotos) return;
   Object.values(G[model]?.photos ?? {}).forEach((u) => { void fetch(u, { mode: 'cors' }).catch(() => {}); });
 }
 

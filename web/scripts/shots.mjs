@@ -165,6 +165,8 @@ await Promise.all(Object.entries(sizes).map(async ([size, { sa, mobile, ...viewp
     if (name.startsWith('guest_')) await page.addInitScript(() => localStorage.setItem('guest.on', 'on'));
     // No coffee yet: Beans opens on its editor, without a way back.
     if (name === 'beans_first') await page.addInitScript(() => localStorage.removeItem('beans'));
+    // SHOTS_SHELL=1: as inside the iPhone app, with nobody answering for the Swift half.
+    if (process.env.SHOTS_SHELL) await page.addInitScript(() => { window.webkit = { messageHandlers: { luxe: { postMessage: async () => true } } }; });
     if (process.env.SHOTS_LANG) await page.addInitScript((l) => localStorage.setItem('app.lang', l), process.env.SHOTS_LANG);
     if (name.startsWith('link_')) await page.addInitScript((n) => {
       if (['link_on', 'link_import', 'link_home', 'link_menu'].includes(n)) localStorage.setItem('link.state', '{"r":"","k":"","d":"","s":"","c":0}'); else localStorage.removeItem('link.state');

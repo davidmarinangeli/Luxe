@@ -7,49 +7,49 @@
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "For photos of the coffee puck and of a bag of beans."
+      "value": "For a photo of your bag of coffee, or of its barcode."
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Per le foto del fondo di caffè e del sacchetto."
+      "value": "Per una foto del sacchetto di caffè o del suo codice a barre."
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "Für Fotos vom Kaffeepuck und von der Bohnentüte."
+      "value": "Für ein Foto deiner Kaffeetüte oder ihres Barcodes."
      }
     },
     "cs": {
      "stringUnit": {
       "state": "translated",
-      "value": "Pro fotky kávového puku a sáčku s kávou."
+      "value": "Pro fotku sáčku s kávou nebo jeho čárového kódu."
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "Para fotos de la pastilla de café y de la bolsa."
+      "value": "Para una foto de la bolsa de café o de su código de barras."
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "Para fotografias da pastilha de café e do saco."
+      "value": "Para uma fotografia do saco de café ou do seu código de barras."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Pour les photos de la galette de café et du paquet."
+      "value": "Pour une photo de ton paquet de café ou de son code-barres."
      }
     },
     "sv": {
      "stringUnit": {
       "state": "translated",
-      "value": "För foton av kaffepucken och kaffepåsen."
+      "value": "För ett foto av kaffepåsen eller dess streckkod."
      }
     }
    }

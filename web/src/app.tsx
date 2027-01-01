@@ -11,7 +11,7 @@ import { CLOCK_KEY, type Go, type Route } from './nav';
 import { Home } from './screens/home';
 import { PuckCheck } from './screens/puck';
 import { ios, standalone, useInstall } from './install';
-import { followTheme, saveFile, shell } from './shell';
+import { followTheme, saveFile, shell, withGemini } from './shell';
 import { GEMINI_KEY } from './puck';
 import { AI_SHOT, testKey } from './shotreader';
 import { prefetchPhotos } from './guide';
@@ -33,7 +33,7 @@ import { News, NewsRow } from './screens/news';
 import { allNotes, SEEN, unread } from './news';
 import { GuestCard, GuestHome } from './screens/guest';
 import { travel } from './travel';
-import { GUEST_ON, IDLE_MS, guestActive, visitingHost } from './guest';
+import { GUEST_ON, IDLE_MS, URL_BASE, guestActive, visitingHost } from './guest';
 import { set } from './store';
 import { COUNT } from './count';
 
@@ -239,7 +239,7 @@ function Setup(props: {
         <LinkCard go={props.go} />
         <GuestCard p={profileOf(props.model || 'es601', props.region)} model={props.model || 'es601'} region={props.region}
           onStart={() => { set(GUEST_ON, 'on'); props.onGuest(); }} />
-        <AiCard at={props.at === 'ai'} />
+        {withGemini ? <AiCard at={props.at === 'ai'} /> : null}
         <DockCard onOpenClock={props.onOpenClock} wakeSupported={props.wakeSupported} />
         {!standalone() ? (
           <section class="glass card">
@@ -271,6 +271,7 @@ function Setup(props: {
         {shell ? null : <CountCard />}
         {fresh ? null : <NewsRow go={props.go} />}
         <SupportCard onOpen={props.onSupport} />
+        <AboutCard />
       </div>
     </main>
   );
@@ -404,6 +405,21 @@ function OnOff({ k, label, onSet }: { k: string; label: string; onSet?: (v: stri
         {['off', 'on'].map((x) => <button class={(v === 'off' ? 'off' : 'on') === x ? 'on' : ''} onClick={() => { setV(x); onSet?.(x); }}>{t(`set_${x}`)}</button>)}
       </div>
     </div>
+  );
+}
+
+/** Who made this and who did not, what happens to your data, and where to ask. Apple and Google want the policy inside the app. */
+function AboutCard() {
+  const page = (name: string) => `${shell ? URL_BASE : import.meta.env.BASE_URL}${name}.html`;
+  return (
+    <section class="glass card">
+      <Lab>{t('web_about')}</Lab>
+      <p class="soft">{t('web_independent')}</p>
+      <div class="row">
+        <a class="ghost-btn glass" href={page('privacy')} target="_blank" rel="noopener">{t('web_privacy')}</a>
+        <a class="ghost-btn glass" href={page('support')} target="_blank" rel="noopener">{t('web_help')}</a>
+      </div>
+    </section>
   );
 }
 

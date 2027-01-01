@@ -1,0 +1,14 @@
+/* The plain pages of the site: the privacy policy and the help page. */
+:root { color-scheme: light dark; --bg: #eceeef; --ink: #1b1e21; --soft: #545c63; --line: #cfd4d7; --link: #8a4b0f; }
+@media (prefers-color-scheme: dark) { :root { --bg: #171a1d; --ink: #eef0f1; --soft: #a9b1b7; --line: #343a40; --link: #f0b06a; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+main { max-width: 680px; margin: 0 auto; padding: 48px 20px 72px; }
+h1 { font-size: 32px; line-height: 1.2; margin: 0 0 8px; text-wrap: balance; }
+h2 { font-size: 21px; line-height: 1.3; margin: 40px 0 8px; }
+p, ul { margin: 0 0 14px; }
+ul { padding-left: 22px; }
+li { margin-bottom: 8px; }
+a { color: var(--link); overflow-wrap: anywhere; }
+.soft { color: var(--soft); }
+footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--soft); }
