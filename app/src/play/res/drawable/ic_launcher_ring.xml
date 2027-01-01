@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- web/public/icon.svg, its square laid on the 72 dp a launcher shows of an adaptive icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M32.9,54a21.1,21.1 0 1,0 42.2,0a21.1,21.1 0 1,0 -42.2,0z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="32.9" android:startY="32.9" android:endX="75.1" android:endY="75.1">
+                <item android:offset="0" android:color="#F6F7F8" />
+                <item android:offset=".35" android:color="#8B9197" />
+                <item android:offset=".6" android:color="#ECEEF0" />
+                <item android:offset="1" android:color="#6C7278" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M36.56,54a17.44,17.44 0 1,0 34.88,0a17.44,17.44 0 1,0 -34.88,0z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="48.8" android:centerY="47" android:gradientRadius="27.9" android:startColor="#34393E" android:endColor="#121416" />
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#E8B26A" android:pathData="M47.53,54a6.47,6.47 0 1,0 12.94,0a6.47,6.47 0 1,0 -12.94,0z" />
+</vector>

@@ -24,7 +24,7 @@ object Kiosk {
     private fun admin(ctx: Context) = ComponentName(ctx, DockAdminReceiver::class.java)
     private fun homeAlias(ctx: Context) = ComponentName(ctx, "${ctx.packageName}.DockHomeActivity")
 
-    fun isOwner(ctx: Context) = dpm(ctx).isDeviceOwnerApp(ctx.packageName)
+    fun isOwner(ctx: Context) = !com.luxe.companion.Edition.PLAY && dpm(ctx).isDeviceOwnerApp(ctx.packageName)
 
     fun isHomeEnabled(ctx: Context): Boolean =
         ctx.packageManager.getComponentEnabledSetting(homeAlias(ctx)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED

@@ -47,6 +47,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.luxe.companion.Edition
 import com.luxe.companion.GEMINI_KEY
 import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
@@ -121,7 +122,7 @@ fun SettingsScreen(vm: LuxeViewModel, onRerunOnboarding: () -> Unit, onSupport: 
                 Modifier.weight(1f).horizontalScroll(tabs),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                val names = listOf(R.string.set_tab_machine, R.string.set_tab_app, R.string.set_tab_ai, R.string.set_tab_guest, R.string.set_tab_phones)
+                val names = listOf(R.string.set_tab_machine, R.string.set_tab_app, if (Edition.PLAY) R.string.set_tab_dock else R.string.set_tab_ai, R.string.set_tab_guest, R.string.set_tab_phones)
                 SettingsTab.SHOWN.filter { it != SettingsTab.PHONES || vm.link.available || startTab == it }.forEach { i ->
                     val into = remember { BringIntoViewRequester() }
                     if (tab == i) LaunchedEffect(Unit) { into.bringIntoView() }
@@ -260,7 +261,7 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
         }
 
         /* ----- Optional persistent step video clips (pushed over Wi-Fi; survive OTA updates) ----- */
-        Column(
+        if (!Edition.PLAY) Column(
             Modifier.fillMaxWidth().glass(18.dp).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -395,6 +396,11 @@ private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: ()
         }
         if (!news) UpdateRow(s, onNews)
         SettingRow(stringResource(R.string.bk_row)) { Ghost(stringResource(R.string.bk_title), height = 44.dp, onClick = onBackup) }
+        // Google Play and the App Store want it within reach of the app's own pages. The kiosk dock has no browser.
+        val web = LocalContext.current
+        if (!Kiosk.isOwner(web)) SettingRow(stringResource(R.string.set_privacy_hint)) {
+            Ghost(stringResource(R.string.set_privacy), height = 44.dp) { Support.openInBrowser(web, Support.PRIVACY) }
+        }
 
         /* ----- test tools ----- */
         if (com.luxe.companion.BuildConfig.APPLICATION_ID.endsWith(".test")) {
@@ -442,118 +448,17 @@ private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: ()
     }
 }
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun AiDockTab(vm: LuxeViewModel, s: Map<String, String>, onRerunOnboarding: () -> Unit) {
     val c = LocalLuxe.current
     val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val savedKey = geminiKey(s)
-    var keyDraft by rememberSaveable(s[GEMINI_KEY]) { mutableStateOf(s[GEMINI_KEY].orEmpty()) }
-    var testStatus by remember { mutableStateOf<String?>(null) }
-    var testing by remember { mutableStateOf(false) }
-    var showQr by rememberSaveable { mutableStateOf(savedKey == null) }
-    var qrUrl by remember { mutableStateOf<String?>(null) }
     var homeEnabled by remember { mutableStateOf(Kiosk.isHomeEnabled(ctx)) }
-    val okText = stringResource(R.string.set_ai_ok)
-
-    DisposableEffect(showQr) {
-        if (showQr) {
-            vm.startPuckServer()
-            qrUrl = vm.keyQrUrl()
-        } else {
-            qrUrl = null
-        }
-        onDispose { if (showQr) vm.stopPuckServer() }
-    }
 
     Column(
         Modifier.fillMaxSize().fadeBottom(.92f).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Lab(stringResource(R.string.set_ai_sec))
-        Column(
-            Modifier.fillMaxWidth().glass(18.dp).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Txt(stringResource(R.string.set_ai_key), Modifier.weight(1f), size = 16.sp, weight = FontWeight.SemiBold)
-                Txt(
-                    testStatus ?: stringResource(if (savedKey != null) R.string.set_ai_key_set else R.string.set_ai_key_unset),
-                    size = 14.sp,
-                    color = if (testStatus == okText || (testStatus == null && savedKey != null)) c.acc else c.mute,
-                )
-            }
-            // Upright the field has a line of its own, the buttons follow under it.
-            androidx.compose.foundation.layout.FlowRow(
-                Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val fieldShape = RoundedCornerShape(12.dp)
-                Box(
-                    (if (LocalPortrait.current) Modifier.fillMaxWidth() else Modifier.weight(1f))
-                        .height(42.dp)
-                        .clip(fieldShape)
-                        .background(c.chip)
-                        .border(1.dp, c.edge, fieldShape)
-                        .padding(horizontal = 12.dp),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    if (keyDraft.isEmpty()) Txt(stringResource(R.string.onb_ai_placeholder), size = 14.sp, color = c.mute)
-                    BasicTextField(
-                        value = keyDraft,
-                        onValueChange = { keyDraft = it; testStatus = null },
-                        singleLine = true,
-                        textStyle = TextStyle(color = c.ink, fontSize = 14.sp, fontFamily = DmSans),
-                        cursorBrush = SolidColor(c.acc),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                Ghost(stringResource(R.string.ed_save), height = 42.dp) {
-                    vm.put(GEMINI_KEY, keyDraft.trim())
-                    testStatus = null
-                }
-                val activeForTest = keyDraft.trim().ifBlank { savedKey.orEmpty() }
-                Ghost(
-                    stringResource(if (testing) R.string.set_ai_testing else R.string.set_ai_test),
-                    height = 42.dp,
-                    enabled = activeForTest.isNotBlank() && !testing,
-                ) {
-                    testing = true
-                    testStatus = null
-                    scope.launch {
-                        val err = withContext(Dispatchers.IO) { ShotReader.testKey(activeForTest, vm.activeLang()) }
-                        testing = false
-                        testStatus = err ?: okText
-                    }
-                }
-                Ghost(
-                    stringResource(if (showQr) R.string.set_ai_qr_hide else R.string.set_ai_qr_show),
-                    height = 42.dp,
-                    icon = Icons.Wifi,
-                ) { showQr = !showQr }
-            }
-            if (showQr) {
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (qrUrl != null) {
-                        QrCode(qrUrl!!, 112.dp)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Txt(stringResource(R.string.set_ai_qr_title), size = 16.sp, weight = FontWeight.Bold, color = c.acc)
-                            Txt(stringResource(R.string.set_ai_qr_body), size = 14.sp, color = c.soft, lineHeight = 18.sp)
-                        }
-                    } else {
-                        Txt(stringResource(R.string.set_ai_qr_nowifi), size = 14.sp, color = c.mute)
-                    }
-                }
-            }
-        }
-
-        ToggleRow(stringResource(R.string.set_ai_shot), AppPrefs.aiShotOn(s)) {
-            vm.put(AppPrefs.AI_SHOT, if (it) "on" else "off")
-        }
+        if (!Edition.PLAY) AiSection(vm, s)
 
         Lab(stringResource(R.string.set_dock_sec), Modifier.padding(top = 6.dp))
 
@@ -577,7 +482,7 @@ private fun AiDockTab(vm: LuxeViewModel, s: Map<String, String>, onRerunOnboardi
             Kiosk.setHomeEnabled(ctx, enabled)
             homeEnabled = enabled
         }
-        SettingRow(stringResource(R.string.set_dock_owner)) {
+        if (!Edition.PLAY) SettingRow(stringResource(R.string.set_dock_owner)) {
             val owner = Kiosk.isOwner(ctx)
             Txt(
                 stringResource(if (owner) R.string.set_dock_owner_yes else R.string.set_dock_owner_no),
@@ -590,6 +495,115 @@ private fun AiDockTab(vm: LuxeViewModel, s: Map<String, String>, onRerunOnboardi
             Ghost(stringResource(R.string.set_onb_rerun), height = 42.dp, icon = Icons.Refresh, onClick = onRerunOnboarding)
         }
         Spacer(Modifier.height(LocalMenuPad.current))
+    }
+}
+
+/** The Gemini key and what it is used for. Not in the Play edition (Edition.kt). */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun AiSection(vm: LuxeViewModel, s: Map<String, String>) {
+    val c = LocalLuxe.current
+    val scope = rememberCoroutineScope()
+    val savedKey = geminiKey(s)
+    var keyDraft by rememberSaveable(s[GEMINI_KEY]) { mutableStateOf(s[GEMINI_KEY].orEmpty()) }
+    var testStatus by remember { mutableStateOf<String?>(null) }
+    var testing by remember { mutableStateOf(false) }
+    var showQr by rememberSaveable { mutableStateOf(savedKey == null) }
+    var qrUrl by remember { mutableStateOf<String?>(null) }
+    val okText = stringResource(R.string.set_ai_ok)
+
+    DisposableEffect(showQr) {
+        if (showQr) {
+            vm.startPuckServer()
+            qrUrl = vm.keyQrUrl()
+        } else {
+            qrUrl = null
+        }
+        onDispose { if (showQr) vm.stopPuckServer() }
+    }
+
+    Lab(stringResource(R.string.set_ai_sec))
+    Column(
+        Modifier.fillMaxWidth().glass(18.dp).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Txt(stringResource(R.string.set_ai_key), Modifier.weight(1f), size = 16.sp, weight = FontWeight.SemiBold)
+            Txt(
+                testStatus ?: stringResource(if (savedKey != null) R.string.set_ai_key_set else R.string.set_ai_key_unset),
+                size = 14.sp,
+                color = if (testStatus == okText || (testStatus == null && savedKey != null)) c.acc else c.mute,
+            )
+        }
+        // Upright the field has a line of its own, the buttons follow under it.
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val fieldShape = RoundedCornerShape(12.dp)
+            Box(
+                (if (LocalPortrait.current) Modifier.fillMaxWidth() else Modifier.weight(1f))
+                    .height(42.dp)
+                    .clip(fieldShape)
+                    .background(c.chip)
+                    .border(1.dp, c.edge, fieldShape)
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (keyDraft.isEmpty()) Txt(stringResource(R.string.onb_ai_placeholder), size = 14.sp, color = c.mute)
+                BasicTextField(
+                    value = keyDraft,
+                    onValueChange = { keyDraft = it; testStatus = null },
+                    singleLine = true,
+                    textStyle = TextStyle(color = c.ink, fontSize = 14.sp, fontFamily = DmSans),
+                    cursorBrush = SolidColor(c.acc),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Ghost(stringResource(R.string.ed_save), height = 42.dp) {
+                vm.put(GEMINI_KEY, keyDraft.trim())
+                testStatus = null
+            }
+            val activeForTest = keyDraft.trim().ifBlank { savedKey.orEmpty() }
+            Ghost(
+                stringResource(if (testing) R.string.set_ai_testing else R.string.set_ai_test),
+                height = 42.dp,
+                enabled = activeForTest.isNotBlank() && !testing,
+            ) {
+                testing = true
+                testStatus = null
+                scope.launch {
+                    val err = withContext(Dispatchers.IO) { ShotReader.testKey(activeForTest, vm.activeLang()) }
+                    testing = false
+                    testStatus = err ?: okText
+                }
+            }
+            Ghost(
+                stringResource(if (showQr) R.string.set_ai_qr_hide else R.string.set_ai_qr_show),
+                height = 42.dp,
+                icon = Icons.Wifi,
+            ) { showQr = !showQr }
+        }
+        if (showQr) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (qrUrl != null) {
+                    QrCode(qrUrl!!, 112.dp)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Txt(stringResource(R.string.set_ai_qr_title), size = 16.sp, weight = FontWeight.Bold, color = c.acc)
+                        Txt(stringResource(R.string.set_ai_qr_body), size = 14.sp, color = c.soft, lineHeight = 18.sp)
+                    }
+                } else {
+                    Txt(stringResource(R.string.set_ai_qr_nowifi), size = 14.sp, color = c.mute)
+                }
+            }
+        }
+    }
+
+    ToggleRow(stringResource(R.string.set_ai_shot), AppPrefs.aiShotOn(s)) {
+        vm.put(AppPrefs.AI_SHOT, if (it) "on" else "off")
     }
 }
 

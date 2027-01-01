@@ -95,7 +95,7 @@ object Updater {
     private var failedCode = -1
 
     /** Works anonymously on public GitHub repos; optional UPDATE_TOKEN supports private repos. Disabled on twin test builds. */
-    val configured: Boolean get() = BuildConfig.UPDATE_REPO.isNotBlank() && !BuildConfig.APPLICATION_ID.endsWith(".test")
+    val configured: Boolean get() = !com.luxe.companion.Edition.PLAY && BuildConfig.UPDATE_REPO.isNotBlank() && !BuildConfig.APPLICATION_ID.endsWith(".test")
 
     /**
      * Called every few seconds while the app is on screen. Checks when due; installs a ready

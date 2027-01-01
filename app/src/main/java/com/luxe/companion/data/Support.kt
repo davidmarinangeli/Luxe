@@ -15,6 +15,8 @@ object Support {
     const val URL: String = "https://ko-fi.com/davidmarinangeli"
     /** Where people ask for their scale by email ("" = only the public report on GitHub). It is public: the owner picks it. */
     const val MAIL: String = "luxe@marinangeli.dev"
+    /** The privacy policy, one page for every Luxe (web/privacy.html). */
+    const val PRIVACY: String = "https://davidmarinangeli.github.io/Luxe/privacy.html"
     const val NUDGE_KEY: String = "support.nudge"
     const val MILESTONE_BALANCED: Int = 3
 

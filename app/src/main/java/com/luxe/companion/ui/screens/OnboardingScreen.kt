@@ -71,6 +71,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.luxe.companion.Edition
 import com.luxe.companion.GEMINI_KEY
 import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
@@ -120,23 +121,25 @@ fun OnboardingScreen(vm: LuxeViewModel, startStep: Int = 0, onFinished: () -> Un
     val savedKey = settings[GEMINI_KEY].orEmpty()
     var apiKey by rememberSaveable(savedKey) { mutableStateOf(savedKey) }
 
-    // "Next" on the mic step asks for the permission and moves on once it is given; only "Skip" goes on without it.
-    var nextAskedMic by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(micGranted, nextAskedMic) {
-        if (micGranted && nextAskedMic) {
-            nextAskedMic = false
-            if (step == 2) step = 3
-        }
-    }
-
     fun finish() {
         val trimmed = apiKey.trim()
         if (trimmed.isNotEmpty()) vm.put(GEMINI_KEY, trimmed)
         vm.put(AppPrefs.ONBOARDING_DONE, "1")
         onFinished()
     }
+    // The Play edition has no Gemini, so the microphone is its last step.
+    fun afterMic() { if (Edition.PLAY) finish() else step = 3 }
 
-    val names = listOf(R.string.onb_n_lang, R.string.onb_n_machine, R.string.onb_n_mic, R.string.onb_n_ai).map { stringResource(it) }
+    // "Next" on the mic step asks for the permission and moves on once it is given; only "Skip" goes on without it.
+    var nextAskedMic by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(micGranted, nextAskedMic) {
+        if (micGranted && nextAskedMic) {
+            nextAskedMic = false
+            if (step == 2) afterMic()
+        }
+    }
+
+    val names = listOf(R.string.onb_n_lang, R.string.onb_n_machine, R.string.onb_n_mic, R.string.onb_n_ai).take(if (Edition.PLAY) 3 else 4).map { stringResource(it) }
     val cut = WindowInsets.displayCutout.asPaddingValues()
     Column(Modifier.fillMaxSize().padding(cut)) {
     // No way out here: the app needs its machine. A step already made opens again with a tap.
@@ -186,17 +189,17 @@ fun OnboardingScreen(vm: LuxeViewModel, startStep: Int = 0, onFinished: () -> Un
                 1 -> BackNext(stringResource(R.string.ob_next), onBack = { step = 0 }, onNext = { vm.syncPhotos(profile.model); step = 2 })
                 2 -> if (portrait) Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     // Only "Skip" goes on without the microphone.
-                    if (!micGranted) LinkAction(stringResource(R.string.onb_mic_skip), arrow = false) { nextAskedMic = false; step = 3 }
-                    BackNext(stringResource(R.string.ob_next), onBack = { nextAskedMic = false; step = 1 }, onNext = { if (micGranted) step = 3 else { nextAskedMic = true; requestMic() } })
+                    if (!micGranted) LinkAction(stringResource(R.string.onb_mic_skip), arrow = false) { nextAskedMic = false; afterMic() }
+                    BackNext(stringResource(R.string.ob_next), onBack = { nextAskedMic = false; step = 1 }, onNext = { if (micGranted) afterMic() else { nextAskedMic = true; requestMic() } })
                 } else {
                     BackLink({ nextAskedMic = false; step = 1 })
                     // Ninja's photos for the guides start downloading once the machine is picked.
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { PhotoProgress(vm) }
                     if (!micGranted) {
-                        Ghost(stringResource(R.string.onb_mic_skip), height = 48.dp, onClick = { nextAskedMic = false; step = 3 })
+                        Ghost(stringResource(R.string.onb_mic_skip), height = 48.dp, onClick = { nextAskedMic = false; afterMic() })
                     }
                     Cta(stringResource(R.string.ob_next), Modifier.width(200.dp)) {
-                        if (micGranted) step = 3 else { nextAskedMic = true; requestMic() }
+                        if (micGranted) afterMic() else { nextAskedMic = true; requestMic() }
                     }
                 }
                 else -> if (portrait) BackNext(stringResource(if (apiKey.isBlank()) R.string.onb_ai_skip else R.string.onb_ai_done), onBack = { step = 2 }, onNext = { finish() })

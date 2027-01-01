@@ -45,7 +45,7 @@ object GuidePhotos {
 
     private fun photo(id: String) = GuidePhoto(id.lowercase(), "$CDN$id.jpg")
 
-    fun photos(model: MachineModel): List<GuidePhoto> = when (model) {
+    fun photos(model: MachineModel): List<GuidePhoto> = if (com.luxe.companion.Edition.PLAY) emptyList() else when (model) {
         MachineModel.ES301, MachineModel.ES351, MachineModel.ES352 -> emptyList()
         MachineModel.ES501 -> listOf(photo("ES501_01"))
         MachineModel.ES601 -> listOf(photo("ES601_01"), photo("ES601_04"), photo("ES601_05"))
@@ -53,7 +53,7 @@ object GuidePhotos {
     }
 
     /** Brew guide steps (1 basket, 2 grind, 3 tamp, 4 lock, 5 display, 6 brew) that have a spot on a photo. */
-    fun brewSpot(model: MachineModel, step: Int): PhotoSpot? = when (model) {
+    fun brewSpot(model: MachineModel, step: Int): PhotoSpot? = if (com.luxe.companion.Edition.PLAY) null else when (model) {
         MachineModel.ES301, MachineModel.ES351, MachineModel.ES352 -> null
         MachineModel.ES601 -> when (step) {
             // Step 1 seats the portafilter in the grind cradle, under "grind".

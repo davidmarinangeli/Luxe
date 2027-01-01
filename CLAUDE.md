@@ -318,6 +318,10 @@ everything is still open.
   the mic on both shots. Runs live inside
   MotionLog and marks `vibe_on`/`vibe_off` in the recording's JSON. Not wired to the timer yet; replay real files with
   `tools/dock/vibe_edges.py` (same maths, prints edges vs the mic's) and tune before it drives anything.
+- Google Play edition (2027-01-01, `docs/play-store.md`): `-Pplay` → `Edition.PLAY`, id `dev.marinangeli.luxe`, installs beside the GitHub app. No own updates, no
+  device admin, no Gemini or puck check, none of Ninja's photos: a feature that touches one of these asks `Edition.PLAY`, and its texts must not name what is missing.
+  `tools/play/check.py` refuses a bundle with any of it (job `play` in android.yml). Page: `tools/play/frames.mjs` (pictures), `texts.py` (words, out of the App Store's).
+  The upload key is never in the repo.
 - Self-update (2026-12-09, `update/Updater.kt`, `UpdateReceiver.kt`, `.github/workflows/release.yml`,
   setup in `docs/updates.md`): "Run workflow" builds the release APK in GitHub Actions (signed with the Mac's
   debug keystore from secret `DEBUG_KEYSTORE`) and publishes release `build-<N>` with `luxe-<N>.apk`; versionCode

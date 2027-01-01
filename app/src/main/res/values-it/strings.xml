@@ -405,6 +405,7 @@
     <string name="upd_installing">Installo la %1$s · l\'app si riavvia</string>
     <string name="upd_failed">Non riuscito: %1$s</string>
     <string name="upd_not_configured">Spenti: nessun repository GitHub configurato</string>
+    <string name="upd_play">Gli aggiornamenti arrivano da Google Play</string>
     <string name="upd_token_exp">token GitHub in scadenza il %1$s</string>
     <string name="h01">Segnali acustici</string>
     <string name="h02">Modalità Eco</string>
@@ -857,6 +858,7 @@
     <string name="set_tab_machine">Macchina</string>
     <string name="set_tab_app">App e audio</string>
     <string name="set_tab_ai">AI e Dock</string>
+    <string name="set_tab_dock">Dock</string>
     <string name="set_machine_model">Modello Ninja Luxe Café</string>
     <string name="set_machine_region">Regione / Frequenza pompa</string>
     <string name="set_single_basket">Filtro singolo</string>
@@ -1347,6 +1349,7 @@
     <string name="scan_code_unknown">Codice letto, ma Open Food Facts non ha questo caffè: compilalo una volta e Luxe riconoscerà il prossimo sacchetto.</string>
     <string name="scan_code_offline">Codice letto, ma Open Food Facts non risponde: compila a mano.</string>
     <string name="scan_no_key">Foto salvata. Prova con il codice a barre, o aggiungi una chiave Gemini nelle Impostazioni per leggere l\'etichetta.</string>
+    <string name="scan_no_label">Foto salvata. Prova con il codice a barre, o compila a mano.</string>
     <string name="scan_fail_key">Chiave Gemini non valida: foto salvata, compila a mano.</string>
     <string name="scan_fail_limit">Limite gratuito di Gemini raggiunto: foto salvata, riprova più tardi.</string>
     <string name="scan_fail_busy">Gemini è occupato: foto salvata, riprova tra poco.</string>
@@ -1660,9 +1663,12 @@
     <string name="news_new">Nuovo</string>
     <string name="news_coming">Non ancora installata</string>
     <string name="bk_row">Shot, caffè e impostazioni in un file</string>
+    <string name="set_privacy">Informativa sulla privacy</string>
+    <string name="set_privacy_hint">Cosa fa Luxe con i tuoi dati</string>
     <string name="bk_title">Backup</string>
     <string name="bk_body">Un file con i tuoi shot, caffè, bevande e impostazioni. Lo apre anche la web app di Luxe.</string>
     <string name="bk_out">Restano fuori le foto dei puck, le registrazioni e la chiave Gemini.</string>
+    <string name="bk_out_play">Restano fuori le registrazioni.</string>
     <string name="bk_dock">Inquadra il codice con il telefono: lì salvi il file, o ne rimandi uno.</string>
     <string name="bk_save">Salva un backup</string>
     <string name="bk_yes">Ripristina</string>
