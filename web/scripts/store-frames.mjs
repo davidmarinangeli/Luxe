@@ -32,8 +32,8 @@ for (const l of langs?.split(',') ?? Object.keys(texts)) for (const [i, name] of
   await page.evaluate(() => Promise.all([document.fonts.ready, document.images[0].decode()]));
   // Never more than two lines, whatever the language.
   await page.evaluate(() => {
-    const h = document.querySelector('h1'), lines = () => new Set([...h.firstChild.getClientRects()].map((r) => Math.round(r.top))).size;
-    for (let s = 96; s >= 64 && (h.style.fontSize = `${s}px`, lines() > 2); s -= 2);
+    const h = document.querySelector('h1');
+    for (let s = 96; s >= 64 && (h.style.fontSize = `${s}px`, h.firstChild.offsetHeight > s * 1.14 * 2.1); s -= 2);
   });
   await page.screenshot({ path: `${to}/${l}_${i + 1}_${name}.jpg`, type: 'jpeg', quality: 92 });
 }
