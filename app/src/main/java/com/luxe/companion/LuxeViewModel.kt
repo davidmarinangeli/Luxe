@@ -23,6 +23,7 @@ import com.luxe.companion.data.BrewPrefs
 import com.luxe.companion.data.Cup
 import com.luxe.companion.data.CupChoice
 import com.luxe.companion.ui.components.Skins
+import com.luxe.companion.data.Backup
 import com.luxe.companion.data.BagCode
 import com.luxe.companion.data.BeanMeta
 import com.luxe.companion.data.BagScan
@@ -76,8 +77,8 @@ import com.luxe.companion.scale.WeighTask
 private const val SAME_END_MS = 3000L
 /** Recordings in one "Share recordings" zip (a grind is ~1 MB of WAV). */
 private const val SHARE_MAX = 20
-/** GitHub and most mailboxes refuse a file over 25 MB: older recordings stay out of the zip past this (their size before zipping). */
-private const val SHARE_MAX_BYTES = 24_000_000L
+/** Mailboxes stop at 25 MB and a mail makes a file a third bigger (issue #24): older recordings stay out of the zip past this (their size before zipping). */
+internal const val SHARE_MAX_BYTES = 18_000_000L
 /** "Macino…" shows once a heard grind has lasted this long past the detector's on-edge (phantom starts are 0.7–1.6 s). */
 private const val GRIND_SHOW_MS = 1000L
 /** A grinder beep heard sooner than this after the grinder started is the START GRIND press, not the end. */
@@ -350,6 +351,66 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /* ----- backup: one file with shots, coffees and settings (data/Backup.kt) ----- */
+
+    /** What a backup holds now. Read from the database, not from the screens' flows, which start empty. */
+    suspend fun backupText(): String = withContext(Dispatchers.IO) {
+        Backup.write(dao.beans().first(), dao.shots().first(), dao.settings().first().associate { it.name to it.value }) { name ->
+            val f = File(beanPhotoDir, File(name).name)
+            if (!f.exists()) null else "data:image/jpeg;base64," + android.util.Base64.encodeToString(f.readBytes(), android.util.Base64.NO_WRAP)
+        }
+    }
+
+    /** A backup read from a file or sent by another phone, waiting for the owner's yes. */
+    val backupFound = kotlinx.coroutines.flow.MutableStateFlow<Backup.Contents?>(null)
+
+    suspend fun restoreBackup(b: Backup.Contents) {
+        val rows = withContext(Dispatchers.IO) { b.settings.map(::photoToFile) }
+        dao.restore(Backup.Contents(b.at, b.beans, b.shots, rows))
+        // A shot just timed may no longer be there.
+        shotId = null
+        puckShot = null
+    }
+
+    /** The web keeps a bag's photo inside the setting; here it is a file with its name there. */
+    private fun photoToFile(s: SettingEntity): SettingEntity {
+        val id = s.name.removePrefix("bean.meta.").takeIf { it != s.name }?.toLongOrNull() ?: return s
+        val meta = BeanMeta.fromJson(s.value) ?: return s
+        val data = meta.photo?.takeIf { it.startsWith("data:image/jpeg;base64,") } ?: return s
+        return runCatching {
+            beanPhotoDir.mkdirs()
+            File(beanPhotoDir, BeanMeta.photoName(id)).writeBytes(android.util.Base64.decode(data.substringAfter(','), android.util.Base64.DEFAULT))
+            SettingEntity(s.name, meta.copy(photo = BeanMeta.photoName(id)).toJson())
+        }.getOrDefault(s)
+    }
+
+    /** One-time address where another phone saves a backup or sends one (the dock has no file picker). Starts the server. */
+    fun backupQrUrl(): String? { server.start(); return server.newBackupUrl() }
+
+    /** The only thing Android's own backup takes (res/xml/backup_rules.xml). */
+    private val copy get() = File(getApplication<Application>().filesDir, "copy/luxe.json")
+
+    /** Called as the app leaves the screen. Nothing before the welcome is done: a copy still to be taken back must not be lost. */
+    fun keepCopy() {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (stored(AppPrefs.ONBOARDING_DONE) == null && dao.shots().first().isEmpty() && dao.beans().first().isEmpty()) return@launch
+            runCatching {
+                copy.parentFile?.mkdirs()
+                val part = File(copy.path + ".part")
+                part.writeText(backupText())
+                part.renameTo(copy)
+            }
+        }
+    }
+
+    init {
+        // A new phone: Android brought the copy, the app itself is empty.
+        viewModelScope.launch {
+            val b = withContext(Dispatchers.IO) { copy.takeIf { it.exists() }?.let { f -> runCatching { Backup.read(f.readText()) }.getOrNull() } } ?: return@launch
+            if (stored(AppPrefs.ONBOARDING_DONE) == null && dao.shots().first().isEmpty() && dao.beans().first().isEmpty()) restoreBackup(b)
+        }
+    }
+
     /* ----- the bag: photo, label read by Gemini (BagScanner) ----- */
 
     private val beanPhotoDir get() = File(getApplication<Application>().filesDir, BeanMeta.PHOTO_DIR)
@@ -500,6 +561,8 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         onKey = { token, key -> onCompanionKey(token, key) },
         onClip = { _, _ -> viewModelScope.launch { com.luxe.companion.ui.components.ClipAssets.invalidate() } },
         onIncoming = { started -> puckIncoming.value = if (started) "receiving" else null },
+        backup = { kotlinx.coroutines.runBlocking { backupText() } },
+        onBackup = { text -> Backup.read(text)?.also { backupFound.value = it } != null },
     ) { token, stage, file -> onPuckPhoto(token, stage, file) }
 
     /** A puck photo on its way in, before its row exists: "receiving" (upload from the QR) or "preparing" (this phone's camera). */
@@ -861,6 +924,12 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         return zip
     }
 
+    /** Deletes every debug recording with its JSON and motion log, and the last zip made of them. */
+    fun deleteRecordings() {
+        val app = getApplication<Application>()
+        listOf(File(app.filesDir, "audio"), File(app.cacheDir, "share")).forEach { d -> d.listFiles()?.forEach { it.delete() } }
+    }
+
     /** How many debug recordings are saved (Settings shows "Share recordings (N)"). */
     fun recordingsCount(): Int =
         File(getApplication<Application>().filesDir, "audio").listFiles { f -> f.name.endsWith(".wav") }?.size ?: 0
@@ -875,6 +944,9 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     var grinding by mutableStateOf(false)
         private set
     var grindStartedAt by mutableStateOf(0L)
+        private set
+    /** When the row began to say so, a second or two after the start: its seconds run up from 0 ([runUp]). */
+    var grindShownAt = 0L
         private set
     /** Counts up each time a full grind (≥ [GrindDetector.MIN_GRIND_S]) is heard ending: the step moves on. */
     var grindsHeard by mutableStateOf(0)
@@ -920,7 +992,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
             grindShow?.cancel()
             // A start the detector took two seconds over has already lasted longer than a phantom.
             val wait = if (SystemClock.elapsedRealtime() - at >= GRIND_SHOW_MS) 0 else GRIND_SHOW_MS
-            grindShow = viewModelScope.launch { delay(wait); if (grindHeard) grinding = true }
+            grindShow = viewModelScope.launch { delay(wait); if (grindHeard) { grindShownAt = SystemClock.elapsedRealtime(); grinding = true } }
             return
         }
         grindShow?.cancel()

@@ -13,7 +13,8 @@ type Cfg =
   | { kind: 'puck'; token: string; stage: 'before' | 'after' | 'bag'; maxPx?: number }
   | { kind: 'key'; token: string }
   | { kind: 'clips'; token: string; model: string }
-  | { kind: 'expired'; what?: 'puck' | 'key' | 'clips' };
+  | { kind: 'backup'; token: string }
+  | { kind: 'expired'; what?: 'puck' | 'key' | 'clips' | 'backup' };
 
 /** Puck verdict or key test, as the dock reports it on /s/<token>. */
 type Status = { state: 'unknown' | 'analysing' | 'testing' | 'done' | 'failed'; verdict?: string; issue?: string; source?: string; checks?: string[]; error?: string };
@@ -337,6 +338,44 @@ function Clips({ token, model }: { token: string; model: string }) {
   );
 }
 
+/** The dock has no file picker: this phone keeps its backup, or hands one back. The dock asks before it replaces anything. */
+function Backup({ token }: { token: string }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [phase, setPhase] = useState<'pick' | 'sending' | 'sent'>('pick');
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState('');
+  const picked = async () => {
+    const f = input.current?.files?.[0];
+    if (!f) return;
+    setError('');
+    setProgress(0);
+    setPhase('sending');
+    const code = await send(`/b/${token}`, f, 'application/json', setProgress);
+    if (input.current) input.current.value = '';
+    if (code === 200) { setPhase('sent'); return; }
+    setPhase('pick');
+    setError(code === 0 ? t('cmp_offline') : code === 410 ? t('cmp_expired_body') : t('bk_bad'));
+  };
+  if (phase === 'sent') {
+    return (
+      <Shell title={t('bk_title')}>
+        <div class="cmp-seal ok"><Icon name="Check" size={44} /></div>
+        <p class="h head center">{t('cmp_bk_sent')}</p>
+      </Shell>
+    );
+  }
+  return (
+    <Shell title={t('bk_title')} action={<Cta wide label={t('bk_save')} onClick={() => { location.href = `/d/${token}`; }} />}>
+      <input ref={input} type="file" hidden onChange={picked} />
+      <p class="soft">{t('bk_body')}</p>
+      <p class="soft">{t('cmp_bk_body')}</p>
+      <p class="caption">{t('bk_out')}</p>
+      {error ? <p class="note-card">{error}</p> : null}
+      <Ghost label={phase === 'sending' ? t('cmp_sending', Math.round(progress * 100)) : t('cmp_bk_pick')} onClick={() => input.current?.click()} disabled={phase === 'sending'} />
+    </Shell>
+  );
+}
+
 function Home() {
   // Where each QR lives on the dock, in the dock's own labels.
   const path = (...k: string[]) => k.map((x) => t(x)).join(' → ');
@@ -344,6 +383,7 @@ function Home() {
     ['Camera', 'cmp_home_puck', t('cmp_home_puck_how', t('check_puck'))],
     ['Bean', 'cmp_home_key', path('set_title', 'set_tab_ai', 'set_ai_qr_show')],
     ['Play', 'cmp_home_clips', path('set_title', 'set_tab_machine', 'set_clips_receive')],
+    ['Check', 'bk_title', path('set_title', 'set_tab_app', 'bk_title')],
   ];
   return (
     <Shell title={t('cmp_home_title')}>
@@ -372,6 +412,7 @@ function Companion() {
     case 'puck': return <Puck token={cfg.token} stage={cfg.stage} maxPx={cfg.maxPx} />;
     case 'key': return <Key token={cfg.token} />;
     case 'clips': return <Clips token={cfg.token} model={cfg.model} />;
+    case 'backup': return <Backup token={cfg.token} />;
     case 'expired': return <Expired />;
     default: return <Home />;
   }

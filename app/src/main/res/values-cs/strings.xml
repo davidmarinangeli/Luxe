@@ -882,7 +882,7 @@
     <string name="set_audio_debug">Ukládat WAV a ladicí klipy senzorů (pokročilé)</string>
     <string name="set_audio_share">Sdílet nahrávky (%1$d)</string>
     <string name="set_audio_sharing">Balím…</string>
-    <string name="set_audio_share_hint">Nahrávky k odeslání pro ladění</string>
+    <string name="set_audio_share_hint">Nahrávky k odeslání pro ladění: nejnovější, do 18 MB</string>
     <string name="set_audio_share_failed">Nahrávky nelze sdílet</string>
     <string name="set_ai_sec">Gemini AI (volitelné)</string>
     <string name="set_ai_key">Gemini API klíč</string>
@@ -1661,4 +1661,21 @@
     <string name="cup_paper">S sebou</string>
     <string name="cup_steel">Ocel</string>
     <string name="cup_every">Použít pro všechny nápoje</string>
+    <string name="bk_row">Shoty, kávy a nastavení v jednom souboru</string>
+    <string name="bk_title">Záloha</string>
+    <string name="bk_body">Jeden soubor s tvými shoty, kávami, vlastními nápoji a nastavením. Otevře ho i webová aplikace Luxe.</string>
+    <string name="bk_out">Fotky puku, nahrávky a klíč Gemini v něm nejsou.</string>
+    <string name="bk_dock">Naskenuj kód telefonem. Tam soubor uložíš, nebo pošleš zpět.</string>
+    <string name="bk_save">Uložit zálohu</string>
+    <string name="bk_yes">Obnovit</string>
+    <string name="bk_saved">Uloženo.</string>
+    <string name="bk_done">Obnoveno.</string>
+    <string name="bk_failed">Nepovedlo se. Zkus jinou složku.</string>
+    <string name="bk_bad">Tohle není záloha Luxe.</string>
+    <string name="bk_ask">Obnovit tuto zálohu?</string>
+    <string name="bk_from">Uloženo %1$s.</string>
+    <string name="bk_replace">Nahradí shoty a kávy v tomto telefonu.</string>
+    <string name="bk_file">V souboru</string>
+    <string name="bk_here">V tomto telefonu</string>
+    <string name="bk_counts">Shoty: %1$d · Kávy: %2$d</string>
 </resources>
