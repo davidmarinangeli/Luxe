@@ -90,4 +90,3 @@ can ask for production, answering what the testers said and what changed, and Go
 ## Not checked
 
 - On a real phone: the Play edition has only been seen in rendered screens. The target level went from 35 to 36 for every edition.
-- The Portuguese page is European Portuguese like the App Store's; the app itself mixes European and Brazilian.

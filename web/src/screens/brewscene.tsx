@@ -38,13 +38,15 @@ function Hop({ d, dark, spot, away, poured }: { d: Drink; dark: boolean; spot: (
 
 export function BrewScene({ d, dark, spot, live, hand, full, nudge }: { full?: boolean; /** The cup asks to be tapped. */ nudge?: boolean; d: Drink; dark: boolean; hand?: 'glass' | 'jug'; spot: (w: number, h: number) => Spot; live?: { fills: number[]; flow: boolean } }) {
   const box = useRef<HTMLDivElement>(null), back = useRef<HTMLCanvasElement>(null), front = useRef<HTMLCanvasElement>(null);
-  const away = useRef(false), poured = useRef(false), now = useRef(live); now.current = live; const skin = useSkin(cupOf(d.id), 100);
+  const away = useRef(false), poured = useRef(false), now = useRef(live); now.current = live; const spotNow = useRef(spot), moved = useRef(() => {}); spotNow.current = spot; const skin = useSkin(cupOf(d.id), 100);
   useLayoutEffect(() => {
     const el = box.current!, calm = matchMedia('(prefers-reduced-motion: reduce)');
-    let scene: Scene | null = null, w = 0, h = 0;
+    let scene: Scene | null = null, w = 0, h = 0, stood = '';
+    const place = () => JSON.stringify(spotNow.current(el.clientWidth, el.clientHeight));
     const build = () => {
       scene?.stop(); w = el.clientWidth; h = el.clientHeight; if (!w || !h) return;
-      const spec = glassOf(d), v = vesselOf(spec), at = spot(w, h), gh = at.unit * v.h;
+      stood = place();
+      const spec = glassOf(d), v = vesselOf(spec), at = spotNow.current(w, h), gh = at.unit * v.h;
       const drink: SceneDrink = { ratio: v.ratio, round: v.round, hot: spec.hot, brown: !noCoffee(d), layers: spec.layers, tops: spec.toppings, cup: spec.cup };
       scene = mountCoffeeScene({ back: back.current!, front: front.current!, w, h, dark, snow: false, drink, hand, full, away: (all) => { poured.current = all; return away.current; }, live: now.current ? () => now.current! : undefined,
         geo: sceneGeo(at, gh) });
@@ -53,8 +55,11 @@ export function BrewScene({ d, dark, spot, live, hand, full, nudge }: { full?: b
     build();
     const seen = new ResizeObserver(() => { if (el.clientWidth !== w || el.clientHeight !== h) build(); });
     seen.observe(el);
+    moved.current = () => { if (stood && place() !== stood) build(); };
     return () => { seen.disconnect(); scene?.stop(); };
   }, [d.id, dark, hand, cupOf(d.id), skin]);
+  // Turned, the page can give the cup another place without the picture changing its size again.
+  useLayoutEffect(() => moved.current());
   return <div class="brewscene" ref={box} aria-hidden="true"><canvas ref={back} /><canvas ref={front} />{nudge ? <Hop d={d} dark={dark} spot={spot} away={away} poured={poured} /> : null}</div>;
 }
 

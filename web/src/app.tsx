@@ -11,6 +11,7 @@ import { CLOCK_KEY, type Go, type Route } from './nav';
 import { Home } from './screens/home';
 import { PuckCheck } from './screens/puck';
 import { ios, standalone, useInstall } from './install';
+import { followTheme, saveFile, shell, withGemini } from './shell';
 import { GEMINI_KEY } from './puck';
 import { AI_SHOT, testKey } from './shotreader';
 import { prefetchPhotos } from './guide';
@@ -32,7 +33,7 @@ import { News, NewsRow } from './screens/news';
 import { allNotes, SEEN, unread } from './news';
 import { GuestCard, GuestHome } from './screens/guest';
 import { travel } from './travel';
-import { GUEST_ON, IDLE_MS, guestActive, visitingHost } from './guest';
+import { GUEST_ON, IDLE_MS, URL_BASE, guestActive, visitingHost } from './guest';
 import { set } from './store';
 import { COUNT } from './count';
 
@@ -94,7 +95,10 @@ export function App() {
     addEventListener('popstate', onPop);
     return () => removeEventListener('popstate', onPop);
   }, []);
+  const [scrolled, setScrolled] = useState(false);
   const dark = useDark();
+  const [theme] = useSetting(THEME, 'auto');
+  useEffect(() => { if (shell) followTheme(theme || 'auto'); }, [theme]);
   useEffect(() => { document.documentElement.className = dark ? 'dark graphite' : 'light steelpage'; document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#171a1d' : '#e4e7e9'); }, [dark]);
   // Guest / Airbnb mode: only the guest home and the guides; back to the guest home after 2 min without a touch.
   const guest = guestActive();
@@ -114,7 +118,7 @@ export function App() {
   const d = 'id' in route && typeof route.id === 'string' ? drinkById(route.id) : undefined;
   const guide = route.name === 'guide' && d ? <Guide key={`${d.id}-${route.shot ?? ''}`} d={d} p={p} start={route.step} shotId={route.shot} go={go} onBusy={setBusy} /> : null;
   const box = (cls: string, children: ComponentChildren) => (
-    <div class="box"><div class="scr"><div class={`app ${cls}`} key={lang}>{children}</div></div>{shelf ? <Shelf p={p} onWake={wake} /> : null}</div>
+    <div class={`box ${scrolled ? 'scrolled' : ''}`}><div class="scr" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)}><div class={`app ${cls}`} key={lang}>{children}</div></div>{shelf ? <Shelf p={p} onWake={wake} /> : null}</div>
   );
   if (guest) return box('guest-app', guide ?? <GuestHome p={p} go={go} />);
 
@@ -175,9 +179,11 @@ function Setup(props: {
     props.onPick(id);
   };
   const save = () => {
+    const name = `luxe-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    if (shell) return saveFile(name, backupJson());
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([backupJson()], { type: 'application/json' }));
-    a.download = `luxe-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = name;
     a.click();
   };
   const restore = (f?: File) => { if (f) f.text().then((txt) => { const n = restoreJson(txt); setMsg(n == null ? t('web_import_bad') : t('web_imported', n)); }); };
@@ -233,7 +239,7 @@ function Setup(props: {
         <LinkCard go={props.go} />
         <GuestCard p={profileOf(props.model || 'es601', props.region)} model={props.model || 'es601'} region={props.region}
           onStart={() => { set(GUEST_ON, 'on'); props.onGuest(); }} />
-        <AiCard at={props.at === 'ai'} />
+        {withGemini ? <AiCard at={props.at === 'ai'} /> : null}
         <DockCard onOpenClock={props.onOpenClock} wakeSupported={props.wakeSupported} />
         {!standalone() ? (
           <section class="glass card">
@@ -253,7 +259,7 @@ function Setup(props: {
         </section>
         <section class="glass card">
           <Lab>{t('web_backup')}</Lab>
-          <p class="soft">{t('web_backup_body')}</p>
+          <p class="soft">{t(shell ? 'ios_backup_body' : 'web_backup_body')}</p>
           <div class="row">
             <Ghost icon="Arrow" label={t('web_export')} onClick={save} />
             <label class="ghost-btn glass file"><Icon name="Refresh" size={18} /><span>{t('web_import')}</span>
@@ -262,9 +268,10 @@ function Setup(props: {
           </div>
           {msg ? <p class="caption">{msg}</p> : null}
         </section>
-        <CountCard />
+        {shell ? null : <CountCard />}
         {fresh ? null : <NewsRow go={props.go} />}
         <SupportCard onOpen={props.onSupport} />
+        <AboutCard />
       </div>
     </main>
   );
@@ -398,6 +405,21 @@ function OnOff({ k, label, onSet }: { k: string; label: string; onSet?: (v: stri
         {['off', 'on'].map((x) => <button class={(v === 'off' ? 'off' : 'on') === x ? 'on' : ''} onClick={() => { setV(x); onSet?.(x); }}>{t(`set_${x}`)}</button>)}
       </div>
     </div>
+  );
+}
+
+/** Who made this and who did not, what happens to your data, and where to ask. Apple and Google want the policy inside the app. */
+function AboutCard() {
+  const page = (name: string) => `${shell ? URL_BASE : import.meta.env.BASE_URL}${name}.html`;
+  return (
+    <section class="glass card">
+      <Lab>{t('web_about')}</Lab>
+      <p class="soft">{t('web_independent')}</p>
+      <div class="row">
+        <a class="ghost-btn glass" href={page('privacy')} target="_blank" rel="noopener">{t('web_privacy')}</a>
+        <a class="ghost-btn glass" href={page('support')} target="_blank" rel="noopener">{t('web_help')}</a>
+      </div>
+    </section>
   );
 }
 

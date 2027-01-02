@@ -70,7 +70,7 @@ em { font-style: normal; color: var(--acc); font-weight: 600; }
 .cta-ring .core { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; height: 100%; padding: 0 22px; border-radius: 28px; background: var(--core); font-weight: 700; font-size: 16px; }
 .cta-ring.wide { flex: 1; width: 100%; }
 .cta-ring:active { transform: scale(.98); }
-.ghost-btn { min-height: 52px; padding: 0 20px; border-radius: 26px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; font-weight: 600; font-size: 16px; color: var(--ink); }
+.ghost-btn { min-height: 52px; padding: 0 20px; border-radius: 26px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; font-weight: 600; font-size: 16px; color: var(--ink); text-decoration: none; }
 .ghost-btn.wide { width: 100%; }
 .link-action { background: none; border: 0; padding: 10px 4px; color: var(--acc); font-weight: 600; font-size: 16px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .link-action.back { color: var(--mute); }
@@ -722,7 +722,7 @@ button.step-ear { align-self: flex-start; }
 .coach-top .back-btn { flex: none; }
 
 /* Evaluation: the shot's numbers back on the left (David, 2026-12-16) */
-.coach-top .label { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.coach-top .label { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .coach-top .link-action { flex: none; }
 @container (min-width: 640px) and (orientation: landscape) {
   .coach-left { gap: 10px; }

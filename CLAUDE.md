@@ -568,6 +568,10 @@ everything is still open.
   no cookie; off with `count.on` = "off" (Settings), DNT or GPC, and never sent off the real host or in a host's guest menu. Never add anything
   that could tell one visitor from another: the README promises it. The numbers: `<relay>/stats` (`relay/src/page.ts`), password = repository
   secret `STATS_KEY`, uploaded by relay.yml. Post links with `?r` (Reddit) / `?l` (LinkedIn), short for `?from=reddit` / `?from=linkedin`: apps often hide where a visitor came from.
+- iPhone app (2027-01-01, `ios/`, `docs/iphone-app.md`): the web app in a small Swift shell, for TestFlight first. `web/src/shell.ts` and
+  `ios/Luxe/WebController.swift` are two halves of one thing: change both. `npm run ios` builds the page into `ios/web`, `ios/check.sh` runs it in the
+  simulator. The shell has the microphone (measurement mode), sounds, sharing, YouTube clips. No tips and no shop links in it. Never change `luxe://app/`:
+  the shot log lives under it. Nothing goes to Apple without David.
 - **New look and one guide, web** (owner approved the prototype 2026-12-25; decisions in `docs/redesign.md`). Web and phone app both have it, so
   the notes above on rail, light/dark switch, "Anello liquido" and on how the brew guide, recipe screen and timer look are history. Web:
   `src/look.css` (satin material, menu pill, first screen, guide; after `styles.css`), `screens/start.tsx` (usual big, recents: a tap moves one into the big spot,

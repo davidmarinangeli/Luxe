@@ -6,6 +6,7 @@
 // more than the Mi A2 Lite's does (VERIFY on real phones). Echo cancellation, noise suppression and automatic gain
 // are switched off: each of them would treat a steady hum as noise and remove it.
 import { PumpDetector, RATE } from './pump';
+import { closeMic, micAllowed, openMic, shell, type MicFeed } from './shell';
 import { del, get, set } from './store';
 
 /**
@@ -43,6 +44,8 @@ export class Ear {
   private ctx: AudioContext | null = null;
   private stream: MediaStream | null = null;
   private node: AudioWorkletNode | null = null;
+  /** The iPhone app's own microphone, in place of the three above. */
+  private feed: MicFeed | null = null;
   private wake: { release(): Promise<void> } | null = null;
   private detector: MicDetector | null = null;
   private out = new Int16Array(1600);
@@ -67,11 +70,13 @@ export class Ear {
   }
 
   static supported() {
+    if (shell) return true;
     return typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof AudioWorkletNode !== 'undefined';
   }
 
   /** Listen without a tap: the browser allows the mic for this site, or did before (then it asks again by itself). */
   static async granted(): Promise<boolean> {
+    if (shell) return micAllowed();
     if (get(MIC_YES) === 'yes') return true;
     try {
       const p = await navigator.permissions?.query({ name: 'microphone' as PermissionName });
@@ -87,9 +92,10 @@ export class Ear {
   async start() {
     if (this.state === 'listening' || this.state === 'asking') return;
     if (!Ear.supported()) return this.set('unsupported');
-    if (this.stream) this.stop();
+    if (this.stream || this.feed) this.stop();
     this.set('asking');
     const turn = ++this.turn;
+    if (shell) return this.startShell(turn);
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
@@ -155,8 +161,31 @@ export class Ear {
     }
   }
 
+  /** In the iPhone app: 16 kHz samples arrive as they are, each with its age, so the clock needs no guess. */
+  private async startShell(turn: number) {
+    const ours = () => turn === this.turn;
+    this.t0 = 0;
+    this.detector = this.make((sample) => this.t0 + (sample / RATE) * 1000);
+    const feed: MicFeed = this.feed = {
+      samples: (x, agoMs) => {
+        if (!ours()) return;
+        if (!this.t0) this.t0 = performance.now() - agoMs - (x.length / RATE) * 1000;
+        this.detector!.feed(x, x.length);
+      },
+      lost: () => { if (ours() && this.state === 'listening') this.set('off'); },
+      back: () => { if (ours() && this.state === 'off') void this.start(); },
+    };
+    const r = await openMic(feed);
+    if (!ours()) return;
+    if (r === 'ok') return this.set('listening');
+    this.stop();
+    this.set(r);
+  }
+
   stop() {
     this.turn++;
+    if (this.feed) closeMic(this.feed);
+    this.feed = null;
     if (this.ctx) this.ctx.onstatechange = null;
     this.stream?.getTracks().forEach((t) => { t.onended = null; t.onmute = null; t.onunmute = null; });
     this.node?.port.close();

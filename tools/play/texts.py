@@ -23,12 +23,12 @@ SHORT = {
     "de": "Jeder Schritt zum Getränk, ein Timer, der die Pumpe hört, und ein klarer Tipp.",
     "fr": "Ta boisson pas à pas, un chrono qui entend la pompe, un seul conseil.",
     "es": "Tu bebida paso a paso, un cronómetro que oye la bomba y un solo consejo.",
-    "pt": "A tua bebida passo a passo, um cronómetro que ouve a bomba e um só conselho.",
+    "pt": "Sua bebida passo a passo, um timer que ouve a bomba e um só conselho.",
     "cs": "Nápoj krok za krokem, stopky, které slyší čerpadlo, a jediná rada.",
     "sv": "Din dryck steg för steg, en timer som hör pumpen och ett enda råd.",
 }
 # Play's own codes for the languages.
-PLAY = {"en": "en-GB", "it": "it-IT", "de": "de-DE", "fr": "fr-FR", "es": "es-ES", "pt": "pt-PT", "cs": "cs-CZ", "sv": "sv-SE"}
+PLAY = {"en": "en-GB", "it": "it-IT", "de": "de-DE", "fr": "fr-FR", "es": "es-ES", "pt": "pt-BR", "cs": "cs-CZ", "sv": "sv-SE"}
 # (what the App Store text says, what is true on Android): the phone's name, no videos in this edition, and the scale the iPhone lacks.
 CHANGE = {
     "en": [("on your iPhone", "on your phone"), ("apart from the videos and the barcode lookup", "apart from the barcode lookup"),
@@ -41,7 +41,7 @@ CHANGE = {
            ("• Dix-huit", "• Pesée avec une balance Bluetooth (certains modèles Huajun, Timemore et Bookoo)\n• Dix-huit")],
     "es": [("en tu iPhone", "en tu teléfono"), ("salvo los vídeos y la búsqueda", "salvo la búsqueda"),
            ("• Dieciocho", "• Pesar con una báscula Bluetooth (algunos modelos de Huajun, Timemore y Bookoo)\n• Dieciocho")],
-    "pt": [("no teu iPhone", "no teu telemóvel"), ("exceto os vídeos e a pesquisa", "exceto a pesquisa"),
+    "pt": [("no seu iPhone", "no seu celular"), ("menos os vídeos e a busca", "menos a busca"),
            ("• Dezoito", "• Pesar com uma balança Bluetooth (alguns modelos Huajun, Timemore e Bookoo)\n• Dezoito")],
     "cs": [("v tvém iPhonu", "ve tvém telefonu"), ("kromě videí a hledání", "kromě hledání"),
            ("• Osmnáct", "• Vážení s Bluetooth váhou (některé modely Huajun, Timemore a Bookoo)\n• Osmnáct")],

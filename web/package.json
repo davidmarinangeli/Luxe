@@ -6,6 +6,7 @@
     "strings": "node scripts/strings.mjs",
     "dev": "npm run strings && vite",
     "build": "npm run strings && tsc && vite build",
+    "ios": "npm run strings && tsc && vite build -c vite.ios.config.ts",
     "preview": "vite preview",
     "shots": "node scripts/shots.mjs",
     "companion": "npm run strings && tsc && vite build -c vite.companion.config.ts && node scripts/painted.mjs",
@@ -23,7 +24,8 @@
     "check:link": "node scripts/link-check.mjs",
     "check:steps-ear": "node scripts/steps-ear-check.mjs",
     "check:sound": "node scripts/sound-check.mjs",
-    "check:weight": "node scripts/weight-check.mjs"
+    "check:weight": "node scripts/weight-check.mjs",
+    "check:turn": "node scripts/turn-check.mjs"
   },
   "license": "MIT",
   "devDependencies": {

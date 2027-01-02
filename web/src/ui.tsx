@@ -166,7 +166,7 @@ export function LcdDigits({ text, height, lit = '#E3ECF7', dim }: { text: string
   const W = w * text.length + gap * Math.max(0, text.length - 1);
   const color = dim ? 'rgba(227,236,247,.38)' : lit;
   return (
-    <svg width={W} height={h} viewBox={`0 0 ${W} ${h}`} aria-label={text.trim()}>
+    <svg width={W} height={h} viewBox={`0 0 ${W} ${h}`} aria-label={text.trim()} style={{ overflow: 'visible' }}>
       {[...text].map((ch, i) => {
         const x0 = i * (w + gap);
         const on = SEGMENTS[ch] ?? '';

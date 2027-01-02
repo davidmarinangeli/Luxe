@@ -5,6 +5,7 @@ import { shotScale, type CoachAdvice, type Reading, type Shot, type Taste } from
 import { drinkById, M, profileOf, type Profile } from './machine';
 import { currentLang as lang, langEnglishName } from './i18n';
 import { afterPuck, geminiKey, machineDescription, MODELS } from './puck';
+import { withGemini } from './shell';
 import { beans, get, set, today, ping } from './store';
 
 export type Lever = 'grind' | 'strength' | 'temp';
@@ -460,7 +461,7 @@ const put = (sig: string, g: GemState) => { reads.set(sig, g); ping(); };
 
 /** Asks Gemini about a shot the coach has just read; without a key or on failure the coach stays as it is. */
 export async function readShot(shot: Shot, taste: Taste, a: CoachAdvice, history: Shot[], force = false) {
-  if (!aiShotOn()) return;
+  if (!aiShotOn() || !withGemini) return;
   const sig = gemSig(shot, taste, a);
   if (!force && gemFor(shot.id, sig) != null) return;
   const l = lang();

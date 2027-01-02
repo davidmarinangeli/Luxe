@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n';
 import { Ear, type EarState, type MicDetector } from '../ear';
 import { BeepDetector, GrindDetector } from '../grind';
+import { shell } from '../shell';
 import { chime } from '../sound';
 import { get } from '../store';
 import { EarRow, Icon } from '../ui';
@@ -128,7 +129,7 @@ export function StepEar({ kind, active, onDone }: { kind: EarKind; active: boole
     const text = e.busySince != null ? t(kind === 'grind' ? 'grind_ear_on' : 'froth_ear_on', secs) : t(kind === 'grind' ? 'grind_ear_listening' : 'froth_ear_listening');
     return <div class="step-ear"><EarRow text={text} heard={e.busySince != null} level={e.level} /></div>;
   }
-  if (e.state === 'blocked') return <p class="g2-blocked step-ear">{t('web_mic_blocked')}</p>;
+  if (e.state === 'blocked') return <p class="g2-blocked step-ear">{t(shell ? 'ios_mic_blocked' : 'web_mic_blocked')}</p>;
   if (e.state === 'unsupported') return null;
   return (
     <button class="g2-pill step-ear" onClick={(ev) => { ev.stopPropagation(); e.listen(); }} disabled={e.state === 'asking'}>
