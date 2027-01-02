@@ -1,6 +1,6 @@
 {
  "en": {
-  "apple": "en-GB",
+  "apple": "en-US",
   "subtitle": "Guide and timer for espresso",
   "promo": "Pick a drink and follow along: the right setting at each step, a timer that hears the pump, and one thing to change if it tasted off.",
   "keywords": "coffee,barista,latte,cappuccino,grind,dial in,shot,beans,recipes,cold brew,flat white,milk,descale",
@@ -12,7 +12,7 @@
    "grind": "The right setting at every step.",
    "kitchen": "Drinks from what you have at home.",
    "beans": "Every coffee keeps its own grind.",
-   "cup": "Served in your favourite cup."
+   "cup": "Served in your favorite cup."
   }
  },
  "it": {

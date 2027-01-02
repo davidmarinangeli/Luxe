@@ -6,7 +6,7 @@ L = {}
 def add(lang, apple, subtitle, promo, keywords, description, captions):
     L[lang] = dict(apple=apple, subtitle=subtitle, promo=promo, keywords=keywords, description=description.strip(), captions=captions)
 
-add('en', 'en-GB', 'Guide and timer for espresso',
+add('en', 'en-US', 'Guide and timer for espresso',
  'Pick a drink and follow along: the right setting at each step, a timer that hears the pump, and one thing to change if it tasted off.',
  'coffee,barista,latte,cappuccino,grind,dial in,shot,beans,recipes,cold brew,flat white,milk,descale', '''
 Luxe walks you through every drink on a Ninja Luxe Café, times the shot and tells you the one thing to change next time.
@@ -37,7 +37,7 @@ Free, with no account and no ads.
 For the models ES301, ES351, ES352, ES501, ES601 and ES701. Luxe doesn't connect to the machine: it listens, or you enter the values.
 
 Luxe is an independent app. SharkNinja did not make it, check it or approve it. Ninja and Ninja Luxe are trademarks of their owner.''',
- dict(home='Pick a drink. Luxe walks you through it.', shot='It hears the pump and times your shot.', coach='Say how it tasted. Change one thing.', grind='The right setting at every step.', kitchen='Drinks from what you have at home.', beans='Every coffee keeps its own grind.', cup='Served in your favourite cup.'))
+ dict(home='Pick a drink. Luxe walks you through it.', shot='It hears the pump and times your shot.', coach='Say how it tasted. Change one thing.', grind='The right setting at every step.', kitchen='Drinks from what you have at home.', beans='Every coffee keeps its own grind.', cup='Served in your favorite cup.'))
 
 add('it', 'it', 'Guida e timer per l’espresso',
  'Scegli cosa bere e segui i passi: la regolazione giusta ogni volta, un timer che sente la pompa e una sola cosa da cambiare se il gusto non va.',
