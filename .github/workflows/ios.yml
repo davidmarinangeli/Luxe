@@ -1,0 +1,31 @@
+name: iPhone app
+
+# Compiles the iPhone app (ios/) for the simulator, so a change to the web app or the shell cannot break it unseen.
+# No signing and no upload: builds for TestFlight are made by hand (docs/iphone-app.md).
+on:
+  pull_request:
+    paths: ['ios/**', 'web/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci && npm run ios
+        working-directory: web
+      - run: >
+          xcodebuild -project ios/Luxe.xcodeproj -scheme Luxe -configuration Release -sdk iphonesimulator
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO -quiet build

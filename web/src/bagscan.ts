@@ -1,6 +1,7 @@
 // What a coffee's bag says, and the label read by Gemini: the web side of BeanMeta.kt + gemini/BagScanner.kt.
 // Same setting (`bean.meta.<id>`, JSON), same parser rules, same model cascade. The photo is a small data URL
 // (≤ 400 px) inside the JSON; the phone keeps a file and reads a data URL from a web backup too.
+import { withGemini } from './shell';
 import { get, set } from './store';
 import { geminiKey, MODELS } from './puck';
 import { currentLang, langEnglishName } from './i18n';
@@ -247,7 +248,7 @@ export function scanStatusKey(p: { busy?: boolean; thumb?: string | null; scan?:
   if (p.scan) return 'scan_done';
   if (p.code === 'unknown') return 'scan_code_unknown';
   if (p.code === 'offline') return 'scan_code_offline';
-  if (p.noKey && p.thumb) return 'scan_no_key';
+  if (p.noKey && p.thumb) return withGemini ? 'scan_no_key' : 'ios_scan_kept';
   switch (p.failure) {
     case 'key': return 'scan_fail_key';
     case 'limit': return 'scan_fail_limit';

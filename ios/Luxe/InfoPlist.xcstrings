@@ -1,0 +1,112 @@
+{
+ "sourceLanguage": "en",
+ "strings": {
+  "NSCameraUsageDescription": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "For a photo of your bag of coffee, or of its barcode."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Per una foto del sacchetto di caffè o del suo codice a barre."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Für ein Foto deiner Kaffeetüte oder ihres Barcodes."
+     }
+    },
+    "cs": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pro fotku sáčku s kávou nebo jeho čárového kódu."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Para una foto de la bolsa de café o de su código de barras."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Para uma foto do pacote de café ou do código de barras."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pour une photo de ton paquet de café ou de son code-barres."
+     }
+    },
+    "sv": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "För ett foto av kaffepåsen eller dess streckkod."
+     }
+    }
+   }
+  },
+  "NSMicrophoneUsageDescription": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Luxe listens for the pump, the grinder and the machine's beeps to run the timer. Nothing is recorded or sent."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Luxe ascolta la pompa, il macinino e i segnali della macchina per far andare il timer. Niente viene registrato o inviato."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Luxe hört auf Pumpe, Mahlwerk und Signaltöne der Maschine, um den Timer zu steuern. Nichts wird aufgenommen oder gesendet."
+     }
+    },
+    "cs": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Luxe poslouchá čerpadlo, mlýnek a pípání stroje, aby řídil stopky. Nic se nenahrává ani neodesílá."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Luxe escucha la bomba, el molinillo y los pitidos de la máquina para controlar el cronómetro. Nada se graba ni se envía."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "O Luxe ouve a bomba, o moedor e os bipes da máquina para controlar o timer. Nada é gravado nem enviado."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Luxe écoute la pompe, le moulin et les bips de la machine pour faire tourner le chronomètre. Rien n’est enregistré ni envoyé."
+     }
+    },
+    "sv": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Luxe lyssnar på pumpen, kvarnen och maskinens pip för att sköta tidtagningen. Inget spelas in eller skickas."
+     }
+    }
+   }
+  }
+ },
+ "version": "1.0"
+}

@@ -108,6 +108,7 @@ const screens = {
   care_clean: { name: 'care', topic: 'clean' },
   beans_edit: { name: 'beans', edit: 'edit', id: 1 },
   beans_new: { name: 'beans', edit: 'new' },
+  beans_first: { name: 'beans' },
   beans_switch: { name: 'beans', edit: 'switch', id: 2 },
   settings: { name: 'setup' },
   news: { name: 'news' },
@@ -128,8 +129,15 @@ const allSizes = {
   iphone_safari: { width: 812, height: 330, sa: { l: 44, r: 44, b: 21 }, mobile: true },
   iphone_max: { width: 932, height: 430, sa: { l: 59, r: 59, b: 21 }, mobile: true },
   iphone_se: { width: 667, height: 375, mobile: true },
+  // The iPhone app (ios/): upright the page lies under the clock and the camera, and over the home bar.
+  app: { width: 402, height: 874, sa: { t: 62, b: 34 }, mobile: true },
+  app_small: { width: 390, height: 844, sa: { t: 47, b: 34 }, mobile: true },
+  app_se: { width: 375, height: 667, sa: { t: 20 }, mobile: true },
+  // On its side the iPhone app was measured at scale 1 (fit.ts did not get to scale it), so both are looked at.
+  app_side1: { width: 874, height: 402, sa: { l: 62, r: 62, b: 20 } },
+  app_side: { width: 874, height: 402, sa: { l: 62, r: 62, b: 20 }, mobile: true },
 };
-// SHOTS_SIZES=iphone,iphone_se picks others; phone and dock by default.
+// SHOTS_SIZES=app,app_side picks others; phone and dock by default.
 const sizes = Object.fromEntries((process.env.SHOTS_SIZES ?? 'phone,dock').split(',').map((k) => [k, allSizes[k]]));
 
 const browser = await chromium.launch();
@@ -155,6 +163,10 @@ await Promise.all(Object.entries(sizes).map(async ([size, { sa, mobile, ...viewp
     // "Buy me a coffee": snow in December, the counter in July.
     if (name.startsWith('support')) await page.clock.setSystemTime(new Date(name === 'support_july' ? '2027-07-15T10:00' : '2026-12-21T10:00'));
     if (name.startsWith('guest_')) await page.addInitScript(() => localStorage.setItem('guest.on', 'on'));
+    // No coffee yet: Beans opens on its editor, without a way back.
+    if (name === 'beans_first') await page.addInitScript(() => localStorage.removeItem('beans'));
+    // SHOTS_SHELL=1: as inside the iPhone app, with nobody answering for the Swift half.
+    if (process.env.SHOTS_SHELL) await page.addInitScript(() => { window.webkit = { messageHandlers: { luxe: { postMessage: async () => true } } }; });
     if (process.env.SHOTS_LANG) await page.addInitScript((l) => localStorage.setItem('app.lang', l), process.env.SHOTS_LANG);
     if (name.startsWith('link_')) await page.addInitScript((n) => {
       if (['link_on', 'link_import', 'link_home', 'link_menu'].includes(n)) localStorage.setItem('link.state', '{"r":"","k":"","d":"","s":"","c":0}'); else localStorage.removeItem('link.state');
@@ -181,6 +193,8 @@ await Promise.all(Object.entries(sizes).map(async ([size, { sa, mobile, ...viewp
       await page.waitForTimeout(500);
     }
     await page.waitForTimeout(name === 'brew_start' ? 8000 : name.startsWith('brew_') ? 3000 : name.startsWith('support') && name !== 'support_thanks' ? 5000 : 1200);
+    // SHOTS_SCROLL=120: the page as it looks once scrolled.
+    if (process.env.SHOTS_SCROLL) { await page.evaluate((y) => document.querySelector('.scr').scrollTo(0, y), Number(process.env.SHOTS_SCROLL)); await page.waitForTimeout(500); }
     await page.screenshot({ path: `${out}/${size}_${name}.png` });
     if (process.env.SHOTS_LOG) console.log(size, name, await page.evaluate(() => [innerWidth, visualViewport.scale, document.querySelector('.scr').scrollWidth, document.querySelector('.scr').scrollHeight]));
     if (name.startsWith('guest_')) await page.evaluate(() => localStorage.removeItem('guest.on'));

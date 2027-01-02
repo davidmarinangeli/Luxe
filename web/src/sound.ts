@@ -5,6 +5,7 @@ import step from './sounds/step.mp3?url';
 import shotStart from './sounds/shot_start.mp3?url';
 import shotEnd from './sounds/shot_end.mp3?url';
 import ready from './sounds/ready.mp3?url';
+import { playFile, shell } from './shell';
 import { get } from './store';
 
 const FILES = { dial, step, shotStart, shotEnd, ready };
@@ -15,6 +16,7 @@ let ctx: AudioContext | null = null;
 const buffers: Partial<Record<Chime, AudioBuffer>> = {};
 
 function unlock() {
+  if (shell) return; // the iPhone app plays them itself: see chime
   if (typeof AudioContext === 'undefined') return;
   if (!ctx) {
     const c = ctx = new AudioContext();
@@ -35,6 +37,7 @@ export function listenForFirstTap() {
 
 /** Plays a moment's sound; [force] plays it whatever the setting (Settings lets it be heard when switched on). */
 export function chime(k: Chime, force = false) {
+  if (shell) { if (force || get(SOUNDS) !== 'off') playFile(FILES[k]); return; }
   const b = buffers[k];
   if (!ctx || ctx.state !== 'running' || !b || (!force && get(SOUNDS) === 'off')) return;
   const s = ctx.createBufferSource();

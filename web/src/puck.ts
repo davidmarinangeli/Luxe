@@ -5,6 +5,7 @@
 import { shotScale, usualYield, type Shot } from './coach';
 import { drinkById, M, profileOf } from './machine';
 import { currentLang as lang, langEnglishName } from './i18n';
+import { withGemini } from './shell';
 import { beans, get, set, today } from './store';
 
 export type Stage = 'before' | 'after';
@@ -17,7 +18,7 @@ export interface Puck {
 export interface Result { verdict: string; checks: string[]; source: 'device' | 'gemini'; issue?: Issue | null }
 
 export const GEMINI_KEY = 'gemini.key';
-export const geminiKey = () => get(GEMINI_KEY)?.trim() || null;
+export const geminiKey = () => (withGemini ? get(GEMINI_KEY)?.trim() || null : null);
 
 // ----- rows -----
 export function pucks(): Puck[] {
