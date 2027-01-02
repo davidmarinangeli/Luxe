@@ -218,7 +218,7 @@ abstract class AllScreensShots {
         rule.mainClock.autoAdvance = false
         rule.setContent {
             // Other models: "m301eu_care" is the care screen on an ES301 set to EU/UK (m351us_, m352eu_, m701eu_ …).
-            val mini = Regex("^m(301|351|352|501|701)(eu|us)_").find(screen)
+            val mini = Regex("^m(301|351|352|501|601|701)(eu|us)_").find(screen)
             val base = if (mini != null) screen.substring(mini.value.length) else screen
             // Mic granted, as on a set-up dock: no "Enable microphone" prompts in the renders.
             androidx.compose.runtime.CompositionLocalProvider(
@@ -503,7 +503,7 @@ private val MY_LATTE = com.luxe.companion.data.machine.MyDrink(
 /** The Ninja Luxe Café Mini screens that differ from the full-size ones, per model and region. */
 private val MINI = listOf(
     "m301eu_start", "m301eu_care", "m301eu_care_menu", "m301eu_g_filter_classic_1", "m301eu_g_froth_thin_1", "m301eu_g_froth_thin_3", "m301eu_g_espresso_double_1", "m301eu_beans",
-    "m701eu_start", "m701eu_care", "m701eu_care_menu", "m701eu_beans", "m701eu_g_espresso_single_5", "m501eu_g_espresso_double_4",
+    "m601us_start", "m601us_find_espresso", "m601us_beans", "m701eu_start", "m701eu_care", "m701eu_care_menu", "m701eu_beans", "m701eu_g_espresso_single_5", "m501eu_g_espresso_double_4",
     "m301us_g_filter_classic_1", "m352eu_start", "m352eu_care", "m352eu_g_froth_thin_2", "m352eu_g_espresso_single_0", "m351us_care",
 )
 

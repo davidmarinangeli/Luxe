@@ -508,7 +508,7 @@
     <string name="cs_hot_jug_detail">180–200 ml studeného mléka (ovesného či kravského), 1,5–2 lžičky matchy, 1–2 lžičky medu nebo sirupu. Metlička hrudky sama rozmixuje.</string>
     <string name="cs_hot_pour">Přelij do nahřátého hrnku.</string>
     <string name="cs_iced_paste">Rozšlehej matchu ve sklenici</string>
-    <string name="cs_iced_paste_detail">Prosej 1,5–2 lžičky matchy do sklenice a rozšlehej ve 30 ml horké vody (HOT WATER, teplota •) dohladka.</string>
+    <string name="cs_iced_paste_detail">Prosej 1,5–2 lžičky matchy do sklenice a rozšlehej ve 30 ml horké vody dohladka.</string>
     <string name="cs_iced_milk">Přidej led a studené mléko</string>
     <string name="cs_iced_milk_detail">Doplň ledem a dolij studeným mlékem.</string>
     <string name="cs_iced_foam">Volitelně: studená pěna navrch</string>
@@ -544,7 +544,7 @@
     <string name="cs_maro_pour">Pěna a kakao navrch</string>
     <string name="cs_maro_pour_detail">Nalij jen %1$d ml teplého mléka s mikropěnou na espresso a popraš kakaem.</string>
     <string name="cs_mocha_cup">Čokoláda do hrnku</string>
-    <string name="cs_mocha_cup_detail">20–30 ml hořké čokoládové omáčky, nebo 1 lžíce kakaa + 1 lžička cukru rozmíchané s kapkou HOT WATER.</string>
+    <string name="cs_mocha_cup_detail">20–30 ml hořké čokoládové omáčky, nebo 1 lžíce kakaa + 1 lžička cukru rozmíchané s kapkou horké vody.</string>
     <string name="cs_honey_cup">Med a skořice do hrnku</string>
     <string name="cs_honey_cup_detail">Na dno dej 1–2 lžičky medu a poctivou špetku skořice.</string>
     <string name="cs_honey_brew_detail">Horký shot med rozpustí — dobře promíchej.</string>

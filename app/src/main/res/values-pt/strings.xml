@@ -505,7 +505,7 @@
     <string name="cs_hot_jug_detail">180–200 ml de leite frio (aveia ou lácteo), 1,5–2 c. chá de matcha, 1–2 c. chá de mel ou xarope. O batedor dissolve os grumos sozinho.</string>
     <string name="cs_hot_pour">Despeje em uma caneca aquecida.</string>
     <string name="cs_iced_paste">Bata a pasta de matcha no copo</string>
-    <string name="cs_iced_paste_detail">Peneire 1,5–2 c. chá de matcha no copo e misture com 30 ml de água quente (HOT WATER, temp. •) até ficar liso.</string>
+    <string name="cs_iced_paste_detail">Peneire 1,5–2 c. chá de matcha no copo e misture com 30 ml de água quente até ficar liso.</string>
     <string name="cs_iced_milk">Adicione gelo &amp; leite frio</string>
     <string name="cs_iced_milk_detail">Encha de gelo e complete com leite frio.</string>
     <string name="cs_iced_foam">Opcional: espuma fria no topo</string>
@@ -541,7 +541,7 @@
     <string name="cs_maro_pour">Espuma &amp; toque de cacau</string>
     <string name="cs_maro_pour_detail">Despeje apenas %1$d ml de leite vaporizado e microespuma sobre o café e polvilhe cacau.</string>
     <string name="cs_mocha_cup">Chocolate na caneca</string>
-    <string name="cs_mocha_cup_detail">20–30 ml de calda de chocolate amargo, ou 1 c. sopa de cacau + 1 c. chá de açúcar dissolvidos com um toque de HOT WATER.</string>
+    <string name="cs_mocha_cup_detail">20–30 ml de calda de chocolate amargo, ou 1 c. sopa de cacau + 1 c. chá de açúcar dissolvidos com um toque de água quente.</string>
     <string name="cs_honey_cup">Mel &amp; canela na caneca</string>
     <string name="cs_honey_cup_detail">1–2 c. chá de mel e uma pitada generosa de canela no fundo.</string>
     <string name="cs_honey_brew_detail">O café quente derrete o mel — mexa bem.</string>

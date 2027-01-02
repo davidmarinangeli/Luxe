@@ -505,7 +505,7 @@
     <string name="cs_hot_jug_detail">180–200 ml de lait froid (avoine ou vache), 1,5–2 c. à c. de matcha, 1–2 c. à c. de miel ou sirop. Le fouet dissout les grumeaux tout seul.</string>
     <string name="cs_hot_pour">Verse dans un mug chaud.</string>
     <string name="cs_iced_paste">Fouette le matcha dans le verre</string>
-    <string name="cs_iced_paste_detail">Tamise 1,5–2 c. à c. de matcha dans le verre et fouette avec 30 ml d\'eau chaude (HOT WATER, temp. •) jusqu\'à obtenir une pâte lisse.</string>
+    <string name="cs_iced_paste_detail">Tamise 1,5–2 c. à c. de matcha dans le verre et fouette avec 30 ml d\'eau chaude jusqu\'à obtenir une pâte lisse.</string>
     <string name="cs_iced_milk">Ajoute glaçons &amp; lait froid</string>
     <string name="cs_iced_milk_detail">Remplis de glaçons et complète avec du lait froid.</string>
     <string name="cs_iced_foam">Facultatif : mousse froide dessus</string>
@@ -541,7 +541,7 @@
     <string name="cs_maro_pour">Finition mousse &amp; cacao</string>
     <string name="cs_maro_pour_detail">Verse juste %1$d ml de lait chaud et micro-mousse sur le shot, puis saupoudre de cacao.</string>
     <string name="cs_mocha_cup">Chocolat dans le mug</string>
-    <string name="cs_mocha_cup_detail">20–30 ml de sauce chocolat noir, ou 1 c. à s. de cacao + 1 c. à c. de sucre dissous dans un trait de HOT WATER.</string>
+    <string name="cs_mocha_cup_detail">20–30 ml de sauce chocolat noir, ou 1 c. à s. de cacao + 1 c. à c. de sucre dissous dans un trait d\'eau chaude.</string>
     <string name="cs_honey_cup">Miel &amp; cannelle dans le mug</string>
     <string name="cs_honey_cup_detail">1–2 c. à c. de miel et une bonne pincée de cannelle au fond.</string>
     <string name="cs_honey_brew_detail">Le shot chaud fait fondre le miel — mélange bien.</string>

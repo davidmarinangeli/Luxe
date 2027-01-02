@@ -505,7 +505,7 @@
     <string name="cs_hot_jug_detail">180–200 ml kalte Milch (Hafer oder Kuhmilch), 1,5–2 TL Matcha, 1–2 TL Honig oder Sirup. Der Quirl löst Klümpchen automatisch auf.</string>
     <string name="cs_hot_pour">In eine vorgewärmte Tasse gießen.</string>
     <string name="cs_iced_paste">Matcha-Paste im Glas verrühren</string>
-    <string name="cs_iced_paste_detail">1,5–2 TL Matcha ins Glas sieben und mit 30 ml heißem Wasser (HOT WATER, Temp. •) glattrühren.</string>
+    <string name="cs_iced_paste_detail">1,5–2 TL Matcha ins Glas sieben und mit 30 ml heißem Wasser glattrühren.</string>
     <string name="cs_iced_milk">Eis &amp; kalte Milch dazu</string>
     <string name="cs_iced_milk_detail">Mit Eis auffüllen und kalte Milch dazugießen.</string>
     <string name="cs_iced_foam">Optional: kalter Schaum obenauf</string>
@@ -541,7 +541,7 @@
     <string name="cs_maro_pour">Schaum &amp; Kakao-Finish</string>
     <string name="cs_maro_pour_detail">Nur %1$d ml heiße Milch und Mikroschaum über den Shot gießen, dann mit Kakao bestäuben.</string>
     <string name="cs_mocha_cup">Schokolade in die Tasse</string>
-    <string name="cs_mocha_cup_detail">20–30 ml dunkle Schokosoße oder 1 EL Kakao + 1 TL Zucker mit einem Schuss HOT WATER verrührt.</string>
+    <string name="cs_mocha_cup_detail">20–30 ml dunkle Schokosoße oder 1 EL Kakao + 1 TL Zucker mit einem Schuss heißem Wasser verrührt.</string>
     <string name="cs_honey_cup">Honig &amp; Zimt in die Tasse</string>
     <string name="cs_honey_cup_detail">1–2 TL Honig und eine großzügige Prise Zimt auf den Boden geben.</string>
     <string name="cs_honey_brew_detail">Der heiße Shot schmilzt den Honig – gut umrühren.</string>

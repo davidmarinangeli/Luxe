@@ -102,6 +102,8 @@ everything is still open.
   Care shows the Mini rows and how to open the menu (ES301: hold DESCALE; Plus: MENU). ES301 manual-wand steps follow
   IB301 (PRE-HEAT, STEAM/BREW valve, 5–7 / 8–12 s). Minis hide the setup guide and the water filter card (full-size
   procedures). Renders: `-Pscreens=m301eu_care,m352eu_froth_go,m301us_filter,…` (prefix `m<model><eu|us>_`).
+- Americano and hot water (2027-01-02, issue #80): only the EU/UK ES601 and every ES701 have them; the US/CA ES601 and every ES501 have
+  neither (table with sources in `docs/es601eu-manual-facts.md`). Never name the HOT WATER button in a text another machine shows.
 - ES701 Pro temperatures (2026-12-22, Reddit report, `docs/es701-pro-facts.md`): like the Minis, brew temperature is the
   TEMP/STRENGTH button (hold 3 s), _h06 is froth temperature, _h07 hardness, no _h08. Key on `profile.hasTempButton`, not
   `isMini`, for anything about these codes. ES501 still VERIFY. Renders `-Pscreens=m701eu_care,…`.

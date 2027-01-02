@@ -505,7 +505,7 @@
     <string name="cs_hot_jug_detail">180–200 ml kall mjölk (havre eller vanlig), 1,5–2 tsk matcha, 1–2 tsk honung eller sirap. Vispen löser upp klumparna av sig själv.</string>
     <string name="cs_hot_pour">Häll upp i en varm mugg.</string>
     <string name="cs_iced_paste">Vispa matchapasta i glaset</string>
-    <string name="cs_iced_paste_detail">Sikta 1,5–2 tsk matcha i glaset och vispa med 30 ml hett vatten (HOT WATER, temp •) tills det är slätt.</string>
+    <string name="cs_iced_paste_detail">Sikta 1,5–2 tsk matcha i glaset och vispa med 30 ml hett vatten tills det är slätt.</string>
     <string name="cs_iced_milk">Tillsätt is &amp; kall mjölk</string>
     <string name="cs_iced_milk_detail">Fyll med is och toppa med kall mjölk.</string>
     <string name="cs_iced_foam">Valfritt: kallt skum överst</string>
@@ -541,7 +541,7 @@
     <string name="cs_maro_pour">Skum &amp; kakao till sist</string>
     <string name="cs_maro_pour_detail">Häll bara %1$d ml ångad mjölk och mikroskum över shoten och pudra sedan med kakao.</string>
     <string name="cs_mocha_cup">Choklad i muggen</string>
-    <string name="cs_mocha_cup_detail">20–30 ml mörk chokladsås, eller 1 msk kakao + 1 tsk socker upplöst i en skvätt HOT WATER.</string>
+    <string name="cs_mocha_cup_detail">20–30 ml mörk chokladsås, eller 1 msk kakao + 1 tsk socker upplöst i en skvätt hett vatten.</string>
     <string name="cs_honey_cup">Honung &amp; kanel i muggen</string>
     <string name="cs_honey_cup_detail">1–2 tsk honung och en rejäl nypa kanel i botten.</string>
     <string name="cs_honey_brew_detail">Den heta shoten smälter honungen — rör om ordentligt.</string>

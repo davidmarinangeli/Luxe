@@ -505,7 +505,7 @@
     <string name="cs_hot_jug_detail">180–200 ml de leche fría (avena o láctea), 1,5–2 cdtas. de matcha, 1–2 cdtas. de miel o sirope. El batidor disuelve los grumos solo.</string>
     <string name="cs_hot_pour">Vierte en una taza caliente.</string>
     <string name="cs_iced_paste">Bate la pasta de matcha en el vaso</string>
-    <string name="cs_iced_paste_detail">Tamiza 1,5–2 cdtas. de matcha en el vaso y bate con 30 ml de agua caliente (HOT WATER, temp. •) hasta que quede fina.</string>
+    <string name="cs_iced_paste_detail">Tamiza 1,5–2 cdtas. de matcha en el vaso y bate con 30 ml de agua caliente hasta que quede fina.</string>
     <string name="cs_iced_milk">Añade hielo y leche fría</string>
     <string name="cs_iced_milk_detail">Llena con hielo y completa con leche fría.</string>
     <string name="cs_iced_foam">Opcional: espuma fría encima</string>
@@ -541,7 +541,7 @@
     <string name="cs_maro_pour">Espuma y toque de cacao</string>
     <string name="cs_maro_pour_detail">Vierte solo %1$d ml de leche vaporizada y microespuma sobre el café y espolvorea cacao.</string>
     <string name="cs_mocha_cup">Chocolate en la taza</string>
-    <string name="cs_mocha_cup_detail">20–30 ml de salsa de chocolate negro, o 1 cda. de cacao + 1 cdta. de azúcar disueltos con un chorrito de HOT WATER.</string>
+    <string name="cs_mocha_cup_detail">20–30 ml de salsa de chocolate negro, o 1 cda. de cacao + 1 cdta. de azúcar disueltos con un chorrito de agua caliente.</string>
     <string name="cs_honey_cup">Miel y canela en la taza</string>
     <string name="cs_honey_cup_detail">1–2 cdtas. de miel y una pizca generosa de canela en el fondo.</string>
     <string name="cs_honey_brew_detail">El café caliente derrite la miel — remueve bien.</string>

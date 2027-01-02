@@ -505,7 +505,7 @@
     <string name="cs_hot_jug_detail">180–200 ml di latte freddo (avena o vaccino), 1,5–2 cucchiaini di matcha, 1–2 cucchiaini di miele o sciroppo. La frusta lo scioglie senza grumi.</string>
     <string name="cs_hot_pour">Versa nella tazza.</string>
     <string name="cs_iced_paste">Pasta di matcha nel bicchiere</string>
-    <string name="cs_iced_paste_detail">Setaccia 1,5–2 cucchiaini di matcha nel bicchiere e sbatti con 30 ml di acqua calda (HOT WATER, temperatura •) fino a una pasta liscia.</string>
+    <string name="cs_iced_paste_detail">Setaccia 1,5–2 cucchiaini di matcha nel bicchiere e sbatti con 30 ml di acqua calda fino a una pasta liscia.</string>
     <string name="cs_iced_milk">Ghiaccio e latte freddo</string>
     <string name="cs_iced_milk_detail">Riempi di ghiaccio e aggiungi il latte freddo.</string>
     <string name="cs_iced_foam">Facoltativo: cold foam sopra</string>
@@ -542,7 +542,7 @@
     <string name="cs_maro_pour">Schiuma e cacao</string>
     <string name="cs_maro_pour_detail">Versa solo %1$d ml di latte e schiuma sul caffè, poi finisci con il cacao.</string>
     <string name="cs_mocha_cup">Cioccolato nella tazza</string>
-    <string name="cs_mocha_cup_detail">20–30 ml di salsa al cioccolato fondente, oppure 1 cucchiaio di cacao amaro e 1 cucchiaino di zucchero sciolti con un goccio di acqua calda (HOT WATER).</string>
+    <string name="cs_mocha_cup_detail">20–30 ml di salsa al cioccolato fondente, oppure 1 cucchiaio di cacao amaro e 1 cucchiaino di zucchero sciolti con un goccio di acqua calda.</string>
     <string name="cs_honey_cup">Miele e cannella nella tazza</string>
     <string name="cs_honey_cup_detail">1–2 cucchiaini di miele e un pizzico abbondante di cannella sul fondo.</string>
     <string name="cs_honey_brew_detail">Il calore scioglie il miele: mescola bene.</string>

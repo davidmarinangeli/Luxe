@@ -151,8 +151,11 @@ data class MachineProfile(
     val hasHotWater: Boolean
         get() = model == MachineModel.ES701 || model == MachineModel.ES352 ||
             (model == MachineModel.ES601 && region == MachineRegion.EU_UK)
-    /** No Mini guide lists an americano: brew espresso and add hot water yourself. */
-    val hasAmericano: Boolean get() = !isMini
+    /**
+     * An americano of the machine's own needs its hot water: the Pro, and the Premier sold in the EU and UK. The US/CA
+     * Premier has neither (issue #80, Ninja's ES600 guide and FAQ), nor has any Essential; no Mini guide lists one.
+     */
+    val hasAmericano: Boolean get() = hasHotWater && !isMini
 
     val frothMode: FrothMode get() = if (model == MachineModel.ES301) FrothMode.MANUAL else FrothMode.AUTO
 

@@ -505,7 +505,7 @@
     <string name="cs_hot_jug_detail">180–200 ml cold milk (oat or dairy), 1.5–2 tsp matcha, 1–2 tsp honey or syrup. The whisk dissolves clumps automatically.</string>
     <string name="cs_hot_pour">Pour into a warm mug.</string>
     <string name="cs_iced_paste">Whisk matcha paste in glass</string>
-    <string name="cs_iced_paste_detail">Sift 1.5–2 tsp matcha into the glass and whisk with 30 ml hot water (HOT WATER, temp •) until smooth.</string>
+    <string name="cs_iced_paste_detail">Sift 1.5–2 tsp matcha into the glass and whisk with 30 ml hot water until smooth.</string>
     <string name="cs_iced_milk">Add ice &amp; cold milk</string>
     <string name="cs_iced_milk_detail">Fill with ice and top up with cold milk.</string>
     <string name="cs_iced_foam">Optional: cold foam on top</string>
@@ -541,7 +541,7 @@
     <string name="cs_maro_pour">Foam &amp; cocoa finish</string>
     <string name="cs_maro_pour_detail">Pour just %1$d ml of steamed milk and microfoam over the shot, then dust with cocoa.</string>
     <string name="cs_mocha_cup">Chocolate in the mug</string>
-    <string name="cs_mocha_cup_detail">20–30 ml dark chocolate sauce, or 1 tbsp cocoa + 1 tsp sugar dissolved with a splash of HOT WATER.</string>
+    <string name="cs_mocha_cup_detail">20–30 ml dark chocolate sauce, or 1 tbsp cocoa + 1 tsp sugar dissolved with a splash of hot water.</string>
     <string name="cs_honey_cup">Honey &amp; cinnamon in the mug</string>
     <string name="cs_honey_cup_detail">1–2 tsp honey and a generous pinch of cinnamon at the bottom.</string>
     <string name="cs_honey_brew_detail">The hot shot melts the honey — stir well.</string>
