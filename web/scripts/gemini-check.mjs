@@ -19,7 +19,7 @@ const day = Math.floor(now / 86_400_000);
 const shot = { id: 9, atMillis: now - 60_000, drinkId: 'espresso_single', beanId: 1, grindUsed: 12, grindRec: 12, strengthDots: 2, brewTemp: 'M',
   seconds: 38.4, firstDripSeconds: 14.0, yieldMl: 30, taste: null, recipeId: null, mainStartS: 10.2, doseG: null };
 const seed = {
-  'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': 'en', 'gemini.key': 'test-key-123',
+  'machine.model': 'es601', 'machine.region': 'eu', 'tip.start': '1', 'tip.grind': '1', 'app.lang': 'en', 'gemini.key': 'test-key-123',
   beans: JSON.stringify([{ id: 1, name: 'Mokador 100% Arabica', roastEpochDay: day - 21, active: true }]),
   shots: JSON.stringify([shot]),
 };

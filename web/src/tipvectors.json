@@ -1,0 +1,19 @@
+{
+ "base": { "app": "android", "place": "dock", "shots": 6, "beans": 0, "kitchen": false, "linked": false, "scale": false, "key": false, "filter": false, "mini": false, "store": false, "seen": [], "last": null, "today": 100 },
+ "cases": [
+  { "why": "before the first shot only the first coffee is explained", "with": { "shots": 0 }, "due": ["start", "grind"] },
+  { "why": "each of them once", "with": { "shots": 0, "seen": ["start"] }, "due": ["grind"] },
+  { "why": "right after the first shot: the coffee", "with": { "shots": 1 }, "due": ["beans"] },
+  { "why": "the second shot opens the next ones", "with": { "shots": 2 }, "due": ["beans", "kitchen", "scale", "phone"] },
+  { "why": "someone who used nothing yet, first things first", "with": {}, "due": ["beans", "kitchen", "scale", "puck", "phone", "filter"] },
+  { "why": "one a day", "with": { "seen": ["beans"], "last": 100 }, "due": [] },
+  { "why": "the next day goes on", "with": { "seen": ["beans"], "last": 99 }, "due": ["kitchen", "scale", "puck", "phone", "filter"] },
+  { "why": "the first coffee does not wait for the day", "with": { "shots": 0, "last": 100 }, "due": ["start", "grind"] },
+  { "why": "what is used needs no words", "with": { "beans": 2, "kitchen": true, "linked": true, "scale": true, "key": true, "filter": true }, "due": [] },
+  { "why": "one's own phone is the only one", "with": { "place": "hand" }, "due": ["beans", "kitchen", "scale", "puck", "filter"] },
+  { "why": "from before the question: no guess about a second phone", "with": { "place": null }, "due": ["beans", "kitchen", "scale", "puck", "filter"] },
+  { "why": "the web app has no Bluetooth scale and no phone can join it", "with": { "app": "web" }, "due": ["beans", "kitchen", "puck", "filter"] },
+  { "why": "a store version says nothing about Gemini", "with": { "store": true }, "due": ["beans", "kitchen", "scale", "phone", "filter"] },
+  { "why": "a Mini has no water filter", "with": { "mini": true }, "due": ["beans", "kitchen", "scale", "puck", "phone"] }
+ ]
+}

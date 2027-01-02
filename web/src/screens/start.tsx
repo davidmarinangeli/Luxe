@@ -70,7 +70,7 @@ export function Start({ p, go }: { p: Profile; go: Go }) {
         <p class="h2-hi"><span>{greeting()}</span>{bean ? <button onClick={() => go({ name: 'beans' })}><Icon name="Bean" size={15} /><span>{bean.name}</span></button> : null}<InstallChip where="top" /></p>
         <h1 class="h h2-name swap" key={d.id}>{drinkName(d)}</h1>
         <dl class="h2-facts swap" key={`${d.id}f`}>{facts(d, p).map(([k, v]) => <div><dt>{t(k)}</dt><dd>{v}</dd></div>)}</dl>
-        <button class="steel-btn big" onClick={() => go({ name: 'guide', id: d.id })}><Icon name="Play" size={18} />{t('h2_start')}</button>
+        <button class="steel-btn big" data-tip="start" onClick={() => go({ name: 'guide', id: d.id })}><Icon name="Play" size={18} />{t('h2_start')}</button>
       </div>
       <CupSpot key={d.id} d={d} box={main} spot={spot} open={openCup} onNudge={setNudge} />
       <div class={`h2-row ${dock ? 'lay' : ''}`} role="group" aria-label={t('h2_yours')}>
@@ -81,12 +81,12 @@ export function Start({ p, go }: { p: Profile; go: Go }) {
           </button>
         ))}
       </div>
-      {dock ? <button class="h2-all" onClick={() => go({ name: 'home', cat: 'menu' })}><b>{all.length}</b><span>{t('h2_all')}</span>{hasFresh() ? <i class="news" /> : null}</button> : null}
+      {dock ? <button class="h2-all" data-tip="kitchen" onClick={() => go({ name: 'home', cat: 'menu' })}><b>{all.length}</b><span>{t('h2_all')}</span>{hasFresh() ? <i class="news" /> : null}</button> : null}
       {!dock ? (
         <section class="h2-more">
           <h2 class="h head">{t('h2_find')}</h2>
           <div class="h2-kinds">
-            <button class="k-tile" onClick={() => go({ name: 'home', cat: 'kitchen' })}><span class="kn">{t('inv_title')}<small>{t('kit_tile')}</small></span><span class="k-pics">{['oat', 'vanilla', 'chocolate', 'matcha'].map((x) => <Thing key={x} id={x} h={76} />)}</span></button>
+            <button class="k-tile" data-tip="kitchen" onClick={() => go({ name: 'home', cat: 'kitchen' })}><span class="kn">{t('inv_title')}<small>{t('kit_tile')}</small></span><span class="k-pics">{['oat', 'vanilla', 'chocolate', 'matcha'].map((x) => <Thing key={x} id={x} h={76} />)}</span></button>
             {kinds.map(({ c, ids, n }) => (
               <button onClick={() => go({ name: 'home', cat: c })}>
                 <span class="kg">{ids.filter((x) => p.drinks.includes(x)).slice(0, c === 'iced' ? 1 : 2).map((x) => <DrinkGlass spec={glassOf(drinkById(x)!)} scale={1} max={c === 'iced' ? 96 : 72} />)}</span>
@@ -96,6 +96,7 @@ export function Start({ p, go }: { p: Profile; go: Go }) {
             ))}
             <button class="own" onClick={() => go({ name: 'mine' })}><span class="kg"><Icon name="Plus" size={26} /></span><span class="kn">{t('h2_own')}</span></button>
           </div>
+          <button class="glass can-bar" onClick={() => go({ name: 'can' })}><Icon name="Book" size={20} /><span class="grow">{t('can_title')}</span><Icon name="Chevron" size={18} /></button>
           <InstallChip where="bar" />
         </section>
       ) : null}

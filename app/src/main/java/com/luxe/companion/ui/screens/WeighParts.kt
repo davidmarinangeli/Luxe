@@ -1,5 +1,7 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.data.Tip
+import com.luxe.companion.ui.components.tip
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -133,7 +135,7 @@ internal fun YieldCard(vm: LuxeViewModel, target: Double?, usual: Double?, modif
                 }
             }
         }
-        if (!open) Ghost(stringResource(R.string.yield_measured), Modifier.fillMaxWidth(), height = 46.dp, icon = Icons.Scale) { vm.touchYield() }
+        if (!open) Ghost(stringResource(R.string.yield_measured), Modifier.fillMaxWidth().tip(Tip.SCALE), height = 46.dp, icon = Icons.Scale) { vm.touchYield() }
     }
 }
 

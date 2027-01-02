@@ -1,5 +1,7 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.data.Tip
+import com.luxe.companion.ui.components.tip
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.runtime.key
 import androidx.compose.animation.animateColorAsState
@@ -618,7 +620,7 @@ private fun ShotWords(vm: LuxeViewModel, base: Drink, main: Double?, done: Boole
     }
     if (done && !guest) Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         // Without a Gemini key its page says so, and takes one.
-        GlassPill(stringResource(R.string.check_puck), icon = Icons.Camera, onClick = onPuck)
+        GlassPill(stringResource(R.string.check_puck), Modifier.tip(Tip.PUCK), icon = Icons.Camera, onClick = onPuck)
         GlassPill(stringResource(R.string.timer_new), icon = Icons.Refresh, onClick = onAgain)
     }
 }
@@ -731,7 +733,7 @@ private fun GrindWindow(vm: LuxeViewModel, base: Drink, settings: Map<String, St
     }
     val shape = RoundedCornerShape(18.dp)
     Row(
-        Modifier.clip(shape).background(Color(0xFF0D0F10)).border(1.dp, Color.White.copy(alpha = .22f), shape).padding(horizontal = 8.dp, vertical = 7.dp),
+        Modifier.tip(Tip.GRIND).clip(shape).background(Color(0xFF0D0F10)).border(1.dp, Color.White.copy(alpha = .22f), shape).padding(horizontal = 8.dp, vertical = 7.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         @Composable fun digits(n: Int?, on: Boolean, label: Int, pick: () -> Unit) = Column(

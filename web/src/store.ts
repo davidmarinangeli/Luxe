@@ -163,7 +163,7 @@ export function picks(p: Profile, now = Date.now()): Pick[] {
 // ----- Backup: every key this app keeps, as one JSON file (the browser may clear storage; there is no account) -----
 // The link to a dock is this browser's own (it holds the key), and so is the yes to its microphone: never in a file,
 // never overwritten by one.
-const OWN = /^(link\.(state|items|fresh)|audio\.mic)$/;
+const OWN = /^(link\.(state|items|fresh)|audio\.mic|app\.place)$/;
 /** A backup file gets mailed and put in shared folders: the Gemini key stays out of it. Older files with one still restore. */
 const SECRET = 'gemini.key';
 export function backupJson(): string {

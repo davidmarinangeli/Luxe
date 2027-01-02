@@ -10,6 +10,7 @@ import { startCount } from './count';
 import { installShell } from './shell';
 import './styles.css';
 import './look.css';
+import './welcome.css';
 
 // The iPhone app's shell stands in for what its web view lacks (shell.ts). Nothing in a browser.
 installShell();

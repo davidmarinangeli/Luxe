@@ -6,6 +6,7 @@ import { glassOf } from '../glass';
 import { vesselOf } from '../glassart';
 import { t } from '../i18n';
 import type { Drink } from '../machine';
+import { tipOpen } from './tip';
 import type { Spot } from './brewscene';
 
 /** The drink has poured itself by then; the words stay long enough to read twice. */
@@ -19,8 +20,11 @@ export function CupSpot({ d, box, spot, open, onNudge }: { d: Drink; box: RefObj
   }, [spot]);
   useEffect(() => {
     if (!nudgeDue()) return;
-    const start = setTimeout(() => { nudged(false); setSay(true); onNudge(true); }, WAIT), end = setTimeout(() => { setSay(false); onNudge(false); }, WAIT + SAY);
-    return () => { clearTimeout(start); clearTimeout(end); onNudge(false); };
+    let id = 0;
+    // One thing at a time: a tip that is open goes first.
+    const start = () => { if (tipOpen()) { id = window.setTimeout(start, 1000); return; } nudged(false); setSay(true); onNudge(true); id = window.setTimeout(() => { setSay(false); onNudge(false); }, SAY); };
+    id = window.setTimeout(start, WAIT);
+    return () => { clearTimeout(id); onNudge(false); };
   }, []);
   if (!at) return null;
   const half = at.unit * v.h * v.ratio / 2, wide = Math.max(half + 16, at.unit * .7), high = at.unit * Math.max(v.h + .15, 1.25), edge = at.x - half * (cupOf(d.id) === 'porcelain' ? 1 + 2 * v.side : 1) - 16; // its saucer reaches out, a handle is at the other side

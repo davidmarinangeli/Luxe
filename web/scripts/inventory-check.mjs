@@ -16,7 +16,7 @@ const check = (what, ok, got) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}:
 const sizes = { phone: { width: 393, height: 852 }, side: { width: 812, height: 375 }, dock: { width: 829, height: 393 } };
 for (const [size, viewport] of Object.entries(sizes)) {
   const ctx = await browser.newContext({ viewport, screen: viewport, isMobile: true, hasTouch: true, locale: 'en-GB' });
-  await ctx.addInitScript(() => { localStorage.setItem('machine.model', 'es601'); localStorage.setItem('machine.region', 'eu'); localStorage.setItem('app.lang', 'en'); });
+  await ctx.addInitScript(() => { localStorage.setItem('machine.model', 'es601'); localStorage.setItem('machine.region', 'eu'); localStorage.setItem('tip.start', '1'); localStorage.setItem('tip.grind', '1'); localStorage.setItem('app.lang', 'en'); });
   const page = await ctx.newPage();
   // Reopened by its route after a blank page: a plain reload of the app starts on Home.
   const open = async () => {

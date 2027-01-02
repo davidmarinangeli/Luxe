@@ -49,7 +49,7 @@ export function Nav({ route, go }: { route: Route; go: Go }) {
       {PLACES.map((p) => {
         const on = p.of.includes(place);
         return (
-          <button class={on ? 'on' : ''} aria-label={t(p.label)} aria-current={on ? 'page' : undefined} onClick={() => go(p.route, true)}>
+          <button class={on ? 'on' : ''} data-tip={{ beans: 'beans', care: 'filter', settings: 'phone' }[p.k]} aria-label={t(p.label)} aria-current={on ? 'page' : undefined} onClick={() => go(p.route, true)}>
             <span class="n-ic"><Icon name={p.ic} size={23} />{(p.k === 'care' && careDue()) || (p.k === 'drinks' && hasFresh()) || (p.k === 'settings' && unread()) ? <i class="due" /> : null}</span>
             <span>{t(p.label)}</span>
           </button>

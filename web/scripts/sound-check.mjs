@@ -17,7 +17,7 @@ async function open(route, sounds) {
   const page = await browser.newPage({ viewport: { width: 829, height: 393 }, locale: 'en-GB' });
   page.on('pageerror', (e) => { console.log('FAIL page error', e.message); fail++; });
   await page.addInitScript((on) => {
-    Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': 'en', 'sound.on': on }).forEach(([k, v]) => localStorage.setItem(k, v));
+    Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'tip.start': '1', 'tip.grind': '1', 'app.lang': 'en', 'sound.on': on }).forEach(([k, v]) => localStorage.setItem(k, v));
     window.played = [];
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...a) { window.played.push(this.buffer.duration); return start.apply(this, a); };

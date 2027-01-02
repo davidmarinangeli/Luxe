@@ -92,7 +92,7 @@
         <item quantity="other">%1$d klick finare än maskinen rekommenderar.</item>
     </plurals>
     <string name="phases">Shotens faser</string>
-    <string name="yield_explain">Maskinen doserar %1$s ml automatiskt. Att väga är valfritt, för att kontrollera att det blir jämnt.</string>
+    <string name="yield_explain">Ofta kommer det mer än %1$s ml, och det är normalt. Väg koppen: det viktiga är att det blir lika varje gång.</string>
     <string name="yield_explain_usual">Förinställt är %1$s ml; din maskin brukar hälla upp %2$s g här.</string>
     <string name="yield_how">Nollställ vågen med den tomma koppen och väg espresson i gram.</string>
     <string name="yield_measured">Jag har vägt den</string>
@@ -829,7 +829,6 @@
     <!-- First-launch onboarding -->
     <string name="onb_eyebrow">Välkommen till Luxe</string>
     <string name="onb_lang_title">Välj språk</string>
-    <string name="onb_lang_body">Du kan byta när som helst under Inställningar.</string>
     <string name="onb_lang_en">English</string>
     <string name="onb_lang_it">Italiano</string>
     <string name="onb_lang_de">Deutsch</string>
@@ -840,17 +839,7 @@
     <string name="onb_lang_sv">Svenska</string>
     <string name="onb_machine_title">Vilken Ninja Luxe Café har du?</string>
     <string name="onb_region_label">Region &amp; elnät</string>
-    <string name="onb_single_basket">Jag har också singelkorgen</string>
-    <string name="onb_mic_title">Handsfree ljudtimer</string>
-    <string name="onb_mic_body">Inga ändringar på maskinen: mikrofonen lyssnar efter kvarnen, klarsignaler och pumpens brum för att starta och stoppa shots automatiskt. Ljudet stannar alltid på enheten.</string>
-    <string name="onb_mic_grant">Tillåt mikrofon</string>
-    <string name="onb_mic_granted">Mikrofonen är på ✓</string>
-    <string name="onb_mic_skip">Hoppa över · jag tar tid manuellt</string>
-    <string name="onb_ai_title">Valfria AI-funktioner (Gemini)</string>
-    <string name="onb_ai_body">Allt fungerar 100 % offline utan konton eller nycklar. Lägg till en gratis API-nyckel från Google AI Studio när du vill för AI-analys av puckfoton och shots med Gemini.</string>
     <string name="onb_ai_placeholder">Gemini API-nyckel (valfritt)</string>
-    <string name="onb_ai_done">Börja använda Luxe</string>
-    <string name="onb_ai_skip">Hoppa över &amp; börja</string>
 
     <!-- Settings screen -->
     <string name="set_title">Inställningar</string>
@@ -897,7 +886,6 @@
     <string name="set_clips_stop">Stoppa servern</string>
     <string name="set_clips_clear">Rensa</string>
     <string name="set_clips_hint">Skanna QR-koden eller kör på din dator:\npython3 tools/setup-video/build_clips.py --model %1$s --download --push %2$s</string>
-    <string name="onb_machine_sub">Tryck på din maskin för att anpassa drycker, korgar, tamper &amp; pumpfrekvens</string>
     <string name="model_es501_tag">2-i-1 · Kompakt</string>
     <string name="model_es601_tag">3-i-1 · Cold Brew</string>
     <string name="model_es701_tag">3-i-1 · Spaktamper</string>
@@ -1627,10 +1615,8 @@
     <string name="ob_lock_n">Lås fast</string>
     <string name="ob_flush_n">Spola</string>
     <string name="ob_ready_n">Klar</string>
-    <string name="onb_n_lang">Språk</string>
     <string name="onb_n_machine">Maskin</string>
     <string name="onb_n_mic">Mikrofon</string>
-    <string name="onb_n_ai">AI</string>
     <!-- The cup a drink is served in -->
     <string name="cup_title">Din kopp</string>
     <string name="cup_change">Byt kopp</string>
@@ -1676,4 +1662,83 @@
     <string name="bk_file">I filen</string>
     <string name="bk_here">På den här telefonen</string>
     <string name="bk_counts">Shots: %1$d · Kaffe: %2$d</string>
+
+    <!-- First opening: three questions. A tap on a card goes on. -->
+    <string name="wel_n_place">Plats</string>
+    <string name="wel_place_title">Var ska du använda Luxe?</string>
+    <string name="wel_hand">I handen</string>
+    <string name="wel_hand_body">Din egen telefon. Den kommer fram för en kaffe och åker tillbaka i fickan. Inget mer att ställa in.</string>
+    <string name="wel_dock">Bredvid maskinen</string>
+    <string name="wel_dock_body">En extra telefon eller surfplatta som står kvar där. Skärmen är på och visar klockan mellan kaffekopparna.</string>
+    <string name="wel_dock_link">Din egen telefon kan anslutas senare.</string>
+    <string name="wel_later">Det går att ändra när som helst i Inställningar.</string>
+    <string name="set_place">Var Luxe används</string>
+    <string name="set_place_hand">Skärmen är på bara medan en guide är öppen.</string>
+    <string name="wel_mic_title">Luxe lyssnar, du har händerna fria</string>
+    <string name="wel_mic_grind">Kvarnen stannar och guiden går till nästa steg.</string>
+    <string name="wel_mic_pump">Pumpen startar och timern går. Den stannar också av sig själv.</string>
+    <string name="wel_mic_private">Ljudet lämnar aldrig den här enheten.</string>
+    <string name="wel_mic_on">Slå på mikrofonen</string>
+    <string name="wel_mic_skip">Inte nu</string>
+    <string name="wel_mic_try">Den hör dig: säg något</string>
+    <string name="wel_go">Visa dryckerna</string>
+
+    <!-- Tips: one at a time, where the thing is, once -->
+    <string name="tip_close">Jag förstår</string>
+    <string name="tip_start">Välj en dryck, sedan Starta</string>
+    <string name="tip_start_body">Guiden visar varje steg, från korgen till smaken.</string>
+    <string name="tip_grind">Två siffror, som på maskinen</string>
+    <string name="tip_grind_body">Din är där kvarnen står nu. Lägg till den som maskinen rekommenderar, så säger Luxe åt vilket håll du ska vrida.</string>
+    <string name="tip_beans">Vilket kaffe är i bönbehållaren?</string>
+    <string name="tip_beans_body">Varje kaffe behåller sin malning, och Luxe räknar dagarna sedan rostningen.</string>
+    <string name="tip_beans_go">Lägg till kaffet</string>
+    <string name="tip_kitchen">Mjölk, sirap, kakao hemma?</string>
+    <string name="tip_kitchen_body">Bocka av det du har och se vilka drycker det blir.</string>
+    <string name="tip_kitchen_go">Öppna Mitt kök</string>
+    <string name="tip_phone">Använd din egen telefon också</string>
+    <string name="tip_phone_body">Den skannar en kod här. Sedan är dina drycker och ditt kök lika på båda.</string>
+    <string name="tip_phone_go">Visa koden</string>
+    <string name="tip_scale">En Bluetooth-våg kan göra det här</string>
+    <string name="tip_scale_body">Då läser Luxe av vikten själv. Ett kort test visar om din fungerar.</string>
+    <string name="tip_scale_go">Testa en våg</string>
+    <string name="tip_puck">Ett foto säger mer än smaken</string>
+    <string name="tip_puck_body">Gemini tittar på pucken, kaffet som är kvar i korgen, och säger vad du kan ändra. Det behövs en gratis nyckel.</string>
+    <string name="tip_filter">Finns det ett vattenfilter i tanken?</string>
+    <string name="tip_filter_body">Ange dagen det sattes i: Luxe säger till när de två månaderna har gått.</string>
+    <string name="tip_filter_go">Ange dagen</string>
+
+    <!-- Everything Luxe does, on one page -->
+    <string name="can_title">Det här kan Luxe</string>
+    <string name="can_sub">Allt på ett ställe. Tryck på något för att öppna det.</string>
+    <string name="can_used">Har använts</string>
+    <string name="can_coffee">För varje kaffe</string>
+    <string name="can_more">När du vill ha mer</string>
+    <string name="can_machine">För maskinen och hemmet</string>
+    <string name="can_guide">En guide för varje dryck</string>
+    <string name="can_guide_body">Varje steg med en bild, för maskinen du har.</string>
+    <string name="can_mic">En timer som lyssnar</string>
+    <string name="can_mic_body">Den startar och stannar med pumpen.</string>
+    <string name="can_coach">Ett tips efter varje shot</string>
+    <string name="can_coach_body">Säg hur den smakade: Luxe säger vad du kan ändra nästa gång.</string>
+    <string name="can_beans">Dina kaffesorter</string>
+    <string name="can_beans_body">Malning, rostdatum och färskhet för var och en. Ett foto av påsen fyller i allt.</string>
+    <string name="can_kitchen_body">Bocka av det som finns hemma och se vilka drycker det blir.</string>
+    <string name="can_own">Dina egna drycker</string>
+    <string name="can_own_body">Skriv ett recept lager för lager och dela det med en länk.</string>
+    <string name="can_cups">Dina koppar</string>
+    <string name="can_cups_body">Arton stycken, en för varje dryck om du vill.</string>
+    <string name="can_scale">En Bluetooth-våg</string>
+    <string name="can_scale_body">Kaffe, kopp och mjölk vägs utan att du skriver.</string>
+    <string name="can_puck">En titt på pucken</string>
+    <string name="can_puck_body">Ett foto av det använda kaffet, läst av Gemini med en gratis nyckel.</string>
+    <string name="can_log">Varje shot sparas</string>
+    <string name="can_log_body">Tid, vikt och smak, och hur malningen flyttar sig.</string>
+    <string name="can_care">Rengöring och vattenfilter</string>
+    <string name="can_care_body">Vad du gör när en lampa tänds, och när filtret ska bytas.</string>
+    <string name="can_guest">En meny för gäster</string>
+    <string name="can_guest_body">De skannar en kod och ser bara dryckerna du har valt.</string>
+    <string name="can_dock">En klocka bredvid maskinen</string>
+    <string name="can_dock_body">För en extra telefon eller surfplatta som står kvar där.</string>
+    <string name="can_phone">Två telefoner, samma drycker</string>
+    <string name="can_phone_body">Din egen telefon ansluter till den vid maskinen.</string>
 </resources>

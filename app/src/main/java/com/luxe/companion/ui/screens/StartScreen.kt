@@ -1,5 +1,8 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.data.Tip
+import com.luxe.companion.ui.components.tip
+import com.luxe.companion.ui.components.LocalTips
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -132,7 +135,7 @@ private val SHELF = listOf(
 @Composable
 fun StartScreen(
     vm: LuxeViewModel, onStart: (Drink) -> Unit, onFind: (MenuKind?) -> Unit, onBeans: () -> Unit, onNewDrink: () -> Unit, onSetup: () -> Unit,
-    onCup: (Drink) -> Unit = {}, onKitchen: () -> Unit = {}, now: Long = System.currentTimeMillis(),
+    onCup: (Drink) -> Unit = {}, onKitchen: () -> Unit = {}, onCan: () -> Unit = {}, now: Long = System.currentTimeMillis(),
 ) {
     val portrait = LocalPortrait.current
     val tone = Tone.now
@@ -185,7 +188,7 @@ fun StartScreen(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            SteelButton(stringResource(R.string.h2_start), if (portrait && !firstTime) Modifier.fillMaxWidth() else Modifier.widthIn(min = 176.dp), icon = Icons.Play, big = true) { onStart(d) }
+            SteelButton(stringResource(R.string.h2_start), (if (portrait && !firstTime) Modifier.fillMaxWidth() else Modifier.widthIn(min = 176.dp)).tip(Tip.START), icon = Icons.Play, big = true) { onStart(d) }
             // Until the first shot: the way into setting the machine up.
             if (firstTime) GlassPill(stringResource(R.string.ob_home_first), Modifier.widthIn(max = 170.dp), onClick = onSetup)
         }
@@ -194,7 +197,7 @@ fun StartScreen(
         row.forEach { x -> PickTile(x, drinkName(x), x.id == d.id) { id = x.id } }
     }
     val all: @Composable () -> Unit = {
-        Tile(false, Modifier.press { onFind(null) }.size(84.dp, 112.dp)) {
+        Tile(false, Modifier.tip(Tip.KITCHEN).press { onFind(null) }.size(84.dp, 112.dp)) {
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 H(every.size.toString(), 28.sp, color = tone.ink, tabular = true, maxLines = 1)
                 Txt(stringResource(R.string.h2_all), size = 14.sp, weight = FontWeight.SemiBold, color = tone.soft, align = TextAlign.Center, maxLines = 2, minSize = 11.sp)
@@ -241,6 +244,13 @@ fun StartScreen(
                             if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
+                    // Everything the app can do, for who has looked at every drink.
+                    Tile(false, Modifier.press(onClick = onCan).fillMaxWidth().heightIn(min = 56.dp)) {
+                        Row(Modifier.align(Alignment.CenterStart).fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                            H(stringResource(R.string.can_title), 16.sp, Modifier.weight(1f), color = tone.ink)
+                            LuxeIcon(Icons.Chevron, 18.dp, tone.mute)
+                        }
+                    }
                 }
                 Spacer(Modifier.height(16.dp + LocalMenuPad.current))
             }
@@ -264,6 +274,7 @@ private fun CupSpot(vm: LuxeViewModel, d: Drink, spot: (Float, Float) -> Spot, m
     val density = LocalDensity.current.density
     val scope = rememberCoroutineScope()
     val awake = LocalAwake.current
+    val tips = LocalTips.current
     var say by remember { mutableStateOf(false) }
     var root by remember { mutableStateOf(Offset.Zero) }
     var busy by remember { mutableStateOf(false) }
@@ -273,8 +284,10 @@ private fun CupSpot(vm: LuxeViewModel, d: Drink, spot: (Float, Float) -> Spot, m
         val stored = vm.stored(CupNudge.KEY)
         if (!CupNudge.here.due(stored, keep)) return@LaunchedEffect
         delay(NUDGE_WAIT)
+        // One voice at a time: a tip first.
+        while (tips?.open != null) delay(500)
         CupNudge.here.said(false, keep)
-        try { say = true; onNudge(true); delay(NUDGE_SAY) } finally { say = false; onNudge(false) }
+        try { say = true; tips?.hush = true; onNudge(true); delay(NUDGE_SAY) } finally { say = false; tips?.hush = false; onNudge(false) }
     }
     if (ClipView.ON_JVM && PreviewHooks.nudge) LaunchedEffect(Unit) { say = true; onNudge(true) }
     BoxWithConstraints(modifier.onGloballyPositioned { root = it.positionInRoot() }) {
@@ -351,7 +364,7 @@ private fun PickTile(d: Drink, name: String, on: Boolean, onClick: () -> Unit) {
 @Composable
 private fun KitchenTile(onClick: () -> Unit) {
     val tone = Tone.now
-    Tile(false, Modifier.press(onClick = onClick).fillMaxWidth().height(104.dp)) {
+    Tile(false, Modifier.tip(Tip.KITCHEN).press(onClick = onClick).fillMaxWidth().height(104.dp)) {
         BoxWithConstraints {
             // A narrow phone gives the words the room of one thing.
             val some = listOfNotNull(Ingredient.OAT_MILK, Ingredient.VANILLA, Ingredient.CHOCOLATE.takeIf { maxWidth >= 350.dp }, Ingredient.MATCHA)

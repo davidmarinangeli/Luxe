@@ -60,7 +60,7 @@ await ctx.grantPermissions(['microphone'], { origin: 'http://localhost:4179' });
 await ctx.addInitScript(() => {
   if (sessionStorage.getItem('seeded')) return;
   localStorage.clear();
-  Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': 'en' }).forEach(([k, v]) => localStorage.setItem(k, v));
+  Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'tip.start': '1', 'tip.grind': '1', 'app.lang': 'en' }).forEach(([k, v]) => localStorage.setItem(k, v));
   sessionStorage.setItem('seeded', '1');
 });
 let fail = 0;
@@ -71,7 +71,7 @@ async function cold() {
   const b = await launch(coldWav);
   const c = await b.newContext({ viewport: { width: 829, height: 393 }, locale: 'en-GB', colorScheme: 'dark' });
   await c.grantPermissions(['microphone'], { origin: 'http://localhost:4179' });
-  await c.addInitScript(() => { Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': 'en' }).forEach(([k, v]) => localStorage.setItem(k, v)); });
+  await c.addInitScript(() => { Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'tip.start': '1', 'tip.grind': '1', 'app.lang': 'en' }).forEach(([k, v]) => localStorage.setItem(k, v)); });
   await c.addInitScript(() => { const set = window.setTimeout; window.setTimeout = (f, ms, ...a) => set(f, ms > 100_000 ? ms - 100_000 : ms, ...a); });
   const p = await c.newPage(), from = Date.now();
   const till = (s) => p.waitForTimeout(Math.max(0, s * 1000 - (Date.now() - from)));
@@ -101,7 +101,7 @@ async function iphone() {
   const b = await launch(phoneWav);
   const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'en-GB', colorScheme: 'dark' });
   await c.addInitScript(() => {
-    Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': 'en' }).forEach(([k, v]) => localStorage.setItem(k, v));
+    Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'tip.start': '1', 'tip.grind': '1', 'app.lang': 'en' }).forEach(([k, v]) => localStorage.setItem(k, v));
     navigator.permissions.query = async () => ({ state: 'prompt' });
     const ask = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
     navigator.mediaDevices.getUserMedia = async (o) => (window.mic = await ask(o));
@@ -146,7 +146,7 @@ async function noise() {
   const b = await launch(noiseWav);
   const c = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB', colorScheme: 'dark' });
   await c.grantPermissions(['microphone'], { origin: 'http://localhost:4179' });
-  await c.addInitScript(() => { Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': 'en' }).forEach(([k, v]) => localStorage.setItem(k, v)); });
+  await c.addInitScript(() => { Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'tip.start': '1', 'tip.grind': '1', 'app.lang': 'en' }).forEach(([k, v]) => localStorage.setItem(k, v)); });
   const p = await c.newPage();
   await p.goto(url + '#' + encodeURIComponent(JSON.stringify({ name: 'guide', id: 'espresso_double', step: 5 })));
   await p.waitForTimeout(38_000);
@@ -173,7 +173,7 @@ const watch = (p) => p.evaluate(() => {
 await watch(page);
 // Beside it, a shot timed by hand past the ten seconds of the machine's soak.
 const quiet = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB' });
-await quiet.addInitScript(() => { Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': 'en', 'probe.audio': 'off' }).forEach(([k, v]) => localStorage.setItem(k, v)); });
+await quiet.addInitScript(() => { Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'tip.start': '1', 'tip.grind': '1', 'app.lang': 'en', 'probe.audio': 'off' }).forEach(([k, v]) => localStorage.setItem(k, v)); });
 const hand = await quiet.newPage();
 await hand.goto(url + '#' + encodeURIComponent(JSON.stringify({ name: 'guide', id: 'espresso_single', step: 5 })));
 await watch(hand);

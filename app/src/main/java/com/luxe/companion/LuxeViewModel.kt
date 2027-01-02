@@ -223,6 +223,33 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
     /** A setting as it is stored, also right after the app opened, when [settings] may still be empty. */
     suspend fun stored(name: String): String? = dao.settings().first().firstOrNull { it.name == name }?.value
 
+    /** Where Luxe lives ([AppPrefs.PLACE]), with what follows from it: by the machine the screen stays on and shows the clock. */
+    fun setPlace(place: String) {
+        put(AppPrefs.PLACE, place)
+        val on = if (place == AppPrefs.DOCK) "on" else "off"
+        put(AppPrefs.DOCK_SHELF, on)
+        put(AppPrefs.DOCK_KEEP_ON, on)
+    }
+
+    /** What the tips go by ([com.luxe.companion.data.Tips]). */
+    fun tipFacts(): com.luxe.companion.data.TipFacts {
+        val s = settings.value
+        return com.luxe.companion.data.TipFacts(
+            app = "android", place = s[AppPrefs.PLACE], shots = shots.value.size, beans = beans.value.size, kitchen = s.keys.any { it.startsWith("inv.") },
+            // No relay built in: nothing to link to.
+            linked = !link.available || com.luxe.companion.data.link.Linked.phones.isNotEmpty() || s["link.state"] != null,
+            scale = s[SCALE_ADDRESS] != null || s[SCALE_DEMO] == "on", key = geminiKey(s) != null, filter = s["care.filter"] != null,
+            mini = currentProfile().isMini, store = com.luxe.companion.data.STORE,
+            seen = com.luxe.companion.data.Tip.entries.filter { s[it.key] == "1" }.map { it.id }.toSet(), last = s[com.luxe.companion.data.Tip.LAST]?.toLongOrNull(),
+            today = java.time.LocalDate.now().toEpochDay(),
+        )
+    }
+
+    fun tipSeen(t: com.luxe.companion.data.Tip) {
+        put(t.key, "1")
+        if (!t.firstCoffee) put(com.luxe.companion.data.Tip.LAST, java.time.LocalDate.now().toEpochDay().toString())
+    }
+
     fun put(name: String, value: String) {
         // Guest / Airbnb mode: the host's grind, intensity and temperature are read-only (Guest.isLockedKey).
         if (com.luxe.companion.data.Guest.isOn(settings.value) && com.luxe.companion.data.Guest.isLockedKey(name)) return

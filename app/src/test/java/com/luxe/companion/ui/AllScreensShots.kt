@@ -228,21 +228,22 @@ abstract class AllScreensShots {
                 else -> Place.DRINKS
             }
             val satin = place != Place.DRINKS
-            val guide = base.startsWith("g_") || base.startsWith("timer") || base == "guest_brew" || base == "guest_recipe"
+            val guide = base.startsWith("g_") || base in TIP_GUIDE || base.startsWith("timer") || base == "guest_brew" || base == "guest_recipe"
             val bare = base.startsWith("guest_") || base.startsWith("support") || base.startsWith("onb")
             val labels = mapOf(
                 Place.DRINKS to com.luxe.companion.R.string.nav_drinks, Place.BEANS to com.luxe.companion.R.string.tab_beans,
                 Place.CARE to com.luxe.companion.R.string.tab_care, Place.SETTINGS to com.luxe.companion.R.string.nav_settings,
             ).mapValues { androidx.compose.ui.res.stringResource(it.value) }
             val leaving = androidx.compose.runtime.remember { com.luxe.companion.ui.components.Leaving() }
-            androidx.compose.runtime.CompositionLocalProvider(LocalPortrait provides portrait, com.luxe.companion.ui.components.LocalLeaving provides leaving) {
+            val tips = androidx.compose.runtime.remember { com.luxe.companion.ui.components.TipPlaces() }
+            androidx.compose.runtime.CompositionLocalProvider(LocalPortrait provides portrait, com.luxe.companion.ui.components.LocalLeaving provides leaving, com.luxe.companion.ui.components.LocalTips provides tips) {
             LuxeTheme(System.getProperty("luxe.light") == "1") {
                     if (screen == "shelf") LuxeTheme(false) { ShelfScreen(vm) }
                     else AppFrame(
-                        satin, bleed = guide || base == "start" || base == "start_nudge" || base.startsWith("cup") || base.startsWith("support") || base.startsWith("onb"),
+                        satin, bleed = guide || base == "start" || base == "start_nudge" || base.startsWith("tip_") || base.startsWith("cup") || base.startsWith("support") || base.startsWith("onb"),
                         cutout = if (!portrait && base.startsWith("support")) PaddingValues() else cut,
                         onBack = leaving.back,
-                        menu = if (bare || guide || leaving.back != null || place == Place.DRINKS && !base.startsWith("start") && base != "link_home") null else ({ split -> MenuPill(place, labels, setOf(Place.CARE), small = base == "start_scrolled", split) {} }),
+                        menu = if (bare || guide || leaving.back != null || place == Place.DRINKS && !base.startsWith("start") && !base.startsWith("tip_") && base != "link_home") null else ({ split -> MenuPill(place, labels, setOf(Place.CARE), small = base == "start_scrolled", split) {} }),
                     ) {
                         Box(Modifier.fillMaxSize().then(if (base.startsWith("onb")) Modifier.padding(cut) else Modifier)) {
                             androidx.compose.runtime.key(screen) {
@@ -252,9 +253,10 @@ abstract class AllScreensShots {
                                     GuideScreen(vm, d, {}, startStep = base.substringAfterLast('_').toInt())
                                 } else when (base) {
                                     "support", "support_qr", "support_july" -> com.luxe.companion.ui.screens.SupportScreen({}, startQr = screen == "support_qr", snow = screen != "support_july")
-                                    "start", "start_scrolled", "start_nudge" -> StartScreen(vm, {}, {}, {}, {}, {})
+                                    "start", "start_scrolled", "start_nudge", "tip_start", "tip_beans", "tip_phone", "tip_filter", "tip_kitchen" -> StartScreen(vm, {}, {}, {}, {}, {})
                                     "cup", "cup_drip", "cup_porcelain" -> com.luxe.companion.ui.screens.CupScreen(vm, single, {}, start = com.luxe.companion.data.Cup.of(base.substringAfter("cup_", "glass")))
-                                    "timer", "timer_done" -> GuideScreen(vm, single, {}, startStep = 5)
+                                    "tip_grind" -> GuideScreen(vm, single, {}, startStep = 1)
+                                    "timer", "timer_done", "tip_scale", "tip_puck" -> GuideScreen(vm, single, {}, startStep = 5)
                                     "link_none", "link_phones" -> com.luxe.companion.ui.screens.SettingsScreen(vm, {}, startTab = 4)
                                     "settings_0", "settings_1", "settings_2", "settings_3", "settings_5" -> com.luxe.companion.ui.screens.SettingsScreen(vm, {}, startTab = base.last().digitToInt())
                                     "news", "news_update" -> com.luxe.companion.ui.screens.SettingsScreen(vm, {}, startNews = true)
@@ -335,7 +337,10 @@ abstract class AllScreensShots {
                                     "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail" -> CoachScreen(vm, shotId - 1, {}, {}, onPuck = {})
                                     "coach_bitter", "coach_bitter_differ" -> CoachScreen(vm, shotId - 3, {}, {}, onPuck = {})
                                     "coach_details" -> CoachScreen(vm, shotId - 3, {}, {}, startDetails = true, onPuck = {})
-                                    "onb_0", "onb_1", "onb_2", "onb_3", "onb_4" -> com.luxe.companion.ui.screens.OnboardingScreen(vm, base.last().digitToInt()) {}
+                                    "onb_0", "onb_1", "onb_2" -> com.luxe.companion.ui.screens.OnboardingScreen(vm, base.last().digitToInt()) {}
+                                    "onb_lang" -> com.luxe.companion.ui.screens.OnboardingScreen(vm, startLangs = true) {}
+                                    "onb_mic" -> androidx.compose.runtime.CompositionLocalProvider(com.luxe.companion.ui.theme.LocalMicGranted provides false) { com.luxe.companion.ui.screens.OnboardingScreen(vm, 2) {} }
+                                    "can" -> com.luxe.companion.ui.screens.CanScreen(vm, {}) {}
                                     "care" -> CareScreen(vm)
                                     "care_filter" -> CareScreen(vm, startHelp = "filter")
                                     "care_buy" -> CareScreen(vm, startHelp = "clean", startBuy = true)
@@ -362,6 +367,9 @@ abstract class AllScreensShots {
                             }
                         }
                     }
+                    if (base.startsWith("tip_")) androidx.compose.runtime.key(screen) { com.luxe.companion.ui.components.TipLayer(
+                        tips, quiet = false, due = { listOf(com.luxe.companion.data.Tip.valueOf(screen.removePrefix("tip_").uppercase())) }, onSeen = {}, onGo = {},
+                    ) }
                 }
             }
             }
@@ -385,7 +393,7 @@ abstract class AllScreensShots {
             "mine_new", "mine_edit", "mine_coffee", "mine_milk", "mine_glass", "mine_top", "mine_top_cream", "mine_milk_cold", "mine_name",
             "beans", "beans_bag", "beans_new", "beans_added", "beans_edit", "beans_scan", "beans_nokey", "beans_code", "beans_code_unknown", "beans_known", "beans_photo", "beans_photo_dock",
             "log", "coach_ask", "coach", "coach_gem_stream", "coach_gem_agree", "coach_gem_differ", "coach_gem_fail", "coach_bitter", "coach_bitter_differ", "coach_details",
-            "onb_0", "onb_1", "onb_2", "onb_3", "care", "care_buy", "care_filter", "care_clean", "care_menu", "care_wrong", "care_wrong_coffee", "settings_0", "settings_1", "settings_2", "settings_3", "settings_5", "settings_end", "backup", "backup_dock", "backup_found", "news", "settings_update", "news_update",
+            "onb_0", "onb_lang", "onb_1", "onb_mic", "onb_2", "can", "tip_start", "tip_grind", "tip_beans", "tip_scale", "tip_puck", "tip_phone", "tip_filter", "care", "care_buy", "care_filter", "care_clean", "care_menu", "care_wrong", "care_wrong_coffee", "settings_0", "settings_1", "settings_2", "settings_3", "settings_5", "settings_end", "backup", "backup_dock", "backup_found", "news", "settings_update", "news_update",
             "puck", "puck_cam", "puck_after", "puck_receiving", "puck_nokey", "setup", "setup_first", "shelf", "support", "support_qr", "support_july",
             "guest_home", "guest_pin", "guest_brew", "guest_recipe", "link_none", "link_phones", "link_share_first", "link_share", "link_home", "link_menu",
         ) + MINI + NEW_RECIPES
@@ -459,7 +467,7 @@ abstract class AllScreensShots {
                     rule.onAllNodes(hasScrollToIndexAction()).onLast().performTouchInput { repeat(4) { if (portrait) swipeUp() else swipeLeft() } }
                 }
                 // The guide takes a shot for its own once it sees it running.
-                if (s.startsWith("timer")) {
+                if (s.startsWith("timer") || s == "tip_scale" || s == "tip_puck") {
                     settle()
                     rule.runOnUiThread { fakeRunning(vm) }
                     if (s != "timer") { settle(); rule.runOnUiThread { fakeDone(vm) } }
@@ -490,6 +498,9 @@ private val MY_LATTE = com.luxe.companion.data.machine.MyDrink(
 )
 
 /** The Ninja Luxe Café Mini screens that differ from the full-size ones, per model and region. */
+/** Tips that speak in the guide. */
+private val TIP_GUIDE = setOf("tip_grind", "tip_scale", "tip_puck")
+
 private val MINI = listOf(
     "m301eu_start", "m301eu_care", "m301eu_care_menu", "m301eu_g_filter_classic_1", "m301eu_g_froth_thin_1", "m301eu_g_froth_thin_3", "m301eu_g_espresso_double_1", "m301eu_beans",
     "m701eu_start", "m701eu_care", "m701eu_care_menu", "m701eu_beans", "m701eu_g_espresso_single_5", "m501eu_g_espresso_double_4",

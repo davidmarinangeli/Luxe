@@ -7,7 +7,7 @@ export const CLOCK_KEY = 'app.clock'; // 'auto' | '12' | '24'
 
 export type Route =
   /** Settings; [at]: the card to open it on. */
-  | { name: 'setup'; at?: 'ai' }
+  | { name: 'setup'; at?: 'ai' | 'audio' | 'guest' | 'dock' }
   | { name: 'home'; cat?: string }
   /** A drink from its first step to its taste; [shot]: the shot it already timed. Old links say brew, recipe or timer. */
   | { name: 'guide' | 'brew' | 'recipe' | 'timer'; id: string; step?: number; shot?: number }
@@ -23,6 +23,8 @@ export type Route =
   | { name: 'puck'; shot?: number; id?: string }
   | { name: 'support' }
   | { name: 'news' }
+  /** What Luxe can do. */
+  | { name: 'can' }
   | { name: 'guest' }
   | { name: 'pair'; code: string; done?: boolean }
   | { name: 'import'; code: string };

@@ -227,7 +227,7 @@ function GrindWindow({ base, p, guest }: { base: Drink; p: Profile; guest: boole
   );
   return (
     <div class="gw-wrap">
-      <div class="gw">
+      <div class="gw" data-tip="grind">
         {guest ? null : <RoundButton repeat sign="−" label={t('coach_way_finer')} onClick={() => put(-1)} />}
         {digits(mine, !machine, t('gw_yours'), () => setMachine(false))}
         {digits(rec, machine, t('gw_machine'), () => { setMachine(true); if (rec == null) set(rk, String(mine)); })}
@@ -273,7 +273,7 @@ function ShotPanel({ live, d, guest, go }: { live: LiveShot; d: Drink; guest: bo
       {done && !guest ? (
         <div class="sh-links">
           {/* Without a Gemini key its page says so, and takes one. */}
-          {withGemini ? <button class="g2-pill" onClick={() => go({ name: 'puck', shot: shot!.id })}><Icon name="Camera" size={18} /><span>{t('check_puck')}</span></button> : null}
+          {withGemini ? <button class="g2-pill" data-tip="puck" onClick={() => go({ name: 'puck', shot: shot!.id })}><Icon name="Camera" size={18} /><span>{t('check_puck')}</span></button> : null}
           <button class="g2-pill" onClick={live.reset}><Icon name="Refresh" size={17} /><span>{t('timer_new')}</span></button>
         </div>
       ) : null}

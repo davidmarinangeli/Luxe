@@ -20,7 +20,7 @@ const url = `http://localhost:4187/Luxe/#${encodeURIComponent(JSON.stringify({ n
 
 async function open(viewport, lang) {
   const ctx = await browser.newContext({ viewport, screen: viewport, isMobile: true, hasTouch: true, locale: 'en-GB', deviceScaleFactor: 2 });
-  await ctx.addInitScript((l) => { localStorage.setItem('machine.model', 'es601'); localStorage.setItem('machine.region', 'eu'); localStorage.setItem('app.lang', l); }, lang);
+  await ctx.addInitScript((l) => { localStorage.setItem('machine.model', 'es601'); localStorage.setItem('machine.region', 'eu'); localStorage.setItem('tip.start', '1'); localStorage.setItem('tip.grind', '1'); localStorage.setItem('app.lang', l); }, lang);
   const page = await ctx.newPage();
   await page.goto(url);
   await page.locator('.menu-cell').first().waitFor();

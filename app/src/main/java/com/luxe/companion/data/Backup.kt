@@ -23,7 +23,7 @@ object Backup {
      * Never written and never taken from a file: what belongs to this one install (the link to other phones and its
      * secret, updates, the paired scale, test switches, guest mode being on), and the web's own rows for puck photos.
      */
-    private val OWN = Regex("""^(link\.(state|items|fresh)|update\..*|count\..*|scale\.(addr|demo)|probe\.audio|audio\.mic|guest\.on|pucks|beans|shots)$""")
+    private val OWN = Regex("""^(link\.(state|items|fresh)|update\..*|count\..*|scale\.(addr|demo)|probe\.audio|audio\.mic|app\.place|guest\.on|pucks|beans|shots)$""")
     /** A backup gets mailed and put in shared folders: the key stays out. An older web file with one still restores. */
     private const val SECRET = "gemini.key"
     /** Settings that belong to one coffee or one shot, by its number: a leftover would stick to another one after a restore. */

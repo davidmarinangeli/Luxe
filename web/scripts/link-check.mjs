@@ -50,7 +50,7 @@ const browser = await chromium.launch();
 const phone = async (values) => {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, serviceWorkers: 'block' });
   await ctx.addInitScript((v) => { if (!localStorage.getItem('machine.model')) Object.entries(v).forEach(([k, x]) => localStorage.setItem(k, x)); },
-    { 'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': 'en', ...values });
+    { 'machine.model': 'es601', 'machine.region': 'eu', 'tip.start': '1', 'tip.grind': '1', 'app.lang': 'en', ...values });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => fail(e.message));
   page.has = (k) => page.evaluate((x) => localStorage.getItem(x), k);
@@ -77,7 +77,7 @@ await until('and lists the phone', () => dock()?.phones.includes('Sara|1'));
 await say('new');
 await a.getByRole('button', { name: 'Open Luxe' }).click();
 await until('a drink made on the dock reaches the phone', () => a.has('mydrink.my_dock2'));
-await a.locator('.nav2 .due').waitFor();
+await a.locator('.nav2 button:has-text("Drinks") .due').waitFor();
 await a.locator('.h2-kinds button:has(.news)').click();
 await a.getByText('Dock mocha').waitFor();
 await a.shot('2-dot');
