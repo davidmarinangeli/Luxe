@@ -30,7 +30,7 @@ a phone and "my own phone or one that stays by the machine" were never said anyw
 
 ## Hand or dock
 
-| | In your hand | Next to the machine | Not answered (before 0.2.23) |
+| | In your hand | Next to the machine | Not answered (before 0.2.24) |
 | --- | --- | --- | --- |
 | Screen | on while a guide is open | always on | as it was |
 | Clock between coffees | no | yes | as it was |

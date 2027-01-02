@@ -9,6 +9,7 @@ import { isLinked } from '../linked';
 import { placeOf, setPlace, type Place } from '../place';
 import { useStore } from '../store';
 import { BackLink, BackNext, Cta, Icon, LinkAction, StepLine } from '../ui';
+import { MachineArt } from './machines';
 import { PlaceArt } from './places';
 
 export function Welcome({ region, lang, onRegion, onLang, onDone, start = 0 }: { region: string; lang: Lang; onRegion: (r: string) => void; onLang: (l: Lang) => void; onDone: (model: string) => void; start?: number }) {
@@ -35,7 +36,7 @@ export function Welcome({ region, lang, onRegion, onLang, onDone, start = 0 }: {
           </div>
           <div class="wel-machines">{M.models.filter((m) => m.isMini === mini).map((m) => (
             <button class={`glass machine ${m.id === model ? 'sel' : ''}`} onClick={() => { setModel(m.id); if (joined) setPlace('hand'); next(m.id); }}>
-              <span class="grow"><b class="h">{t(m.name)}</b><small>{t(m.summary)}</small></span><span class="code">{m.code}</span>
+              <MachineArt id={m.id} /><span class="grow"><span class="code">{m.code}</span><b class="h">{t(`model_${m.id}_short`)}</b><small>{t(`model_${m.id}_tag`)}</small></span>
             </button>
           ))}</div>
         </section>

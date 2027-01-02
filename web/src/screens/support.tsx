@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { isSnowSeason, mountCoffeeScene, type Rect, type Scene } from '../coffeescene';
 import { t } from '../i18n';
 import { M } from '../machine';
+import { shell } from '../shell';
 import { get, set } from '../store';
 import { BackButton, Cta } from '../ui';
 import type { Go } from '../nav';
@@ -11,7 +12,9 @@ import type { Go } from '../nav';
 export const SUPPORT_NUDGE_KEY = 'support.nudge';
 export const SUPPORT_MILESTONE_BALANCED = 3;
 
+/** Blank in the iPhone app: Apple lets an app take tips for its maker only through its own payments (guideline 3.1.1). */
 export function supportUrl(): string {
+  if (shell) return '';
   const u = (M.supportUrl ?? '').trim();
   return /^https?:\/\//.test(u) ? u : '';
 }

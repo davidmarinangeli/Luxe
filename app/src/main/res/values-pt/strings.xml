@@ -374,7 +374,7 @@
     <string name="care_help_from">Do manual %1$s</string>
     <string name="care_help_ok">Entendi</string>
     <string name="care_buy">O que comprar</string>
-    <string name="care_buy_qr">Leia com o telemóvel: a lista abre lá.</string>
+    <string name="care_buy_qr">Leia com o celular: a lista abre lá.</string>
     <string name="care_done_today">Feito hoje</string>
     <string name="care_replaced_today">Substituído hoje</string>
     <string name="care_clean_1">Execute quando CLEAN acender ou quando o sabor do café cair.</string>
@@ -1486,7 +1486,7 @@
     <string name="g_steps">Passos</string>
     <string name="g_why">Por quê?</string>
     <string name="g_why_back">Voltar aos passos</string>
-    <string name="g_skip">Pular para %1$s</string>
+    <string name="g_skip">Ir para %1$s</string>
     <string name="g_next">Próximo: %1$s</string>
     <string name="g_taste">Sabor</string>
     <string name="g_s_grind">Moer</string>
@@ -1618,11 +1618,11 @@
     <string name="onb_n_machine">Máquina</string>
     <string name="onb_n_mic">Microfone</string>
     <!-- The cup a drink is served in -->
-    <string name="cup_title">A tua chávena</string>
-    <string name="cup_change">Mudar chávena</string>
-    <string name="cup_nudge">Toca na chávena para a mudar</string>
+    <string name="cup_title">Sua xícara</string>
+    <string name="cup_change">Trocar de xícara</string>
+    <string name="cup_nudge">Toque na xícara para trocar</string>
     <string name="cup_tap">Dar uma volta</string>
-    <string name="cup_use">Usar esta chávena</string>
+    <string name="cup_use">Usar esta xícara</string>
     <string name="cup_glass">Vidro duplo</string>
     <string name="cup_cafe">Copo de café</string>
     <string name="cup_porcelain">Porcelana</string>

@@ -6,8 +6,8 @@ import preact from '@preact/preset-vite';
 export default defineConfig({
   base: process.env.LUXE_BASE ?? '/Luxe/',
   plugins: [preact()],
-  // gear.html is its own page (what to buy, with shop links), outside the app.
-  build: { rollupOptions: { input: ['index.html', 'gear.html'] } },
+  // Pages of their own, outside the app: what to buy (with shop links), the privacy policy, and help.
+  build: { rollupOptions: { input: ['index.html', 'gear.html', 'privacy.html', 'support.html'] } },
   server: { fs: { allow: ['..'] } },
   test: { setupFiles: ['src/test-setup.ts'], css: { include: [/\?raw/] } },
 });

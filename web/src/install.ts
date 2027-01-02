@@ -2,6 +2,7 @@
 // and offer an "Install" chip on Home that calls it. iPhone Safari has no prompt at all: the chip shows the
 // Share → Add to Home Screen steps instead. Nothing shows once the app runs installed.
 import { useEffect, useState } from 'preact/hooks';
+import { shell } from './shell';
 
 type Prompt = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
 let deferred: Prompt | null = null;
@@ -15,7 +16,7 @@ export function listenForInstall() {
   addEventListener('appinstalled', () => { deferred = null; installed = true; emit(); });
 }
 
-export const standalone = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || (navigator as any).standalone === true;
+export const standalone = () => shell || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || (navigator as any).standalone === true;
 export const ios = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 export function useInstall() {

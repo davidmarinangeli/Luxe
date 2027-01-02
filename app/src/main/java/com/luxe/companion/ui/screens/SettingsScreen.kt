@@ -67,6 +67,7 @@ import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.Lab
+import com.luxe.companion.ui.components.MachineArt
 import com.luxe.companion.ui.components.Pill
 import com.luxe.companion.ui.components.QrCode
 import com.luxe.companion.ui.components.Segmented
@@ -202,10 +203,13 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
                 val shape = RoundedCornerShape(18.dp)
                 Pick(on, shape, box.height(if (portrait) 112.dp else 128.dp).press { pickModel(m) }) {
                     val c = LocalLuxe.current
-                    Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                        Lab(m.code, color = c.mute)
-                        H(stringResource(m.shortRes), 18.sp, color = c.ink, maxLines = 1)
-                        Txt(stringResource(m.summaryRes), size = 12.sp, color = c.soft, lineHeight = 16.sp, maxLines = 3)
+                    Row(Modifier.fillMaxSize().padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                        Box(Modifier.weight(if (portrait) .34f else .44f), contentAlignment = Alignment.Center) { MachineArt(m.id) }
+                        Column(Modifier.weight(if (portrait) .66f else .56f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Lab(m.code, color = c.mute)
+                            H(stringResource(m.shortRes), 18.sp, color = c.ink, maxLines = 1, minSize = 14.sp)
+                            Txt(stringResource(m.tagRes), size = 14.sp, color = c.soft, lineHeight = 18.sp, maxLines = 3, minSize = 12.sp)
+                        }
                     }
                 }
             }

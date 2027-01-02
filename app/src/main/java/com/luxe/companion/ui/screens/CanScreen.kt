@@ -39,7 +39,6 @@ import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.data.machine.MyDrinks
 import com.luxe.companion.ui.components.DrinkGlass
 import com.luxe.companion.ui.components.H
-import com.luxe.companion.ui.components.IconSpec
 import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.Leave
 import com.luxe.companion.ui.components.LocalPortrait
@@ -77,23 +76,23 @@ fun CanScreen(vm: LuxeViewModel, onBack: () -> Unit, onGo: (String) -> Unit) {
     val groups = listOf(
         R.string.can_coffee to listOf(
             Can(R.string.can_guide, R.string.can_guide_body, "guide/${first.id}", shots.isNotEmpty()) { glass("recipe_cappuccino") },
-            Can(R.string.can_mic, R.string.can_mic_body, "$settings${SettingsTab.APP}", LocalMicGranted.current) { Sign(Icons.Mic) },
-            Can(R.string.can_coach, R.string.can_coach_body, last?.let { "coach/${it.id}" } ?: "guide/${first.id}", shots.any { it.taste != null }) { Sign(Icons.Dial) },
-            Can(R.string.can_log, R.string.can_log_body, "log", shots.isNotEmpty()) { Sign(Icons.Chart) },
+            Can(R.string.can_mic, R.string.can_mic_body, "$settings${SettingsTab.APP}", LocalMicGranted.current) { Thing("o_ear", 70.dp) },
+            Can(R.string.can_coach, R.string.can_coach_body, last?.let { "coach/${it.id}" } ?: "guide/${first.id}", shots.any { it.taste != null }) { Thing("o_dial", 70.dp) },
+            Can(R.string.can_log, R.string.can_log_body, "log", shots.isNotEmpty()) { Thing("o_log", 70.dp) },
         ),
         R.string.can_more to listOfNotNull(
-            Can(R.string.can_beans, R.string.can_beans_body, if (beans.isEmpty()) "beans/new" else "beans", beans.isNotEmpty()) { Sign(Icons.Bean) },
+            Can(R.string.can_beans, R.string.can_beans_body, if (beans.isEmpty()) "beans/new" else "beans", beans.isNotEmpty()) { Thing("o_bag", 70.dp) },
             Can(R.string.inv_title, R.string.can_kitchen_body, "inventory", f.kitchen) { Thing(Ingredient.OAT_MILK, 56.dp); Thing(Ingredient.VANILLA, 56.dp) },
-            Can(R.string.can_scale, R.string.can_scale_body, "$settings${SettingsTab.APP}&scale=true", f.scale) { Sign(Icons.Scale) },
+            Can(R.string.can_scale, R.string.can_scale_body, "$settings${SettingsTab.APP}&scale=true", f.scale) { Thing("o_scale", 70.dp) },
             Can(R.string.can_own, R.string.can_own_body, "mydrink/new", MyDrinks.all.isNotEmpty()) { glass("cr_caramel_macchiato") },
-            Can(R.string.can_cups, R.string.can_cups_body, "cup/${first.id}", s[CupNudge.KEY] == CupNudge.DONE || s.keys.any { it == "cup" || it.startsWith("cup.") }) { Sign(Icons.Cup) },
-            if (STORE) null else Can(R.string.can_puck, R.string.can_puck_body, "$settings${SettingsTab.AI}", f.key) { Sign(Icons.Camera) },
+            Can(R.string.can_cups, R.string.can_cups_body, "cup/${first.id}", s[CupNudge.KEY] == CupNudge.DONE || s.keys.any { it == "cup" || it.startsWith("cup.") }) { Thing("o_cup", 70.dp) },
+            if (STORE) null else Can(R.string.can_puck, R.string.can_puck_body, "$settings${SettingsTab.AI}", f.key) { Thing("o_puck", 70.dp) },
         ),
         R.string.can_machine to listOfNotNull(
-            Can(R.string.can_care, R.string.can_care_body, "care", s.keys.any { it.startsWith("care.") }) { Sign(Icons.Drop) },
-            Can(R.string.can_guest, R.string.can_guest_body, "$settings${SettingsTab.GUEST}", s[Guest.DRINKS] != null) { Sign(Icons.People) },
+            Can(R.string.can_care, R.string.can_care_body, "care", s.keys.any { it.startsWith("care.") }) { Thing("o_filter", 70.dp) },
+            Can(R.string.can_guest, R.string.can_guest_body, "$settings${SettingsTab.GUEST}", s[Guest.DRINKS] != null) { Thing("o_menu", 70.dp) },
             Can(R.string.can_dock, R.string.can_dock_body, "$settings${SettingsTab.APP}", s[AppPrefs.PLACE] == AppPrefs.DOCK) { Box(Modifier.width(76.dp)) { PlaceArt("dock") } },
-            if (!vm.link.available) null else Can(R.string.can_phone, R.string.can_phone_body, "$settings${SettingsTab.PHONES}", f.linked) { Sign(Icons.Phone) },
+            if (!vm.link.available) null else Can(R.string.can_phone, R.string.can_phone_body, "$settings${SettingsTab.PHONES}", f.linked) { Thing("o_phones", 70.dp) },
         ),
     )
     val title = stringResource(R.string.can_title)
@@ -133,10 +132,4 @@ private fun CanRow(x: Can, modifier: Modifier, onClick: () -> Unit) {
         if (x.used) Box(Modifier.size(28.dp).background(c.inv, CircleShape).semantics { contentDescription = used }, contentAlignment = Alignment.Center) { LuxeIcon(Icons.Check, 16.dp, c.onInv) }
         else LuxeIcon(Icons.Chevron, 18.dp, c.mute)
     }
-}
-
-@Composable
-private fun Sign(icon: IconSpec) {
-    val c = LocalLuxe.current
-    Box(Modifier.padding(bottom = 8.dp).size(56.dp).background(c.ink.copy(alpha = .1f), CircleShape), contentAlignment = Alignment.Center) { LuxeIcon(icon, 30.dp, c.ink) }
 }

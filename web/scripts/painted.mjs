@@ -86,7 +86,12 @@ grads = {};
 for (const { id } of M.ingredients) { const k = []; walk({ type: Thing, props: { id, h: 84 } }, { opacity: 1 }, k); things[id] = { low: view, wide: view, k }; }
 // Where Luxe is used (the first opening), beside them: same file, same way to draw.
 const { PlaceArt } = await vite.ssrLoadModule('/src/screens/places.tsx');
+const { OBJECTS } = await vite.ssrLoadModule('/src/screens/things.tsx');
+for (const id of OBJECTS) { const k = []; walk({ type: Thing, props: { id, h: 84 } }, { opacity: 1 }, k); things[id] = { low: view, wide: view, k }; }
 const own = grads; grads = {};
+// The machines one can own (machines.tsx).
+const { MachineArt } = await vite.ssrLoadModule('/src/screens/machines.tsx');
+for (const { id } of M.models) { const k = []; walk({ type: MachineArt, props: { id } }, { opacity: 1 }, k); things[`machine_${id}`] = { low: view, wide: view, k }; }
 for (const kind of ['hand', 'dock']) { const k = []; walk({ type: PlaceArt, props: { kind } }, { opacity: 1 }, k); things[`place_${kind}`] = { low: view, wide: view, k }; }
 for (const id of Object.keys(grads)) if (own[id]) throw new Error(`two gradients ${id}`);
 Object.assign(grads, own);

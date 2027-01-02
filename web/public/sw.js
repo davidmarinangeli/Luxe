@@ -16,8 +16,9 @@ self.addEventListener('fetch', (e) => {
   }
   if (new URL(req.url).origin !== location.origin) return;
   if (req.mode === 'navigate') {
-    // The app at './' and the shopping page are two documents: each keeps its own copy (without its query).
-    const key = new URL(req.url).pathname.endsWith('/gear.html') ? './gear.html' : './';
+    // The app at './' and the site's own pages are separate documents: each keeps its own copy (without its query).
+    const page = /\/(gear|privacy|support)\.html$/.exec(new URL(req.url).pathname);
+    const key = page ? `.${page[0]}` : './';
     e.respondWith(fetch(req).then((r) => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(key, copy)); } return r; }).catch(() => caches.match(key)));
     return;
   }
