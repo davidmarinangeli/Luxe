@@ -1,5 +1,6 @@
 package com.luxe.companion.ui.components
 
+import com.luxe.companion.data.Tip
 import android.content.Context
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.horizontalScroll
@@ -346,7 +347,8 @@ private fun PillPlace(p: Place, label: String, on: Boolean, due: Boolean, words:
     val ink = if (pale) Color(0xFF1B1F22) else Color(0xFFE3E6E8)
     val icon = when (p) { Place.DRINKS -> Icons.Cup; Place.BEANS -> Icons.Bean; Place.CARE -> Icons.Drop; Place.SETTINGS -> Icons.Dial }
     Column(
-        modifier.press(onClick = onClick).clip(RoundedCornerShape(23.dp)).background(if (!on) Color.Transparent else if (pale) Pressed else Color(0xFF121416)).semantics { contentDescription = label },
+        modifier.then(when (p) { Place.BEANS -> Modifier.tip(Tip.BEANS); Place.CARE -> Modifier.tip(Tip.FILTER); Place.SETTINGS -> Modifier.tip(Tip.PHONE); else -> Modifier })
+            .press(onClick = onClick).clip(RoundedCornerShape(23.dp)).background(if (!on) Color.Transparent else if (pale) Pressed else Color(0xFF121416)).semantics { contentDescription = label },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         Box {

@@ -18,7 +18,7 @@ const url = 'http://localhost:4181/Luxe/';
 const now = Date.now();
 const shot = { id: 7, atMillis: now - 60_000, drinkId: 'espresso_single', beanId: null, grindUsed: 13, grindRec: 12, strengthDots: 2, brewTemp: 'M',
   seconds: 24.1, firstDripSeconds: 12.0, yieldMl: null, taste: null, recipeId: null, mainStartS: 10.2, doseG: null };
-const seed = { 'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': 'en', shots: JSON.stringify([shot]) };
+const seed = { 'machine.model': 'es601', 'machine.region': 'eu', 'tip.start': '1', 'tip.grind': '1', 'app.lang': 'en', shots: JSON.stringify([shot]) };
 
 /** A spent puck seen from above: steel rim, dark coffee with grain, three pinholes. Returns a JPEG as base64. */
 const drawPuck = () => {

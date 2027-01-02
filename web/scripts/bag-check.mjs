@@ -29,7 +29,7 @@ await ctx.route('https://world.openfoodfacts.org/**', (r) => {
 });
 await ctx.addInitScript(() => {
   if (localStorage.getItem('machine.model')) return;
-  localStorage.setItem('machine.model', 'es601'); localStorage.setItem('machine.region', 'eu'); localStorage.setItem('app.lang', 'en');
+  localStorage.setItem('machine.model', 'es601'); localStorage.setItem('machine.region', 'eu'); localStorage.setItem('tip.start', '1'); localStorage.setItem('tip.grind', '1'); localStorage.setItem('app.lang', 'en');
   localStorage.setItem('beans', JSON.stringify([{ id: 1, name: 'Mokador', roastEpochDay: -1, active: true }]));
 });
 const page = await ctx.newPage();

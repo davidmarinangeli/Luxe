@@ -268,6 +268,10 @@ object AppPrefs {
     const val AUDIO_BEEP = "audio.beep" // "on" | "off"
     const val SOUNDS = "sound.on" // "on" | "off"
     const val AI_SHOT = "ai.shot" // "on" | "off"
+    /** Where Luxe lives: "hand" = someone's own phone, "dock" = one that stays by the machine; not set = from before the question, nothing changes. */
+    const val PLACE = "app.place"
+    const val HAND = "hand"
+    const val DOCK = "dock"
     const val DOCK_SHELF = "dock.shelf" // "on" | "off"
     const val DOCK_SHELF_MIN = "dock.shelf_min" // "5" | "10" | "30"
     const val DOCK_KEEP_ON = "dock.keep_on" // "on" | "off"

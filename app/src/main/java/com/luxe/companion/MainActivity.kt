@@ -1,5 +1,10 @@
 package com.luxe.companion
 
+import com.luxe.companion.data.Tip
+import com.luxe.companion.ui.components.LocalTips
+import com.luxe.companion.ui.components.TipLayer
+import com.luxe.companion.ui.components.TipPlaces
+import com.luxe.companion.ui.screens.CanScreen
 import androidx.compose.foundation.isSystemInDarkTheme
 import com.luxe.companion.ui.components.Leaving
 import com.luxe.companion.ui.components.LocalLeaving
@@ -133,8 +138,8 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.cups() = initialSt
 /** Between two places of the menu nothing slides. */
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.sideways() = initialState.destination.route !in MENU_ROUTES || targetState.destination.route !in MENU_ROUTES
 
-private val MENU_ROUTES = setOf("", "main", "beans", "log", "care", SETTINGS_ROUTE)
-private const val SETTINGS_ROUTE = "settings?tab={tab}"
+private val MENU_ROUTES = setOf("", "main", "beans", "beans/new", "log", "care", "care/filter", SETTINGS_ROUTE)
+private const val SETTINGS_ROUTE = "settings?tab={tab}&scale={scale}"
 
 /** Default idle duration before shelf mode (dim clock). */
 private const val SHELF_AFTER_MS = 10 * 60_000L
@@ -230,7 +235,9 @@ class MainActivity : ComponentActivity() {
             val use24h = AppPrefs.use24HourClock(settings, system24h)
 
             // Sync keep-screen-on preference live.
-            val keepOn = AppPrefs.keepScreenOn(settings)
+            var guideOpen by remember { mutableStateOf(false) }
+            // Someone's own phone sleeps as it always does, but never in the middle of a coffee.
+            val keepOn = AppPrefs.keepScreenOn(settings) || guideOpen && settings[AppPrefs.PLACE] == AppPrefs.HAND
             LaunchedEffect(keepOn) {
                 if (keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -273,11 +280,12 @@ class MainActivity : ComponentActivity() {
                 val route = entry?.destination?.route.orEmpty()
                 // Where a page belongs decides its material too: satin for the coffee, the care and the settings.
                 val place = when {
-                    route == "beans" || route == "log" || route.startsWith("coach/") -> Place.BEANS
-                    route == "care" -> Place.CARE
-                    route == SETTINGS_ROUTE || route == "support" -> Place.SETTINGS
+                    route.startsWith("beans") || route == "log" || route.startsWith("coach/") -> Place.BEANS
+                    route.startsWith("care") -> Place.CARE
+                    route == SETTINGS_ROUTE || route == "support" || route == "can" -> Place.SETTINGS
                     else -> Place.DRINKS
                 }
+                LaunchedEffect(route) { guideOpen = route == "guide/{id}" || route.startsWith("puck/") || route == "setup" }
                 val satin = place != Place.DRINKS && route != "support"
                 val light = when (settings[AppPrefs.THEME]) { "light" -> true; "dark" -> false; else -> !isSystemInDarkTheme() }
             LuxeTheme(light) {
@@ -341,6 +349,7 @@ class MainActivity : ComponentActivity() {
                 // Pictures run from edge to edge; the other pages keep their margins.
                 val bleed = route == "guide/{id}" || route == "support" || route == "cup/{id}" || (route == "main" && !guestOn)
                 val leaving = remember { Leaving() }
+                val tips = remember { TipPlaces() }
                 // The menu belongs to its four places. Everything else has the room to itself and one way back (owner, 2026-12-26).
                 // A guest has no menu at all: only the host's drinks.
                 val pill: (@Composable (Boolean) -> Unit)? = if (guestOn || leaving.back != null || route !in MENU_ROUTES) null else ({ split ->
@@ -354,7 +363,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 })
-                CompositionLocalProvider(LocalAwake provides !shelf, LocalLeaving provides leaving) {
+                CompositionLocalProvider(LocalAwake provides !shelf, LocalLeaving provides leaving, LocalTips provides tips) {
                 Box(Modifier.fillMaxSize()) {
                 AppFrame(satin, bleed, WindowInsets.displayCutout.asPaddingValues().let { if (route == "support") PaddingValues(top = it.calculateTopPadding()) else it }, onBack = leaving.back, menu = pill) {
                     NavHost(
@@ -373,7 +382,7 @@ class MainActivity : ComponentActivity() {
                             else StartScreen(
                                 vm, onStart = ::openDrink, onFind = { k -> nav.navigate("drinks/${k?.name ?: "ALL"}") }, onKitchen = { nav.navigate("drinks/KITCHEN") }, onBeans = ::beansRoute,
                                 onNewDrink = { nav.navigate("mydrink/new") }, onSetup = { nav.navigate("setup") },
-                                onCup = { nav.navigate("cup/${it.id}") { launchSingleTop = true } },
+                                onCup = { nav.navigate("cup/${it.id}") { launchSingleTop = true } }, onCan = { nav.navigate("can") },
                             )
                         }
                         composable("cup/{id}") { e ->
@@ -414,20 +423,25 @@ class MainActivity : ComponentActivity() {
                         composable("beans") {
                             BeansScreen(vm, onDrink = ::openDrink, onShots = ::logRoute)
                         }
+                        // A tip, or "What Luxe can do", opens these two where the thing is done.
+                        composable("beans/new") { BeansScreen(vm, startIn = "new", onDrink = ::openDrink, onShots = ::logRoute) }
+                        composable("care/filter") { CareScreen(vm, onSetup = { nav.navigate("setup") }, startHelp = "filter") }
                         composable("care") {
                             CareScreen(
                                 vm,
                                 onSetup = { nav.navigate("setup") },
                             )
                         }
+                        composable("can") { CanScreen(vm, onBack = { nav.popBackStack() }) { nav.navigate(it) { launchSingleTop = true } } }
                         composable(
-                            SETTINGS_ROUTE, arguments = listOf(navArgument("tab") { type = NavType.IntType; defaultValue = SettingsTab.APP }),
+                            SETTINGS_ROUTE, arguments = listOf(navArgument("tab") { type = NavType.IntType; defaultValue = SettingsTab.APP }, navArgument("scale") { type = NavType.BoolType; defaultValue = false }),
                         ) { e ->
                             SettingsScreen(
                                 vm,
                                 onRerunOnboarding = { forceOnboarding = true },
                                 onSupport = ::supportRoute,
                                 startTab = e.arguments?.getInt("tab") ?: SettingsTab.APP,
+                                startScale = e.arguments?.getBoolean("scale") == true, onCan = { nav.navigate("can") },
                             )
                         }
                         composable("support") {
@@ -460,6 +474,17 @@ class MainActivity : ComponentActivity() {
                                 picked = Taste.of(e.arguments?.getString("taste")),
                             )
                         }
+                    }
+                }
+                // A tip lies over everything but the weighing and the clock.
+                TipLayer(tips, quiet = guestOn || shelf || vm.scale.shown != null || vm.phase == TimerPhase.RUNNING, due = { com.luxe.companion.data.Tips.due(vm.tipFacts()) }, onSeen = vm::tipSeen) { t ->
+                    when (t) {
+                        Tip.BEANS -> nav.navigate("beans/new")
+                        Tip.KITCHEN -> nav.navigate("inventory")
+                        Tip.SCALE -> nav.navigate("settings?tab=${SettingsTab.APP}&scale=true")
+                        Tip.PHONE -> settingsRoute(SettingsTab.PHONES)
+                        Tip.FILTER -> nav.navigate("care/filter")
+                        else -> Unit
                     }
                 }
                 // Drawn over the app, so waking returns exactly to the screen that was open.

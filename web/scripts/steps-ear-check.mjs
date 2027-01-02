@@ -54,7 +54,7 @@ async function run(file, route, viewport, size, steps) {
   await ctx.addInitScript(() => {
     if (sessionStorage.getItem('seeded')) return;
     localStorage.clear();
-    Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': 'en' }).forEach(([k, v]) => localStorage.setItem(k, v));
+    Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'tip.start': '1', 'tip.grind': '1', 'app.lang': 'en' }).forEach(([k, v]) => localStorage.setItem(k, v));
     sessionStorage.setItem('seeded', '1');
   });
   const page = await ctx.newPage();

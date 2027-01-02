@@ -432,6 +432,19 @@ everything is still open.
   page (`/b/`, `/d/` on the puck server). Android's own backup takes only `files/copy/luxe.json` (`keepCopy`, written in onStop; an empty install reads it): never
   widen `backup_rules.xml`, the database holds the keys. New settings that belong to one install go into `Backup.OWN`, those of one coffee or shot into `SCOPED`.
 - Android tests run on every pull request (`android.yml`) and before a release (2027-01-01).
+- First opening, tips, "What Luxe can do" (2027-01-01, owner: find the sweet spot between explaining everything and explaining nothing). Decisions in
+  `docs/onboarding.md`. Setup asks only what nobody can guess: Machine, Place, Microphone; a tap on a card is the answer. `app.place` = `hand` | `dock` | not set
+  (someone from before: nothing changes); `setPlace` also sets `dock.shelf` and `dock.keep_on`; the kiosk is not asked. Only a `dock` Android app is told about
+  linking a phone. Tips: rules `data/Tips.kt` = web `tips.ts`, shared cases `web/src/tipvectors.json` (change together); bubble `TipLayer.kt` = `screens/tip.tsx`;
+  the thing itself carries `Modifier.tip(Tip.X)` / `data-tip="x"`. Two tips in the first coffee, then one a day at most and never about something already used;
+  the cup's own hint waits for them. One page with everything: `CanScreen.kt` = `screens/can.tsx`: a new feature gets a row there. `STORE` (`Tips.kt`,
+  `web/src/edition.ts`) takes Gemini out of both. `PlaceArt` is drawn once in `places.tsx`, `npm run companion` puts it in `things.json`. Checks `TipsTest`,
+  `OnboardingMicTest`, `tips.test.ts`, `npm run check:tips -- <dir>` (walks the whole first day, `LANG_TAG=de-DE THEME=light`); renders
+  `-Pscreens=onb_0,onb_lang,onb_1,onb_mic,onb_2,can,tip_start,tip_grind,tip_beans,tip_scale,tip_puck,tip_phone,tip_filter`.
+- One way to draw things (2027-01-02, owner: consistent pictures, machines that look like the machines): an object is painted from the front with light from above
+  left, never a flat sign and never 3D; line icons are only for buttons and the menu. Machines: `web/src/screens/machines.tsx`, all six models measured on Ninja's
+  front photos (no wordmark, no photo in the repo), used by setup, Settings and `places.tsx`. What the app can do: `OBJECTS` (`o_*`) in `things.tsx`. `npm run companion`
+  writes both to `assets/things.json`; Android draws them with `MachineArt`, `PlaceArt`, `Thing("o_scale", …)`. A new model or feature gets its picture there.
 - "Buy me a coffee" (2026-12-21, owner chose A "Snow at the counter" on https://claude.ai/artifact/5js9D56b4rRxaeJHyfHUqS;
   `SupportScreen.kt` + `ui/components/CoffeeScene.kt`, web `screens/support.tsx` + `coffeescene.ts`, the same scene ported line
   by line: change both). No amounts in the app: one button to Ko-fi (`Support.URL`), the amount is chosen there. The dock (device

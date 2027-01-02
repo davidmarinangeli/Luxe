@@ -17,7 +17,7 @@ const PLAYER = `<body style="background:#000"><script>
   addEventListener('click', () => parent.postMessage(JSON.stringify({ event: 'infoDelivery', info: { muted: false, volume: 100 } }), '*'));
 </script></body>`;
 const ctx = await browser.newContext({ viewport: { width: 829, height: 393 }, locale: 'en-GB' });
-await ctx.addInitScript(() => { localStorage.setItem('machine.model', 'es601'); localStorage.setItem('machine.region', 'eu'); localStorage.setItem('app.lang', 'en'); });
+await ctx.addInitScript(() => { localStorage.setItem('machine.model', 'es601'); localStorage.setItem('machine.region', 'eu'); localStorage.setItem('tip.start', '1'); localStorage.setItem('tip.grind', '1'); localStorage.setItem('app.lang', 'en'); });
 await ctx.route('https://www.youtube-nocookie.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: PLAYER }));
 await ctx.route('https://assets.sharkninja.com/**', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1600"><rect width="1600" height="1600" fill="#777"/></svg>' }));
 let fail = 0;
@@ -43,7 +43,7 @@ for (const [n, [from, to]] of Object.entries(expect)) {
 // close button below the status bar of a home screen app.
 {
   const phone = await browser.newContext({ viewport: { width: 393, height: 852 }, locale: 'en-GB' });
-  await phone.addInitScript(() => { localStorage.setItem('machine.model', 'es601'); localStorage.setItem('machine.region', 'eu'); localStorage.setItem('app.lang', 'en'); });
+  await phone.addInitScript(() => { localStorage.setItem('machine.model', 'es601'); localStorage.setItem('machine.region', 'eu'); localStorage.setItem('tip.start', '1'); localStorage.setItem('tip.grind', '1'); localStorage.setItem('app.lang', 'en'); });
   await phone.route('https://www.youtube-nocookie.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: PLAYER }));
   page = await phone.newPage();
   await (await phone.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34 } });

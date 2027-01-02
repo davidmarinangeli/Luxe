@@ -17,7 +17,7 @@ const check = (what, ok, got) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}:
 for (const [size, viewport, lang] of [['phone', { width: 393, height: 852 }, 'it'], ['dock', { width: 829, height: 393 }, 'en']]) {
   const it = lang === 'it';
   const ctx = await browser.newContext({ viewport, isMobile: true, hasTouch: true, locale: 'en-GB', deviceScaleFactor: out ? 2 : 1 });
-  await ctx.addInitScript((l) => Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'app.lang': l }).forEach(([k, v]) => localStorage.setItem(k, v)), lang);
+  await ctx.addInitScript((l) => Object.entries({ 'machine.model': 'es601', 'machine.region': 'eu', 'tip.start': '1', 'tip.grind': '1', 'app.lang': l }).forEach(([k, v]) => localStorage.setItem(k, v)), lang);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => check('page error', false, e.message));
   await page.goto('http://localhost:4193/Luxe/#' + encodeURIComponent(JSON.stringify({ name: 'guide', id: 'espresso_single', step: 5 })));

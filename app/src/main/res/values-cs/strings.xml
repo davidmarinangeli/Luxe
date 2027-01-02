@@ -94,7 +94,7 @@
         <item quantity="other">O %1$d kroků jemněji, než doporučuje kávovar.</item>
     </plurals>
     <string name="phases">Fáze shotu</string>
-    <string name="yield_explain">Kávovar automaticky nadávkuje %1$s ml. Zvážení je volitelné pro kontrolu konzistence.</string>
+    <string name="yield_explain">Často nateče víc než %1$s ml a je to v pořádku. Zvaž šálek: důležité je, aby to bylo pokaždé stejné.</string>
     <string name="yield_explain_usual">Předvolba je %1$s ml; tvůj kus tu obvykle nateče %2$s g.</string>
     <string name="yield_how">Vytáruj váhu s prázdným šálkem a zvaž espresso v gramech.</string>
     <string name="yield_measured">Zváženo</string>
@@ -833,7 +833,6 @@
     <!-- První spuštění (onboarding) -->
     <string name="onb_eyebrow">Vítej v Luxe</string>
     <string name="onb_lang_title">Vyber jazyk</string>
-    <string name="onb_lang_body">Kdykoli změníš v Nastavení.</string>
     <string name="onb_lang_en">English</string>
     <string name="onb_lang_it">Italiano</string>
     <string name="onb_lang_de">Deutsch</string>
@@ -844,17 +843,7 @@
     <string name="onb_lang_sv">Svenska</string>
     <string name="onb_machine_title">Který Ninja Luxe Café máš?</string>
     <string name="onb_region_label">Region &amp; elektrická síť</string>
-    <string name="onb_single_basket">Mám také Single košík</string>
-    <string name="onb_mic_title">Stopky bez dotyku podle zvuku</string>
-    <string name="onb_mic_body">Bez jakýchkoli úprav kávovaru: mikrofon poslouchá mlýnek, pípnutí i zvuk čerpadla a sám spouští a zastavuje stopky. Zvuk nikdy neopouští zařízení.</string>
-    <string name="onb_mic_grant">Povolit mikrofon</string>
-    <string name="onb_mic_granted">Mikrofon povolen ✓</string>
-    <string name="onb_mic_skip">Přeskočit · budu měřit ručně</string>
-    <string name="onb_ai_title">Volitelné AI funkce (Gemini)</string>
-    <string name="onb_ai_body">Všechno funguje 100% offline bez účtů a klíčů. Kdykoli můžeš přidat bezplatný API klíč z Google AI Studio pro AI kontrolu puku a analýzu shotů v Gemini.</string>
     <string name="onb_ai_placeholder">Gemini API klíč (volitelné)</string>
-    <string name="onb_ai_done">Začít používat Luxe</string>
-    <string name="onb_ai_skip">Přeskočit &amp; začít</string>
 
     <!-- Obrazovka nastavení -->
     <string name="set_title">Nastavení</string>
@@ -902,7 +891,6 @@
     <string name="set_clips_stop">Zastavit server</string>
     <string name="set_clips_clear">Smazat</string>
     <string name="set_clips_hint">Naskenuj QR nebo spusť na počítači:\npython3 tools/setup-video/build_clips.py --model %1$s --download --push %2$s</string>
-    <string name="onb_machine_sub">Klepni na svůj model pro úpravu nápojů, košíků, tamperu a frekvence čerpadla</string>
     <string name="model_es501_tag">2 v 1 · Kompaktní</string>
     <string name="model_es601_tag">3 v 1 · Cold Brew</string>
     <string name="model_es701_tag">3 v 1 · Pákový tamper</string>
@@ -1636,10 +1624,8 @@
     <string name="ob_lock_n">Zajistit</string>
     <string name="ob_flush_n">Propláchnout</string>
     <string name="ob_ready_n">Hotovo</string>
-    <string name="onb_n_lang">Jazyk</string>
     <string name="onb_n_machine">Kávovar</string>
     <string name="onb_n_mic">Mikrofon</string>
-    <string name="onb_n_ai">AI</string>
     <!-- The cup a drink is served in -->
     <string name="cup_title">Tvůj šálek</string>
     <string name="cup_change">Změnit šálek</string>
@@ -1688,4 +1674,83 @@
     <string name="bk_file">V souboru</string>
     <string name="bk_here">V tomto telefonu</string>
     <string name="bk_counts">Shoty: %1$d · Kávy: %2$d</string>
+
+    <!-- First opening: three questions. A tap on a card goes on. -->
+    <string name="wel_n_place">Místo</string>
+    <string name="wel_place_title">Kde budeš Luxe používat?</string>
+    <string name="wel_hand">V ruce</string>
+    <string name="wel_hand_body">Tvůj vlastní telefon. Vytáhneš ho na kávu a pak ho zase schováš do kapsy. Nic dalšího se nenastavuje.</string>
+    <string name="wel_dock">Vedle kávovaru</string>
+    <string name="wel_dock_body">Telefon nebo tablet navíc, který tam zůstává. Obrazovka svítí a mezi kávami ukazuje hodiny.</string>
+    <string name="wel_dock_link">Vlastní telefon se může připojit později.</string>
+    <string name="wel_later">V Nastavení to jde kdykoli změnit.</string>
+    <string name="set_place">Kde se Luxe používá</string>
+    <string name="set_place_hand">Obrazovka zůstává zapnutá jen při otevřeném návodu.</string>
+    <string name="wel_mic_title">Luxe poslouchá, ruce máš volné</string>
+    <string name="wel_mic_grind">Mlýnek se zastaví a návod přejde na další krok.</string>
+    <string name="wel_mic_pump">Čerpadlo se rozběhne a stopky běží. Samy se i zastaví.</string>
+    <string name="wel_mic_private">Zvuk nikdy neopustí toto zařízení.</string>
+    <string name="wel_mic_on">Zapnout mikrofon</string>
+    <string name="wel_mic_skip">Teď ne</string>
+    <string name="wel_mic_try">Slyší tě: řekni něco</string>
+    <string name="wel_go">Ukázat nápoje</string>
+
+    <!-- Tips: one at a time, where the thing is, once -->
+    <string name="tip_close">Rozumím</string>
+    <string name="tip_start">Vyber nápoj a dej Začít</string>
+    <string name="tip_start_body">Návod ukáže každý krok, od košíku až po chuť.</string>
+    <string name="tip_grind">Dvě čísla, stejně jako na kávovaru</string>
+    <string name="tip_grind_body">Tvoje je to, kde mlýnek stojí teď. Přidej to, které doporučuje kávovar, a Luxe řekne, kam otočit.</string>
+    <string name="tip_beans">Jaká káva je v zásobníku?</string>
+    <string name="tip_beans_body">Každá káva si pamatuje své mletí a Luxe počítá dny od pražení.</string>
+    <string name="tip_beans_go">Přidat kávu</string>
+    <string name="tip_kitchen">Máš doma mléko, sirupy, kakao?</string>
+    <string name="tip_kitchen_body">Zaškrtni, co máš, a uvidíš, jaké nápoje z toho jdou.</string>
+    <string name="tip_kitchen_go">Otevřít Moji kuchyni</string>
+    <string name="tip_phone">Používej i vlastní telefon</string>
+    <string name="tip_phone_body">Naskenuje kód odsud. Tvoje nápoje i kuchyně pak budou na obou stejné.</string>
+    <string name="tip_phone_go">Ukázat kód</string>
+    <string name="tip_scale">Tohle zvládne váha s Bluetooth</string>
+    <string name="tip_scale_body">Luxe pak přečte váhu sám. Krátký test ukáže, jestli ta tvoje funguje.</string>
+    <string name="tip_scale_go">Vyzkoušet váhu</string>
+    <string name="tip_puck">Fotka řekne víc než chuť</string>
+    <string name="tip_puck_body">Gemini se podívá na puk, kávu v košíku, a řekne, co změnit. Potřebuje bezplatný klíč.</string>
+    <string name="tip_filter">Je v nádržce vodní filtr?</string>
+    <string name="tip_filter_body">Zadej, od kdy tam je: Luxe se ozve, až uplynou dva měsíce.</string>
+    <string name="tip_filter_go">Zadat den</string>
+
+    <!-- Everything Luxe does, on one page -->
+    <string name="can_title">Co Luxe umí</string>
+    <string name="can_sub">Všechno na jednom místě. Klepnutím to otevřeš.</string>
+    <string name="can_used">Už použito</string>
+    <string name="can_coffee">Pro každou kávu</string>
+    <string name="can_more">Když chceš víc</string>
+    <string name="can_machine">Pro kávovar a domácnost</string>
+    <string name="can_guide">Návod na každý nápoj</string>
+    <string name="can_guide_body">Každý krok s obrázkem, pro tvůj kávovar.</string>
+    <string name="can_mic">Stopky, které poslouchají</string>
+    <string name="can_mic_body">Spustí se a zastaví podle čerpadla.</string>
+    <string name="can_coach">Jedna rada po každém shotu</string>
+    <string name="can_coach_body">Řekni, jak chutnal: Luxe poradí, co příště změnit.</string>
+    <string name="can_beans">Tvoje kávy</string>
+    <string name="can_beans_body">Mletí, datum pražení a čerstvost každé z nich. Fotka sáčku to vyplní.</string>
+    <string name="can_kitchen_body">Zaškrtni, co je doma, a uvidíš, jaké nápoje z toho jdou.</string>
+    <string name="can_own">Tvoje vlastní nápoje</string>
+    <string name="can_own_body">Napiš recept vrstvu po vrstvě a sdílej ho odkazem.</string>
+    <string name="can_cups">Tvoje šálky</string>
+    <string name="can_cups_body">Je jich osmnáct, klidně pro každý nápoj jiný.</string>
+    <string name="can_scale">Váha s Bluetooth</string>
+    <string name="can_scale_body">Káva, šálek i mléko se zváží bez psaní.</string>
+    <string name="can_puck">Pohled na puk</string>
+    <string name="can_puck_body">Fotka použité kávy, kterou přečte Gemini s bezplatným klíčem.</string>
+    <string name="can_log">Každý shot se uloží</string>
+    <string name="can_log_body">Čas, váha a chuť, a jak se mění mletí.</string>
+    <string name="can_care">Čištění a vodní filtr</string>
+    <string name="can_care_body">Co dělat, když se rozsvítí kontrolka, a kdy vyměnit filtr.</string>
+    <string name="can_guest">Nabídka pro hosty</string>
+    <string name="can_guest_body">Naskenují kód a uvidí jen nápoje, které vybereš.</string>
+    <string name="can_dock">Hodiny vedle kávovaru</string>
+    <string name="can_dock_body">Pro telefon nebo tablet navíc, který tam zůstává.</string>
+    <string name="can_phone">Dva telefony, stejné nápoje</string>
+    <string name="can_phone_body">Tvůj telefon se připojí k tomu u kávovaru.</string>
 </resources>

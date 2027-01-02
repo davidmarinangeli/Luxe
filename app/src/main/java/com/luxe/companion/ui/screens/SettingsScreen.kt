@@ -1,5 +1,6 @@
 package com.luxe.companion.ui.screens
 
+import com.luxe.companion.ui.components.LuxeIcon
 import com.luxe.companion.ui.components.Pick
 import com.luxe.companion.ui.components.LocalPortrait
 import com.luxe.companion.ui.components.LocalMenuPad
@@ -67,6 +68,7 @@ import com.luxe.companion.ui.components.Ghost
 import com.luxe.companion.ui.components.H
 import com.luxe.companion.ui.components.Icons
 import com.luxe.companion.ui.components.Lab
+import com.luxe.companion.ui.components.MachineArt
 import com.luxe.companion.ui.components.Pill
 import com.luxe.companion.ui.components.QrCode
 import com.luxe.companion.ui.components.Segmented
@@ -95,13 +97,13 @@ object SettingsTab {
  * once (Gemini and the dock, the machine). The same order inside each tab.
  */
 @Composable
-fun SettingsScreen(vm: LuxeViewModel, onRerunOnboarding: () -> Unit, onSupport: () -> Unit = {}, startTab: Int = SettingsTab.APP, startNews: Boolean = false) {
+fun SettingsScreen(vm: LuxeViewModel, onRerunOnboarding: () -> Unit, onSupport: () -> Unit = {}, startTab: Int = SettingsTab.APP, startNews: Boolean = false, startScale: Boolean = false, onCan: () -> Unit = {}) {
     val settings by vm.settings.collectAsState()
     var tab by rememberSaveable { mutableIntStateOf(startTab) }
 
     val tabs = rememberScrollState()
     // Pages of their own over the tabs.
-    var scaleGuide by rememberSaveable { mutableStateOf(false) }
+    var scaleGuide by rememberSaveable { mutableStateOf(startScale) }
     if (scaleGuide) return ScaleGuide(vm) { scaleGuide = false }
     var newsPage by rememberSaveable { mutableStateOf(startNews) }
     if (newsPage) return NewsPage(vm) { newsPage = false }
@@ -123,7 +125,9 @@ fun SettingsScreen(vm: LuxeViewModel, onRerunOnboarding: () -> Unit, onSupport: 
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 val names = listOf(R.string.set_tab_machine, R.string.set_tab_app, if (Edition.PLAY) R.string.set_tab_dock else R.string.set_tab_ai, R.string.set_tab_guest, R.string.set_tab_phones)
-                SettingsTab.SHOWN.filter { it != SettingsTab.PHONES || vm.link.available || startTab == it }.forEach { i ->
+                // A phone that lives in a pocket is the only one: linking others comes last there.
+                val shown = if (settings[AppPrefs.PLACE] == AppPrefs.HAND) SettingsTab.SHOWN - SettingsTab.PHONES + SettingsTab.PHONES else SettingsTab.SHOWN
+                shown.filter { it != SettingsTab.PHONES || vm.link.available || startTab == it }.forEach { i ->
                     val into = remember { BringIntoViewRequester() }
                     if (tab == i) LaunchedEffect(Unit) { into.bringIntoView() }
                     Pill(stringResource(names[i]), on = tab == i, modifier = Modifier.bringIntoViewRequester(into)) { tab = i }
@@ -135,7 +139,7 @@ fun SettingsScreen(vm: LuxeViewModel, onRerunOnboarding: () -> Unit, onSupport: 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
                 SettingsTab.MACHINE -> MachineTab(vm, settings)
-                SettingsTab.APP -> AppAudioTab(vm, settings, onSupport, onNews = { newsPage = true }, onBackup = { backup = true }) { scaleGuide = true }
+                SettingsTab.APP -> AppAudioTab(vm, settings, onSupport, onNews = { newsPage = true }, onBackup = { backup = true }, onCan = onCan) { scaleGuide = true }
                 SettingsTab.AI -> AiDockTab(vm, settings, onRerunOnboarding)
                 SettingsTab.GUEST -> GuestTab(vm, settings)
                 else -> PhonesTab(vm)
@@ -200,10 +204,13 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
                 val shape = RoundedCornerShape(18.dp)
                 Pick(on, shape, box.height(if (portrait) 112.dp else 128.dp).press { pickModel(m) }) {
                     val c = LocalLuxe.current
-                    Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                        Lab(m.code, color = c.mute)
-                        H(stringResource(m.shortRes), 18.sp, color = c.ink, maxLines = 1)
-                        Txt(stringResource(m.summaryRes), size = 12.sp, color = c.soft, lineHeight = 16.sp, maxLines = 3)
+                    Row(Modifier.fillMaxSize().padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                        Box(Modifier.weight(if (portrait) .34f else .44f), contentAlignment = Alignment.Center) { MachineArt(m.id) }
+                        Column(Modifier.weight(if (portrait) .66f else .56f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Lab(m.code, color = c.mute)
+                            H(stringResource(m.shortRes), 18.sp, color = c.ink, maxLines = 1, minSize = 14.sp)
+                            Txt(stringResource(m.tagRes), size = 14.sp, color = c.soft, lineHeight = 18.sp, maxLines = 3, minSize = 12.sp)
+                        }
                     }
                 }
             }
@@ -317,7 +324,7 @@ private fun MachineTab(vm: LuxeViewModel, s: Map<String, String>) {
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: () -> Unit, onNews: () -> Unit, onBackup: () -> Unit = {}, onScale: () -> Unit) {
+private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: () -> Unit, onNews: () -> Unit, onBackup: () -> Unit = {}, onCan: () -> Unit = {}, onScale: () -> Unit) {
     val c = LocalLuxe.current
     val micGranted = LocalMicGranted.current
     val requestMic = LocalRequestMic.current
@@ -328,6 +335,16 @@ private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: ()
         // An update that waits for the owner, or notes nobody has read, come before everything; otherwise it is the last line but the test tools.
         val news = updateNews(s) || unreadNews(s) != null
         if (news) UpdateRow(s, onNews)
+        Row(
+            Modifier.fillMaxWidth().press(onClick = onCan).glass(18.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                H(stringResource(R.string.can_title), 18.sp)
+                Txt(stringResource(R.string.can_sub), size = 14.sp, color = c.mute)
+            }
+            LuxeIcon(Icons.Chevron, 18.dp, c.mute)
+        }
         val themes = listOf("auto", "light", "dark")
         Two(
             {
@@ -340,6 +357,20 @@ private fun AppAudioTab(vm: LuxeViewModel, s: Map<String, String>, onSupport: ()
             },
             { ToggleRow(stringResource(R.string.set_sounds), AppPrefs.soundsOn(s)) { vm.setSounds(it) } },
         )
+
+        // The kiosk is always by its machine.
+        val here = LocalContext.current
+        if (!remember { Kiosk.isOwner(here) }) {
+            val place = s[AppPrefs.PLACE]
+            SettingRow(stringResource(R.string.set_place)) {
+                Column(if (LocalPortrait.current) Modifier.fillMaxWidth() else Modifier.width(400.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Segmented(listOf(stringResource(R.string.wel_hand), stringResource(R.string.wel_dock)), if (place == AppPrefs.HAND) 0 else if (place == AppPrefs.DOCK) 1 else -1, Modifier.fillMaxWidth(), fill = true) {
+                        vm.setPlace(if (it == 0) AppPrefs.HAND else AppPrefs.DOCK)
+                    }
+                    if (place != null) Txt(stringResource(if (place == AppPrefs.HAND) R.string.set_place_hand else R.string.wel_dock_body), size = 14.sp, lineHeight = 18.sp, color = c.mute)
+                }
+            }
+        }
 
         /* ----- what Luxe listens to ----- */
         if (!micGranted) SettingRow(stringResource(R.string.set_mic_perm)) {

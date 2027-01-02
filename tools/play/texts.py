@@ -6,17 +6,8 @@ and the script stops when a sentence it has to change is no longer there. Play's
 """
 import json, pathlib, sys
 
-# Waits for the owner's choice of a name, the same one as on the App Store.
-TITLE = {
-    "en": "Luxe: Espresso Guide & Timer",
-    "it": "Luxe: guida espresso e timer",
-    "de": "Luxe: Espresso-Guide & Timer",
-    "fr": "Luxe : guide espresso & chrono",
-    "es": "Luxe: guía de espresso",
-    "pt": "Luxe: guia de espresso",
-    "cs": "Luxe: průvodce espressem",
-    "sv": "Luxe: espressoguide och timer",
-}
+# The same name as on the App Store, in every language.
+TITLE = {lang: "Luxe Companion" for lang in ("en", "it", "de", "fr", "es", "pt", "cs", "sv")}
 SHORT = {
     "en": "Every step of your drink, a timer that hears the pump, one thing to change.",
     "it": "Ogni passo della tua bevanda, un timer che sente la pompa, un solo consiglio.",
@@ -28,7 +19,7 @@ SHORT = {
     "sv": "Din dryck steg för steg, en timer som hör pumpen och ett enda råd.",
 }
 # Play's own codes for the languages.
-PLAY = {"en": "en-GB", "it": "it-IT", "de": "de-DE", "fr": "fr-FR", "es": "es-ES", "pt": "pt-BR", "cs": "cs-CZ", "sv": "sv-SE"}
+PLAY = {"en": "en-US", "it": "it-IT", "de": "de-DE", "fr": "fr-FR", "es": "es-ES", "pt": "pt-BR", "cs": "cs-CZ", "sv": "sv-SE"}
 # (what the App Store text says, what is true on Android): the phone's name, no videos in this edition, and the scale the iPhone lacks.
 CHANGE = {
     "en": [("on your iPhone", "on your phone"), ("apart from the videos and the barcode lookup", "apart from the barcode lookup"),

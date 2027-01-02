@@ -25,6 +25,7 @@
     "check:steps-ear": "node scripts/steps-ear-check.mjs",
     "check:sound": "node scripts/sound-check.mjs",
     "check:weight": "node scripts/weight-check.mjs",
+    "check:tips": "node scripts/tips-check.mjs",
     "check:turn": "node scripts/turn-check.mjs"
   },
   "license": "MIT",
