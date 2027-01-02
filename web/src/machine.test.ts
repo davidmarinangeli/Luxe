@@ -73,6 +73,12 @@ describe('Ninja Luxe Café Mini profiles', () => {
     expect(us.hasAmericano).toBe(false);
   });
 
+  it('offers an americano only where the machine has one (issue #80)', () => {
+    const has = (m: string, r: string) => profileOf(m, r).drinks.some((d) => d.startsWith('americano_'));
+    for (const [m, r] of [['es601', 'eu'], ['es701', 'eu'], ['es701', 'us']]) expect(has(m, r), `${m} ${r}`).toBe(true);
+    for (const [m, r] of [['es601', 'us'], ['es501', 'us'], ['es501', 'eu'], ['es352', 'eu']]) expect(has(m, r), `${m} ${r}`).toBe(false);
+  });
+
   it('rewrites hidden-menu codes on a Mini', () => {
     expect(codes(profileOf('es352', 'eu'), 'Temp _h06, froth _h07')).toBe('Temp TEMP, froth _h06');
     expect(codes(profileOf('es601', 'eu'), 'Temp _h06')).toBe('Temp _h06');

@@ -408,6 +408,7 @@
     <string name="upd_installing">Instaluji %1$s · aplikace se restartuje</string>
     <string name="upd_failed">Chyba: %1$s</string>
     <string name="upd_not_configured">Vypnuto: není nastaven GitHub repozitář</string>
+    <string name="upd_play">Aktualizace přicházejí z Google Play</string>
     <string name="upd_token_exp">GitHub token vyprší %1$s</string>
     <string name="h01">Zvuková pípnutí</string>
     <string name="h02">Eco režim</string>
@@ -507,7 +508,7 @@
     <string name="cs_hot_jug_detail">180–200 ml studeného mléka (ovesného či kravského), 1,5–2 lžičky matchy, 1–2 lžičky medu nebo sirupu. Metlička hrudky sama rozmixuje.</string>
     <string name="cs_hot_pour">Přelij do nahřátého hrnku.</string>
     <string name="cs_iced_paste">Rozšlehej matchu ve sklenici</string>
-    <string name="cs_iced_paste_detail">Prosej 1,5–2 lžičky matchy do sklenice a rozšlehej ve 30 ml horké vody (HOT WATER, teplota •) dohladka.</string>
+    <string name="cs_iced_paste_detail">Prosej 1,5–2 lžičky matchy do sklenice a rozšlehej ve 30 ml horké vody dohladka.</string>
     <string name="cs_iced_milk">Přidej led a studené mléko</string>
     <string name="cs_iced_milk_detail">Doplň ledem a dolij studeným mlékem.</string>
     <string name="cs_iced_foam">Volitelně: studená pěna navrch</string>
@@ -543,7 +544,7 @@
     <string name="cs_maro_pour">Pěna a kakao navrch</string>
     <string name="cs_maro_pour_detail">Nalij jen %1$d ml teplého mléka s mikropěnou na espresso a popraš kakaem.</string>
     <string name="cs_mocha_cup">Čokoláda do hrnku</string>
-    <string name="cs_mocha_cup_detail">20–30 ml hořké čokoládové omáčky, nebo 1 lžíce kakaa + 1 lžička cukru rozmíchané s kapkou HOT WATER.</string>
+    <string name="cs_mocha_cup_detail">20–30 ml hořké čokoládové omáčky, nebo 1 lžíce kakaa + 1 lžička cukru rozmíchané s kapkou horké vody.</string>
     <string name="cs_honey_cup">Med a skořice do hrnku</string>
     <string name="cs_honey_cup_detail">Na dno dej 1–2 lžičky medu a poctivou špetku skořice.</string>
     <string name="cs_honey_brew_detail">Horký shot med rozpustí — dobře promíchej.</string>
@@ -849,6 +850,7 @@
     <string name="set_tab_machine">Kávovar</string>
     <string name="set_tab_app">Aplikace &amp; zvuk</string>
     <string name="set_tab_ai">AI &amp; Dok</string>
+    <string name="set_tab_dock">Dok</string>
     <string name="set_machine_model">Model Ninja Luxe Café</string>
     <string name="set_machine_region">Region / frekvence čerpadla</string>
     <string name="set_single_basket">Single košík</string>
@@ -1340,6 +1342,7 @@
     <string name="scan_code_unknown">Kód přečten, ale Open Food Facts tuto kávu nemá: vyplň ji jednou a Luxe příští sáček pozná.</string>
     <string name="scan_code_offline">Kód přečten, ale Open Food Facts neodpovídá: vyplň ručně.</string>
     <string name="scan_no_key">Fotka uložena. Zkus čárový kód, nebo přidej v Nastavení klíč Gemini, aby Luxe přečetl etiketu.</string>
+    <string name="scan_no_label">Fotka uložena. Zkus čárový kód, nebo údaje vyplň ručně.</string>
     <string name="scan_fail_key">Klíč Gemini není platný: fotka uložena, vyplň ručně.</string>
     <string name="scan_fail_limit">Bezplatný limit Gemini vyčerpán: fotka uložena, zkus to později.</string>
     <string name="scan_fail_busy">Gemini je přetížené: fotka uložena, zkus to za chvíli.</string>
@@ -1652,9 +1655,12 @@
     <string name="news_new">Nové</string>
     <string name="news_coming">Zatím nenainstalováno</string>
     <string name="bk_row">Shoty, kávy a nastavení v jednom souboru</string>
+    <string name="set_privacy">Zásady ochrany soukromí</string>
+    <string name="set_privacy_hint">Co Luxe dělá s tvými daty</string>
     <string name="bk_title">Záloha</string>
     <string name="bk_body">Jeden soubor s tvými shoty, kávami, vlastními nápoji a nastavením. Otevře ho i webová aplikace Luxe.</string>
     <string name="bk_out">Fotky puku, nahrávky a klíč Gemini v něm nejsou.</string>
+    <string name="bk_out_play">Nahrávky v něm nejsou.</string>
     <string name="bk_dock">Naskenuj kód telefonem. Tam soubor uložíš, nebo pošleš zpět.</string>
     <string name="bk_save">Uložit zálohu</string>
     <string name="bk_yes">Obnovit</string>

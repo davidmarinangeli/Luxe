@@ -110,7 +110,7 @@ const val BAG_STAGE = "bag"
 private const val BAG_THUMB_PX = 480
 
 /** The Gemini key in use: typed on the dock, else built in (local.properties `gemini.key`), else null. */
-fun geminiKey(settings: Map<String, String>): String? =
+fun geminiKey(settings: Map<String, String>): String? = if (Edition.PLAY) null else
     settings[GEMINI_KEY]?.takeIf { it.isNotBlank() } ?: BuildConfig.GEMINI_KEY.takeIf { it.isNotBlank() }
 
 enum class TimerPhase { READY, RUNNING, DONE }
@@ -740,7 +740,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
         "${shot.id}|${taste.key}|${a.step}|${ruleChange(a)?.let { "${it.lever.key}${it.to}" }}|${a.puck?.key}|${activeLang()}|${currentProfile().model.id}|${shot.strengthDots}|${shot.doseG}|v2"
 
     /** The reading for [sig]: this session's, else the one kept for the shot, else null (not asked yet). */
-    fun gemFor(shotId: Long, sig: String): GemState? = gemPreview ?: gemReads[sig] ?: settings.value["gem.$shotId"]?.let { kept ->
+    fun gemFor(shotId: Long, sig: String): GemState? = if (Edition.PLAY) null else gemPreview ?: gemReads[sig] ?: settings.value["gem.$shotId"]?.let { kept ->
         runCatching { JSONObject(kept) }.getOrNull()?.takeIf { it.optString("sig") == sig }
             ?.let { ShotReading.fromJson(it.optString("reading")) }?.let { GemState.Done(it) }
     }
@@ -750,7 +750,7 @@ class LuxeViewModel(app: Application) : AndroidViewModel(app) {
      * `bean.info.<id>`), then streams the reading. Without a key, or on any failure, the coach stays as it is.
      */
     fun readShot(shot: ShotEntity, taste: Taste, a: CoachAdvice, force: Boolean = false) {
-        if (!AppPrefs.aiShotOn(settings.value)) return
+        if (Edition.PLAY || !AppPrefs.aiShotOn(settings.value)) return
         val sig = gemSig(shot, taste, a)
         if (gemPreview != null || (!force && gemFor(shot.id, sig) != null)) return
         val lang = activeLang()

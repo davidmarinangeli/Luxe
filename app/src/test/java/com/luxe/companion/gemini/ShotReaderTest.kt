@@ -8,8 +8,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [29])
 class ShotReaderTest {
     private val cur = Current(grind = 12, strengthDots = 2, temp = BrewTemp.M)
     private val full = """{"agrees": false, "reading": "Corto e acido.", "causes": [{"label": "21,8 s", "warn": true}],

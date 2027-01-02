@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Laid over src/main's manifest in the Play edition (-Pplay, Edition.kt): no device admin, no updates of its own. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <receiver android:name="com.luxe.companion.kiosk.DockAdminReceiver" tools:node="remove" />
+        <receiver android:name="com.luxe.companion.update.UpdateReceiver" tools:node="remove" />
+    </application>
+</manifest>

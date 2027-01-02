@@ -405,6 +405,7 @@
     <string name="upd_installing">Installing %1$s · app will restart</string>
     <string name="upd_failed">Failed: %1$s</string>
     <string name="upd_not_configured">Disabled: no GitHub repository configured</string>
+    <string name="upd_play">Google Play keeps it up to date</string>
     <string name="upd_token_exp">GitHub token expires %1$s</string>
     <string name="h01">Audible beeps</string>
     <string name="h02">Eco mode</string>
@@ -504,7 +505,7 @@
     <string name="cs_hot_jug_detail">180–200 ml cold milk (oat or dairy), 1.5–2 tsp matcha, 1–2 tsp honey or syrup. The whisk dissolves clumps automatically.</string>
     <string name="cs_hot_pour">Pour into a warm mug.</string>
     <string name="cs_iced_paste">Whisk matcha paste in glass</string>
-    <string name="cs_iced_paste_detail">Sift 1.5–2 tsp matcha into the glass and whisk with 30 ml hot water (HOT WATER, temp •) until smooth.</string>
+    <string name="cs_iced_paste_detail">Sift 1.5–2 tsp matcha into the glass and whisk with 30 ml hot water until smooth.</string>
     <string name="cs_iced_milk">Add ice &amp; cold milk</string>
     <string name="cs_iced_milk_detail">Fill with ice and top up with cold milk.</string>
     <string name="cs_iced_foam">Optional: cold foam on top</string>
@@ -540,7 +541,7 @@
     <string name="cs_maro_pour">Foam &amp; cocoa finish</string>
     <string name="cs_maro_pour_detail">Pour just %1$d ml of steamed milk and microfoam over the shot, then dust with cocoa.</string>
     <string name="cs_mocha_cup">Chocolate in the mug</string>
-    <string name="cs_mocha_cup_detail">20–30 ml dark chocolate sauce, or 1 tbsp cocoa + 1 tsp sugar dissolved with a splash of HOT WATER.</string>
+    <string name="cs_mocha_cup_detail">20–30 ml dark chocolate sauce, or 1 tbsp cocoa + 1 tsp sugar dissolved with a splash of hot water.</string>
     <string name="cs_honey_cup">Honey &amp; cinnamon in the mug</string>
     <string name="cs_honey_cup_detail">1–2 tsp honey and a generous pinch of cinnamon at the bottom.</string>
     <string name="cs_honey_brew_detail">The hot shot melts the honey — stir well.</string>
@@ -846,6 +847,7 @@
     <string name="set_tab_machine">Machine</string>
     <string name="set_tab_app">App &amp; Audio</string>
     <string name="set_tab_ai">AI &amp; Dock</string>
+    <string name="set_tab_dock">Dock</string>
     <string name="set_machine_model">Ninja Luxe Café model</string>
     <string name="set_machine_region">Region / Pump frequency</string>
     <string name="set_single_basket">Single basket</string>
@@ -1335,6 +1337,7 @@
     <string name="scan_code_unknown">Barcode read, but Open Food Facts doesn\'t have this coffee: fill it in once and Luxe knows the next bag.</string>
     <string name="scan_code_offline">Barcode read, but Open Food Facts didn\'t answer: fill it in by hand.</string>
     <string name="scan_no_key">Photo kept. Try the barcode, or add a Gemini key in Settings to read the label.</string>
+    <string name="scan_no_label">Photo kept. Try the barcode, or fill it in by hand.</string>
     <string name="scan_fail_key">Gemini key not valid: photo kept, fill in by hand.</string>
     <string name="scan_fail_limit">Gemini free limit reached: photo kept, try again later.</string>
     <string name="scan_fail_busy">Gemini is busy: photo kept, try again shortly.</string>
@@ -1646,9 +1649,12 @@
     <string name="news_new">New</string>
     <string name="news_coming">Not installed yet</string>
     <string name="bk_row">Shots, coffees and settings in one file</string>
+    <string name="set_privacy">Privacy policy</string>
+    <string name="set_privacy_hint">What Luxe does with your data</string>
     <string name="bk_title">Backup</string>
     <string name="bk_body">One file with your shots, coffees, own drinks and settings. The Luxe web app opens it too.</string>
     <string name="bk_out">Puck photos, recordings and the Gemini key stay out of it.</string>
+    <string name="bk_out_play">Recordings stay out of it.</string>
     <string name="bk_dock">Scan the code with your phone. There you save the file, or send one back.</string>
     <string name="bk_save">Save a backup</string>
     <string name="bk_yes">Restore</string>

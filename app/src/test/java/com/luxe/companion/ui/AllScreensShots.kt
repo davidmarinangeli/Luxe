@@ -124,9 +124,18 @@ class TurnedShots : AllScreensShots() {
     @Test fun turned() = everyScreen(portrait = false, "turned", PaddingValues(end = 32.dp))
 }
 
+/** The pictures of a store page (tools/play/frames.mjs puts the words around them): finer, and no coffee or sauce brand in them. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [29], qualifiers = "w393dp-h852dp-port-xxhdpi")
+class StoreShots : AllScreensShots() {
+    @Test fun store() { assumeTrue(System.getProperty("luxe.screens") != null); everyScreen(portrait = true, "store_" + (System.getProperty("luxe.lang") ?: "en")) }
+}
+
 abstract class AllScreensShots {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
+    private val store = this is StoreShots
     private val out = System.getProperty("luxe.shots")?.let { File(it) }
 
     protected fun everyScreen(portrait: Boolean, device: String = if (portrait) "phone" else "dock", cut: PaddingValues = if (portrait) PaddingValues(top = 28.dp) else PaddingValues(start = 32.dp)) {
@@ -145,13 +154,13 @@ abstract class AllScreensShots {
         val day = 86_400_000L
         val now = System.currentTimeMillis()
         val shotId = runBlocking {
-            val other = dao.insertBean(BeanEntity(name = "Lavazza Tierra", roastEpochDay = LocalDate.now().minusDays(60).toEpochDay(), active = false))
-            val bean = dao.insertBean(BeanEntity(name = "Mokador 100% Arabica", roastEpochDay = LocalDate.now().minusDays(24).toEpochDay(), active = true))
+            val other = dao.insertBean(BeanEntity(name = if (store) "Brazil Cerrado" else "Lavazza Tierra", roastEpochDay = LocalDate.now().minusDays(60).toEpochDay(), active = false))
+            val bean = dao.insertBean(BeanEntity(name = if (store) "Ethiopia Guji" else "Mokador 100% Arabica", roastEpochDay = LocalDate.now().minusDays(24).toEpochDay(), active = true))
             // What the bags say (BeanMeta): one with a roaster + roast level + notes, one with only a roast level.
             // -Pcup=drip: every drink in that cup.
             System.getProperty("luxe.cup")?.let { dao.put(SettingEntity(com.luxe.companion.data.CupChoice.ALL, it)) }
-            dao.put(SettingEntity(com.luxe.companion.data.BeanMeta.key(bean), com.luxe.companion.data.BeanMeta(roaster = "Mokador", roastLevel = com.luxe.companion.data.RoastLevel.MEDIUM, origin = "Blend", notes = "Cocoa, hazelnut").toJson()))
-            dao.put(SettingEntity(com.luxe.companion.data.BeanMeta.key(other), com.luxe.companion.data.BeanMeta(roaster = "Lavazza", roastLevel = com.luxe.companion.data.RoastLevel.DARK).toJson()))
+            dao.put(SettingEntity(com.luxe.companion.data.BeanMeta.key(bean), com.luxe.companion.data.BeanMeta(roaster = if (store) "" else "Mokador", roastLevel = com.luxe.companion.data.RoastLevel.MEDIUM, origin = if (store) "" else "Blend", notes = if (store) "" else "Cocoa, hazelnut").toJson()))
+            dao.put(SettingEntity(com.luxe.companion.data.BeanMeta.key(other), com.luxe.companion.data.BeanMeta(roaster = if (store) "" else "Lavazza", roastLevel = com.luxe.companion.data.RoastLevel.DARK).toJson()))
             val tastes = listOf("sour", "sour", "balanced", "bitter", "balanced", "balanced", null)
             var last = 0L
             tastes.forEachIndexed { i, t ->
@@ -179,8 +188,10 @@ abstract class AllScreensShots {
             dao.put(SettingEntity("care.hd", "3"))
             // A kitchen: oat milk and a few sauces in, vanilla syrup not (My kitchen's last cells name it).
             listOf("oat", "caramel", "chocolate", "honey", "cinnamon", "cocoa", "cream", "tonic").forEach { dao.put(SettingEntity("inv.$it", "1")) }
-            dao.put(SettingEntity("inv.oat.note", "Oatly Barista"))
-            dao.put(SettingEntity("inv.chocolate.note", "Lindt 70%"))
+            if (!store) {
+                dao.put(SettingEntity("inv.oat.note", "Oatly Barista"))
+                dao.put(SettingEntity("inv.chocolate.note", "Lindt 70%"))
+            }
             // Finished recipe / froth guides for Home's usual five.
             var made: String? = null
             listOf("recipe_cappuccino" to 3, "cr_cortado" to 2, "froth_thick" to 1).forEach { (id, n) ->
@@ -207,7 +218,7 @@ abstract class AllScreensShots {
         rule.mainClock.autoAdvance = false
         rule.setContent {
             // Other models: "m301eu_care" is the care screen on an ES301 set to EU/UK (m351us_, m352eu_, m701eu_ …).
-            val mini = Regex("^m(301|351|352|501|701)(eu|us)_").find(screen)
+            val mini = Regex("^m(301|351|352|501|601|701)(eu|us)_").find(screen)
             val base = if (mini != null) screen.substring(mini.value.length) else screen
             // Mic granted, as on a set-up dock: no "Enable microphone" prompts in the renders.
             androidx.compose.runtime.CompositionLocalProvider(
@@ -503,7 +514,7 @@ private val TIP_GUIDE = setOf("tip_grind", "tip_scale", "tip_puck")
 
 private val MINI = listOf(
     "m301eu_start", "m301eu_care", "m301eu_care_menu", "m301eu_g_filter_classic_1", "m301eu_g_froth_thin_1", "m301eu_g_froth_thin_3", "m301eu_g_espresso_double_1", "m301eu_beans",
-    "m701eu_start", "m701eu_care", "m701eu_care_menu", "m701eu_beans", "m701eu_g_espresso_single_5", "m501eu_g_espresso_double_4",
+    "m601us_start", "m601us_find_espresso", "m601us_beans", "m701eu_start", "m701eu_care", "m701eu_care_menu", "m701eu_beans", "m701eu_g_espresso_single_5", "m501eu_g_espresso_double_4",
     "m301us_g_filter_classic_1", "m352eu_start", "m352eu_care", "m352eu_g_froth_thin_2", "m352eu_g_espresso_single_0", "m351us_care",
 )
 

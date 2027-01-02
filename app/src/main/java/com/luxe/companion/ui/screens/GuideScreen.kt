@@ -97,6 +97,7 @@ import com.luxe.companion.data.machine.DrinkKind
 import com.luxe.companion.data.machine.MachineFacts
 import com.luxe.companion.data.machine.MachineModel
 import com.luxe.companion.data.machine.Strength
+import com.luxe.companion.Edition
 import com.luxe.companion.geminiKey
 import com.luxe.companion.guide.GuidePhotos
 import com.luxe.companion.scale.WeighTask
@@ -620,7 +621,7 @@ private fun ShotWords(vm: LuxeViewModel, base: Drink, main: Double?, done: Boole
     }
     if (done && !guest) Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         // Without a Gemini key its page says so, and takes one.
-        GlassPill(stringResource(R.string.check_puck), Modifier.tip(Tip.PUCK), icon = Icons.Camera, onClick = onPuck)
+        if (!Edition.PLAY) GlassPill(stringResource(R.string.check_puck), Modifier.tip(Tip.PUCK), icon = Icons.Camera, onClick = onPuck)
         GlassPill(stringResource(R.string.timer_new), icon = Icons.Refresh, onClick = onAgain)
     }
 }

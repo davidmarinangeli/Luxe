@@ -18,7 +18,7 @@ enum class Tip {
 }
 
 /** A version for an app store says nothing about Gemini: no key, no puck photo (its terms in Europe). Twin: web/src/edition.ts. */
-const val STORE = false
+const val STORE = com.luxe.companion.Edition.PLAY
 
 data class TipFacts(
     /** "android" or "web". */

@@ -201,7 +201,7 @@ class MainActivity : ComponentActivity() {
                 while (true) {
                     checkIdle()
                     // Update check every 4 h; silent auto-install only when Device Owner and on the shelf.
-                    Updater.tick(this@MainActivity, quiet = shelf && vm.phase != TimerPhase.RUNNING)
+                    if (!Edition.PLAY) Updater.tick(this@MainActivity, quiet = shelf && vm.phase != TimerPhase.RUNNING)
                     vm.link.tick(shelf)
                     val wait = shelfAfterOverride ?: (AppPrefs.shelfMinutes(vm.settings.value) * 60_000L)
                     delay(if (wait < 60_000) 1_000 else 5_000)
@@ -552,7 +552,7 @@ class MainActivity : ComponentActivity() {
      * `--ei shelf_s 20 --ei sleep_s 60`; `--ez shelf true`.
      */
     private fun handleExtras(i: Intent) {
-        i.getStringExtra("gemini_key")?.let { vm.put(GEMINI_KEY, it.trim()) }
+        if (!Edition.PLAY) i.getStringExtra("gemini_key")?.let { vm.put(GEMINI_KEY, it.trim()) }
         i.getStringExtra("lang")?.let { if (it in listOf("en", "it", "de", "cs", "es", "pt", "fr", "sv", "system")) vm.put(AppPrefs.LANG, it) }
         i.getStringExtra("model")?.let { vm.put(AppPrefs.MODEL, it) }
         if (i.hasExtra("shelf_s")) shelfAfterOverride = i.getIntExtra("shelf_s", 600) * 1000L

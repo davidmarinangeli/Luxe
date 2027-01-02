@@ -9,6 +9,10 @@ val luxeVersionCode: Int = (findProperty("luxeVersionCode") as String?)?.toIntOr
             .standardOutput.asText.get().trim().toInt()
     }.getOrDefault(1)
 
+// -Pplay: the edition for Google Play (Edition.kt, docs/play-store.md): another application id, so it installs beside the GitHub app
+// instead of being refused over its key, and nothing that Play's rules keep out. Works for debug too: renders and tests of that edition.
+val play = hasProperty("play")
+
 // What people read: 0.2.0 is commit 114, 0.2.1 the next one. A new line of versions changes both.
 val versionLine = "0.2"
 val versionLineStart = 114
@@ -32,12 +36,20 @@ android {
     // "What's new" in Settings shows the notes written for GitHub (data/ReleaseNotes.kt).
     sourceSets["main"].assets.srcDir("../docs/releases")
 
+    // What the Play edition leaves out of the manifest.
+    if (play) listOf("debug", "release").forEach {
+        sourceSets[it].manifest.srcFile("src/play/AndroidManifest.xml")
+        sourceSets[it].res.srcDir("src/play/res") // the icon the web app and the iPhone app have
+    }
+
     defaultConfig {
-        applicationId = "com.luxe.companion"
+        // The id of the Play edition can never change once its first bundle is uploaded.
+        applicationId = if (play) "dev.marinangeli.luxe" else "com.luxe.companion"
         minSdk = 29
-        targetSdk = 35
+        targetSdk = 36
         versionCode = luxeVersionCode
         versionName = luxeVersionName
+        buildConfigField("boolean", "PLAY", "$play")
         buildConfigField("String", "VERSION_LINE", "\"$versionLine\"")
         buildConfigField("int", "VERSION_LINE_START", "$versionLineStart")
         // Gemini key for puck check & shot reader, optional in local.properties (git-ignored): gemini.key=...
@@ -72,6 +84,20 @@ android {
         }
     }
 
+    // The upload key of the Play edition (Google signs what people install with a key of its own): -Pluxe.upload=<keystore>, its
+    // password in LUXE_UPLOAD_PASS. Without it the bundle is unsigned, which Play refuses.
+    (project.findProperty("luxe.upload") as String?)?.let { path ->
+        signingConfigs.create("upload") {
+            storeFile = file(path).also { check(it.isFile) { "luxe.upload: $it does not exist" } }
+            storePassword = System.getenv("LUXE_UPLOAD_PASS")
+            keyAlias = "upload"
+            keyPassword = System.getenv("LUXE_UPLOAD_PASS")
+        }
+    }
+
+    // Luxe lets people pick its language: Play must not leave the other languages out of what it installs.
+    bundle { language { enableSplit = false } }
+
     buildTypes {
         release {
             // Sideloaded personal app: sign with the debug key so the release build installs
@@ -79,7 +105,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            signingConfig = signingConfigs.findByName("dock") ?: signingConfigs.getByName("debug")
+            signingConfig = if (play) signingConfigs.findByName("upload") else signingConfigs.findByName("dock") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {

@@ -90,6 +90,7 @@ import com.luxe.companion.update.UpdateState
 import com.luxe.companion.update.UpdateKeys
 import com.luxe.companion.ui.components.Cta
 import com.luxe.companion.BuildConfig
+import com.luxe.companion.Edition
 
 /** Setting keys for care (values: epoch day, or the hidden-menu value as set on the machine). */
 object CareKeys {
@@ -560,6 +561,7 @@ private fun clock(ms: Long): String =
 /** An update that needs the owner: a new version to download or install, one that failed, a token about to expire. */
 @Composable
 internal fun updateNews(s: Map<String, String>): Boolean {
+    if (Edition.PLAY) return false
     val state by Updater.state.collectAsState()
     val expiring = s[UpdateKeys.TOKEN_EXP]?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.isBefore(LocalDate.now().plusDays(30)) == true
     return expiring || state is UpdateState.Failed || state is UpdateState.Ready || state is UpdateState.Available || state is UpdateState.Downloading || state is UpdateState.Installing
@@ -577,7 +579,7 @@ internal fun UpdateRow(s: Map<String, String>, onNews: () -> Unit) {
         ?.takeIf { it.isBefore(LocalDate.now().plusDays(30)) }
 
     var line: String = when (val u = state) {
-        UpdateState.NotConfigured -> stringResource(R.string.upd_not_configured)
+        UpdateState.NotConfigured -> stringResource(if (Edition.PLAY) R.string.upd_play else R.string.upd_not_configured)
         UpdateState.Idle -> done?.let { stringResource(R.string.upd_done, roastLabel(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()), clock(it)) }
             ?: stringResource(R.string.upd_idle)
         UpdateState.Checking -> stringResource(R.string.upd_checking)
@@ -603,6 +605,8 @@ internal fun UpdateRow(s: Map<String, String>, onNews: () -> Unit) {
     }
     val news: @Composable () -> Unit = { Ghost(stringResource(R.string.news_title), height = 40.dp, onClick = onNews) }
     val action: @Composable (Modifier) -> Unit = { wide ->
+        // On Google Play the store updates the app: nothing to look for here.
+        if (!Edition.PLAY) {
         val ready = (state as? UpdateState.Ready) ?: (state as? UpdateState.Failed)?.ready
         val available = state as? UpdateState.Available
         if (available != null) {
@@ -616,6 +620,7 @@ internal fun UpdateRow(s: Map<String, String>, onNews: () -> Unit) {
                 enabled = Updater.configured && !busy,
             ) { Updater.check(ctx) }
         }
+        }
     }
     if (portrait) Column(Modifier.fillMaxWidth().glass(22.dp).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         words(Modifier)
@@ -625,5 +630,5 @@ internal fun UpdateRow(s: Map<String, String>, onNews: () -> Unit) {
         Modifier.fillMaxWidth().heightIn(min = 52.dp).glass(22.dp).padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) { words(Modifier.weight(1f)); news(); action(Modifier.width(196.dp)) }
+    ) { words(Modifier.weight(1f)); news(); if (!Edition.PLAY) action(Modifier.width(196.dp)) }
 }

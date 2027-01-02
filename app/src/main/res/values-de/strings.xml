@@ -405,6 +405,7 @@
     <string name="upd_installing">Installiere %1$s · App startet neu</string>
     <string name="upd_failed">Fehlgeschlagen: %1$s</string>
     <string name="upd_not_configured">Deaktiviert: kein GitHub-Repository konfiguriert</string>
+    <string name="upd_play">Google Play hält sie aktuell</string>
     <string name="upd_token_exp">GitHub-Token läuft ab am %1$s</string>
     <string name="h01">Signaltöne</string>
     <string name="h02">Eco-Modus</string>
@@ -504,7 +505,7 @@
     <string name="cs_hot_jug_detail">180–200 ml kalte Milch (Hafer oder Kuhmilch), 1,5–2 TL Matcha, 1–2 TL Honig oder Sirup. Der Quirl löst Klümpchen automatisch auf.</string>
     <string name="cs_hot_pour">In eine vorgewärmte Tasse gießen.</string>
     <string name="cs_iced_paste">Matcha-Paste im Glas verrühren</string>
-    <string name="cs_iced_paste_detail">1,5–2 TL Matcha ins Glas sieben und mit 30 ml heißem Wasser (HOT WATER, Temp. •) glattrühren.</string>
+    <string name="cs_iced_paste_detail">1,5–2 TL Matcha ins Glas sieben und mit 30 ml heißem Wasser glattrühren.</string>
     <string name="cs_iced_milk">Eis &amp; kalte Milch dazu</string>
     <string name="cs_iced_milk_detail">Mit Eis auffüllen und kalte Milch dazugießen.</string>
     <string name="cs_iced_foam">Optional: kalter Schaum obenauf</string>
@@ -540,7 +541,7 @@
     <string name="cs_maro_pour">Schaum &amp; Kakao-Finish</string>
     <string name="cs_maro_pour_detail">Nur %1$d ml heiße Milch und Mikroschaum über den Shot gießen, dann mit Kakao bestäuben.</string>
     <string name="cs_mocha_cup">Schokolade in die Tasse</string>
-    <string name="cs_mocha_cup_detail">20–30 ml dunkle Schokosoße oder 1 EL Kakao + 1 TL Zucker mit einem Schuss HOT WATER verrührt.</string>
+    <string name="cs_mocha_cup_detail">20–30 ml dunkle Schokosoße oder 1 EL Kakao + 1 TL Zucker mit einem Schuss heißem Wasser verrührt.</string>
     <string name="cs_honey_cup">Honig &amp; Zimt in die Tasse</string>
     <string name="cs_honey_cup_detail">1–2 TL Honig und eine großzügige Prise Zimt auf den Boden geben.</string>
     <string name="cs_honey_brew_detail">Der heiße Shot schmilzt den Honig – gut umrühren.</string>
@@ -846,6 +847,7 @@
     <string name="set_tab_machine">Maschine</string>
     <string name="set_tab_app">App &amp; Audio</string>
     <string name="set_tab_ai">KI &amp; Dock</string>
+    <string name="set_tab_dock">Dock</string>
     <string name="set_machine_model">Ninja Luxe Café Modell</string>
     <string name="set_machine_region">Region / Pumpenfrequenz</string>
     <string name="set_single_basket">Einzelsieb</string>
@@ -1335,6 +1337,7 @@
     <string name="scan_code_unknown">Barcode gelesen, aber Open Food Facts kennt diesen Kaffee nicht: einmal ausfüllen, dann erkennt Luxe den nächsten Beutel.</string>
     <string name="scan_code_offline">Barcode gelesen, aber Open Food Facts antwortet nicht: von Hand ausfüllen.</string>
     <string name="scan_no_key">Foto behalten. Versuche den Barcode, oder füge in den Einstellungen einen Gemini-Schlüssel hinzu, um das Etikett zu lesen.</string>
+    <string name="scan_no_label">Foto behalten. Versuche den Barcode, oder trag es von Hand ein.</string>
     <string name="scan_fail_key">Gemini-Schlüssel ungültig: Foto behalten, bitte von Hand ausfüllen.</string>
     <string name="scan_fail_limit">Gratis-Limit von Gemini erreicht: Foto behalten, später erneut versuchen.</string>
     <string name="scan_fail_busy">Gemini ist ausgelastet: Foto behalten, gleich erneut versuchen.</string>
@@ -1646,9 +1649,12 @@
     <string name="news_new">Neu</string>
     <string name="news_coming">Noch nicht installiert</string>
     <string name="bk_row">Shots, Kaffees und Einstellungen in einer Datei</string>
+    <string name="set_privacy">Datenschutzerklärung</string>
+    <string name="set_privacy_hint">Was Luxe mit deinen Daten macht</string>
     <string name="bk_title">Backup</string>
     <string name="bk_body">Eine Datei mit deinen Shots, Kaffees, eigenen Getränken und Einstellungen. Die Luxe-Web-App öffnet sie auch.</string>
     <string name="bk_out">Puck-Fotos, Aufnahmen und der Gemini-Schlüssel sind nicht dabei.</string>
+    <string name="bk_out_play">Aufnahmen sind nicht dabei.</string>
     <string name="bk_dock">Scanne den Code mit deinem Handy. Dort speicherst du die Datei oder schickst eine zurück.</string>
     <string name="bk_save">Backup speichern</string>
     <string name="bk_yes">Wiederherstellen</string>

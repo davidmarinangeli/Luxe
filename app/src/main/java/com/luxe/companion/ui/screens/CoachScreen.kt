@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.GemState
+import com.luxe.companion.Edition
 import com.luxe.companion.gemini.BeanInfo
 import com.luxe.companion.gemini.ruleChange
 import com.luxe.companion.R
@@ -253,7 +254,7 @@ private fun Verdict(
             Measure(r, calm = taste == Taste.BALANCED, modifier = Modifier.rise(t, 1))
             if (taste != null) {
                 Summary(shot, r, t, calm = taste == Taste.BALANCED)
-                PuckTile(puck, analysing, Modifier.rise(t, 3), reanalyse, onPuck)
+                if (!Edition.PLAY) PuckTile(puck, analysing, Modifier.rise(t, 3), reanalyse, onPuck)
             } else {
                 Txt(facts(shot, r), Modifier.rise(t, 2).padding(start = 4.dp), size = 14.sp, color = c.mute, maxLines = 2, lineHeight = 19.sp)
             }
@@ -474,7 +475,7 @@ private fun Details(
         Column(if (portrait) box else box.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Txt(label, size = 14.sp, weight = FontWeight.SemiBold, color = c.soft, maxLines = 2, lineHeight = 18.sp)
             Summary(shot, r, 1f, calm = taste == Taste.BALANCED) { dots -> vm.setShotStrength(shot.id, dots) }
-            PuckTile(puck, puck != null && puck.id in vm.analysing, Modifier, { vm.reanalyse(it) }, onPuck)
+            if (!Edition.PLAY) PuckTile(puck, puck != null && puck.id in vm.analysing, Modifier, { vm.reanalyse(it) }, onPuck)
             DeleteLink(onDelete = { vm.deleteShot(shot); onGone() })
         }
     }, right = { box ->

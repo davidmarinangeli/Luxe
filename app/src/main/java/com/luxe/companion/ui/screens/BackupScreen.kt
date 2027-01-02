@@ -137,7 +137,7 @@ internal fun BackupScreen(vm: LuxeViewModel, kiosk: Boolean = locked(LocalContex
             } else {
                 Words(stringResource(R.string.bk_title), stringResource(if (kiosk) R.string.bk_dock else R.string.bk_body))
                 Txt(
-                    stringResource(said ?: R.string.bk_out), Modifier.padding(top = 14.dp), size = 16.sp, lineHeight = 21.sp,
+                    stringResource(said ?: if (com.luxe.companion.Edition.PLAY) R.string.bk_out_play else R.string.bk_out), Modifier.padding(top = 14.dp), size = 16.sp, lineHeight = 21.sp,
                     color = if (said == null) c.mute else if (bad) c.acc else c.ink,
                 )
                 Spacer(Modifier.weight(1f))

@@ -405,6 +405,7 @@
     <string name="upd_installing">Instalando %1$s · la app se reiniciará</string>
     <string name="upd_failed">Error: %1$s</string>
     <string name="upd_not_configured">Desactivado: sin repositorio de GitHub configurado</string>
+    <string name="upd_play">Google Play la mantiene al día</string>
     <string name="upd_token_exp">El token de GitHub caduca el %1$s</string>
     <string name="h01">Pitidos audibles</string>
     <string name="h02">Modo Eco</string>
@@ -504,7 +505,7 @@
     <string name="cs_hot_jug_detail">180–200 ml de leche fría (avena o láctea), 1,5–2 cdtas. de matcha, 1–2 cdtas. de miel o sirope. El batidor disuelve los grumos solo.</string>
     <string name="cs_hot_pour">Vierte en una taza caliente.</string>
     <string name="cs_iced_paste">Bate la pasta de matcha en el vaso</string>
-    <string name="cs_iced_paste_detail">Tamiza 1,5–2 cdtas. de matcha en el vaso y bate con 30 ml de agua caliente (HOT WATER, temp. •) hasta que quede fina.</string>
+    <string name="cs_iced_paste_detail">Tamiza 1,5–2 cdtas. de matcha en el vaso y bate con 30 ml de agua caliente hasta que quede fina.</string>
     <string name="cs_iced_milk">Añade hielo y leche fría</string>
     <string name="cs_iced_milk_detail">Llena con hielo y completa con leche fría.</string>
     <string name="cs_iced_foam">Opcional: espuma fría encima</string>
@@ -540,7 +541,7 @@
     <string name="cs_maro_pour">Espuma y toque de cacao</string>
     <string name="cs_maro_pour_detail">Vierte solo %1$d ml de leche vaporizada y microespuma sobre el café y espolvorea cacao.</string>
     <string name="cs_mocha_cup">Chocolate en la taza</string>
-    <string name="cs_mocha_cup_detail">20–30 ml de salsa de chocolate negro, o 1 cda. de cacao + 1 cdta. de azúcar disueltos con un chorrito de HOT WATER.</string>
+    <string name="cs_mocha_cup_detail">20–30 ml de salsa de chocolate negro, o 1 cda. de cacao + 1 cdta. de azúcar disueltos con un chorrito de agua caliente.</string>
     <string name="cs_honey_cup">Miel y canela en la taza</string>
     <string name="cs_honey_cup_detail">1–2 cdtas. de miel y una pizca generosa de canela en el fondo.</string>
     <string name="cs_honey_brew_detail">El café caliente derrite la miel — remueve bien.</string>
@@ -846,6 +847,7 @@
     <string name="set_tab_machine">Máquina</string>
     <string name="set_tab_app">App y audio</string>
     <string name="set_tab_ai">IA y base</string>
+    <string name="set_tab_dock">Base</string>
     <string name="set_machine_model">Modelo de Ninja Luxe Café</string>
     <string name="set_machine_region">Región / Frecuencia de bomba</string>
     <string name="set_single_basket">Cesta simple</string>
@@ -1335,6 +1337,7 @@
     <string name="scan_code_unknown">Código leído, pero Open Food Facts no tiene este café: rellénalo una vez y Luxe reconocerá la próxima bolsa.</string>
     <string name="scan_code_offline">Código leído, pero Open Food Facts no responde: rellénalo a mano.</string>
     <string name="scan_no_key">Foto guardada. Prueba con el código de barras, o añade una clave de Gemini en Ajustes para leer la etiqueta.</string>
+    <string name="scan_no_label">Foto guardada. Prueba con el código de barras, o rellénalo a mano.</string>
     <string name="scan_fail_key">Clave de Gemini no válida: foto guardada, rellénalo a mano.</string>
     <string name="scan_fail_limit">Límite gratuito de Gemini alcanzado: foto guardada, inténtalo más tarde.</string>
     <string name="scan_fail_busy">Gemini está ocupado: foto guardada, inténtalo en un momento.</string>
@@ -1646,9 +1649,12 @@
     <string name="news_new">Nuevo</string>
     <string name="news_coming">Sin instalar todavía</string>
     <string name="bk_row">Shots, cafés y ajustes en un archivo</string>
+    <string name="set_privacy">Política de privacidad</string>
+    <string name="set_privacy_hint">Qué hace Luxe con tus datos</string>
     <string name="bk_title">Copia de seguridad</string>
     <string name="bk_body">Un archivo con tus shots, cafés, bebidas propias y ajustes. La app web de Luxe también lo abre.</string>
     <string name="bk_out">Las fotos del puck, las grabaciones y la clave de Gemini quedan fuera.</string>
+    <string name="bk_out_play">Las grabaciones quedan fuera.</string>
     <string name="bk_dock">Escanea el código con tu móvil. Ahí guardas el archivo o envías uno de vuelta.</string>
     <string name="bk_save">Guardar una copia</string>
     <string name="bk_yes">Restaurar</string>

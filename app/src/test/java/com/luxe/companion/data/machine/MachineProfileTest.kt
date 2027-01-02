@@ -48,6 +48,26 @@ class MachineProfileTest {
         assertTrue(usWithSingle.hasSingleBasket)
     }
 
+    /** Issue #80: a US Premier has no americano and no hot water, and the app offered the americano all the same. */
+    @Test fun americanoOnlyWhereTheMachineHasIt() {
+        fun americanos(m: MachineModel, r: MachineRegion): List<String> {
+            val p = MachineProfile(m, r)
+            val ids = MachineFacts.DRINKS.filter { it.kind == DrinkKind.AMERICANO && p.supports(it) }.map { it.id }
+            assertEquals("$m $r", p.hasAmericano, ids.isNotEmpty())
+            return ids
+        }
+        val all = listOf("americano_single", "americano_double", "americano_quad")
+        assertEquals(all, americanos(MachineModel.ES601, MachineRegion.EU_UK))
+        assertEquals(all, americanos(MachineModel.ES701, MachineRegion.EU_UK))
+        assertEquals(all, americanos(MachineModel.ES701, MachineRegion.US_CA))
+        assertEquals(emptyList<String>(), americanos(MachineModel.ES601, MachineRegion.US_CA))
+        for (r in MachineRegion.entries) for (m in listOf(MachineModel.ES501, MachineModel.ES301, MachineModel.ES351, MachineModel.ES352))
+            assertEquals(emptyList<String>(), americanos(m, r))
+        val us = MachineProfile(MachineModel.ES601, MachineRegion.US_CA)
+        assertFalse(com.luxe.companion.data.Usual.starters(us).any { it.kind == DrinkKind.AMERICANO })
+        assertFalse(com.luxe.companion.data.Guest.defaultDrinks(us).any { it.startsWith("americano") })
+    }
+
     @Test fun proSupportsLeverTamperRistrettoLungoExtraThickAndXlJug() {
         val pro = MachineProfile(MachineModel.ES701, MachineRegion.US_CA)
         assertTrue(pro.hasSingleBasket)

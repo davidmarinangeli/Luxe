@@ -60,6 +60,18 @@ at the default strength.
 
 Note the americano default is one dot, unlike espresso (two dots).
 
+Who has it (checked 2027-01-02, after issue #80). The americano needs the machine's own hot water:
+
+| Machine | Americano and hot water | Source |
+| --- | --- | --- |
+| ES601 sold in the EU and UK | yes | this manual; Australia's ES601ANZ guide has the same table, named "long black" |
+| ES601 sold in the US and Canada | no | US ES600 series guide (no HOT WATER button); Ninja's FAQ: "There is no hot water on the ES600 series" |
+| ES701, everywhere | yes | US ES700 guide: single 2.3 oz, double 4.5 oz, quad 10.1 oz |
+| ES501, everywhere | no | Canada's ES501C guide; ES501EU from coffeeness.de's comparison table only |
+| Minis | no americano; hot water only on the ES352 | `luxe-mini-facts.md` |
+
+The US ES701 table matches the two-dot column above, not the one-dot one. Its default strength: VERIFY.
+
 ## Filter coffee and cold drinks
 
 Styles: Classic, Rich, Over Ice, Cold Brew. Over Ice / Cold Brew: fill the cup with ice

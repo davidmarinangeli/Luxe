@@ -102,6 +102,8 @@ everything is still open.
   Care shows the Mini rows and how to open the menu (ES301: hold DESCALE; Plus: MENU). ES301 manual-wand steps follow
   IB301 (PRE-HEAT, STEAM/BREW valve, 5–7 / 8–12 s). Minis hide the setup guide and the water filter card (full-size
   procedures). Renders: `-Pscreens=m301eu_care,m352eu_froth_go,m301us_filter,…` (prefix `m<model><eu|us>_`).
+- Americano and hot water (2027-01-02, issue #80): only the EU/UK ES601 and every ES701 have them; the US/CA ES601 and every ES501 have
+  neither (table with sources in `docs/es601eu-manual-facts.md`). Never name the HOT WATER button in a text another machine shows.
 - ES701 Pro temperatures (2026-12-22, Reddit report, `docs/es701-pro-facts.md`): like the Minis, brew temperature is the
   TEMP/STRENGTH button (hold 3 s), _h06 is froth temperature, _h07 hardness, no _h08. Key on `profile.hasTempButton`, not
   `isMini`, for anything about these codes. ES501 still VERIFY. Renders `-Pscreens=m701eu_care,…`.
@@ -318,6 +320,10 @@ everything is still open.
   the mic on both shots. Runs live inside
   MotionLog and marks `vibe_on`/`vibe_off` in the recording's JSON. Not wired to the timer yet; replay real files with
   `tools/dock/vibe_edges.py` (same maths, prints edges vs the mic's) and tune before it drives anything.
+- Google Play edition (2027-01-01, `docs/play-store.md`): `-Pplay` → `Edition.PLAY`, id `dev.marinangeli.luxe`, installs beside the GitHub app. No own updates, no
+  device admin, no Gemini or puck check, none of Ninja's photos: a feature that touches one of these asks `Edition.PLAY`, and its texts must not name what is missing.
+  `tools/play/check.py` refuses a bundle with any of it (job `play` in android.yml). Page: `tools/play/frames.mjs` (pictures), `texts.py` (words, out of the App Store's).
+  The upload key is never in the repo.
 - Self-update (2026-12-09, `update/Updater.kt`, `UpdateReceiver.kt`, `.github/workflows/release.yml`,
   setup in `docs/updates.md`): "Run workflow" builds the release APK in GitHub Actions (signed with the Mac's
   debug keystore from secret `DEBUG_KEYSTORE`) and publishes release `build-<N>` with `luxe-<N>.apk`; versionCode

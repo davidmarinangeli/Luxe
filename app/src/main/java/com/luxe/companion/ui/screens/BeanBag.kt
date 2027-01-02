@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import com.luxe.companion.LuxeViewModel
 import com.luxe.companion.R
 import com.luxe.companion.data.RoastLevel
+import com.luxe.companion.Edition
 import com.luxe.companion.gemini.BagScanner
 import com.luxe.companion.puck.CameraPhoto
 import com.luxe.companion.puck.PuckServer
@@ -184,7 +185,7 @@ internal fun scanStatus(ui: LuxeViewModel.BagScanUi?): String? = when {
     ui.scan != null -> stringResource(R.string.scan_done)
     ui.code == LuxeViewModel.CodeResult.UNKNOWN -> stringResource(R.string.scan_code_unknown)
     ui.code == LuxeViewModel.CodeResult.OFFLINE -> stringResource(R.string.scan_code_offline)
-    ui.noKey && ui.thumb != null -> stringResource(R.string.scan_no_key)
+    ui.noKey && ui.thumb != null -> stringResource(if (Edition.PLAY) R.string.scan_no_label else R.string.scan_no_key)
     ui.failure == BagScanner.Failure.KEY -> stringResource(R.string.scan_fail_key)
     ui.failure == BagScanner.Failure.LIMIT -> stringResource(R.string.scan_fail_limit)
     ui.failure == BagScanner.Failure.BUSY -> stringResource(R.string.scan_fail_busy)
